@@ -981,30 +981,49 @@ local okAll, err = pcall(function()
 	end, GetAttribute = function(_, k)
 		return attrs[k]
 	end }
-	local cost1 = Workshop.Cost("WingSize", 1)
+	local cost1 = 2 * Workshop.Cost("WingSize", 1) -- one of the three was bought before 2026-12-29: he pays for the other two
 	save.EquippedWingTier, save.Workshop, save.WingPower, save.WingPowerLifetime = 1, { WingSize = 0, TopSpeed = 0, Glide = 1 }, cost1 - 1, 5000
-	local _, noStat = acts.WorkshopBuy(buyer, { Stat = "Luck" })
+	local _, noStat = acts.WorkshopBuy(buyer, { Stat = "Glide" })
 	local _, noPayload = acts.WorkshopBuy(buyer, nil)
-	check("workshop: a buy of a stat that doesn't exist is refused (why = stat)", noStat.why == "stat" and noPayload.why == "stat")
-	local capOk, capped = acts.WorkshopBuy(buyer, { Stat = "Glide" })
-	check("workshop: a buy past the equipped wing tier's cap is refused (tier 1 at level 1: why = cap)", capOk == false and capped.why == "cap"
-		and save.Workshop.Glide == 1 and save.WingPower == cost1 - 1)
-	local poorOk, poor = acts.WorkshopBuy(buyer, { Stat = "WingSize" })
+	check("workshop: a buy of anything but the wings is refused (why = stat)", noStat.why == "stat" and noPayload.why == "stat")
+	local poorOk, poor = acts.WorkshopBuy(buyer, { Stat = "Wings" })
 	check("workshop: a buy without enough Wing Power is refused (why = power), the balance unchanged", poorOk == false and poor.why == "power"
 		and save.WingPower == cost1 - 1 and save.Workshop.WingSize == 0)
 	save.WingPower = cost1 + 7
-	local bought, info = acts.WorkshopBuy(buyer, { Stat = "WingSize" })
-	check("workshop: a good buy adds a level and takes its cost, not the lifetime; the Workshop attribute shows the levels", bought == true
-		and info.Stat == "WingSize" and info.Level == 1 and info.WingPower == 7 and save.Workshop.WingSize == 1 and save.WingPower == 7
-		and save.WingPowerLifetime == 5000 and attrs.Workshop == "1,0,1", tostring(attrs.Workshop))
-	save.WingPower = cost1 + 7 -- enough for Wing Size 1 again: only the flight state can refuse it (review M1)
-	save.Workshop.WingSize = 0
 	attrs.ActiveState = "Flying"
-	local flyOk, flying = acts.WorkshopBuy(buyer, { Stat = "WingSize" })
+	local flyOk, flying = acts.WorkshopBuy(buyer, { Stat = "Wings" })
 	attrs.ActiveState = nil
-	check("workshop: a buy outside the hub is refused (why = state), nothing spent (a Wing Size level re-attaches the wings)",
+	check("workshop: a buy outside the hub is refused (why = state), nothing spent (it re-attaches the wings)",
 		flyOk == false and flying.why == "state" and save.WingPower == cost1 + 7 and save.Workshop.WingSize == 0, tostring(flying.why))
-	save.WingPower, save.Workshop.WingSize = 7, 1
+	local bought, info = acts.WorkshopBuy(buyer, { Stat = "Wings" })
+	check("workshop: a good buy lifts all three stats and takes its cost, not the lifetime; the Workshop attribute shows the levels", bought == true
+		and info.Stat == "Wings" and info.Level == 1 and info.WingPower == 7 and save.Workshop.WingSize == 1 and save.WingPower == 7
+		and save.WingPowerLifetime == 5000 and attrs.Workshop == "1,1,1", tostring(attrs.Workshop))
+	save.WingPower = 1e9
+	local capOk, capped = acts.WorkshopBuy(buyer, { Stat = "Wings" })
+	check("workshop: a buy past the equipped wing tier's cap is refused (tier 1 at level 1: why = cap)", capOk == false and capped.why == "cap"
+		and save.Workshop.Glide == 1 and save.WingPower == 1e9)
+	save.WingPower = 7
+	-- one path (2026-12-29): the Sky Tree sells only its cheapest next level, the ship too
+	local path, lv, last, steps = {}, {}, 0, 0
+	repeat
+		local key, level, cost = ShopConfig.NextUpgrade(lv)
+		if key then
+			assert(cost >= last and level == (lv[key] or 0) + 1, "the path goes back at " .. key .. " " .. level)
+			lv[key], last, steps = level, cost, steps + 1
+			path[steps] = key
+		end
+	until not key
+	local all = 0
+	for _, l in ShopConfig.Ladders do
+		all += #l.Costs
+	end
+	check("one path: every level once, each dearer than the last", steps == all and path[1] == "Income" and path[2] == "Training", steps .. " of " .. all)
+	check("one path: a full pen skips Pen Space", (function()
+		local l = table.clone(lv)
+		l.Space = nil
+		return ShopConfig.NextUpgrade(l) == "Space" and ShopConfig.NextUpgrade(l, true) == nil
+	end)())
 	save.Workshop.TopSpeed = 1 -- 3 levels in all: Feather Trail is unlocked, Wing Aura (18) is not
 	local fxBad = acts.WorkshopFx(buyer, { Id = "Nope", On = false }) or acts.WorkshopFx(buyer, { Id = "FeatherTrail", On = "off" })
 		or acts.WorkshopFx(buyer, { Id = "WingAura", On = false })

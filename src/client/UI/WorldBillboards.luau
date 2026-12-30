@@ -455,18 +455,14 @@ local function updateSign(sign, info, now)
 		setSign(sign, padSignOn(), "LAUNCH PAD", C.White, "Step on to fly!", C.Cyan)
 	elseif kind == "FrostStall" then -- in the world only while Frostfall runs (EventServer)
 		setSign(sign, true, "FROSTFALL", C.White, "Snowflake rewards!", C.Cyan)
-	elseif kind == "SkyTree" then -- Day 23: the upgrade hut; how many upgrades the player can buy right now
-		local ok, sky = pcall(require, script.Parent:FindFirstChild("SkyTreeScreen"))
-		local ready, left = 0, 1
-		if ok and sky.Ready then
-			ready, left = sky.Ready(profile.Levels, tonumber(lp:GetAttribute("Stardust")) or 0)
-		end
-		if left == 0 then
-			setSign(sign, true, "SKY TREE", C.White, "ALL MAXED!", C.Gold)
-		elseif ready > 0 then
-			setSign(sign, true, "SKY TREE", C.White, ready .. (if ready == 1 then " UPGRADE READY!" else " UPGRADES READY!"), C.Cash)
+	elseif kind == "SkyTree" then -- Day 23: the upgrade hut
+		-- (2026-12-29: how many could be bought) as over the Wing Shop: the one next thing and its price, green when he can pay it
+		local key, _, cost = ShopConfig.NextUpgrade(profile.Levels, (tonumber(lp:GetAttribute("MaxPedestals")) or 0) >= WorldConfig.PEDESTALS_PER_PLOT)
+		if key then
+			local pays = (tonumber(lp:GetAttribute("Stardust")) or 0) >= cost
+			setSign(sign, true, "SKY TREE", C.White, string.upper(ShopConfig.LadderByKey[key].Name) .. "  $" .. UITheme.fmtShort(cost), if pays then C.Cash else C.Gold)
 		else
-			setSign(sign, true, "SKY TREE", C.White, "Upgrades!", C.White)
+			setSign(sign, true, "SKY TREE", C.White, "ALL MAXED!", C.Gold)
 		end
 	end
 end
@@ -533,7 +529,7 @@ function WorldBillboards.Tick()
 			end
 		end
 	end
-	PenBoard.Tick()
+	PenBoard.Tick(if ctxRef then ctxRef.State.Profile else nil)
 end
 
 -- ctx = ClientBootstrap ctx; o = { OpenScreen = fn(name, args), HubAction = fn(action, payload) }

@@ -77,17 +77,15 @@ assert(Rules.Help(22, 0, nil, 16.5) > 0 and Rules.Help(22, 0, nil, 20) < 0)
 assert(Rules.Help(3, -30, nil, 0) == 0 and Rules.Help(6, 0, 0, 0) >= 0) -- his hand wins, and the line behind the cloud does not
 assert(Rules.Lowest({ WingSize = 5, TopSpeed = 2, Glide = 2 }) == 2 and Rules.Lowest({ WingSize = 5, TopSpeed = 3, Glide = 2 }) == 2)
 assert(Rules.Lowest({ WingSize = 5, TopSpeed = 3, Glide = 3 }) == 3)
-assert(not select(2, Rules.Offer({ WingSize = 0, TopSpeed = 0, Glide = 0 }, 1, 129)))
-local o, any = Rules.Offer({ WingSize = 1, TopSpeed = 0, Glide = 0 }, 1, 130)
-assert(any and o[1].State == "tier" and o[2].State == "open" and o[2].Cost == 130)
-assert(Rules.Pick(o) == 2)
-o = Rules.Offer({ WingSize = 3, TopSpeed = 2, Glide = 1 }, 6, 1e9); assert(Rules.Pick(o) == 3) -- by himself the cheapest open one
-o[3].State = "poor"; assert(Rules.Pick(o) == 2)
--- a buy on its way: its price is gone, so another opens only if both can be paid; and once its level is there it counts no longer
-local asked = { { Stat = "Glide", Level = 1, Cost = 130, At = 0 } }
-o, any = Rules.Offer({ WingSize = 0, TopSpeed = 0, Glide = 0 }, 1, 259, asked); assert(any and o[3].State == "asked" and o[1].State == "poor")
-o = Rules.Offer({ WingSize = 0, TopSpeed = 0, Glide = 0 }, 1, 260, asked); assert(o[1].State == "open" and Rules.Pick(o) == 1)
-o = Rules.Offer({ WingSize = 0, TopSpeed = 0, Glide = 1 }, 1, 130, asked); assert(o[1].State == "open" and o[3].State == "tier")
+-- one gate, his wings (2026-12-29): the price of all three stats' next level; who had one of them before pays for the others
+local function lv(a, b, c) return { WingSize = a, TopSpeed = b, Glide = c, Wings = math.min(a, b, c) } end
+assert(not select(2, Rules.Offer(lv(0, 0, 0), 1, 389)))
+local o, any = Rules.Offer(lv(1, 0, 0), 1, 260)
+assert(any and #o == 1 and o[1].Stat == "Wings" and o[1].State == "open" and o[1].Cost == 260 and o[1].Level == 1)
+o = Rules.Offer(lv(0, 0, 0), 1, 390); assert(o[1].State == "open" and Rules.Pick(o) == 1)
+o = Rules.Offer(lv(1, 1, 1), 1, 1e9); assert(o[1].State == "tier")
+o, any = Rules.Offer(lv(0, 0, 0), 1, 0, { { Stat = "Wings", Level = 1, Cost = 390, At = 0 } }); assert(any and o[1].State == "asked") -- a buy on its way
+o = Rules.Offer(lv(1, 1, 1), 2, 3000, { { Stat = "Wings", Level = 1, Cost = 390, At = 0 } }); assert(o[1].State == "open") -- its level is there: it counts no longer
 -- a minute by himself against a steered one, at what the server pays (ShopConfig.TrainCeiling): the row at its longest
 local Shop = require(RS.Config.ShopConfig)
 local function rate(alone: boolean): number
@@ -108,8 +106,8 @@ local function rate(alone: boolean): number
 end
 local slow, fast = rate(true), rate(false)
 assert(slow > 2.3 and slow < 3.2 and fast > 1.9 * slow, string.format("by himself %.2f, steered %.2f times standing still", slow, fast))
-assert(Rules.Offer({ WingSize = 16, TopSpeed = 15, Glide = 16 }, 16, 28e6)[1].State == "done")
-assert(Rules.Gate(-9) == 1 and Rules.Gate(0) == 2 and Rules.Gate(9) == 3)
+assert(Rules.Offer(lv(16, 16, 16), 16, 28e9)[1].State == "done")
+assert(Rules.Gate(-20) == 1 and Rules.Gate(0) == 1 and Rules.Gate(20) == 1 and Rules.GateX(1) == 0)
 
 -- 2026-12-26 (owner: "make sure that it always follows your mouse / fingers / keys"): one player at the training, frame by frame. The
 -- line swings from edge to edge as the coins do, and he is on the spring he flies on in Flight/WindTunnel.

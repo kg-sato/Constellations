@@ -3,18 +3,21 @@
 -- horizontal strip. Day 20 (owner: "why is there a train button on the bottom? ... Why is tehre arrow buttons to go to
 -- the next page when all the other games ... use a scroll feature where you can drag"): no pages, no arrows, no TRAIN
 -- button. The strip scrolls by touch drag, mouse drag (with momentum) and the wheel, and settles on a card edge; a
--- little more than three cards show on a PC (two on a phone), so the next one peeks in. Each card: bold title + speed /
--- stamina subtitle + Wing Power multiplier, a big static wing picture (Assets.Wings.<Id> framed tight, ~45 % of the
+-- little more than three cards show on a PC (two on a phone), so the next one peeks in. Each card: bold title + how far
+-- they fly, a big static wing picture (Assets.Wings.<Id> framed tight, ~45 % of the
 -- card; rotating PetVisualController preview as fallback), plum "Tier N" pill with green text and a full-width bottom
--- button: EQUIPPED (slate), EQUIP (lime, HubAction EquipWing), the price of every tier he can pay for (HubAction
+-- button: EQUIPPED (slate), EQUIP (lime, HubAction EquipWing), the price in green on the best pair he can pay for and on no other (HubAction
 -- BuyWing; away from the shop it teleports there first; tiers may be skipped), "NEED 1.2K MORE" (slate, disabled) when
--- short of the next one, a grey price for later tiers. The equipped card gets the neon-lime border. Results are toasted by HUDController.
+-- short of the next one, a grey price on the rest. The equipped card gets the neon-lime border. Results are toasted by HUDController.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = ReplicatedStorage:WaitForChild("Config")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local WingsConfig = require(Config:WaitForChild("WingsConfig"))
+local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig"))
+local LuckMath = require(Shared:WaitForChild("LuckMath"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
 local SectionLook = require(script.Parent:WaitForChild("SectionCard")).LOOK
@@ -89,8 +92,10 @@ function WingShopScreen.Build(body, _args, api)
 		local stroke = UITheme.outline(card, { LightAlpha = 0.55, Share = 0.004 }) -- Day 21: dark band + light line (was a black 0.02 stroke)
 		UITheme.gloss(card, 0.12)
 		Kit.text(card, { Name = "Title", Text = def.Name, Rect = { T[8], T[1], T[9], T[2] }, Stroke = 0.1 })
-		Kit.text(card, { Name = "Sub", Text = string.format("Speed %d  •  Flies %s", def.Speed, UITheme.fmtShort(def.Speed * def.StaminaSeconds)), Rect = { T[8], T[3], T[9], T[4] }, Stroke = 0.12 })
-		Kit.text(card, { Name = "Mult", Text = string.format("x%s Wing Power", tostring(def.WingPowerMult)), Color = C.Gold, Rect = { T[8], T[5], T[9] * 0.94, T[6] }, Stroke = 0.12 })
+		-- one number, how far he flies on them (owner, 2026-12-29: players of any age should see at once what to buy; until then the speed, this and
+		-- the Wing Power), with the levels his wings have from the training: the same number as on its card (UI/TunnelUI)
+		local trained = WorkshopConfig.Levels(Players.LocalPlayer:GetAttribute("Workshop")).Wings
+		Kit.text(card, { Name = "Sub", Text = "Flies " .. UITheme.fmtShort(LuckMath.Flies(tier, trained)), Color = C.Gold, Rect = { T[8], (T[3] + T[5]) / 2, T[9], T[4] * 1.45 }, Stroke = 0.12 })
 		-- Day 25 v4 (owner, 2026-12-19: "the wing ones look excellent too. Make sure to put more effort into those"): the
 		-- kit's halo behind the wings (Kit.halo), of which their light and the feathers that drift off them stay, more of them
 		-- with each tier, in the section's own light colour
@@ -227,6 +232,10 @@ function WingShopScreen.Build(body, _args, api)
 		local equipped = Kit.Num("EquippedWingTier", owned)
 		local dust = Kit.Num("Stardust", 0)
 		money.Set(dust)
+		local best = 0 -- one green button: the best pair he can pay for
+		for tier, def in WingsConfig.List do
+			best = if tier > owned and dust >= def.Cost then tier else best
+		end
 		for tier, c in cards do
 			local def = WingsConfig.List[tier]
 			c.Action = nil
@@ -235,10 +244,10 @@ function WingShopScreen.Build(body, _args, api)
 			elseif tier <= owned then
 				c.Action = "EquipWing"
 				setMode(c, "Equip", "EQUIP", "Cyan", false)
-			elseif dust >= def.Cost then
+			elseif tier == best then
 				c.Action = "BuyWing"
 				setMode(c, "Buy", UITheme.fmtShort(def.Cost), "Lime", false, "icon_cash")
-			elseif tier == owned + 1 then
+			elseif tier == owned + 1 and best == 0 then
 				setMode(c, "Short", "NEED " .. UITheme.fmtShort(def.Cost - dust) .. " MORE", "Slate", true)
 			else
 				setMode(c, "Later", UITheme.fmtShort(def.Cost), "Slate", true, "icon_cash") -- no lock: whoever has the money may skip to it
@@ -250,8 +259,11 @@ function WingShopScreen.Build(body, _args, api)
 	end
 	Kit.watch(bag, nil, { "Stardust", "WingTier", "EquippedWingTier" }, refresh)
 
-	-- open with the next wing to buy in view (the last cards when all are owned)
+	-- open with the pair to buy in view: the best he can pay for, else the next one (the last cards when all are owned)
 	local first = math.clamp(Kit.Num("WingTier", 1), 1, nWings) - 1
+	for tier, def in WingsConfig.List do
+		first = if tier > first + 2 and Kit.Num("Stardust", 0) >= def.Cost then tier - 2 else first
+	end
 	task.defer(function()
 		strip.CanvasPosition = Vector2.new(math.clamp(first * step, 0, maxX()), 0)
 	end)

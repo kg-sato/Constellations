@@ -131,21 +131,22 @@ end
 -- tools/playtest_sim.py plays these numbers; run it after every change.
 export type LadderDef = { Key: string, Name: string, Icon: string, Values: { number }, Costs: { number }, Shown: { number }? }
 ShopConfig.Ladders = {
-	-- Wing Workshop (design 2026-12-19): the key stays "Training" in saves and remotes; players read the ladder as Tailwind
-	{ Key = "Training", Name = "Tailwind", Icon = "icon_wingpower",
+	-- the first one a new player is offered is Pet Money: he has a pet in his pen before he ever trains (2026-12-29)
+	-- the names say what a player gets, in words a child of eight knows (2026-12-29); the keys stay as they are in saves and remotes
+	{ Key = "Training", Name = "Faster Training", Icon = "icon_wingpower",
 		Values = { 1, 2, 4, 8, 16, 32, 64, 110, 180, 290, 460, 740, 1200, 1900, 3000, 4800 },
-		Costs = { 150, 600, 2500, 10000, 45000, 200000, 900000, 4e6, 18e6, 80e6, 360e6, 1.6e9, 7e9, 32e9, 140e9 } },
-	{ Key = "Income", Name = "Pen Income", Icon = "icon_cash",
+		Costs = { 400, 600, 2500, 10000, 45000, 200000, 900000, 4e6, 18e6, 80e6, 360e6, 1.6e9, 7e9, 32e9, 140e9 } },
+	{ Key = "Income", Name = "Pet Money", Icon = "icon_cash",
 		Values = { 1, 1.2, 1.45, 1.75, 2.1, 2.5, 3, 3.5, 4.1, 4.8, 5.6, 6.5, 7.5, 8.7, 10, 12 },
-		Costs = { 400, 1600, 6500, 28000, 120000, 500000, 2.2e6, 9e6, 40e6, 170e6, 750e6, 3.2e9, 14e9, 60e9, 250e9 } },
-	{ Key = "Luck", Name = "Lucky Charm", Icon = "icon_luck",
+		Costs = { 150, 1600, 6500, 28000, 120000, 500000, 2.2e6, 9e6, 40e6, 170e6, 750e6, 3.2e9, 14e9, 60e9, 250e9 } },
+	{ Key = "Luck", Name = "More Luck", Icon = "icon_luck",
 		Values = { 0, 0.1, 0.2, 0.35, 0.5, 0.7, 0.9, 1.1, 1.3, 1.5, 1.7, 1.9, 2.2, 2.5 },
 		Shown = { 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 18, 20 }, -- the times number players read (LuckMath.ShownLuck); the odds use Values
 		Costs = { 1000, 5000, 25000, 120000, 600000, 3e6, 15e6, 75e6, 375e6, 1.8e9, 9e9, 45e9, 220e9 } },
-	{ Key = "Bag", Name = "Bag Size", Icon = "icon_pets",
+	{ Key = "Bag", Name = "Bigger Bag", Icon = "icon_pets",
 		Values = { 50, 75, 100, 150, 200, 300 },
 		Costs = { 2000, 15000, 150000, 1.5e6, 15e6 } },
-	{ Key = "Space", Name = "Pen Space", Icon = "icon_pedestal",
+	{ Key = "Space", Name = "Bigger Pen", Icon = "icon_pedestal",
 		Values = { 0, 1 },
 		Costs = { 20000 } },
 } :: { LadderDef }
@@ -160,6 +161,21 @@ function ShopConfig.LadderValue(key: string, levels: any): (number, number, numb
 	local n = if type(levels) == "table" then tonumber(levels[key]) or 0 else 0
 	n = math.clamp(math.floor(n), 0, #l.Costs)
 	return l.Values[n + 1], n, l.Costs[n + 1], l.Values[n + 2]
+end
+
+-- The Sky Tree is one path (owner, 2026-12-29: "make it more streamlined similar to the other games ... players no matter the age could
+-- immediatly understand what to buy"): of all five ladders only the cheapest next level is for sale, here, on the pen's sign and on the offer
+-- card alike. Returns its ladder's key, that level, its price, the value now and then; nil when everything is bought. penFull = the pen has
+-- its last space already, so Pen Space is left out.
+function ShopConfig.NextUpgrade(levels: any, penFull: boolean?): (string?, number, number, number, number)
+	local key: string?, level, cost, now, after = nil, 0, math.huge, 0, 0
+	for _, l in ShopConfig.Ladders do
+		local v, n, c, nv = ShopConfig.LadderValue(l.Key, levels)
+		if c and c < cost and not (l.Key == "Space" and penFull) then
+			key, level, cost, now, after = l.Key, n + 1, c, v, nv :: number
+		end
+	end
+	return key, level, cost, now, after
 end
 
 -- the Lucky Charm's times number for a value of its ladder; between two levels (a count-up) the lower one's

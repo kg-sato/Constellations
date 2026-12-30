@@ -1199,7 +1199,7 @@ function layout(mt) -- assigns the forward-declared local
 	layoutCoach(mt)
 	-- one popup at a time (owner, 2026-12-27: "make sure that there isn't any overlap when there are popups in the hud so that the ui
 	-- doesnt look cluttered"): while an offer, a banner, a tip or the large CALL THEM BACK! is up, the side cards step aside and the notices wait
-	local popup = coach.Offer or (M.LuckBanner ~= nil and M.LuckBanner.Bottom() > 0) or tip or lp:GetAttribute("TunnelCard") == true
+	local popup = coach.Offer or (M.LuckBanner ~= nil and M.LuckBanner.Bottom() > 0) or tip
 		or (callBack and (mt.Touch or lp:GetAttribute("CallBackDocked") ~= true))
 	welcome.Wait = popup
 	layoutWelcome(mt)
@@ -1213,7 +1213,6 @@ function layout(mt) -- assigns the forward-declared local
 	local away = popup
 	placeRight(mt, away)
 	if M.Toasts then
-		M.Toasts.SetHeld(lp:GetAttribute("TunnelCard") == true, "TunnelCard") -- it stands where they do
 		local topY = math.max(banner, capBottom, if mt.Touch then (if flight then 0.165 else 0.2) else math.max(0.115, 0.04 + pushTop)) -- in flight between the section pill and the ring pays
 		local lane, alone = nil, window or popup -- with a window open one notice at a time: a stack would reach up over the window's buttons
 		if mt.Touch then
@@ -1494,7 +1493,7 @@ function HUDController.Init(ctx)
 			layout(lastMt) -- coach line off / back, toasts under the training counter
 		end
 	end)
-	for _, mark in { "CallBack", "CallBackDocked", "TunnelCard" } do
+	for _, mark in { "CallBack", "CallBackDocked" } do
 		lp:GetAttributeChangedSignal(mark):Connect(function()
 			if lastMt then
 				layout(lastMt)
@@ -1543,7 +1542,7 @@ function HUDController.Init(ctx)
 		M.OfferCard.Mount(hud, { State = ctx.State, OpenScreen = openScreen, HubAction = hubAction, Busy = function()
 			local cine = ctx.Get("Cinematics")
 			return hudMode ~= "Hub" or luckDue or ctx.State.DailyDue or (M.AirshipCard ~= nil and M.AirshipCard.Due()) or (M.ScreenManager ~= nil and M.ScreenManager.IsOpen()) or (M.LuckBanner ~= nil and M.LuckBanner.IsUp()) or (cine ~= nil and cine.IsPlaying())
-				or Players.LocalPlayer:GetAttribute("Training") == true or Players.LocalPlayer:GetAttribute("TunnelCard") == true -- its card stands at the same place
+				or Players.LocalPlayer:GetAttribute("Training") == true
 				or phoneBusy()
 		end, OnChange = function()
 			if lastMt then

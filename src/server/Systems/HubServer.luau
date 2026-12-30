@@ -1263,7 +1263,8 @@ function HubServer.RaiseLevel(player: Player, key: string): (number, number)
 	return level + 1, nextValue
 end
 
--- One level of a ShopConfig.Ladders upgrade, from anywhere (Day 11: no walk to a station for an upgrade).
+-- The next upgrade of the Sky Tree's one path (ShopConfig.NextUpgrade), from anywhere (Day 11: no walk to a station for an upgrade).
+-- Key = the one the player saw: another one is refused, so two quick presses never buy something he has not read yet.
 actions.BuyLevel = function(player: Player, p: any): (boolean, Info?)
 	local data = pm.GetData(player)
 	local key = p and p.Key
@@ -1278,6 +1279,9 @@ actions.BuyLevel = function(player: Player, p: any): (boolean, Info?)
 	if key == "Space" and maxPed(player) >= PEDESTALS then
 		return fail("Your pen is already full size")
 	end
+	if key ~= ShopConfig.NextUpgrade(data.Levels, maxPed(player) >= PEDESTALS) then
+		return fail("Another upgrade comes first")
+	end
 	if pm.SpendStardust(player, cost, "Shop", key) ~= true then -- without the level: past 100 names the dashboard says "Other"
 		return fail("Not enough money", { Cost = cost })
 	end
@@ -1286,32 +1290,32 @@ actions.BuyLevel = function(player: Player, p: any): (boolean, Info?)
 	return true, { Key = key, Level = now, Value = value }
 end
 
--- Wing Workshop (docs/superpowers/specs/2026-12-19-wing-workshop-design.md): one level of a wing stat for Wing Power, from
--- anywhere in the hub like BuyLevel. The next level must lie within the equipped wing tier's cap; `why` names a refusal
--- for the training screen ("state", "stat", "cap", "power"). Other clients read the Workshop attribute (ProfileManager.SyncAttributes).
+-- Wing Workshop (docs/superpowers/specs/2026-12-19-wing-workshop-design.md): the wings' next level, all three stats at once
+-- (WorkshopConfig.Offers), for Wing Power, from anywhere in the hub like BuyLevel. It must lie within the equipped wing tier's cap; `why`
+-- names a refusal for the training screen ("state", "stat", "cap", "power"). Other clients read the Workshop attribute (ProfileManager.SyncAttributes).
 actions.WorkshopBuy = function(player: Player, p: any): (boolean, Info?)
 	if not inHub(player) then -- as EquipWing: a Wing Size level re-attaches the wings, never on a flying character
 		return fail("Land first", { why = "state" })
 	end
 	local data = pm.GetData(player)
-	local stat = p and p.Stat
-	if not table.find(WorkshopConfig.Stats, stat) then
+	local stat, w = p and p.Stat, data.Workshop
+	if not table.find(WorkshopConfig.Offers, stat) then
 		return fail("Bad request", { why = "stat" })
 	end
-	local level = data.Workshop[stat] + 1
+	local level = math.min(w.WingSize, w.TopSpeed, w.Glide) + 1
 	if not int(level, 1, WorkshopConfig.Cap(data.EquippedWingTier)) then
 		return fail(if level > WorkshopConfig.MaxLevel then "Already at the highest level" else "Locked until tier " .. level, { why = "cap" })
 	end
-	local cost = WorkshopConfig.Cost(stat, level)
+	local cost = WorkshopConfig.WingsCost(w, level)
 	if pm.SpendWingPower(player, cost, "Workshop" .. stat) ~= true then
 		return fail("Not enough Wing Power", { why = "power", Cost = cost })
 	end
-	data.Workshop[stat] = level
+	for _, s in WorkshopConfig.Stats do
+		w[s] = math.max(w[s], level)
+	end
 	funnel(player, "FirstUpgrade")
 	commit(player, data, { "Workshop" })
-	if stat == "WingSize" then
-		HubServer.AttachWing(player) -- the wings on the back grow at once
-	end
+	HubServer.AttachWing(player) -- the wings on the back grow at once
 	return true, { Stat = stat, Level = level, WingPower = data.WingPower }
 end
 

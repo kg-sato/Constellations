@@ -18,6 +18,7 @@ local Config = ReplicatedStorage:WaitForChild("Config")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local WingsConfig = require(Config:WaitForChild("WingsConfig"))
 local ShopConfig = require(Config:WaitForChild("ShopConfig"))
+local WorldConfig = require(Config:WaitForChild("WorldConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
 local Figures = require(script.Parent:WaitForChild("Figures"))
@@ -33,7 +34,6 @@ local SHOW_SECONDS = 7.5
 local SLEEP_SECONDS = 45
 local SETTLE_SECONDS = 2.5 -- after a return to the hub, and after a new section's card, so the offer never lands on either
 local TRAIN_EVERY, TRAIN_SKIP = 3, 6 -- hub returns between train offers, and after its X
-local OFFER_LEVELS = { "Training", "Income", "Luck" } -- upgrades worth a card; the cheapest affordable one is offered
 
 -- Veil: the card's colours; new wings take their section's, as in the Wing Shop, and let it show through
 local LOOK = {
@@ -43,7 +43,7 @@ local LOOK = {
 }
 
 -- an upgrade's and the training's own sign, in rows over the whole card as on the Shop's boosts; new wings have their section
-local SIGN = { Training = "pat_wing", Income = "pat_money", Luck = "pat_luck" }
+local SIGN = { Training = "pat_wing", Income = "pat_money", Luck = "pat_luck", Bag = "pat_paw", Space = "pat_paw" }
 
 local o = {} -- Mount options: State, OpenScreen, HubAction, Busy, OnChange
 local el = nil
@@ -61,16 +61,10 @@ local function num(name)
 	return tonumber(Players.LocalPlayer:GetAttribute(name)) or 0
 end
 
--- the cheapest affordable upgrade of OFFER_LEVELS
+-- the one next upgrade (ShopConfig.NextUpgrade) and its price
 local function nextLevel()
-	local best, bestCost = nil, math.huge
-	for _, key in OFFER_LEVELS do
-		local _, _, cost = ShopConfig.LadderValue(key, o.State.Profile.Levels)
-		if cost and cost < bestCost then
-			best, bestCost = key, cost
-		end
-	end
-	return best, bestCost
+	local key, _, cost = ShopConfig.NextUpgrade(o.State.Profile.Levels, num("MaxPedestals") >= WorldConfig.PEDESTALS_PER_PLOT)
+	return key, cost
 end
 
 -- what the card should offer right now: kind, id (wing tier or ladder key)
@@ -84,6 +78,10 @@ local function wanted()
 	end
 	if SectionCard.Shown() or AirshipCard.Shown() then
 		sleepUntil = math.max(sleepUntil, os.clock() + SETTLE_SECONDS)
+	end
+	local pg = lp:FindFirstChildOfClass("PlayerGui")
+	if pg and pg:FindFirstChild("HomecomingMoney") then
+		return nil -- the run's money is still on its way into the HUD (Cine/HomecomingFilm): it flew right over the card
 	end
 	if o.Busy() or o.State.FlightState ~= "Hub" or lp:GetAttribute("DataLoaded") ~= true or os.clock() < sleepUntil then
 		return nil

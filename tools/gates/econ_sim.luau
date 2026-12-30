@@ -290,23 +290,21 @@ local function play(seed, skill)
 				mark("wings " .. wing, "buy")
 				again = true
 			end
-			for _, l in Shop.Ladders do
-				local value, n, cost, nextValue = Shop.LadderValue(l.Key, levels)
-				-- a cheaper upgrade first, but never one that puts the next wings far off; a bag only when it is filling up
-				if cost and dust >= cost * (if l.Key == "Bag" and count < bag * 0.6 then 4 else 1) and (not nw or cost <= nw.Cost * OPT.side) then
-					pass(OPT.menuSeconds)
-					dust -= cost
-					levels[l.Key] = n + 1
-					note("tree", l.Name, { cost = cost, n = n + 1 })
-					mark(l.Key .. " " .. (n + 1), "buy")
-					if l.Key == "Space" then
-						peds = math.min(10, peds + nextValue - value)
-					elseif l.Key == "Bag" then
-						bag = math.max(bag, nextValue)
-					end
-					refresh()
-					again = true
+			-- the Sky Tree is one path (2026-12-29): its next upgrade, but never one that puts the next wings far off
+			local tree, n, cost, value, nextValue = Shop.NextUpgrade(levels, peds >= 10)
+			if tree and dust >= cost and (not nw or cost <= nw.Cost * OPT.side) then
+				pass(OPT.menuSeconds)
+				dust -= cost
+				levels[tree] = n
+				note("tree", Shop.LadderByKey[tree].Name, { cost = cost, n = n })
+				mark(tree .. " " .. n, "buy")
+				if tree == "Space" then
+					peds = math.min(10, peds + nextValue - value)
+				elseif tree == "Bag" then
+					bag = math.max(bag, nextValue)
 				end
+				refresh()
+				again = true
 			end
 			local up, price = nil, math.huge -- the ship's cheapest next level
 			for _, key in Ship.Order do
@@ -324,22 +322,19 @@ local function play(seed, skill)
 				refresh()
 				again = true
 			end
-			-- Wing Workshop: the cheapest level under the wing tier's cap, whenever it is affordable
+			-- Wing Workshop: the wings' next level (all three stats), under the wing tier's cap, whenever it is affordable
 			if OPT.workshop then
-				local pick, cost = nil, math.huge
-				for _, s in Workshop.Stats do
-					local c = Workshop.Cost(s, lv[s] + 1)
-					if lv[s] < Workshop.Cap(wing) and c < cost then
-						pick, cost = s, c
-					end
-				end
-				if pick and wp >= cost then
+				local n = math.min(lv.WingSize, lv.TopSpeed, lv.Glide) + 1
+				local cost = Workshop.WingsCost(lv, n)
+				if n <= Workshop.Cap(wing) and wp >= cost then
 					pass(OPT.menuSeconds)
 					wp -= cost
 					spent += cost
-					lv[pick] += 1
-					note("training", Workshop.Names[pick], { cost = cost, n = lv[pick] })
-					mark("workshop " .. pick .. " " .. lv[pick], "buy")
+					for _, s in Workshop.Stats do
+						lv[s] = math.max(lv[s], n)
+					end
+					note("training", Workshop.Names.Wings, { cost = cost, n = n })
+					mark("workshop " .. n, "buy")
 					again = true
 				end
 			end

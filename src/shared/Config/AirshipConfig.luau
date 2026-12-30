@@ -23,6 +23,18 @@ AirshipConfig.Upgrades = {
 } :: { [string]: any }
 AirshipConfig.FullCrew = 3 -- this many best pets fill a crate; every pet more (Cabin) comes on top
 AirshipConfig.Order = { "Speed", "Cargo", "Cabin" }
+-- the ship too has one next upgrade (2026-12-29): the cheapest next level of the three. Returns its key, that level and its price; nil = all bought
+function AirshipConfig.NextUpgrade(ship: any): (string?, number, number)
+	local best: string?, level, price = nil, 0, math.huge
+	for _, key in AirshipConfig.Order do
+		local n = tonumber(ship[key]) or 1
+		local cost = AirshipConfig.Upgrades[key].Cost[n + 1]
+		if cost and cost < price then
+			best, level, price = key, n + 1, cost
+		end
+	end
+	return best, level, price
+end
 AirshipConfig.Looks = { 8, 13 } -- its three levels together from which it looks better (3 = all of them at 1)
 
 -- where it can sail: a new trip with every section from 10 on. Prize is in every crate of that trip; Gold and Rainbow = how many times as

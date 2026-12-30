@@ -283,7 +283,7 @@ function Rules.Help(aim: number, hand: number, to: number?, storm: number?): num
 	return push + (if pull * push < 0 then 0 else pull)
 end
 
--- the three gates for a player's Workshop levels, equipped wing tier and Wing Power: "open", "poor" (not enough Wing Power), "tier"
+-- the gate (WorkshopConfig.Offers: one, his wings; three until 2026-12-29) for a player's Workshop levels, equipped wing tier and Wing Power: "open", "poor" (not enough Wing Power), "tier"
 -- (waits for the next wing tier), "done" (every level bought), "asked" (one of `orders`, which wait for the server's answer: what they
 -- cost is no longer there for another); and whether any of them opens
 function Rules.Offer(levels: { [string]: number }, tier: number, power: number, orders: { Order }?): ({ Gate }, boolean)
@@ -294,9 +294,9 @@ function Rules.Offer(levels: { [string]: number }, tier: number, power: number, 
 			power -= o.Cost
 		end
 	end
-	for _, stat in WorkshopConfig.Stats do
+	for _, stat in WorkshopConfig.Offers do
 		local level = levels[stat]
-		local cost = WorkshopConfig.Cost(stat, level + 1)
+		local cost = WorkshopConfig.WingsCost(levels, level + 1)
 		local state = if asked[stat] then "asked" elseif level >= WorkshopConfig.MaxLevel then "done" elseif level >= WorkshopConfig.Cap(tier) then "tier" elseif power < cost then "poor" else "open"
 		any = any or state == "open" or state == "asked"
 		table.insert(gates, { Stat = stat, Level = level + 1, Cost = cost, State = state })
@@ -314,14 +314,18 @@ function Rules.Lowest(levels: { [string]: number }): number
 	return low
 end
 
--- the gate a player at x flies through: a third of the lane each, there is no way past them
+-- the gates stand side by side round the middle of the lane, and there is no way past them: which one a player at x flies through, and the
+-- middle of the i-th
+function Rules.GateX(i: number): number
+	return Rules.LANE * (i - (#WorkshopConfig.Offers + 1) / 2)
+end
 function Rules.Gate(x: number): number
-	return if x < -Rules.LANE / 2 then 1 elseif x > Rules.LANE / 2 then 3 else 2
+	return math.clamp(math.floor(x / Rules.LANE + (#WorkshopConfig.Offers + 1) / 2 + 0.5), 1, #WorkshopConfig.Offers)
 end
 
 -- the one he takes by himself: the cheapest that is open
 function Rules.Pick(gates: { Gate }): number
-	local best, cost = 2, math.huge
+	local best, cost = math.ceil(#gates / 2), math.huge
 	for i, g in gates do
 		if g.State == "open" and g.Cost < cost then
 			best, cost = i, g.Cost

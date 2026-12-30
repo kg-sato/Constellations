@@ -4,7 +4,11 @@
 -- and the one place every ShopConfig ladder is bought (the Shop lost its Upgrades tab, so Bag Size and Pen Space were
 -- on sale nowhere). Storyboard: qa/canvas/13-upgrade-hut/v1-storyboard.html (tools/upgrade_hut_board.py).
 -- The tree is presentation only. Costs, effects and level counts are ShopConfig's, every buy is HubAction "BuyLevel"
--- { Key } checked by the server (HubServer), and no upgrade waits on another.
+-- { Key } checked by the server (HubServer).
+-- v13 (owner, 2026-12-29: "Alot of the upgrades are confusing and hard to understand, make it more streamlined similar to the other games ...
+--   give players less options to diverge"): one path. Of the whole tree only one level is next (ShopConfig.NextUpgrade, the cheapest one, the same
+--   as on the pen's sign): it alone glows and has a price and it is on the card. A click on it, on its price or on the button buys it; a click
+--   anywhere else only leads there. A buy moves on to the next one, on whichever bough that is, and the view goes there.
 -- v2 (Day 24, owner: "The tree is way too linear ... Make it in the TSR style of UI. Have the 3D side panel look too"):
 -- the Pets screen's TSR chassis with the tilted 3D stat card (Kit.card3D) beside it.
 -- v3 (Day 25, owner: "The sky tree screen isnt expanded enough, there arent enough upgrades and it looks too small. It
@@ -122,11 +126,11 @@ local GROUP_ORDER = { "Pens", "Wings", "Pets" } -- the order the opening wakes t
 -- does not list still gets a branch (its word from its Name, its group and words from its own Group and Does, else PETS, its
 -- colour from the group), but its bough has to be put into SkyTreeLayout.
 local ROWS = {
-	{ Key = "Space", Label = "SPACE", Group = "Pens", Art = "teal", Does = "One more space in your pen" },
-	{ Key = "Income", Label = "INCOME", Group = "Pens", Art = "green", Token = "bill", Does = "Multiplies everything your pen earns" },
-	{ Key = "Training", Label = "TAILWIND", Group = "Wings", Art = "blue", Token = "up", Does = "Wing Power a second while you train" },
-	{ Key = "Luck", Label = "LUCK", Group = "Pets", Art = "violet", Token = "clover", Does = "Better odds of rare pets" },
-	{ Key = "Bag", Label = "BAG", Group = "Pets", Art = "pink", Token = "paw", Does = "Pets your bag can carry" },
+	{ Key = "Space", Label = "SPACE", Group = "Pens", Art = "teal", Does = "One more pet in your pen" },
+	{ Key = "Income", Label = "INCOME", Group = "Pens", Art = "green", Token = "bill", Does = "All your pets make more money" },
+	{ Key = "Training", Label = "TRAINING", Group = "Wings", Art = "blue", Token = "up", Does = "More Wing Power when you train" },
+	{ Key = "Luck", Label = "LUCK", Group = "Pets", Art = "violet", Token = "clover", Does = "You find rarer pets" },
+	{ Key = "Bag", Label = "BAG", Group = "Pets", Art = "pink", Token = "paw", Does = "You can carry more pets" },
 }
 local function branchesOf(ladders, rows)
 	local byKey, out, listed = {}, {}, {}
@@ -249,21 +253,6 @@ local function allLevels(branches)
 		n += #t.Ladder.Costs
 	end
 	return n
-end
-
--- how many ladders still have a level to buy, and how many of those the player can buy now (the hut's sign)
-function SkyTreeScreen.Ready(lv, cash)
-	local ready, left = 0, 0
-	for _, l in ShopConfig.Ladders do
-		local _, _, cost = ShopConfig.LadderValue(l.Key, lv)
-		if cost and not (l.Key == "Space" and penFull(lv)) then
-			left += 1
-			if cash >= cost then
-				ready += 1
-			end
-		end
-	end
-	return ready, left
 end
 
 -- an invisible tap area (a TextButton with no text: TextScaled does not apply)
@@ -898,6 +887,7 @@ function SkyTreeScreen.Build(body, args, api)
 	local moved, pinched, tapQuietUntil = false, false, 0 -- a drag / two fingers have moved it (until all are up), or just ended: no release of theirs is a tap
 	local hitAt = {} -- tap area -> its tree point (a gamepad's selection pulls it into view)
 	local select, showCard, click -- forward
+	local goalKey = nil -- the upgrade whose next level is the one to buy (nil: all are bought)
 	local picks, grabs = 0, 0 -- taps on nodes, tiles and buttons (a tap on the bare tree puts the phone's card drawer away); presses on the tree
 
 	local function tapOk()
@@ -912,6 +902,16 @@ function SkyTreeScreen.Build(body, args, api)
 		end
 		known[key] = nil
 		return n
+	end
+
+	-- the one level to buy next, as the tree shows its levels
+	local function findGoal(lv)
+		local shown = {}
+		for _, l in ShopConfig.Ladders do
+			shown[l.Key] = owned(l.Key, lv)
+		end
+		goalKey = ShopConfig.NextUpgrade(shown, penFull(lv))
+		return goalKey
 	end
 
 	-- a level: the upgrade's token, or for a milestone a tile with its picture and, at its foot, what it gives
@@ -1125,18 +1125,18 @@ function SkyTreeScreen.Build(body, args, api)
 			node.Holder.Size = to
 		end
 	end
-	-- a level's words: its number (a maxed top has a star in its place), and what it gives: at the foot of every milestone, on a
-	-- small level only while it is the next one. ahead: they are made and stay out of sight (the opening does that before the levels wake)
+	-- a level's words, once it is bought or the next one (v13: the locked ones said theirs too, 47 numbers round the one that matters): its number
+	-- (a maxed top has a star in its place), and what it gives: at the foot of every milestone, on a small level only while it is the next one. ahead: they are made and stay out of sight (the opening does that before the levels wake)
 	local function paintWords(w, lvl, ahead)
 		local node, token = w.Nodes[lvl], w.Def.Token
-		local shown = detail and node.State ~= nil and node.Holder.Visible -- (the opening wakes the levels one by one)
+		local lit = node.State ~= "locked" and node.State ~= "fog"
+		local shown = lit and detail and node.State ~= nil and node.Holder.Visible -- (the opening wakes the levels one by one)
 		local function word(name, has, text, size, pos, z)
 			if has and (shown or ahead) and not node[name] then
 				node[name] = style(UITheme.label(node.Body, { Name = name, Text = text, Size = size, Position = pos, ZIndex = z, Stroke = false, Glow = true }), "Name")
 			end
 			if node[name] then
 				node[name].Visible = has and shown
-				node[name].TextTransparency = if node.State == "fog" then 0.2 else 0
 			end
 		end
 		if node.Tile then
@@ -1169,9 +1169,9 @@ function SkyTreeScreen.Build(body, args, api)
 		local piece = if node.Tile then "tile_" .. (if crowned then "gold" elseif lit then w.Def.Art else "locked") else w.Def.Token .. (if lit then "" else "_locked")
 		aim(node.Gem, NODES[piece], false)
 		node.Gem.ImageColor3 = if far then AWAY else C.White
-		node.Gem.ImageTransparency = if far then 0.08 else 0
+		node.Gem.ImageTransparency = if far then 0.5 elseif state == "locked" then 0.3 else 0 -- quiet: only the next one speaks
 		if node.Icon then -- out of reach its picture is frosted over
-			node.Icon.ImageTransparency = if lit then 0 elseif far then 0.5 else 0.35
+			node.Icon.ImageTransparency = if lit then 0 elseif far then 0.75 else 0.55
 			node.Icon.Visible = not crowned
 		end
 		if crowned and not node.Star then
@@ -1317,8 +1317,9 @@ function SkyTreeScreen.Build(body, args, api)
 	local function paintLadder(w, lv, cash)
 		local key = w.Def.Key
 		local show = owned(key, lv)
+		local mine = key == goalKey
 		for lvl = 1, w.Max do
-			paintNode(w, lvl, if lvl <= show then (if lvl == w.Max then "crown" else "owned") elseif lvl == show + 1 then "next" elseif lvl > show + 5 then "fog" else "locked")
+			paintNode(w, lvl, if lvl <= show then (if lvl == w.Max then "crown" else "owned") elseif lvl == show + 1 and mine then "next" elseif lvl > show + 5 then "fog" else "locked")
 		end
 		w.Show = show
 		w.Head.ChipText.Text = if show >= w.Max then "MAX" else show .. "/" .. w.Max
@@ -1327,14 +1328,14 @@ function SkyTreeScreen.Build(body, args, api)
 		-- the next level and its price; a maxed upgrade has MAX at its last one
 		local cost = w.Ladder.Costs[show + 1]
 		local full = key == "Space" and penFull(lv)
-		local can = cost ~= nil and not full and cash >= cost
+		local can = mine and cost ~= nil and cash >= cost
 		local lvl = math.min(show + 1, w.Max)
-		local nd, priced = w.L[lvl], introDone and detail
+		local nd, priced = w.L[lvl], introDone and detail and (mine or not cost)
 		local fits = if priced and cost then lvl else 0 -- the level its tap areas stand for
 		local from = if w.Price.Visible and w.At then w.L[w.At].Pill else nil
 		w.Price.Visible = priced
-		w.Halo.Visible = introDone and cost ~= nil
-		wear(w, if introDone and cost then lvl else nil, can)
+		w.Halo.Visible = introDone and mine
+		wear(w, if introDone and mine then lvl else nil, can)
 		local up = if introDone and can then lvl else nil
 		if w.Rises ~= up then
 			if w.Rises then -- the last one lies at its place again
@@ -1429,12 +1430,14 @@ function SkyTreeScreen.Build(body, args, api)
 			return
 		end
 		local lv, cash = lvNow(), Kit.Num("Stardust", 0)
+		findGoal(lv)
 		for _, t in TW do
 			paintLadder(twig[t.Key], lv, cash)
 		end
 		count()
 		if sel then
-			if sel.Follow then -- the card stays on the upgrade's true next level
+			if sel.Follow then -- the card stays on the one next level
+				sel.Key = goalKey or sel.Key
 				sel.Level = math.min(owned(sel.Key, lv) + 1, twig[sel.Key].Max)
 			end
 			placeRing()
@@ -1681,6 +1684,7 @@ function SkyTreeScreen.Build(body, args, api)
 		end
 		-- lvl: the level that was clicked, nil = the medallion
 		local function buyNext(key, lvl)
+			key = goalKey or key -- there is one level to buy, whatever was clicked
 			local w, press = twig[key], asked[key]
 			if testLv then -- (its levels are made up)
 				return
@@ -1714,10 +1718,11 @@ function SkyTreeScreen.Build(body, args, api)
 				local press = asked[t.Key]
 				if press and press.Yes and known[t.Key] == nil then
 					asked[t.Key] = nil
-					if press.More > 0 then
-						buyNext(t.Key, press.Lvl)
-						if asked[t.Key] then
-							asked[t.Key].More = press.More - 1
+					local to = goalKey
+					if press.More > 0 and to then
+						buyNext(to)
+						if asked[to] then
+							asked[to].More = press.More - 1
 						end
 					end
 				end
@@ -1774,6 +1779,19 @@ function SkyTreeScreen.Build(body, args, api)
 			end
 			picks += 1
 			local f = if pad then nil else pressAt
+			local on = goalKey and owned(goalKey, lvNow()) + 1
+			if key == goalKey and lvl == nil then -- its medallion
+				lvl = on
+			end
+			if goalKey and (key ~= goalKey or lvl ~= on) and not runs(f, key, lvl) then -- anywhere else: it leads to the one next level and buys nothing
+				run = nil
+				select(goalKey)
+				UITheme.pop(twig[goalKey].Nodes[on].Holder, 0.7, 0.3)
+				UITheme.pop(twig[goalKey].Price, 0.8, 0.3)
+				once("UIClick", 0.05)
+				follow()
+				return
+			end
 			if runs(f, key, lvl) then
 				run.At, run.N = os.clock(), run.N + 1
 				if run.N > 2 or not run.Paid then -- (a double click whose first click has bought: that was it)
@@ -2534,44 +2552,10 @@ function SkyTreeScreen.Build(body, args, api)
 	end
 
 	------------------------------------------------------------------------------------------------------ opening
-	-- the cheapest next level the player can afford, else the cheapest next level
-	local function cheapest(lv, cash)
-		local best, bestCost, any, anyCost = nil, math.huge, nil, math.huge
-		for _, t in TW do
-			local cost = t.Ladder.Costs[levelOf(t.Key, lv) + 1]
-			if cost and not (t.Key == "Space" and penFull(lv)) then
-				if cash >= cost and cost < bestCost then
-					best, bestCost = t.Key, cost
-				end
-				if cost < anyCost then
-					any, anyCost = t.Key, cost
-				end
-			end
-		end
-		return best or any or TW[1].Key
-	end
-	-- where a view that cannot show the whole tree goes: the next levels if they all fit, else the selected one
+	-- where a view that cannot show the whole tree goes: to the one next level
 	local function openingSpot()
-		local lv = lvNow()
-		local lo, hi = nil, nil
-		for _, t in TW do
-			local w = twig[t.Key]
-			local n = levelOf(t.Key, lv)
-			if n < w.Max then
-				local p = w.L[n + 1].P
-				lo = if lo then Vector2.new(math.min(lo.X, p.X), math.min(lo.Y, p.Y)) else p
-				hi = if hi then Vector2.new(math.max(hi.X, p.X), math.max(hi.Y, p.Y)) else p
-			end
-		end
 		local here = twig[sel.Key].L[sel.Level].P
-		if not lo then
-			return here
-		end
-		local span = (hi - lo + Vector2.new(3, 3)) * u
-		if span.X <= Vw and span.Y <= Vh then
-			return lo:Lerp(hi, 0.5)
-		end
-		-- v3b: else the spot that shows the most levels with the selected one well inside (a phone sees a strip of it)
+		-- v3b: the spot that shows the most levels with that one well inside (a phone sees a strip of it)
 		local hw, hh = Vw / (2 * u), Vh / (2 * u)
 		local function count(c)
 			local n = 0
@@ -2615,7 +2599,7 @@ function SkyTreeScreen.Build(body, args, api)
 		return best
 	end
 	refresh()
-	select(if twig[args.Key] then args.Key else cheapest(lvNow(), Kit.Num("Stardust", 0)))
+	select(findGoal(lvNow()) or TW[1].Key)
 	-- v5: a screen that shows the whole tree with its words readable (a PC) opens on it; a phone does while the boughs grow,
 	-- then glides in to the next levels
 	local whole = zFit() * u >= 24.9

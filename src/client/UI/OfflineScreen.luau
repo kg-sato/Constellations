@@ -80,7 +80,7 @@ local LOOK = {
 }
 local CASH = { { 1, "icon_cash_fan" }, { 4, "icon_cash_stacks" }, { 12, "icon_cash_heap" }, { math.huge, "icon_cash_hoard" } } -- up to so many hours: a bigger pile
 -- a level of the tree as the tree shows it (SkyTreeScreen): its tile in the sheet tree_nodes, and its name there
-local NODE = { Space = { 284, 0, "SPACE" }, Income = { 0, 0, "INCOME" }, Training = { 568, 0, "TAILWIND" }, Luck = { 0, 284, "LUCK" }, Bag = { 284, 284, "BAG" } }
+local NODE = { Space = { 284, 0, "SPACE" }, Income = { 0, 0, "INCOME" }, Training = { 568, 0, "TRAINING" }, Luck = { 0, 284, "LUCK" }, Bag = { 284, 284, "BAG" } }
 local CORNER = 0.1 -- a tile's
 local PIC, PIC_H = 0.325, 0.54 -- where a tile's picture stands
 local WING, WING_ROOM = 0.86, 1.85 -- the wings' height in it, and how many times that their view is high

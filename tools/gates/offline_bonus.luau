@@ -66,6 +66,9 @@ local okAll, err = pcall(function()
 		return 0
 	end } }
 	local ctx = { Modules = mods, Get = function(name)
+		if name == "EventServer" and not mods.EventServer then -- no event is on
+			return { ActiveMajor = function() end }
+		end
 		return mods[name]
 	end, Remotes = { Get = function(name)
 		return remotes[name]
@@ -234,7 +237,7 @@ local okAll, err = pcall(function()
 	away(700)
 	local money = data.Stardust
 	ok, info = claim()
-	check("tree: two levels for one absence, however much is saved, and at most the next one's price stays (600)", #info.Grown == 2 and keysOf(info.Grown) == "Training1,Income1"
+	check("tree: two levels for one absence, however much is saved, and at most the next one's price stays (600)", #info.Grown == 2 and keysOf(info.Grown) == "Income1,Training1"
 		and info.Next == "Training" and data.TreeFund == 600, data.TreeFund)
 	check("tree: the player's money only got the bonus", data.Stardust == money + info.Stardust)
 	join({ TreeFund = 100, Levels = { Training = 15, Income = 15, Luck = 13, Bag = 1, Space = 0 }, MaxPedestals = 4 }, {})
@@ -252,10 +255,13 @@ local okAll, err = pcall(function()
 	ok, info = claim()
 	check("tree: a full pen gets no Pen Space level, and a tree with nothing left to grow has no bar", ok and #info.Grown == 0 and info.Next == nil and data.MaxPedestals == 10)
 	join({ Stardust = 1000, Levels = {} }, { commons[1] })
-	local bought, buy = actions.BuyLevel(player, { Key = "Training" })
-	check("tree: a bought level still costs its price and answers as before", bought and buy.Key == "Training" and buy.Level == 1 and buy.Value == 2 and data.Stardust == 850 and data.Levels.Training == 1)
-	local poor, why = actions.BuyLevel(player, { Key = "Luck" })
-	check("tree: a level the player cannot pay for is still refused", poor == false and why.reason == "Not enough money" and why.Cost == 1000 and data.Stardust == 850)
+	local bought, buy = actions.BuyLevel(player, { Key = "Income" })
+	check("tree: a bought level still costs its price and answers as before", bought and buy.Key == "Income" and buy.Level == 1 and buy.Value == 1.2 and data.Stardust == 850 and data.Levels.Income == 1)
+	local early, first = actions.BuyLevel(player, { Key = "Luck" })
+	check("tree: a level that is not the next one is refused", early == false and first.reason == "Another upgrade comes first" and data.Stardust == 850)
+	data.Stardust = 300
+	local poor, why = actions.BuyLevel(player, { Key = "Training" })
+	check("tree: a level the player cannot pay for is still refused", poor == false and why.reason == "Not enough money" and why.Cost == 400 and data.Stardust == 300)
 
 	-- standing around (AFK)
 	local function stand(seconds, busy)
@@ -301,7 +307,7 @@ local okAll, err = pcall(function()
 	Offline.Double(player)
 	check("2x: bought after a claim, it pays that bonus once more", data.Stardust == 2 * s1 and data.WingPower == 2 * w1 and data.OfflineDoubles == 0 and #sent == 1 and sent[1][1] == "ClaimRestedBonus"
 		and sent[1][3].Stardust == info.Stardust and sent[1][3].Id ~= info.Id, data.Stardust)
-	check("2x: the tree grew twice as well (1,800 twice; 600 stayed after the first)", keysOf(info.Grown) == "Training1,Income1" and keysOf(sent[1][3].Grown) == "Training2,Luck1" and near(data.TreeFund, 800),
+	check("2x: the tree grew twice as well (1,800 twice; 600 stayed after the first)", keysOf(info.Grown) == "Income1,Training1" and keysOf(sent[1][3].Grown) == "Training2,Luck1" and near(data.TreeFund, 800),
 		`{keysOf(info.Grown)} then {keysOf(sent[1][3].Grown)}, {data.TreeFund} left`)
 	Offline.Double(player)
 	check("2x: a second one waits for the next bonus instead of paying the same one a third time", data.Stardust == 2 * s1 and data.OfflineDoubles == 1)

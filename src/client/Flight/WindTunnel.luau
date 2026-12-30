@@ -76,8 +76,8 @@ local CHEER = 1.5 -- seconds an upgrade shows on him
 local SCALE = { 0, 2, 4, 7, 9, 12, 14, 16, 19, 21 } -- the notes of a line, in semitones
 local FACE = CFrame.Angles(-0.25, 0, 0) -- a coin leans back to the lens above it
 
-WindTunnel.COLOR = { WingSize = RGB(255, 197, 46), TopSpeed = RGB(188, 104, 255), Glide = RGB(63, 178, 255) }
-local GATE = { WingSize = "GateSize", TopSpeed = "GateSpeed", Glide = "GateGlide" }
+WindTunnel.COLOR = { Wings = RGB(255, 197, 46), WingSize = RGB(255, 197, 46), TopSpeed = RGB(188, 104, 255), Glide = RGB(63, 178, 255) }
+local GATE = { Wings = "GateSize", WingSize = "GateSize", TopSpeed = "GateSpeed", Glide = "GateGlide" }
 
 -- a gear of the wind: its sky (Cine/Sets), its light, the colour of its far clouds, of its banks and floor (over their white picture) and of its rings. All of it is darker or cooler than the
 -- coins: gold is what he is after. The first three banks are deeper than they look: any lighter and the sun burns their tops out to plain white (2026-12-23)
@@ -338,7 +338,7 @@ local function build()
 		-- white ones alone melt into one white sheet before the lens; their light comes from above, so they are turned round but hardly tilted
 		p.Gust[i] = { Kit = kit("Puff"), Shade = WHITE:Lerp(RGB(176, 188, 255), rng:NextNumber(0, 0.6)), Turn = CFrame.Angles(0, rng:NextNumber(0, 6.28), 0) * CFrame.Angles(rng:NextNumber(-0.3, 0.3), 0, rng:NextNumber(-0.3, 0.3)) }
 	end
-	for i, stat in WorkshopConfig.Stats do
+	for i, stat in WorkshopConfig.Offers do
 		p.Gates[i] = gate(stat)
 	end
 	for i = 1, 15 do -- a sheet of light in pieces
@@ -441,9 +441,8 @@ local function ownWings()
 	return char and char:FindFirstChild("ConstellationWings")
 end
 
--- an upgrade shows on him while he flies on: his wings swell far over their new size and settle on it (one level alone is hard to see),
--- the wind streams past him, or he hangs on open wings
-local SOUND = { WingSize = "WingGrow", TopSpeed = "SpeedRush", Glide = "GlideShimmer" }
+-- an upgrade shows on him while he flies on: he hangs on open wings that swell far over their new size and settle on it (one level alone is
+-- hard to see), and the wind streams past him
 local function settle(w) -- it is over, or the next one comes, or he leaves
 	local c = w.Cheer
 	if not c then
@@ -476,13 +475,10 @@ local function cheer(w, dt)
 	elseif was <= 0 then
 		FXKit.play(place.Fx.Shine, CFrame.new(w.At), c.Color, 1, w.Calm, FXKit.Global)
 		FXKit.kick(0.5, 0.4, c.Color)
-		sfx(SOUND[c.Stat], { Volume = 0.6 })
+		sfx("WingGrow", { Volume = 0.6 })
 		w.D.Face("laugh")
-		if c.Stat == "TopSpeed" then
-			w.Boost = if w.Calm then 0 else 0.6
-		elseif c.Stat == "Glide" then
-			wings(w, "open")
-		end
+		w.Boost = if w.Calm then 0 else 0.6
+		wings(w, "open")
 	end
 	if t >= CHEER then
 		settle(w)
@@ -496,7 +492,7 @@ local function cheer(w, dt)
 		end
 	end
 	if place.Fx.Rush then
-		place.Fx.Rush.Enabled = c.Stat == "TopSpeed" and t < 0.85 * CHEER
+		place.Fx.Rush.Enabled = t < 0.85 * CHEER
 	end
 	w.D.Rim(rim + (1 - rim) * math.max(0, 1 - t / 0.5))
 end
@@ -877,7 +873,7 @@ end
 local function hang(w)
 	for i, g in place.Gates do
 		local offer = w.Gates.List[i]
-		g.X, g.At, g.Set, g.Fell = LANE * (i - 2), w.Clock + 0.09 * (i - 1), false, nil
+		g.X, g.At, g.Set, g.Fell = Rules.GateX(i), w.Clock + 0.09 * (i - 1), false, nil
 		write(g, offer, if offer.State == "asked" then "open" else offer.State)
 		g.Gui.Enabled = true
 	end
@@ -972,7 +968,7 @@ function WindTunnel.Prices(list, any)
 	if not g or g.Pick or g.Down then
 		return -- the one he flies at stays as it was
 	end
-	g.List, g.Point.X = list, LANE * (Rules.Pick(list) - 2)
+	g.List, g.Point.X = list, Rules.GateX(Rules.Pick(list))
 	if any then
 		for i, it in if g.Up then place.Gates else {} do
 			local offer = list[i]
@@ -1026,13 +1022,13 @@ function WindTunnel.Bought(stat, level, film)
 		w.Through = { T = 0, Rush = wait, Go = math.max(g.S - w.S, 0) + 31, X = place.Gates[g.Pick].X * 0.9 }
 		sfx("WhooshFast", { Volume = 0.55 })
 	end
-	if stat == "WingSize" then
+	if stat == "Wings" then
 		w.SizeLevel = level
 	end
 	if not film then
 		settle(w)
 		w.Cheer = { Stat = stat, T = -wait, Color = WindTunnel.COLOR[stat],
-			Grow = if stat == "WingSize" then WorkshopConfig.Value(stat, level).Scale / WorkshopConfig.Value(stat, level - 1).Scale else nil }
+			Grow = if stat == "Wings" then WorkshopConfig.Value("WingSize", level).Scale / WorkshopConfig.Value("WingSize", level - 1).Scale else nil }
 	end
 	return wait
 end
@@ -1055,7 +1051,7 @@ local function gates(w, dt, wind)
 		end
 		w.Gates, w.Want = { S = s, List = w.Want }, nil
 		clear(w, s - FREE, 1e9)
-		w.Gates.Point = { S = s, X = LANE * (Rules.Pick(w.Gates.List) - 2), Y = 0 } -- by himself he takes the cheapest that is open
+		w.Gates.Point = { S = s, X = Rules.GateX(Rules.Pick(w.Gates.List)), Y = 0 } -- by himself he takes the cheapest that is open
 		table.insert(w.Way, w.Gates.Point)
 	end
 	local g = w.Gates
@@ -1088,7 +1084,7 @@ local function gates(w, dt, wind)
 	end
 	local pace = math.min(wind, 46 + 60 * math.clamp((left - 50) / 110, 0, 1)) -- the wind holds its breath before them: time to read three prices
 	if g.Up and not g.Pick and not w.Run.Idle then
-		g.Point.X = LANE * (Rules.Gate(w.X) - 2) -- the gate the player steers to is his choice, also when he lets go before it
+		g.Point.X = Rules.GateX(Rules.Gate(w.X)) -- the gate the player steers to is his choice, also when he lets go before it
 	end
 	if not g.Swell and left < 100 then
 		g.Swell = true
@@ -1266,7 +1262,7 @@ local function help(w, aim, s, lineX, dt)
 		if g and g.Up and not g.Past and not g.Down and s > g.S - FREE then
 			to = nil
 			for i, offer in g.List do
-				local x = LANE * (i - 2)
+				local x = Rules.GateX(i)
 				if offer.State == "open" and math.abs(x - aim) < math.abs((to or math.huge) - aim) then
 					to = x
 				end
@@ -1535,7 +1531,7 @@ function WindTunnel.Auto(stat)
 	if g and g.Up and not g.Past and stat then
 		for i, o in g.List do
 			if o.Stat == stat then
-				return LANE * (i - 2)
+				return Rules.GateX(i)
 			end
 		end
 	end

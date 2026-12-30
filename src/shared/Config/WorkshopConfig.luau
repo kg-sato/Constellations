@@ -9,6 +9,9 @@ local WorkshopConfig = {}
 
 WorkshopConfig.Stats = { "WingSize", "TopSpeed", "Glide" }
 WorkshopConfig.MaxLevel = 16 -- one a wing tier
+-- What a player buys (owner, 2026-12-29: "upgrade is more streamlined so give players less options to diverge"): one upgrade, his wings. A level
+-- of it is the next level of all three stats, which stay apart in the save and in the flight.
+WorkshopConfig.Offers = { "Wings" }
 
 function WorkshopConfig.Cap(wingTier: number): number
 	return math.clamp(math.floor(wingTier), 1, WorkshopConfig.MaxLevel)
@@ -30,11 +33,20 @@ end
 
 -- Wing Power price of a stat's next level, the same for all three stats: level n costs about 3 minutes of the Wing Power
 -- an average player earns on wing tier n (fitted by `python tools/playtest_sim.py 60 30 --workshop`, qa/workshop_sim.md); 4 to 11
--- cheaper since 2026-12-26: every pair of wings needs about half of its levels to reach its section (WingsConfig)
-local COSTS = { 130, 1000, 7000, 35000, 110000, 220000, 600000, 1.2e6, 4e6, 12e6, 45e6, 300e6, 450e6, 650e6, 900e6, 1.3e9 }
+-- cheaper since 2026-12-26: every pair of wings needs about half of its levels to reach its section (WingsConfig); 2 to 5 since 2026-12-29,
+-- when the three stats became one upgrade: a level comes later, but as a whole (tools/pace.py)
+local COSTS = { 130, 500, 2500, 12000, 55000, 220000, 600000, 1.2e6, 4e6, 12e6, 45e6, 300e6, 450e6, 650e6, 900e6, 1.3e9 }
 
 function WorkshopConfig.Cost(stat: string, nextLevel: number): number
 	return COSTS[math.clamp(math.floor(nextLevel), 1, WorkshopConfig.MaxLevel)]
+end
+-- the price of the wings' next level: all three stats up to it. Who had some of them before 2026-12-29 pays only for the others
+function WorkshopConfig.WingsCost(levels: { [string]: number }, nextLevel: number): number
+	local sum = 0
+	for _, stat in WorkshopConfig.Stats do
+		sum += if (levels[stat] or 0) < nextLevel then WorkshopConfig.Cost(stat, nextLevel) else 0
+	end
+	return sum
 end
 
 -- cosmetic effects, unlocked by the total of all three stats' levels (0-48); the player can switch each off in the Settings,
@@ -49,7 +61,7 @@ WorkshopConfig.Effects = {
 
 -- What a player reads: each stat's name and a level's value ("×1.10" wings, "+6.7 %" speed, "0.75 s" glide), one source
 -- for the training's cards, gates and popups and for the upgrade film.
-WorkshopConfig.Names = { WingSize = "Wing Size", TopSpeed = "Top Speed", Glide = "Glide" }
+WorkshopConfig.Names = { WingSize = "Wing Size", TopSpeed = "Top Speed", Glide = "Glide", Wings = "Wings" }
 
 function WorkshopConfig.Shown(stat: string, level: number): string
 	local v = WorkshopConfig.Value(stat, level)
@@ -63,12 +75,13 @@ function WorkshopConfig.Shown(stat: string, level: number): string
 	return ""
 end
 
--- a player's levels from their Workshop attribute ("size,speed,glide", ProfileManager), each 0-16
+-- a player's levels from their Workshop attribute ("size,speed,glide", ProfileManager), each 0-16; Wings = the level all three have
 function WorkshopConfig.Levels(attr: any): { [string]: number }
 	local parts, out = string.split(tostring(attr or ""), ","), {}
 	for i, stat in WorkshopConfig.Stats do
 		out[stat] = math.clamp(math.floor(tonumber(parts[i]) or 0), 0, WorkshopConfig.MaxLevel)
 	end
+	out.Wings = math.min(out.WingSize, out.TopSpeed, out.Glide)
 	return out
 end
 

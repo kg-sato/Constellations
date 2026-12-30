@@ -97,11 +97,7 @@ local function all()
 end
 local t0 = os.clock()
 while all() < %d and os.clock() - t0 < 60 do
-	local best, few = 'Space', math.huge
-	for _, k in { 'Income', 'Luck', 'Training', 'Bag' } do
-		local n = level(k)
-		if n < #L[k].Costs and n < few then best, few = k, n end
-	end
+	local best = require(game:GetService('ReplicatedStorage').Config.ShopConfig).NextUpgrade({ Space = level('Space'), Income = level('Income'), Training = level('Training'), Luck = level('Luck'), Bag = level('Bag') }) or 'Space'
 	local was, t1 = all(), os.clock()
 	r:FireServer('BuyLevel', { Key = best })
 	while all() == was and os.clock() - t1 < 3 do task.wait() end
@@ -541,7 +537,7 @@ def upto(n):
 
 
 def next_level(key):
-    return int(last(LP + f"for n = 1, 20 do local c = p.PlayerGui.Screens:FindFirstChild('{key}Node' .. n, true) if c and c:GetAttribute('State') == 'next' then return n end end return 0"))
+    return int(last(LP + f"for n = 1, 20 do local c = p.PlayerGui.Screens:FindFirstChild('{key}Node' .. n, true) if c and (c:GetAttribute('State') == 'next' or c:GetAttribute('State') == 'locked') then return n end end return 0"))
 
 
 def cash(n):
@@ -803,7 +799,7 @@ def heard():
 
 
 def real(rep, label, target, acts, key, want):
-    """Real mouse actions on a piece of the tree (its middle is put before them): the BuyLevel calls they made, and the levels"""
+    """Real mouse actions on a piece of the tree (its middle is put before them): the BuyLevel calls they made, and the levels bought"""
     studio.run(COUNT, "Server")
     last(HEAR)
     was = heard()[0]
@@ -818,7 +814,7 @@ def real(rep, label, target, acts, key, want):
     time.sleep(1.6)  # the clicks are over (SkyTreeScreen's ON), and the last buy is answered
     now, calls, card, presses = heard()
     more = {k: now[k] - was[k] for k in now if now[k] != was[k]}
-    good = calls == want and more == ({key: want} if want else {})
+    good = calls == want and sum(more.values()) == want  # one path since 2026-12-29: whichever upgrade is next
     say(rep, label, f"{'PASS' if good else 'FAIL'} {calls} BuyLevel (wanted {want}), levels {more or 'as before'} | {target}{'' if at[3] == 'true' else ' OUT OF VIEW'} | {card} | {presses}")
     return good
 
@@ -857,35 +853,26 @@ def clicks(rep, dev="pc"):
             attr("QASkyTreeTap", "")
     nxt = lambda key, more=0: f"{key}Node{next_level(key) + more}"
     say(rep, f"{dev} clicks", "Studio's mouse stands %d,%d px off the client's" % tuple(OFFSET))
-    see("Luck")
-    real(rep, f"{dev} one click on a locked level", nxt("Luck", 1), click(1), "Luck", 0)
-    see("Income")
-    real(rep, f"{dev} two clicks on a locked level", nxt("Income", 1), click(2, 120), "Income", 1)
-    other = "Bag" if dev == "pc" else "Luck"
-    see(other)
-    real(rep, f"{dev} one click on another upgrade", nxt(other, 1), click(1), other, 0)
-    real(rep, f"{dev} two clicks on the next level", nxt(other), click(2, 120), other, 1)
-    real(rep, f"{dev} one click on the next level, picked", nxt(other), click(1), other, 1)
-    real(rep, f"{dev} two clicks on the next level, picked", nxt(other), click(2, 120), other, 1)
-    see("Training")
-    n = 10 if dev == "pc" else 5
-    real(rep, f"{dev} {n} clicks in a row", nxt("Training", 1), click(n, 130), "Training", n - 1)
-    see("Luck")
-    real(rep, f"{dev} two slow clicks (0.8 s)", nxt("Luck"), click(2, 800), "Luck", 1)
-    real(rep, f"{dev} two clicks on the price", "PriceLuck", click(2, 120), "Luck", 1)
-    see("Income", 1)
-    real(rep, f"{dev} two clicks on the medallion", "HeadIncome", click(2, 120), "Income", 1)
-    real(rep, f"{dev} one click on BUY", "Buy", click(1), "Income", 1)
-    real(rep, f"{dev} two clicks on BUY", "Buy", click(2, 120), "Income", 1)
-    see("Income")
-    real(rep, f"{dev} a drag from the next level", nxt("Income"), SWIPE, "Income", 0)
-    see("Income")
-    real(rep, f"{dev} a click, then a drag", nxt("Income"), click(1) + [{"action": "wait", "wait_time_ms": 100}] + SWIPE, "Income", 1 if dev == "pc" else 0)
+    def goal():  # the one upgrade that is next
+        return last(LP + """local S = require(game:GetService('ReplicatedStorage').Config.ShopConfig) local lv = {}
+for _, k in { 'Space', 'Income', 'Training', 'Luck', 'Bag' } do for _, d in p.PlayerGui.Screens:GetDescendants() do if d.Name == 'Head' .. k then
+ local t = d:FindFirstChild('Count', true).Text lv[k] = tonumber(string.match(t, '^%d+')) or #S.LadderByKey[k].Costs end end end return 'GOAL ' .. tostring(S.NextUpgrade(lv))""").split()[-1]
+    other = lambda: "Luck" if goal() != "Luck" else "Income"
+    see(goal())
+    real(rep, f"{dev} three clicks on another upgrade", nxt(other()), click(3, 120), "", 0)
+    real(rep, f"{dev} one click on the next level", nxt(goal()), click(1), "", 1)
+    real(rep, f"{dev} one click on its price", "Price" + goal(), click(1), "", 1)
+    n = 6 if dev == "pc" else 4
+    real(rep, f"{dev} {n} clicks in a row", nxt(goal()), click(n, 130), "", n)
+    real(rep, f"{dev} one click on BUY", "Buy", click(1), "", 1)
+    real(rep, f"{dev} two clicks on BUY", "Buy", click(2, 120), "", 1)
+    see(goal())
+    real(rep, f"{dev} a drag from the next level", nxt(goal()), SWIPE, "", 0)
     if dev == "pc":
-        real(rep, f"{dev} the wheel on the next level", nxt("Income"), [{"action": "scrollUp"}, {"action": "wait", "wait_time_ms": 100}, {"action": "scrollDown"}], "Income", 0)
+        real(rep, f"{dev} the wheel on the next level", nxt(goal()), [{"action": "scrollUp"}, {"action": "wait", "wait_time_ms": 100}, {"action": "scrollDown"}], "", 0)
     cash(10)
-    see("Income")
-    real(rep, f"{dev} two clicks with no money", nxt("Income"), click(2, 120), "Income", 0)
+    see(goal())
+    real(rep, f"{dev} two clicks with no money", nxt(goal()), click(2, 120), "", 0)
     cash(9_000_000_000)
     if dev == "pc":
         press("Space", 1.5)

@@ -518,6 +518,12 @@ function LuckMath.FlightBudget(wingTier: number, powerPct: number, _timing: stri
 	return maxSpeed, baseMaxS, staminaSeconds, glideSeconds
 end
 
+-- How far a pair of wings flies (studs) with every stat at `level`: the one number a player reads about wings, in the Wing Shop and in the
+-- training (2026-12-29). Pets and Index rewards come on top of it
+function LuckMath.Flies(wingTier: number, level: number): number
+	return (select(2, LuckMath.FlightBudget(wingTier, 1, "Good", { WingSize = level, TopSpeed = level, Glide = level }, 0)))
+end
+
 -- The warp launch (owner, 2026-12-25: "speed it up so that when users reach like zone 14 they dont spend 1 min getting there"):
 -- the corridor distance a flight starts at. WARP_LEAD seconds before the gate of the section it will reach, but never past the
 -- first one he has not flown into yet (seenZone), and never with less than WARP_FLIGHT seconds left to fly. 0 = he flies all of

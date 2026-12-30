@@ -113,7 +113,7 @@ try:
         "local t = os.clock() while p:GetAttribute('EquippedWingTier') ~= 3 and os.clock() - t < 20 do task.wait(0.25) end "
         "local remote = game:GetService('ReplicatedStorage').Remotes.HubAction "
         "for _ = 1, 3 do local g = tonumber(string.split(tostring(p:GetAttribute('Workshop') or '0,0,0'), ',')[3]) or 0 "
-        "if g >= 3 then break end remote:FireServer('WorkshopBuy', { Stat = 'Glide' }) task.wait(0.8) end "
+        "if g >= 3 then break end remote:FireServer('WorkshopBuy', { Stat = 'Wings' }) task.wait(0.8) end "
         "task.wait(3) return tostring(p:GetAttribute('EquippedWingTier')) .. ' ' .. tostring(p:GetAttribute('Workshop'))").splitlines()[-1]
     print("tier, workshop", rep["workshop"], flush=True)
     if not re.search(r",[1-9]\d*$", rep["workshop"]):

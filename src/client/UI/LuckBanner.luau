@@ -89,7 +89,7 @@ end
 local function offerUp()
 	local hud = gui.Parent and gui.Parent:FindFirstChild("HUD")
 	local card = hud and hud:FindFirstChild("OfferCard")
-	return (card ~= nil and card.Visible) or Players.LocalPlayer:GetAttribute("TunnelCard") == true or SectionCard.Shown() or AirshipCard.Shown()
+	return (card ~= nil and card.Visible) or SectionCard.Shown() or AirshipCard.Shown()
 end
 
 local function tween(inst, time, style, dir, goal)

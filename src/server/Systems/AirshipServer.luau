@@ -310,7 +310,7 @@ local function open(player: Player, p: any): (boolean, Info)
 	return true, { Got = got, Crates = #hold }
 end
 
--- { Key = "Speed" | "Cargo" | "Cabin" }: its next level
+-- { Key = the one the player saw }: the ship's next upgrade (AirshipConfig.NextUpgrade)
 local function upgrade(player: Player, p: any): (boolean, Info)
 	local data, why = ready(player)
 	if not data then
@@ -324,6 +324,9 @@ local function upgrade(player: Player, p: any): (boolean, Info)
 	local cost = AirshipConfig.Upgrades[key].Cost[ship[key] + 1]
 	if not cost then
 		return fail("Already at the highest level")
+	end
+	if key ~= AirshipConfig.NextUpgrade(ship) then
+		return fail("Another upgrade comes first")
 	end
 	if pm.SpendStardust(player, cost, "Shop", "Airship" .. key) ~= true then
 		return fail("Not enough money", { Cost = cost })

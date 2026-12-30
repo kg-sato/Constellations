@@ -9,9 +9,9 @@
 --   a coin flown through is a HubAction "Flap" with no payload, sent at the server's own pace; by himself every third one is. The server
 --   spaces the paid flaps on its clock, counts the row (the Lift), the bar and the Mega and Jackpot Gusts, and pays; "+N", the bar and the
 --   gusts are drawn from its answers. Under it all runs what standing at the station always paid (the server's tick);
---   a tap on an upgrade's card, its key (1, 2, 3) or its gate flown through is a HubAction "WorkshopBuy". A level shows on him and as a
---   popup; when it is the one that brings all three to the next, a short film plays in the middle of the flight (Cine/WorkshopBeat; owner,
---   2026-12-24: "only cutscenes for when all 3 are upgraded by 1 level").
+--   a tap on the card of his wings, its key (1) or its gate flown through is a HubAction "WorkshopBuy". One upgrade since 2026-12-29 (owner:
+--   "give players less options to diverge"): it lifts size, speed and glide together, and its short film plays in the middle of the flight, once a
+--   visit (Cine/WorkshopBeat; owner, 2026-12-24: "only cutscenes for when all 3 are upgraded by 1 level").
 -- The real character stays on its spot all the time (the server looks at where it stands), where the other players see it held up by a
 -- column of wind. What the player sees of himself is a copy (Cine/FlightDouble).
 local Players = game:GetService("Players")
@@ -137,6 +137,7 @@ local function offers(v)
 	for stat, level in v.Levels do
 		levels[stat] = math.max(levels[stat], level)
 	end
+	levels.Wings = Rules.Lowest(levels)
 	return Rules.Offer(levels, tonumber(lp:GetAttribute("EquippedWingTier")) or 1, tonumber(lp:GetAttribute("WingPower")) or 0, v.Orders)
 end
 
@@ -151,14 +152,6 @@ local function refresh(v)
 		if not reduced() then
 			Impact.Hit(0.5, UITheme.Colors.Gold)
 		end
-	end
-end
-
--- he is out: the next Tailwind level is offered while it can be paid (owner's design, 2026-12-23: never while he flies)
-local function offerUpgrade()
-	local n, _, rate, button, kind, off = Kit.trainUpgrade()
-	if not off then
-		task.spawn(TunnelUI.Offer, rate .. " POWER", button, kind, string.upper(T.Names[n + 2] or ""))
 	end
 end
 
@@ -241,8 +234,10 @@ local function buy(stat)
 		return false
 	end
 	local gates = offers(v)
-	local g = gates[table.find(WorkshopConfig.Stats, stat)]
-	if g.State == "open" then
+	local g = gates[table.find(WorkshopConfig.Offers, stat) or 0]
+	if not g then
+		return false
+	elseif g.State == "open" then
 		table.insert(v.Orders, { Stat = stat, Level = g.Level, Cost = g.Cost, At = os.clock() })
 		v.Stale = true
 		hub("WorkshopBuy", { Stat = stat })
@@ -343,7 +338,7 @@ end
 -- way out of it, behind the closed clouds
 local function film(v, wait, last)
 	local from = rig.stage()
-	v.Film, v.Owed = true, false
+	v.Film, v.Owed, v.Shown = true, false, true
 	WorkshopBeat.Hold(true) -- the pen keeps its look until the film shows the next one
 	local function after(why)
 		if visit ~= v then
@@ -355,7 +350,6 @@ local function film(v, wait, last)
 		elseif last or v.Quit then -- the film has put him back on his spot
 			over()
 			CloudCover.Open(0.6)
-			offerUpgrade()
 		else
 			task.spawn(function()
 				CloudCover.Close(0.25)
@@ -661,7 +655,6 @@ local function land(v, dt)
 	eye, fov = CFrame.lookAt(focus - v.Dir * v.Zoom, focus + V(0, 0.5 * high, 0)), v.Fov
 	if t > (if v.Calm then 0.3 else FALL + 0.45) then
 		over()
-		offerUpgrade()
 	end
 end
 
@@ -759,8 +752,13 @@ local function onBuy(v, ok, info)
 	end
 	local low, worn = Rules.Lowest(v.Levels), tonumber(lp:GetAttribute("EquippedWingTier")) or 1
 	local effect = WorkshopConfig.Effects[#WorkshopConfig.Unlocked(WorkshopConfig.Total(v.Levels, worn)) + 1]
-	v.Levels[stat] = math.max(v.Levels[stat], level)
-	local set = Rules.Lowest(v.Levels) > low and os.clock() - v.Drawn < 1 -- in a minimised window a film would stand still, and he with it
+	for of in v.Levels do -- the wings' level is that of all three stats
+		v.Levels[of] = math.max(v.Levels[of], level)
+	end
+	-- its film once a visit, then only when the look at the pen grows; every other level is a popup (2026-12-29: each level is one buy now, and a
+	-- player with much Wing Power would have gone from film to film). In a minimised window a film would stand still, and he with it
+	local grows = WorkshopConfig.Stage(v.Levels, worn, TR.Stages) > rig.stage()
+	local set = Rules.Lowest(v.Levels) > low and (grows or not v.Shown) and os.clock() - v.Drawn < 1
 	if effect and WorkshopConfig.Total(v.Levels, worn) >= effect.At then
 		task.delay(1, function()
 			while visit == v and (v.Film or v.Owed) do -- the film first
@@ -789,9 +787,6 @@ end
 
 local function onResult(action, ok, info)
 	local v = visit
-	if action == "BuyLevel" and ok then
-		TunnelUI.HideOffer()
-	end
 	if not v then
 		return
 	end
@@ -837,10 +832,10 @@ local function hands(v)
 		if v.Phase ~= "fly" or UserInputService:GetFocusedTextBox() or lp:GetAttribute("UIModalOpen") == true then
 			return Enum.ContextActionResult.Pass
 		elseif inputState == Enum.UserInputState.Begin then
-			buy(WorkshopConfig.Stats[input.KeyCode.Value - Enum.KeyCode.Zero.Value])
+			buy(WorkshopConfig.Offers[1])
 		end
 		return Enum.ContextActionResult.Sink
-	end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three)
+	end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.One)
 end
 
 local function enter()
@@ -960,9 +955,6 @@ function TrainingClient.Init(ctx)
 	TunnelUI.Mount(lp:WaitForChild("PlayerGui"), {
 		Leave = leave,
 		Buy = buy,
-		Upgrade = function()
-			hub("BuyLevel", { Key = "Training" })
-		end,
 	})
 	lp:GetAttributeChangedSignal("Training"):Connect(onTraining)
 	State.Signals.HubActionResult:Connect(onResult)

@@ -392,20 +392,15 @@ local function window(name, again) -- OPT.full: the window as a player sees it, 
 	end
 end
 local function extras()
-	-- training upgrades: the cheapest one under the wings' cap, as in econ_sim
+	-- the wings' next training level under the wings' cap, as in econ_sim
 	while true do
-		local pick, cost = nil, math.huge
-		for _, s in Workshop.Stats do
-			local lv = (prof.Workshop or {})[s] or 0
-			local c = if lv < Workshop.Cap(num("WingTier")) then Workshop.Cost(s, lv + 1) else math.huge
-			if c < cost then
-				pick, cost = s, c
-			end
-		end
-		if not pick or num("WingPower") < cost or not act("WorkshopBuy", { Stat = pick }) then
+		local w = prof.Workshop or {}
+		local n = math.min(w.WingSize or 0, w.TopSpeed or 0, w.Glide or 0) + 1
+		local cost = Workshop.WingsCost(w, n)
+		if n > Workshop.Cap(num("WingTier")) or num("WingPower") < cost or not act("WorkshopBuy", { Stat = "Wings" }) then
 			break
 		end
-		say("buy", "training " .. pick, { cost = cost })
+		say("buy", "training Wings", { cost = cost })
 		task.wait(0.6)
 	end
 	for _, z in Zones.List do
@@ -509,8 +504,8 @@ local function airship()
 	end
 	close()
 end
--- Pen Income is sold at the sign beside the way into his pen: he walks there and presses its prompt
-local function buyIncome()
+-- the next upgrade is sold at the sign beside the way into his pen: he walks there and presses its prompt
+local function buyAtPen(key)
 	local plots = workspace:FindFirstChild("Plots")
 	local plot = plots and plots:FindFirstChild("Plot_" .. tostring(attr("AssignedPlotIndex")))
 	local foot = plot and plot:FindFirstChild("PenSignPrompt")
@@ -528,7 +523,7 @@ local function buyIncome()
 			return ok
 		end
 	end
-	return act("BuyLevel", { Key = "Income" }) -- the fault is written down; the game goes on
+	return act("BuyLevel", { Key = key }) -- the fault is written down; the game goes on
 end
 local function free(most) -- OPT.full: he stands in the hub and no film or window is up
 	local s = os.clock()
@@ -563,20 +558,18 @@ local function hub()
 			break
 		end
 	end
-	for _, l in Shop.Ladders do
-		while true do
-			local w = Wings.List[num("WingTier") + 1]
-			local _, level, cost = Shop.LadderValue(l.Key, prof.Levels)
-			if not cost or num("Stardust") < cost * (if l.Key == "Bag" then 3 else 1) or (w and cost > w.Cost * 0.6) or not (if l.Key == "Income" then buyIncome() else act("BuyLevel", { Key = l.Key })) then
-				break
-			end
-			if l.Key ~= "Income" then
-				window("SkyTree")()
-			end
-			say("buy", l.Name .. " " .. (level + 1), { cost = cost })
-			prof.Levels[l.Key] = level + 1
-			task.wait(0.3)
+	while true do -- the one path: at the pen's sign what the pen gets, the rest in the tree's window
+		local w = Wings.List[num("WingTier") + 1]
+		local key, level, cost = Shop.NextUpgrade(prof.Levels, num("MaxPedestals") >= 10)
+		if not key or num("Stardust") < cost or (w and cost > w.Cost * 0.6) or not (if key == "Income" then buyAtPen(key) else act("BuyLevel", { Key = key })) then
+			break
 		end
+		if key ~= "Income" then
+			window("SkyTree")()
+		end
+		say("buy", Shop.LadderByKey[key].Name .. " " .. level, { cost = cost })
+		prof.Levels[key] = level
+		task.wait(0.3)
 	end
 	if not claimed.daily and num("RunsCompleted") >= 3 then
 		claimed.daily = true

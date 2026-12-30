@@ -41,13 +41,7 @@ local function grow(player: Player, data: any, fund: number, limit: number): ({ 
 	local levels, got = table.clone(data.Levels), {}
 	local penFull = pm.MaxPedestals(player) >= WorldConfig.PEDESTALS_PER_PLOT -- as HubServer's BuyLevel: no space for a full pen
 	while true do
-		local key: string?, level, cost = nil, 0, math.huge
-		for _, l in ShopConfig.Ladders do
-			local _, n, c = ShopConfig.LadderValue(l.Key, levels)
-			if c and c < cost and not (l.Key == "Space" and penFull) then
-				key, level, cost = l.Key, n + 1, c
-			end
-		end
+		local key, level, cost = ShopConfig.NextUpgrade(levels, penFull)
 		if not key then
 			return got, 0, nil, 0, 0
 		elseif #got >= limit or fund < cost then

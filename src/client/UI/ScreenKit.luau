@@ -164,20 +164,6 @@ function Kit.trainSpot()
 	return if WorldConfig.Plots[plot] then WorldConfig.TrainSpot(plot).Position else nil
 end
 
--- the Training ladder (shown as Tailwind) as the player reads it: level, wind name, "x8 > x16", the button text ("BUY
--- $9K", "$3.2K / $9K", "MAXED") and kind, and whether it is off. One source for the training screen's upgrade card.
-function Kit.trainUpgrade()
-	local value, n, cost, nextValue = ShopConfig.LadderValue("Training", Kit.Profile().Levels)
-	local rate = ShopConfig.LadderText("Training", value) .. (if nextValue then " > " .. ShopConfig.LadderText("Training", nextValue) else "")
-	local name, stardust = string.upper(ShopConfig.Training.Names[n + 1] or ""), Kit.Num("Stardust", 0)
-	if not cost then
-		return n, name, rate, "MAXED", "Slate", true
-	elseif stardust >= cost then
-		return n, name, rate, "BUY $" .. UITheme.fmtShort(cost), "Lime", false
-	end
-	return n, name, rate, "$" .. UITheme.fmtShort(stardust) .. " / $" .. UITheme.fmtShort(cost), "Slate", true
-end
-
 -- Day 9: teleport to a hub station ("WingShop", or Day 15 "Train" = the own training ring) behind the block clouds, then run after() once the
 -- character stands there. The server checks and moves; a refusal shows its usual toast.
 local going = false

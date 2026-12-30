@@ -214,7 +214,7 @@ end
 return 'STAND ' .. Http:JSONEncode({ shown = shown })
 """
 
-# a visit that nobody steers: the training's three cards pressed one after the other (HUDController's QAPress seam), and after each the
+# a visit that nobody steers: the training's card pressed (HUDController's QAPress seam), and after each the
 # levels, whether its popup came, the phase and the film's name; then the film's own line (FilmLog), the flight after it, LEAVE, the sounds
 CARDS = LP + SFX + WC + """
 if not WC.Plots[i] or not p.Character then return 'CARDS {}' end
@@ -226,7 +226,7 @@ watch(12, function() return facts().Phase == 'fly' end)
 watch(0.6)
 p:SetAttribute('FilmLog', nil)
 local r = { steps = {} }
-for _, stat in { 'WingSize', 'TopSpeed', 'Glide' } do
+for _, stat in { 'Wings' } do
 	press('TunnelUI.Cards.Inner.' .. stat .. '.Card.' .. stat .. 'Button')
 	local popup = false
 	watch(0.9, function() popup = popup or facts().Cheer == stat return false end)
@@ -517,30 +517,29 @@ def solo():
               f"Training seen {tr.get('training')}, Wing Power {s0.get('WingPower')} -> {s1.get('WingPower')} (+{earned}), lifetime "
               f"{s0.get('WingPowerLifetime')} -> {s1.get('WingPowerLifetime')}")
 
-        # --- the first level of each stat at the training's cards: two popups, and the film of all three
+        # --- the wings' first level at the training's card, and its film
         c = grab("CARDS", run(CARDS))
         s2 = grab("SNAP", run(SNAP))
         rep["cards"] = {"run": c, "snap": s2}
         st, song = c.get("steps") or [], ("WingUnfurl", "ZapDash")  # the glide's shimmer gives way to them since the quiet mix (docs/SOUND_MIX.md)
         spent = round((s2.get("WingPowerLifetime") or 0) - (s1.get("WingPowerLifetime") or 0) - (s2.get("WingPower") or 0) + (s1.get("WingPower") or 0))
-        check("the training's cards sell the first level of each stat: Cost(1) = 130 paid for each, neither the lifetime nor luck ever lower (the training itself raises both)",
+        check("the training's card sells the wings' first level: Cost(1) = 130 paid for each of the three stats, neither the lifetime nor luck ever lower (the training itself raises both)",
               s2.get("Workshop") == [1, 1, 1] and spent == 3 * COSTS[0] and s2["WingPowerLifetime"] >= s1["WingPowerLifetime"] and s2.get("Luck") >= s1.get("Luck"),
               f"Workshop {s1.get('Workshop')} -> {s2.get('Workshop')}, {spent} paid, luck {s1.get('Luck')} -> {s2.get('Luck')}")
-        check("the first two are popups in the tunnel", [x.get("ws") for x in st[:2]] == ["1,0,0", "1,1,0"] and all(x.get("popup") and x.get("phase") == "fly" and not x.get("film") for x in st[:2]), json.dumps(st))
-        check(f"the third brings the film of all three to its end, with its sounds ({', '.join(song)}), and he flies on and gets out",
+        check(f"it brings the film to its end, with its sounds ({', '.join(song)}), and he flies on and gets out",
               re.match(r"WorkshopSet \| End \| total 3\.", str(c.get("film"))) and all(has(c, k) for k in song) and c.get("after") == "fly" and c.get("left"),
               f"{c.get('film')}, then {c.get('after')}, left {c.get('left')}; " + "; ".join(c.get("sfx", [])))
 
         # --- the rest to the tier 3 cap through the remote, then one past it
-        r = act("WorkshopBuy", [{"Stat": s} for s in ("WingSize", "TopSpeed", "Glide") for _ in range(2)], 1.0)
+        r = act("WorkshopBuy", [{"Stat": "Wings"}] * 2, 1.0)
         rep["to_cap"] = r
         check("buy each stat to the tier 3 cap (3,3,3), each level paid", r.get("after", {}).get("ws") == "3,3,3"
               and all(x.get("ok") for x in r.get("res", [])) and (r["before"]["wp"] - r["after"]["wp"]) == 3 * (COSTS[1] + COSTS[2]),
               f"{r.get('before', {}).get('ws')} -> {r.get('after', {}).get('ws')}, Wing Power {r.get('before', {}).get('wp')} -> {r.get('after', {}).get('wp')}, replies ok {[x.get('ok') for x in r.get('res', [])]}")
-        r = act("WorkshopBuy", [{"Stat": "WingSize"}], 1.0)
+        r = act("WorkshopBuy", [{"Stat": "Wings"}], 1.0)
         rep["cap"] = r
         res = (r.get("res") or [{}])[0]
-        check("hit the cap: Wing Size 4 on tier 3 refused, balance unchanged",
+        check("hit the cap: level 4 on tier 3 refused, balance unchanged",
               res.get("ok") is False and (res.get("info") or {}).get("why") == "cap" and r["before"]["wp"] == r["after"]["wp"]
               and r["after"]["ws"] == "3,3,3", f"reply {json.dumps(res)}, Wing Power {r['before']['wp']} -> {r['after']['wp']}")
 
@@ -548,11 +547,11 @@ def solo():
         rep["teleport"] = act("TeleportTo", [{"Station": "WingShop"}], 1.5)
         w = act("BuyWing", [{"Tier": 4}], 3.0)
         cine = run(LP + "local t = os.clock() while (p:GetAttribute('CineState') or '') ~= '' and os.clock() - t < 20 do task.wait(0.25) end return 'ok'")
-        r = act("WorkshopBuy", [{"Stat": "WingSize"}], 1.5)
+        r = act("WorkshopBuy", [{"Stat": "Wings"}], 1.5)
         rep["tier4"] = {"buy": w, "after": r, "cine": cine[-10:]}
-        check("buy wing tier 4, then Wing Size 4 (cap 3 -> 4) is sold",
+        check("buy wing tier 4, then level 4 (cap 3 -> 4) is sold",
               (w.get("res") or [{}])[0].get("ok") and w["after"]["tier"] == 4 and (r.get("res") or [{}])[0].get("ok")
-              and r["after"]["ws"] == "4,3,3" and r["before"]["wp"] - r["after"]["wp"] == COSTS[3],
+              and r["after"]["ws"] == "4,4,4" and r["before"]["wp"] - r["after"]["wp"] == 3 * COSTS[3],
               f"BuyWing {json.dumps((w.get('res') or [{}])[0])}, tier {w.get('before', {}).get('tier')} -> {w.get('after', {}).get('tier')}, "
               f"Stardust {w.get('before', {}).get('dust')} -> {w.get('after', {}).get('dust')}; then {r.get('before', {}).get('ws')} -> {r.get('after', {}).get('ws')}")
 
@@ -585,7 +584,7 @@ def solo():
         if not [idle() for _ in range(3)][-1]:  # the pet that came with the way home has its reveal some 5 s after it
             print("a scene still played after 135 s: the effect checks below may miss", flush=True)
         lv = levels(grab("ACT", run(ACT.replace("__ACTION__", "None").replace("__PAYLOADS__", "{}").replace("__AFTER__", "0"))).get("after", {}))
-        buys = [{"Stat": s} for s, n in zip(("WingSize", "TopSpeed", "Glide"), lv) for _ in range(12 - n)]
+        buys = [{"Stat": "Wings"}] * (12 - min(lv))
         r = act("WorkshopBuy", buys, 2.0)
         rep["to_36"] = r
         check("tier 12: all 36 levels bought (12,12,12)", r.get("after", {}).get("ws") == "12,12,12" and all(x.get("ok") for x in r.get("res", [])),
@@ -698,7 +697,7 @@ def duo():
         b = [sid for n, sid in clients.items() if sid != a][0]
         run("game:GetService('ServerStorage'):SetAttribute('TestWing', '12:2000000000') return 1", "Server", server)
         time.sleep(4)
-        r = act("WorkshopBuy", [{"Stat": s} for s in ("WingSize", "TopSpeed", "Glide") for _ in range(12)], 2.0, a)
+        r = act("WorkshopBuy", [{"Stat": "Wings"}] * 12, 2.0, a)
         rep["duo_buy"] = {k: r.get(k) for k in ("before", "after", "fx")}
         check("duo: the first player buys all 36 levels on tier 12", r.get("after", {}).get("ws") == "12,12,12",
               f"{r.get('before', {}).get('ws')} -> {r.get('after', {}).get('ws')}, own wing {json.dumps(r.get('fx'))}")

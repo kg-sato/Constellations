@@ -466,8 +466,6 @@ function AirshipScreen.Build(body, _args, api)
 	local crateRest = at(sw, H, sw - 2 * m - bw / 2 - cs / 2, H - 2.4 * m - bh - cs, cs, cs)
 	local crateBox = Kit.box(scene, "Crates", crateRest, scene.ZIndex + 5)
 	local crateIcon = icon(crateBox, "icon_crate", { 0.5, 0.5, 1, 1 }, crateBox.ZIndex)
-	local noCrate = well(crateBox) -- an empty hold is an empty place: the crate's black shape looked broken
-	noCrate.BackgroundTransparency = 0.7
 	Kit.loop(crateBox, 1.4, { Position = UDim2.fromScale(crateRest[1], crateRest[2] - 0.012) })
 	local holdText = words(crateBox, "Hold", { 0.5, 0.88, 1.5, 0.36 })
 	local trackW, trackH = sw - bw - 6 * m, math.clamp(0.052 * H, 16, 34)
@@ -667,24 +665,20 @@ function AirshipScreen.Build(body, _args, api)
 		end
 	end
 
+	-- the ship's one next upgrade on one big card (owner, 2026-12-29: "give players less options to diverge"; three rows until then)
 	function pages.Upgrade(box)
-		local n = #AirshipConfig.Order
-		local g = 0.018 * H
-		local ch = (H - (n - 1) * g) / n
 		local rows = {}
-		for i, key in AirshipConfig.Order do
+		for _, key in AirshipConfig.Order do
 			local up = AirshipConfig.Upgrades[key]
-			local f = face(box, key, FACE[key], 0, (i - 1) * (ch + g), pw, ch, pw, H, { 0.5 * ch / pw, 0.5, 1.2 })
-			local is = math.min(0.86 * ch, 0.3 * pw)
-			local pic = icon(f, up.Icon, at(pw, ch, 0.04 * ch, (ch - is) / 2, is, is))
-			local tx = 0.08 * ch + is
-			local low = ch < 2.6 * tapPx -- a phone: the button stands beside the words, not under them
-			local bh2 = if low then math.min(tapPx, 0.8 * ch) else math.max(tapPx, 0.34 * ch)
-			local bw2 = if low then 0.36 * pw else math.min(pw - tx - 0.08 * ch, 4.4 * bh2)
-			local tw = pw - tx - 0.08 * ch - (if low then bw2 + 0.08 * ch else 0)
-			words(f, "Name", at(pw, ch, tx, (if low then 0.16 else 0.07) * ch, tw, (if low then 0.34 else 0.27) * ch), true, true).Text = up.Name
-			local gain = words(f, "Gain", at(pw, ch, tx, (if low then 0.54 else 0.36) * ch, tw, (if low then 0.27 else 0.21) * ch), nil, true)
-			local buy = button(f, "Buy", if low then at(pw, ch, pw - bw2 - 0.1 * ch, (ch - bh2) / 2, bw2, bh2) else at(pw, ch, tx, ch - bh2 - 0.05 * ch, bw2, bh2))
+			local f = face(box, key, FACE[key], 0, 0, pw, H, pw, H, { 0.5, 0.32, 1.2 })
+			local bh2 = math.max(tapPx, 0.15 * H)
+			local low = 0.94 * H - bh2 -- where the words end and the button begins
+			local is = math.min(0.56 * low, 0.7 * pw)
+			local pic = icon(f, up.Icon, at(pw, H, (pw - is) / 2, 0.03 * H, is, is))
+			local room = low - 0.03 * H - is
+			words(f, "Name", at(pw, H, 0.05 * pw, low - 0.96 * room, 0.9 * pw, 0.5 * room), true).Text = up.Name
+			local gain = words(f, "Gain", at(pw, H, 0.05 * pw, low - 0.44 * room, 0.9 * pw, 0.36 * room))
+			local buy = button(f, "Buy", at(pw, H, 0.09 * pw, low, 0.82 * pw, bh2))
 			rows[key] = { Face = f, Icon = pic, Gain = gain, Buy = buy }
 		end
 		local function value(ship, key)
@@ -697,7 +691,9 @@ function AirshipScreen.Build(body, _args, api)
 		end
 		return function()
 			local a, cash = airship(), if fake then fake.Cash else Kit.Num("Stardust", 0)
+			local next = AirshipConfig.NextUpgrade(a) or AirshipConfig.Order[#AirshipConfig.Order]
 			for key, r in rows do
+				r.Face.Visible = key == next
 				local cost, level = AirshipConfig.Upgrades[key].Cost, a[key]
 				local price = cost[level + 1]
 				if r.Level and level > r.Level then
@@ -965,7 +961,9 @@ function AirshipScreen.Build(body, _args, api)
 			local first = treasureOf(new[1])
 			if first then
 				beat(0.4)
-				local l = words(front, "New", { 0.5, headY + headH * 0.62, 0.7, 0.07 })
+				local small = 0.74 -- the title makes room for the line under it
+				TweenService:Create(total, TweenInfo.new(0.2, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(0.8, headH * small), Position = UDim2.fromScale(0.5, headY - headH * 0.2) }):Play()
+				local l = words(front, "New", { 0.5, headY + headH * 0.4, 0.7, 0.062 })
 				l.Text = if #new > 1 then #new .. " new treasures!" else "New treasure: " .. first.Name .. "!"
 			end
 			local _, holder = Kit.button(front, { Name = "Go", Text = "DONE", Kind = BUY, TSR = true, Corner = 0.3, Rect = { 0.5, 0.97 - footH / 2, 0.3, footH }, ZIndex = 8, OnActivated = function()
@@ -1039,7 +1037,9 @@ function AirshipScreen.Build(body, _args, api)
 		shown.Way = way
 		timeText.Text = if full then "Hold full!" elseif #crew == 0 then "Add a crew!" else UITheme.fmtClock(math.ceil(left))
 		holdText.Text = string.format("%d / %d", a.Crates, hold)
-		crateIcon.Visible, noCrate.Visible = a.Crates > 0, a.Crates == 0
+		if crateIcon:FindFirstChild("Image") then -- an empty hold: the crate is there as a ghost (its black shape looked broken, an empty frame forgotten)
+			crateIcon.Image.ImageTransparency = if a.Crates > 0 then 0 else 0.6
+		end
 		paint(openB, if a.Crates > 1 then "OPEN ALL" else "OPEN", if a.Crates > 0 then openCrates else nil)
 	end
 

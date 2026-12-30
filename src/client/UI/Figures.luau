@@ -83,13 +83,6 @@ figure("Paper", 1, {
 	end },
 })
 
--- The Workshop's Tailwind: faint rows of feathers drift up past its picture, each row in the next one's place after 10 s
-figure("Tailwind", 1, {
-	{ "feather", w = 0.6, n = 16, a = 0.3, move = function(t, i)
-		local row, u = floor(i / 4), fr(t / 10)
-		return 3 * fr((i % 4 + 0.5 * (row + u)) / 4) - 1.5, 1.5 - 0.75 * (row + u), -20, nil, nil, 2
-	end },
-})
 --[[/figures]]
 
 -- The quiet ground of a card, over the card's own two colours. art = the cut layer it is drawn in (Kit.artLayer, or
