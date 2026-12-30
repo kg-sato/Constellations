@@ -69,7 +69,8 @@ def king(f):
         p = A((x, y, .40))
         H.horn(f, [p, p + d * long * .34, p + d * long * .70 + (0, .04, 0), p + d * long + (0, .10, 0)], (0, -1, .4), w, GLASS[1:], twin=x > 0, slim=(.84, 1, .62, .06))
     H.horn(f, ((.42, .18, .12), (1.00, .50, .24), (1.32, .90, .62), (1.30, 1.20, 1.24)), (0, 0, 1), .185, GLASS[1:], slim=(1, .86, .54, .05))
-    f.add((0, -.60, .560), (.085, .07, .085), (-28, 0, 0), SHINE, twin=False, part="HeadGlow", bev=0)
+    o, d = A((0, -.60, .555)), A((0, -.92, -.40))
+    f.clay.tube("HeadGlow", [f.at(o - d * .19), f.at(o), f.at(o + d * .19)], [(.01, .05), (.15, .09), (.01, .05)], f.R @ A((0, -.40, .92)), SHINE, n=4)
 
 
 def frill(f):
@@ -146,10 +147,6 @@ def gear(b, clay):
     for tag in "LR":
         _, f, _, R, at = b.heads_[tag]
         H.eyeline(b, f, EYES, SIGHT, .30, .17, LIGHT, "Head" + tag + "Glow", R, at)
-    for (x, y, z), out, r, long, seed in (((1, -.20, 3.05), (1, 0, 0), .34, 1.3, 5), ((1, .55, 2.80), (1, 0, 0), .24, 1.2, 6), ((-1, -.05, 3.00), (-1, 0, 0), .34, 1.4, 7), ((-1, .62, 2.76), (-1, 0, 0), .22, 1.2, 8)):
-        frame, light = X.panel(clay.hit("Body", (0, y, z), out), out, r, LIGHT, ((30, 58, 142), (48, 108, 210), (118, 190, 246)), ((118, 190, 246), (198, 234, 255), (240, 250, 255)), seed, long=long)       # windows of mint light in the flank
-        put("Body", frame)
-        put("BodyGlow", light)
     for name, (path, r0, r1) in NECKS.items():              # the silver that they tore loose
         c, r = F.curve(path, 9), np.linspace(r0, r1, 10)
         k = 3 if name == "Neck" else 5

@@ -111,9 +111,10 @@ def sculpt(b, clay):
         # a greave down the shin with a line of light in it
         e = X.unit(w - k)
         n = X.unit(A((0, -1.0, 0)) + e * e[1])
-        a, z = k + (w - k) * .16 + n * .245 * LEG, k + (w - k) * .92 + n * .215 * LEG
+        up = .05 if getattr(K, "VOXEL", 0) else 0           # over the plates that _bare.py cuts into its legs
+        a, z = k + (w - k) * .16 + n * (.245 * LEG + up), k + (w - k) * .92 + n * (.215 * LEG + up)
         clay.tube("Shin" + tag, [a, a * .6 + z * .4, z], [(.13, .05), (.19, .08), (.09, .05)], n, PLATE)
-        clay.tube("Claw" + tag, [a * .8 + z * .2 + n * .068, a * .55 + z * .45 + n * .082, a * .2 + z * .8 + n * .060], [(.012, .02), (.028, .025), (.012, .02)], n, SHINE, n=4)
+        clay.tube("Claw" + tag, [a * .8 + z * .2 + n * (.068 + up), a * .55 + z * .45 + n * (.082 + up), a * .2 + z * .8 + n * (.060 + up)], [(.012, .02), (.028, .025), (.012, .02)], n, SHINE, n=4)
 
 
 # ------------------------------------------------------------------------------------------------ its things, finely cut

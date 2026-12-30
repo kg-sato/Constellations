@@ -42,6 +42,9 @@ NECK = [(0, -1.35, 2.54), (0, -1.75, 2.74), (0, -2.20, 3.00), (0, -2.70, 3.26)]
 GILLS = [([(.62, .34, .40), (1.10, .66, 1.30), (1.20, .60, 2.30), (1.62, .30, 3.05)], .25, .95), ([(1.10, .30, .16), (2.05, .70, .84), (2.72, .66, 1.66), (3.40, .34, 2.10)], .26, 1.0), ([(1.08, .34, -.10), (1.96, .74, -.06), (2.72, .74, .34), (3.30, .42, .42)], .21, .78)]
 
 
+LINES = []                                                  # the lines of the gills on the left side, for their fins (_bare_scales.py)
+
+
 def prepare(b, clay):
     S.start(b, clay, P, HEAD_K, TILT, GAPE, HINGE, EYES, LOOK, EYE_S, EYE, (164, 30, 130))
 
@@ -64,12 +67,7 @@ def head(b, clay):
         c = F.curve(pts, 10)
         S.horn(clay, "EarL", pts, (0, 1, 0), r * 1.05, (NIGHT, PLUM, HIDE, TOP), tip=.30, m=6, twin=True, cut=.34)
         d = np.gradient(c, axis=0)
-        out = X.unit(np.cross(d[5], (0, -1.0, 0)))
-        for k in range(3, 11):                              # its mark: full feathers on both sides, their tips burn (30 December: four little boxes each had stood there)
-            for s in (1, -1):
-                q = size * (1.02 - .055 * k) * (1.0 if (k + (s > 0)) % 2 else .80)
-                way = X.unit(X.unit(d[k]) * .62 + out * s + (0, -.10, 0))
-                S.blade(clay, "EarL", c[k] + X.unit(d[k]) * (.03 * s), way, X.unit(d[k]), q, .17 * size, .055, (PLUM, HIDE, SHINE), glow="EarLGlow", twin=True, lean=.42, tip=.34)
+        LINES.append((c, X.unit(np.cross(d[5], (0, -1.0, 0))), size))
         e, t = c[-1], X.unit(d[-1])
         S.pod(clay, "EarLGlow", [e - t * .46 * size, e - t * .10 * size, e + t * .26 * size], [(.10 * size, .10 * size), (.15 * size, .15 * size), (.015, .015)], (0, 1, 0), SHINE, "dia", twin=True)
 
@@ -78,7 +76,7 @@ def body(clay):
     S.trunk(clay, "Body", LINE, SIZE, (NIGHT, NIGHT, HIDE, HIDE, PALE, PALE))
     S.pod(clay, "Body", [(.62, -1.92, 2.62), (.90, -1.48, 2.52), (.88, -1.0, 2.34), (.66, -.52, 2.14)], [(.14, .14), (.36, .42), (.36, .40), (.12, .12)], (0, 0, 1), HIDE, twin=True)
     S.pod(clay, "Body", [(.60, 1.04, 1.90), (.72, 1.50, 1.90), (.66, 2.0, 1.86), (.44, 2.40, 1.80)], [(.12, .12), (.36, .40), (.34, .38), (.12, .12)], (0, 0, 1), HIDE, twin=True)
-    for y, w in ((-1.18, .085), (-.52, .10), (.18, .095), (.90, .085), (1.60, .075)):         # five strips of neon round its back and flanks
+    for y, w in ((-.52, .10), (.18, .095), (.90, .085)):         # three strips of neon round its back and flanks
         S.band(clay, "BodyGlow", "Body", (0, y, 2.44 - .20 * (y + 1.2)), (0, 1, .20), w, SHINE, (-128, 128), 10)
     S.spine(clay, "Neck", NECK, (.84, .80, .74, .72), (.70, .66, .60, .56), (NIGHT, HIDE, PALE), up=(0, .4, 1))
 

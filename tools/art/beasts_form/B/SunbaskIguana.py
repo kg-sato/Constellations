@@ -77,9 +77,7 @@ def body(clay):
 
 
 def neck(clay):
-    got = S.spine(clay, "Neck", NECK, THICK * .92, THICK, (TOP, HIDE, CREAM), up=(0, .8, 1), bands=2, step=.05)
-    for q in got[1::2]:
-        S.scales(clay, q, (52, -52), TOP, wide=.40, long=1.9, way=-1, thick=.09)
+    S.spine(clay, "Neck", NECK, THICK * .92, THICK, (TOP, HIDE, CREAM), up=(0, .8, 1), bands=2, step=.05)
     # the sail below its throat: one closed form that runs out thin, three drops of fire at its edge
     near, far = ((-3.70, 4.70), (-3.50, 3.80), (-3.05, 3.05), (-2.30, 2.70)), ((-4.25, 4.35), (-4.35, 3.30), (-3.80, 2.35), (-2.75, 2.05))
     clay.form("Neck", [[(.24, y0, z0), (.17, y0 * .4 + y1 * .6, z0 * .4 + z1 * .6), (.05, y1, z1), (-.05, y1, z1), (-.17, y0 * .4 + y1 * .6, z0 * .4 + z1 * .6), (-.24, y0, z0)] for (y0, z0), (y1, z1) in zip(near, far)],
@@ -93,7 +91,7 @@ def legs(clay):
     for tag, (h, k, w, (fx, fy)) in LEGS.items():
         x, front = 1 if tag[1] == "L" else -1, tag[0] == "F"
         S.sprawl(clay, tag, h, k, w, (fx, fy), (TOP, HIDE, HIDE, TOP), s=1.18 if front else 1.26)
-        clay.paw("Shin" + tag, fx, fy, (-.47, -.16, .16, .47), .138, TOP, GLASS, None, wide=.60, long=1.12, high=1.25, hook=2.4)
+        clay.paw("Shin" + tag, fx, fy, (-.47, -.16, .16, .47), .138, HIDE, GLASS, None, wide=.60, long=1.12, high=1.25, hook=2.4)
         for q in range(2):                                  # a comb of blades behind the elbow
             p = A(k) * (1 - .30 * q) + A(w) * .30 * q + (.06 * x, .26, 0)
             S.blade(clay, "Shin" + tag, p, (.35 * x, 1, .35 - .2 * q), (0, 0, 1), (.74, .54)[q], .20, .09, (HIDE, TOP, CREAM), lean=.5)

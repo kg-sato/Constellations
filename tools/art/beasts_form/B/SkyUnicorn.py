@@ -70,7 +70,7 @@ def body(b, clay):
 def legs(b, clay):
     hair = [[H.fade(FLAME, t + e) for t in (.38, .48, .62)] for e in (0, .05)], .70, .25
     for tag, places in LEGS.items():
-        H.horseleg(clay, tag, *places, FRONT if tag[0] == "F" else HIND, (WHITE, COAT), (ROSE, ROSE), HOOF, (.42, .52, .48), hair)
+        H.horseleg(clay, tag, *places, FRONT if tag[0] == "F" else HIND, (WHITE, COAT), (ROSE, ROSE), HOOF, (.64, .80, .56), hair)
 
 
 def sculpt(b, clay):

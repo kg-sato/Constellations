@@ -78,10 +78,14 @@ def mane(clay):
 
 def body(clay):
     top = (LIGHT, COAT, COAT, COAT, LOW, LOW)
-    U.trunk(clay, ((-1.84, 2.84, .92, .94, .33, 0, top), (-1.24, 2.84, 1.07, 1.06, .35, 0, top), (-.58, 2.80, 1.04, .98, .35, 3, top), (.08, 2.82, .92, .80, .34, 6, top), (.72, 2.88, .76, .62, .33, 3, top),
-                   (1.34, 2.94, .76, .58, .32, -2, top), (1.90, 2.94, .82, .64, .30, -4, top), (2.28, 2.86, .60, .52, .18, -10, top)))
-    U.muscle(clay, "Body", [(.44, -1.90, 3.44), (.68, -1.30, 3.80), (.70, -.60, 3.62), (.58, .10, 3.30)], .42, .28, (.6, 0, 1), COAT)              # the hump of the shoulders
-    U.muscle(clay, "Body", [(.56, .96, 3.22), (.66, 1.56, 3.34), (.58, 2.04, 3.20), (.36, 2.34, 2.92)], .34, .20, (.6, .1, 1), LIGHT)
+    if getattr(K, "VOXEL", 0):                          # in the look of the game: one clean closed trunk with its neck, its rows stand in _bare_dogs.py
+        import _bare_dogs
+        _bare_dogs.trunk(clay, PID, COAT)
+    else:
+        U.trunk(clay, ((-1.84, 2.84, .92, .94, .33, 0, top), (-1.24, 2.84, 1.07, 1.06, .35, 0, top), (-.58, 2.80, 1.04, .98, .35, 3, top), (.08, 2.82, .92, .80, .34, 6, top), (.72, 2.88, .76, .62, .33, 3, top),
+                       (1.34, 2.94, .76, .58, .32, -2, top), (1.90, 2.94, .82, .64, .30, -4, top), (2.28, 2.86, .60, .52, .18, -10, top)))
+        U.muscle(clay, "Body", [(.44, -1.90, 3.44), (.68, -1.30, 3.80), (.70, -.60, 3.62), (.58, .10, 3.30)], .42, .28, (.6, 0, 1), COAT)              # the hump of the shoulders
+        U.muscle(clay, "Body", [(.56, .96, 3.22), (.66, 1.56, 3.34), (.58, 2.04, 3.20), (.36, 2.34, 2.92)], .34, .20, (.6, .1, 1), LIGHT)
     for i, y in enumerate((.10, .80, 1.50)):                # hackles down the spine
         z = (3.58, 3.44, 3.48)[i]
         for s in (1, -1):
@@ -98,7 +102,8 @@ def body(clay):
 def sculpt(b, clay):
     U.plain_eyes(b)
     head(b)
-    mane(clay)
+    if not getattr(K, "VOXEL", 0):
+        mane(clay)
     body(clay)
     U.legs(clay, LEGS, (LIGHT, COAT, COAT, LOW, (LOW, RIME)), LEG, ICE[1], None, hind=1.12, toes=(-.39, -.13, .13, .39), w=.120, wide=.50, long=1.08, high=1.12, hook=2.3)
     for x, y, z, q in SHARDS:                               # splinters that hang in the air over its shoulders

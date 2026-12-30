@@ -1,5 +1,5 @@
 """SnowPenguin, version B: the warlord of the ice. A tower of a body with a white breast behind a plate of gold and ice, a small head that is all beak and brow, a black hook on the beak,
-flippers like scythes with a cutting edge of ice. Finely cut are its things: crown, breastplate, gorget, belt, shoulder plates with their crystals, the edge of the flippers, scarf, banner.
+flippers like two flat blades. Finely cut are its things: crown, breastplate, gorget, belt, shoulder plates with their crystals, the edge of the flippers, scarf, banner.
     python tools/art/turn.py tools/art/beasts_form/B/SnowPenguin.py out=<scratch folder> [grey]"""
 import os
 import sys
@@ -27,6 +27,7 @@ GUM = ((190, 56, 82), (164, 42, 68), (112, 26, 48))
 TONGUE = ((250, 134, 152), (242, 108, 130), (190, 70, 94))
 NAIL = (((92, 176, 246), (44, 120, 226), (22, 66, 164)), ((172, 228, 255), (112, 196, 250), (58, 128, 216)), ((248, 254, 255), (214, 242, 255), (150, 200, 244)))
 GLOW, ICE, ENAMEL = (120, 240, 255), (52, 120, 236), ((18, 28, 74), (44, 84, 186), (110, 156, 240))
+FIN = ((1.50, -.02, 4.95, .34, .16), (2.02, -.02, 4.62, .66, .30), (2.46, -.03, 3.98, .82, .30), (2.76, -.07, 3.15, .86, .24), (2.98, -.14, 2.30, .74, .19), (3.12, -.24, 1.55, .50, .13), (3.16, -.34, 1.02, .16, .06))   # x, y, z, half width, half thickness
 RIM = ((.95, 1.35), (1.28, .70), (1.22, -.75), (.55, -1.75), (0, -2.05))
 
 
@@ -62,17 +63,13 @@ def sculpt(b, clay):
         B.foot(clay, "Leg" + tag, .98 * x, -.22 + dy, (-.40, 0, .40), .20, LEATHER, NAIL, wide=.62, long=1.30, high=1.20, hook=1.45, light=GOLD)
     for x, l in ((0, 1.5), (.36, 1.15), (-.36, 1.15)):      # three stiff feathers of a tail, ice at their ends
         clay.lock("Tail", [(x * .6, .80, 1.12), (x * 1.0, 1.2 + l * .35, .82), (x * 1.5, 1.15 + l * .75, .56), (x * 1.8, 1.25 + l * 1.05, .40)], (0, .4, 1), .30, .12, (COAT, COAT, NAIL[1]), slim=(1, .84, .56))
-    # flippers: one blade each, a row of broad feathers over the shoulder edge
-    c = F.curve([(1.40, -.05, 4.5), (1.82, -.10, 4.45), (2.95, .02, 3.65), (3.55, -.42, 2.40), (3.55, -.95, .95)], 6)
-    clay.tube("WingL", c, [(.46, .40), (.62, .50), (.68, .40), (.72, .33), (.66, .27), (.46, .19), (.12, .06)], (1, .35, .4), COAT, twin=True)
-    for i, (t, w) in enumerate(((3.6, .30), (2.9, .36), (2.2, .38), (1.5, .36))):
-        k = int(t)
-        p = c[k] + (c[k + 1] - c[k]) * (t - k)
-        d = X.unit(c[min(k + 2, 6)] - c[k])
-        o = X.unit(A((1.0, .35, .4)) - d * (A((1.0, .35, .4)) @ d))
-        for q in (-1, 1):
-            s = np.cross(d, o) * q * w * .78
-            clay.lock("WingL", [p + o * .24 + s, p + o * (.44 - .04 * i) + s + d * .55, p + o * (.34 - .03 * i) + s + d * 1.05], o, w, .08, (TOP, COAT) if i % 2 else (COAT, COAT), slim=(1, .72), twin=True)
+    # flippers: one flat clean fin each, that hangs from the shoulder beside the body (the owner, 30 December: "the way its arms are is wierd")
+    for i, (p, d) in enumerate(zip(FIN, np.gradient(A([q[:3] for q in FIN]), axis=0))):
+        d, u = X.unit(d), A((1.0, -.10, .30))
+        u = X.unit(u - d * (u @ d))
+        x, (w, t) = np.cross(d, u), p[3:]
+        rings = [*(rings if i else ()), [A(p[:3]) + x * w * a + u * t * c for a, c in ((-1, 0), (-.52, 1), (.44, 1), (1, 0), (.44, -.8), (-.52, -.8))]]
+    clay.form("WingL", rings, [COAT] * (len(rings) - 1), twin=True)
 
 
 # ------------------------------------------------------------------------------------------------ its things, finely cut

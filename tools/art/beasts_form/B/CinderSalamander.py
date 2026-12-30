@@ -59,16 +59,13 @@ def head(b, clay):
 
 
 def body(b, clay):
-    gold, dark = (TOP, TOP, HIDE, LOW, CREAM, CREAM), (COAL, COAL, COAL, LOW, CREAM, CREAM)
-    S.trunk(clay, "Body", LINE, SIZE, [gold, gold, dark, gold, dark, gold, dark, gold])        # three black saddles
+    gold = (TOP, TOP, HIDE, LOW, CREAM, CREAM)
+    S.trunk(clay, "Body", LINE, SIZE, gold)
     S.pod(clay, "Body", [(.62, -1.92, 2.30), (.84, -1.44, 2.16), (.80, -.92, 1.96), (.62, -.46, 1.78)], [(.16, .16), (.42, .44), (.40, .42), (.14, .14)], (0, 0, 1), HIDE, twin=True)
     S.pod(clay, "Body", [(.66, .86, 1.52), (.74, 1.36, 1.50), (.66, 1.90, 1.42), (.44, 2.36, 1.30)], [(.14, .14), (.40, .42), (.38, .40), (.14, .14)], (0, 0, 1), HIDE, twin=True)
     skin = [S.lay(clay, "Body", p, o) for p, o in (((0, -2.42, 2.42), (0, -1, -.55)), ((0, -1.86, 2.0), (0, -1, -.9)), ((0, -1.2, 1.4), (0, -.5, -1)), ((0, -.4, 1.2), (0, -.2, -1)), ((0, .4, 1.1), (0, 0, -1)), ((0, 1.2, 1.0), (0, 0, -1)), ((0, 2.0, .9), (0, 0, -1)))]
     S.throat(clay, "Body", [p for p, _ in skin], [o for _, o in skin], (.50, .60, .66, .68, .68, .62, .48), (CREAM,), .11)
     ridge = [S.lay(clay, "Body", (0, y, z), (0, 0, 1)) for y, z in ((-1.86, 3), (-1.36, 3), (-.84, 3), (-.30, 3), (.26, 3), (.84, 3), (1.42, 3), (1.98, 3))]
-    fire = [(S.lay(clay, "Body", (x, y, 3), (x * .6, 0, 1)), q) for y in (-.98, .22, 1.38) for x, q in ((.40, .24), (.74, .17))]
-    for (p, o), q in fire:                                  # windows of fire on the saddles: squares of light that stand on a corner
-        S.pod(clay, "BodyGlow", [p + A((0, y, .0)) * q + o * .02 for y in (-1.2, 0, 1.2)], [(.02, .03), (q * .75, .06), (.02, .03)], o, SHINE, "trap", twin=True)
     for i, (p, o) in enumerate(ridge):
         q = (.56, .74, .86, .80, .74, .66, .56, .44)[i]
         S.blade(clay, "Body", p, (0, .25, 1), (0, 1, 0), q, .34 * q ** .5, .13, (THORN, THORN, TIP), lean=.7)
@@ -150,12 +147,6 @@ def gear(b, clay):
         n = X.unit(A((0, -1.0, 0)) - X.unit(z - a) * (A((0, -1.0, 0)) @ X.unit(z - a)))
         set_, stone = X.jewel((a + z) / 2 + n * .37, n, .15, LIGHT, "gold", 8)
         put("Shin" + tag, set_, stone)
-    for s in (1, -1):                                       # windows of embers in its flanks, set in gold
-        for i, (y, z, r) in enumerate(((-.36, 1.66, .27), (.24, 1.50, .24), (.80, 1.42, .20))):
-            p, o = S.lay(clay, "Body", (s, y, z), (s, 0, 0))
-            frame, light = X.panel(p + o * .02, o, r, LIGHT, ((30, 22, 30), (70, 52, 60), (130, 100, 100)), "gold", i + 3)
-            put("Body", frame)
-            put("BodyGlow", light)
 
 
 if __name__ == "__main__":

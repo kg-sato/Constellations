@@ -106,6 +106,7 @@ def limbs(b, clay):
 
 def sculpt(b, clay):
     head(b, clay)
+    clay.forms[:] = [m for m in clay.forms if m.get("maker") != "lipline"]                                    # the fangs cut the black line of the mouth into pieces
     body(b, clay)
     limbs(b, clay)
 

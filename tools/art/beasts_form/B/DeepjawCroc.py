@@ -132,7 +132,7 @@ def legs(clay):
     for tag, (h, k, w, (fx, fy)) in LEGS.items():
         x = 1 if tag[1] == "L" else -1
         S.sprawl(clay, tag, h, k, w, (fx, fy), (TOP, HIDE, LOW, LOW), s=1.06)
-        clay.paw("Shin" + tag, fx, fy, (-.46, -.155, .155, .46), .135 if tag[0] == "F" else .124, LOW, BONE, INK, wide=.57, long=1.05, high=1.05, hook=2.0)
+        clay.paw("Shin" + tag, fx, fy, (-.46, -.155, .155, .46), .135 if tag[0] == "F" else .124, (18, 116, 88), BONE, INK, wide=.57, long=1.05, high=1.05, hook=2.0)
         S.blade(clay, "Shin" + tag, A(k) * .90 + A(w) * .10 + (.06 * x, .22, 0), (.30 * x, 1, .10), (0, 0, 1), .76, .19, .085, (HIDE, HIDE, MINT))      # a spur at the elbow
 
 

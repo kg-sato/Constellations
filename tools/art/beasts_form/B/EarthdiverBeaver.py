@@ -57,10 +57,8 @@ def head(b, clay):
     two((.095, -1.155, .15), (.044, .03, .044), (0, 0, 0), PIT, bev=0)
     K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ SIGHT, FUR), FUR, TOP, DEEP, PIT, fall=-19, slant=-17, s=1.22)
     K.brow(f, TOP, ((.14, -.86, .32), (.31, -.78, .39), (.58, -.55, .52), (.84, -.16, .57)), .125, .085)
-    for x, long in ((0, .40), (.155, .32)):                 # marks of white clay that run over the forehead
-        clay.tube("Head", [f.at((x, y, z)) for y, z in ((-.68, .405), (-.50, .455), (-.68 + long * 1.6, .490))], [(.030 * HEAD_K, .02 * HEAD_K), (.046 * HEAD_K, .022 * HEAD_K), (.030 * HEAD_K, .02 * HEAD_K)], f.R @ A((0, 0, 1.0)), CREAM, twin=x > 0)
     # two short chisels
-    clay.tube("HeadFace", [f.at((.135, y, z)) for y, z in ((-.98, -.12), (-1.04, -.24), (-1.05, -.38), (-1.03, -.48))], [(.112 * HEAD_K, .07 * HEAD_K), (.116 * HEAD_K, .075 * HEAD_K), (.112 * HEAD_K, .06 * HEAD_K), (.10 * HEAD_K, .02 * HEAD_K)],
+    clay.tube("HeadFace", [f.at((.135, y, z)) for y, z in ((-.86, -.16), (-.98, -.27), (-1.02, -.38), (-1.01, -.48))], [(.112 * HEAD_K, .07 * HEAD_K), (.116 * HEAD_K, .075 * HEAD_K), (.112 * HEAD_K, .06 * HEAD_K), (.10 * HEAD_K, .02 * HEAD_K)],
               f.R @ A((0, -1, 0)), [CHISEL[0], CHISEL[1], CHISEL[2]], twin=True)
     c = [(.215 * math.cos(math.radians(a)), .215 * math.sin(math.radians(a)) + .13) for a in range(-22, 337, 45)]
     H.ear(clay, "EarL", f, (.54, .14, .46), (.10, -.98, -.16), c, (FUR, ROSE), thick=.055)

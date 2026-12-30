@@ -10,6 +10,7 @@ import numpy as np  # noqa: E402
 
 import _blocks as K  # noqa: E402
 import _heavy as H  # noqa: E402
+import _hoofs  # noqa: E402
 from _blocks import A, F, X  # noqa: E402
 
 PID, PUPIL, FIERCE, EYE, MIDDLE, RISE = "HopliteBoar", "round", 1.0, 1.0, 3.0, .14
@@ -61,7 +62,7 @@ def head(b, clay):
     clay.tube("Head", [f.at(p) for p in ((0, -1.52, .05), (0, -1.68, .04), (0, -1.80, .04), (0, -1.86, .045))], [(.27 * HEAD_K, .23 * HEAD_K), (.37 * HEAD_K, .31 * HEAD_K), (.37 * HEAD_K, .31 * HEAD_K), (.29 * HEAD_K, .24 * HEAD_K)],
               f.R @ A((0, 0, 1.0)), ROSE)
     f.add((.135, -1.862, .055), (.055, .02, .085), tone=PIT, twin=True, bev=0)
-    f.add((.135, -1.880, .050), (.032, .02, .056), tone=(LIGHT,) * 3, twin=True, part="HeadGlow", bev=0)
+    f.add((.135, -1.898, .050), (.032, .02, .056), tone=(LIGHT,) * 3, twin=True, part="HeadGlow", bev=0)
     # tusks: a great pair that sweeps out of the jaw, a small pair above, a few teeth
     H.horn(j, F.curve([(.30, -1.02, -.36), (.66, -1.30, -.36), (.98, -1.62, .06), (.92, -1.70, .78)], 6), (.6, 0, -1), .21, TUSK, "Jaw", slim=(1, 1, .94, .82, .62, .36, .05))
     H.horn(f, ((.30, -1.10, -.02), (.58, -1.22, .02), (.71, -1.32, .20), (.72, -1.36, .44)), (1, 0, -1), .125, TUSK[1:], slim=(1, .90, .60, .08))
@@ -93,7 +94,10 @@ def sculpt(b, clay):
     body(clay)
     for tag, (h, k, w, f) in LEGS.items():
         front, s = tag[0] == "F", 1 if tag[1] == "L" else -1
+        n = len(clay.forms)
         H.trotter(clay, tag, h, k, w, f, ((.62, .96), .52, .36) if front else ((.66, .92), .45, .29), (TOP, HIDE, LOW), BRONZE, 1.08 if front else .98)
+        clay.forms[n:] = clay.forms[n:-2]                   # a clean cloven hoof instead of its two tubes
+        _hoofs.cloven(clay, "Shin" + tag, f[0], f[1], .90 if front else .82, 1.06 if front else .96, .58, BRONZE, f[2])
         for i, a in enumerate((40, 95, 150)):               # hair over the knee
             o = A((math.sin(math.radians(a)) * s, -math.cos(math.radians(a)), 0))
             H.fringe(clay, "Leg" + tag, A(k) * .72 + A(h) * .28 + o * (.50 if front else .44), o, .86 - .10 * (i % 2), .30, (HIDE, HIDE, TOP), flow=(0, .25, -1), pieces=2, twin=False)

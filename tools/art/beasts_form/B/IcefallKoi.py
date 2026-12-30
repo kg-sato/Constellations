@@ -80,13 +80,10 @@ def head(b, clay):
 def body(clay):
     side = {1: ORANGE, 2: ORANGE, 5: ORANGE, 6: ORANGE, 9: ORANGE, 10: ORANGE, 11: ORANGE}
     back = {3: ORANGE, 4: SNOW, 7: ORANGE, 8: SNOW}
-    got = S.spine(clay, [("Body", 0, 6), ("Tail", 6, 9), ("Tail2", 9, 12)], LINE, THICK * .90, THICK * 1.04, lambda i: (back.get(i, RED), side.get(i, SNOW), SHADY), UP, cut=.50)
+    S.spine(clay, [("Body", 0, 6), ("Tail", 6, 9), ("Tail2", 9, 12)], LINE, THICK * .90, THICK * 1.04, lambda i: (back.get(i, RED), side.get(i, SNOW), SHADY), UP, cut=.50)
     for part, i0, i1 in (("Body", 0, 6), ("Tail", 6, 9), ("Tail2", 9, 12)):   # golden plates down its belly, one closed flight in each part
         idx = range(i0, i1 + 1)
         S.throat(clay, part, [LINE[i] - UP[i] * THICK[i] * 1.0 for i in idx], [-UP[i] for i in idx], [THICK[i] * .60 for i in idx], (GOLD,), .22)
-    for q in got[1:11]:                                     # two clear rows of large scales on each flank, one of lacquer, one of gold
-        S.scales(clay, q, (64, -64), LACQUER, wide=.36, long=1.32, thick=.085, tip=.45)
-        S.scales(clay, q, (98, -98), GOLD, wide=.34, long=1.32, thick=.080, start=-.95, tip=.45) if q.i > 1 else None
     high = (1.25, 1.55, 1.55, 1.35, 1.15, 1.0, .9, .78, .66, .56, .46)
     for part, idx in (("Body", (1, 2, 3, 4, 5)), ("Tail", (6, 7, 8)), ("Tail2", (9, 10, 11))):          # the sail of ice along its back
         sail = [[LINE[i] + UP[i] * THICK[i] * .85, LINE[i] + UP[i] * (THICK[i] * .85 + high[i - 1] * .55) + WAY[i] * high[i - 1] * .18, LINE[i] + UP[i] * (THICK[i] * .85 + high[i - 1]) + WAY[i] * high[i - 1] * .62] for i in idx]

@@ -78,19 +78,15 @@ def head(b, clay):
 def body(b, clay):
     H.trunk(clay, SPINE, WIDE, (-1.95, -1.30, -.60, .10, .85, 1.55, 2.10), (PALE, SAND, SAND, SAND, CLAY, CLAY))
     H.muscles(clay, (1.12, -1.55, 3.85), (.98, 1.75, 3.80), (SAND, SAND), 1.02)
-    clay.tube("Neck", list(NECK), [(q * .90, q) for q in THICK], (0, 1, 1.0), SAND)
-    for y, z in ((-3.62, 4.02), (-4.12, 4.72)):             # two chevrons of war paint on each side of the neck
-        p = [H.hit(clay, "Neck", (0, y + dy, z + dz), (1, 0, 0)) for dy, dz in ((-.52, .30), (-.26, .08), (.0, -.14), (.26, .08), (.52, .30))]
-        clay.tube("Neck", p, [(.05, .05), (.11, .075), (.14, .08), (.11, .075), (.05, .05)], (1, 0, 0), PAINT, twin=True)
+    clay.tube("Neck", list(NECK[::2]), [(q * .90, q) for q in THICK[::2]], (0, 1, 1.0), SAND)
     line = F.curve([(0, 2.1, 4.05), (0, 2.75, 3.95), (.12, 3.10, 3.35), (.18, 3.18, 2.70)], 5)
     clay.tube("Tail", list(line), [(q, q) for q in (.27, .24, .20, .17, .15, .13)], (1, 0, 0), SAND)
 
 
 def legs(b, clay):
     for tag, places in LEGS.items():
-        s = 1 if tag[1] == "L" else -1
         H.leg(clay, tag, *places, FRONT if tag[0] == "F" else HIND, (PALE, SAND), (UMBER, UMBER), UMBER, None)
-        H.webfoot(clay, "Shin" + tag, places[3][0], places[3][1] + .02, 1.90, 1.44, .54, (ROCK, UMBER), TOOTH, toes=2, spread=32, turn=4 * s, claws=1.05)
+        clay.paw("Shin" + tag, places[3][0], places[3][1] + .10, (-.42, .42), .3, UMBER, TOOTH, long=1.55, high=1.15)
 
 
 def sculpt(b, clay):
@@ -126,7 +122,7 @@ def gear(b, clay):
     b.solid("Tail", [F.hull([e + A(q) * .30 for q in ((-.6, -.6, .7), (.6, -.6, .7), (.6, .6, .7), (-.6, .6, .7), (-1, -1, -.5), (1, -1, -.5), (1, 1, -.5), (-1, 1, -.5), (0, 0, -1.9))])], stone)
     # ---- the points of the tusks are shod with iron, a torn piece of the banner is knotted under them
     c = F.curve([j.at(q) for q in ((.20, -1.02, -.42), (.60, -1.24, -.36), (.84, -1.42, .02), (.78, -1.52, .60))], 10)
-    g = [G.horn(c[6:], .150 * HEAD_K, G.IRON, 0, keel=.6, socket=(74, 70, 88)), G.ribbon([c[5], c[5] + (.24, .22, -.20), c[5] + (.22, .62, -.42), c[5] + (.42, 1.05, -.36)], .17, [(0, (130, 24, 34)), (1, WAR)])]
+    g = [G.horn(c[6:], .180 * HEAD_K, G.IRON, 0, keel=.6, socket=(74, 70, 88)), G.ribbon([c[5], c[5] + (.24, .22, -.20), c[5] + (.22, .62, -.42), c[5] + (.42, 1.05, -.36)], .17, [(0, (130, 24, 34)), (1, WAR)])]
     put("Jaw", *g, *map(W.mirror, g))
     # ---- the war harness round the foot of the neck: leather with bronze rims and rivets, a stone of lava in front
     p, d, _ = F.along(NECK, 3)

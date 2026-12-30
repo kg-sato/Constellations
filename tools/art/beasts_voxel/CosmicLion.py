@@ -1,5 +1,5 @@
-"""CosmicLion, the example for the voxel look: a white star lion that prowls and roars, a mane of night in long hard wedges, crown, cuffs, saddle cloth, a star on its tail.
-    python tools/art/beasts_voxel/CosmicLion.py        writes assets/models/BeastsVoxel/CosmicLion.glb, .json; _studio.py draws it"""
+"""CosmicLion, the example for the voxel look: a white star lion that prowls and roars, a mane of night in calm tiers of broad locks, crown, cuffs, saddle cloth, a star on its tail.
+    python tools/art/turn.py tools/art/beasts_voxel/CosmicLion.py        writes assets/models/BeastsVoxel/CosmicLion.glb, .json; _studio.py draws it"""
 import os
 import sys
 
@@ -7,6 +7,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _kit import A, Animal, ball, drop, sheet, star, tube, turn, unit  # noqa: E402
+import _bare as BA  # noqa: E402
 from _face import cat_face  # noqa: E402
 from _voxel import Block, blade  # noqa: E402
 
@@ -17,6 +18,7 @@ TONES = dict(coat=COAT, pale=(238, 230, 234), under=UNDER, sock=SOCK, ear=(214, 
 LEGS = {"FL": ((.88, -1.35, 2.42), (1.12, -1.20, 1.46), (1.10, -1.98, .70), (1.12, -2.52)), "FR": ((-.88, -1.35, 2.42), (-1.12, -.66, 1.42), (-1.08, -.92, .70), (-1.10, -1.36)),
         "HL": ((.74, 1.55, 2.72), (.96, 1.12, 1.62), (.94, 2.12, .96), (.98, 1.84)), "HR": ((-.74, 1.55, 2.72), (-.96, .92, 1.62), (-.94, 1.72, .92), (-.98, 1.38))}
 HAIR = (122, 58, 198)
+ROOT, DEEP, VIOLET, ORCHID, LILAC = (46, 20, 92), (82, 34, 142), (126, 56, 196), (170, 92, 232), (214, 158, 250)
 # the body of the mane: (y, height of its middle, half width, up, down)
 MASS = A([(-3.75, 3.10, .60, 1.08, .74), (-3.45, 3.14, .94, 1.50, .96), (-3.15, 3.18, 1.28, 1.94, 1.32), (-2.70, 3.18, 1.60, 2.12, 1.56), (-2.15, 3.14, 1.70, 2.08, 1.52), (-1.60, 3.08, 1.74, 1.92, 1.34),
           (-1.05, 3.02, 1.66, 1.60, 1.12), (-.40, 2.98, 1.28, 1.14, .92), (.80, 2.98, 1.0, .82, .85)])
@@ -33,7 +35,7 @@ def skin(y, g, out=0.0):
 
 
 def lock(y, g, long, lift, twist):
-    """one lock walks over the body of the mane: flat back over the crown, more and more down behind the cheek -> places, the way in which it looks at each"""
+    """for _manes.py: one lock walks over the body of the mane: flat back over the crown, more and more down behind the cheek -> places, the way in which it looks at each"""
     n, p, ups, e = 7, [], [], 1e-3
     for i in range(n):
         t, q = i / (n - 1), skin(y, g)
@@ -50,59 +52,114 @@ def lock(y, g, long, lift, twist):
     return A(p), A(ups)
 
 
-def mane(a):
-    """about 170 long wedges: rows round the head from back to front, broad strips from the forehead up and back, straight ones that hang from throat and chest"""
-    r = np.random.default_rng(4)
-    rings = [[skin(y, q, -.17) for q in 2 * np.pi * np.arange(16) / 16] for y in (-3.38, -3.2, -2.9, -2.3, -1.7, -1.25)]
-    a.add("Mane", sheet(rings, np.tile(A(HAIR) * .34, (len(rings), 16, 1))))
+def walk(y, g, long, lift, n=9):
+    """a line walks over the body of the mane: flat back over the crown, more and more down behind the cheek; under the throat it hangs free -> places, the way in which it looks at each"""
+    p, ups, e, g0, y0 = [], [], 1e-3, g, y
+    for i in range(n):
+        t, q = i / (n - 1), skin(y, g)
+        Y, G = (skin(y + e, g) - q) / e, (skin(y, g + e) - q) / e
+        N = unit(np.cross(Y, G))
+        N = N if N @ A(np.sin(g), 0, np.cos(g)) > 0 else -N
+        p.append(q + N * lift * t ** .8)
+        ups.append(N)
+        fall = np.radians(np.interp(np.cos(g), (-1, -.5, 0, .5, 1), (88, 74, 42, 18, 2)) + 18 * t + 26 * np.clip((-2.8 - y) / .7, 0, 1) * abs(np.sin(g)))
+        d = A(0, np.cos(fall), -np.sin(fall))
+        d = unit(d - N * (d @ N)) * long / (n - 1)
+        dy, dg = np.linalg.solve(A([(Y @ Y, Y @ G), (Y @ G, G @ G)]) + np.eye(2) * 1e-6, A(d @ Y, d @ G))
+        y, g = y + dy, g + dg
+    t = np.linspace(0, 1, n)[:, None]
+    o, out = skin(y0, g0), unit(A(np.sin(g0) * .55, -.62, -.12))
+    free = o + unit(A(np.sin(g0) * .16, .16, -1)) * t * long * .84 + out * (lift * 1.5 * np.sin(np.pi * .62 * t))
+    w = np.clip((abs(g0) - np.radians(108)) / np.radians(40), 0, 1)
+    w = w * w * (3 - 2 * w)
+    return A(p) * (1 - w) + free * w, unit_rows(A(ups) * (1 - w) + out * w)
 
-    def add(p, u, wide, light=1.0, thick=.13, calm=False):
-        n = u[len(u) // 2]
-        light *= r.uniform(.92, 1.08) * (.86 + .14 * n[2])
-        a.add("Mane", blade(p, wide, u, A(HAIR) * light, thick, .28 if r.random() < .7 else .72, .12 if calm else .20, (.45 if calm else r.uniform(.35, 1)) * (1 if r.random() < .75 else -1), (1.0, .70, .34), (.62 if calm else .40, 1.02, 1.10)))
-    # from where, how many, how far round, length, half width, how far the points stand off
-    for j, (y, n, half, long, wide, lift) in enumerate(((-1.78, 14, 132, 1.45, .185, .18), (-2.05, 16, 146, 1.75, .195, .22), (-2.34, 17, 152, 1.95, .200, .25), (-2.62, 17, 152, 2.00, .200, .25),
-                                                       (-2.88, 17, 150, 1.90, .190, .25), (-3.10, 16, 146, 1.70, .180, .24), (-3.30, 16, 146, 1.45, .165, .21), (-3.50, 12, 138, 1.20, .165, .16))):
-        for i in range(n):
-            g = np.radians(-half + 2 * half * (i + .5 * (j % 2) + .25) / n) + r.normal() * .045
-            if j == 7 and abs(g) < .9:                      # there the ears stand and the crown
-                continue
-            big = r.choice((.76, 1.0, 1.0, 1.26))
-            p, u = lock(y + r.normal() * .05 + max(0, .10 * (.5 - .5 * np.cos(g)) ** .6 * (j - 3) / 4), g, long * big * r.uniform(.88, 1.10), lift * r.uniform(.5, 1.6), np.radians(r.normal() * 5))
-            roll = np.radians(r.normal() * 8)
-            u = unit(u * np.cos(roll) + np.cross(unit(np.gradient(p, axis=0)), u) * np.sin(roll))
-            add(p, u, wide * (.72 + .28 * big) * r.uniform(.88, 1.12))
-    # five broad strips from ear to ear, six behind them in the gaps, then four more behind the ears that close the way to the sides; each with its own length
+
+def unit_rows(v):
+    return v / np.linalg.norm(v, axis=1, keepdims=True)
+
+
+def pleat(a, left, mid, right, high, thick, tones, cut=.60, part="Mane"):
+    """one broad lock of a tier: a closed piece with a ridge down its middle. Its sides are lines that it shares with its neighbours, so that no gap opens between them; past the share `cut` it runs out into one point.
+    left, mid, right = (places, ways out)"""
+    n = len(mid[0])
+    t = np.linspace(0, 1, n)
+    line = lambda q, s: np.stack([np.interp(s, t, c) for c in q.T], -1)                                         # noqa: E731
+    ts = np.r_[np.linspace(0, cut, 5), cut + (1 - cut) * .5, 1.0]
+    rings, cols = [], []
+    m = mid[0] + mid[1] * high * np.interp(t, (0, .25, .7, 1), (.5, 1, 1, .35))[:, None]
+    tone = lambda s: A([np.interp(s, np.linspace(0, 1, len(tones)), c) for c in A(tones).T])                    # noqa: E731
+    for s in ts:
+        k = np.clip((s - cut) / (1 - cut), 0, 1)
+        top, u = line(m, s), line(mid[1], s)
+        l, r = (line(q[0], min(s, cut)) * (1 - k) + line(m, 1.0) * k for q in (left, right))
+        w = thick * (1 - .85 * k)
+        rings.append(A([l - u * w, l, top, r, r - u * w]))
+        c = tone(s)
+        cols.append(A([c * .62, c * .90, c, c * .90, c * .62]))
+    a.add(part, BA.loft(rings, cols))
+
+
+def tier(a, y, n, half, long, lift, high, thick, tones, sizes=(1.0,), cut=.60, bow=0.0, skip=None):
+    """one calm round of the mane: broad locks side by side, the same on both sides. y = where on the head it begins, half = how far round it reaches (degrees), bow = how far it begins farther back at the crown"""
+    edge = np.radians(np.linspace(-half, half, n + 1))
+    at = lambda g: y + bow * np.clip(np.cos(g), 0, 1) ** 2                                                      # noqa: E731
+    sides = [walk(at(g), g, long, lift) for g in edge]
+    for i in range(n):
+        g = (edge[i] + edge[i + 1]) / 2
+        if skip and skip(g):
+            continue
+        k = sizes[min(i, n - 1 - i) % len(sizes)]
+        pleat(a, sides[i], walk(at(g), g, long * k, lift * 1.25), sides[i + 1], high, thick, tones, cut)
+
+
+def quiff(a, tones):
+    """the hair over the forehead: five broad strips side by side that rise from the hairline and roll back into a dome"""
     side = np.gradient(FRONT, axis=0)
-    out = np.stack([side[:, 1] * -1, side[:, 0]], 1)        # away from the head, in the plane of the profile (y, z)
-    for back, row in ((0, (0, -.23, .23, -.45, .45)), (1, (-.12, .12, -.34, .34, -.54, .54)), (2, (-.62, .62, -.84, .84))):
-        for x0 in row:
-            k, m = abs(x0) / (.5, .5, .95)[back], 6 + int(r.integers(0, 3))
-            q = FRONT[:m] - A(FRONT[0])
-            q = q * (1, 1 - .02 * back - .34 * k ** 2.5) + A(FRONT[0]) + (.40 * back + .10 * k ** 2, -.10 * back - .05 * k ** 2)
-            fan = 1 + (.34 - .30 * k ** 2 + .12 * (back > 1)) * np.linspace(0, 1, m) ** 1.2
-            pts = np.c_[x0 * 1.12 * fan + r.normal() * .02, q]
-            up = np.c_[np.full(m, x0 * .9), out[:m]]
-            add(pts, up / np.linalg.norm(up, axis=1, keepdims=True), (.225, .22, .27)[back] * r.uniform(.96, 1.06), 1.06 - .10 * back, .13, calm=True)
-    for y, n, half, z, long, wide in ((-2.10, 7, 1.15, 2.20, 1.42, .23), (-2.40, 7, 1.10, 2.34, 1.62, .23), (-2.68, 6, .92, 2.44, 1.58, .22), (-2.88, 5, .66, 2.52, 1.30, .19)):         # throat and chest
-        for i in range(n):
-            x = half * (-1 + 2 * (i + .5) / n) + r.normal() * .04
-            out, t = unit(A(x * .55, -1, 0)), np.linspace(0, 1, 5)[:, None]
-            p = A(x, y, z + .35 * (x / half) ** 2) + unit(A(x * .10, .10 + .05 * r.normal(), -1)) * t * long * r.choice((.8, 1, 1, 1.2)) * r.uniform(.92, 1.08) * (1 - .25 * abs(x) / half)
-            add(p + out * .10 * np.sin(np.pi * t * .8), np.tile(out, (5, 1)), wide * r.uniform(.88, 1.14), .96)
+    out = np.stack([-side[:, 1], side[:, 0]], 1)
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(FRONT, axis=0), axis=1))]
+    t = np.linspace(0, 1, 9)
+
+    def line(x0, long, lift=0.0):
+        k = abs(x0) / .60
+        q = np.stack([np.interp(t * s[-1] * long, s, c) for c in FRONT.T], 1) - A(FRONT[0])
+        o = np.stack([np.interp(t * s[-1] * long, s, c) for c in out.T], 1)
+        q = q * (1, 1 - .30 * k ** 2.2) + A(FRONT[0]) + (.12 * k ** 2, -.06 * k ** 2)
+        u = unit_rows(np.c_[np.full(9, x0 * 1.1), o])
+        return np.c_[x0 * (1 + .55 * t ** 1.2), q] + u * lift, u
+    edge = np.linspace(-.60, .60, 6)
+    for i in range(5):
+        x = (edge[i] + edge[i + 1]) / 2
+        pleat(a, line(edge[i], 1.0), line(x, (.92, 1.0, 1.0, 1.0, .92)[i], .04), line(edge[i + 1], 1.0), .10, .22, tones, .74)
+
+
+
+def mane(a):
+    """fewer, larger masses (the owner, 30 December: "mane still looks a bit off"): four calm tiers of broad locks that lie side by side without a gap, each running from night at its root to violet at its points"""
+    rings = [[skin(y, q, -.17) for q in 2 * np.pi * np.arange(16) / 16] for y in (-3.38, -3.2, -2.9, -2.3, -1.7, -1.25)]
+    a.add("Mane", sheet(rings, np.tile(A(ROOT) * .8, (len(rings), 16, 1))))
+    tier(a, -1.95, 14, 180, 1.75, .10, .13, .22, (ROOT, DEEP, VIOLET), (1.0, .88, 1.06))
+    tier(a, -2.55, 14, 180, 1.80, .20, .14, .24, (ROOT, DEEP, VIOLET, ORCHID), (.90, 1.05, .96))
+    tier(a, -3.08, 13, 180, 1.55, .24, .13, .22, (DEEP, VIOLET, ORCHID), (1.0, .90, 1.06))
+    tier(a, -3.24, 14, 180, 1.35, .24, .12, .20, (DEEP, VIOLET, ORCHID), (.94, 1.04), skip=lambda g: abs(g) < .9)
+    tier(a, -3.64, 12, 180, .80, .14, .09, .16, (VIOLET, ORCHID, LILAC), (1.0, .92), skip=lambda g: abs(g) < 1.0)
+    tier(a, -3.42, 14, 180, 1.12, .20, .11, .18, (DEEP, VIOLET, ORCHID, LILAC), (1.0, .92), skip=lambda g: abs(g) < .80)
+    quiff(a, (VIOLET, VIOLET, ORCHID, VIOLET))
 
 
 def tail(a):
     line = [(0, 2.25, 3.22), (.10, 2.78, 2.86), (.45, 3.26, 2.62), (.86, 3.50, 2.86), (.95, 3.48, 3.30)]
     a.add("Tail", tube(line, [.20, .15, .125, .12, .12], [COAT, COAT, COAT, UNDER, SOCK], n=8, m=11))
-    axis = lambda t: A(line[-1]) + A(0, .20 * t * t, t)     # the tuft is a brush of wedges that leans back      # noqa: E731
-    r = np.random.default_rng(2)
-    for at, n, long, out, light in ((-.12, 7, .84, .24, .86), (.02, 6, 1.04, .20, 1.0), (.26, 4, 1.04, .10, 1.14)):
+    axis = lambda t: A(line[-1]) + A(0, .20 * t * t, t)     # noqa: E731
+    for at, n, long, out, tones in ((-.16, 7, .92, .27, (ROOT, DEEP, VIOLET)), (.06, 6, 1.12, .20, (DEEP, VIOLET, ORCHID)), (.40, 5, .94, .10, (VIOLET, ORCHID, LILAC))):       # the tuft: three rounds of the same broad locks
+        def side(g, q=1.0):
+            d = A(np.cos(g), np.sin(g), 0)
+            t = np.linspace(0, 1, 9)
+            r = np.interp(t, (0, .30, .62, 1), (.05, 1.0, .92, .30)) * out                                       # noqa: B023
+            return A([axis(at + long * q * v) + d * w for v, w in zip(t, r)]), np.tile(d, (9, 1))                # noqa: B023
         for i in range(n):
-            g = 2 * np.pi * i / n + at * 5
-            d, L = A(np.cos(g), np.sin(g), 0), long * r.uniform(.86, 1.12)
-            p = [axis(at) + d * .04, axis(at + .33 * L) + d * out, axis(at + .68 * L) + d * out, axis(at + L) + d * out * .8]
-            a.add("Tail", blade(p, .13, np.tile(d, (4, 1)), A(HAIR) * light, .06, .32, .20, .4))
+            g = [2 * np.pi * (i + k) / n + at * 5 for k in (0, .5, 1)]
+            pleat(a, side(g[0]), side(g[1]), side(g[2]), .035, .05, tones, .55, part="Tail")
     a.add("TailGlow", star(axis(1.50), (.3, -1, 0), (0, 0, 1), .34, .10, STAR, 4, .26))
 
 
@@ -145,18 +202,8 @@ def legs(a):
 
 
 def paw(a, part, x, y, k, yaw):
-    """a calm base, a second layer on it, four toes that are parted down to the ground, each of two layers"""
-    R = turn(z=yaw * (1 if x > 0 else -1))
-    b = a.block(part, (x, y, 0), R, .56)
-    b.slab([(-.36 * k, .53 * k, .02, .50 * k), (.60 * k, .53 * k, .02, .50 * k), (.61 * k, .46 * k, .02, .44 * k), (.69 * k, .46 * k, .02, .44 * k)], .15, "sock")
-    b.slab([(-.16 * k, .46 * k, .4 * k, .64 * k), (.54 * k, .46 * k, .4 * k, .64 * k)], .15, "sock")
-    for u in (-.42, -.14, .14, .42):
-        back = .07 if abs(u) > .3 else 0
-        t = a.block(part, b.at((u * k, (-.44 + back) * k, 0)), R @ turn(z=u * 16), .39)
-        for front, high in ((-.36, .36), (-.24, .47), (.02, .57)):
-            t.box((-.105 * k, .105 * k), (front * k, .30 * k), (.0, high * k), 0, "sock")
-        q = lambda *v: t.at(A(v) * k)                                                                           # noqa: E731, B023
-        a.add(part, drop(q(0, -.24, .33), q(0, -.50, .0), .108 * k, .125 * k, R @ A(0, -.8, 1), GOLD, .28, 5, 8, 1.12))
+    """the feet that all animals of the game have (_bare.py), in the colour of its socks, its claws gold"""
+    a.add(part, *BA.paw_pieces(x, y + .12, [u * k for u in (-.42, -.14, .14, .42)], .13 * k, SOCK, GOLD, .58 * k, 1.26 * k, 1.24 * k, 1.5, yaw=yaw * (1 if x > 0 else -1)))
 
 
 def crown(a, h):

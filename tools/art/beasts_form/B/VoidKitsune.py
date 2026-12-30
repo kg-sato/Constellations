@@ -76,9 +76,13 @@ def neck(clay):
 
 def body(clay):
     top = (LIGHT, COAT, COAT, COAT, LOW, LOW)
-    U.trunk(clay, ((-1.70, 3.34, .74, .74, .30, 0, top), (-1.24, 3.24, .92, .92, .32, 0, top), (-.62, 3.24, .94, .90, .33, 2, top), (.02, 3.36, .81, .72, .33, 6, top), (.64, 3.45, .72, .60, .32, 3, top),
-                   (1.24, 3.48, .76, .61, .32, 0, top), (1.80, 3.47, .66, .56, .28, -4, top)))
-    U.muscle(clay, "Body", [(.42, -1.60, 3.62), (.62, -1.10, 3.78), (.60, -.50, 3.68), (.50, .02, 3.56)], .30, .18, (.7, 0, 1), LIGHT)
+    if getattr(K, "VOXEL", 0):                          # in the look of the game: one clean closed trunk with its neck, its rows stand in _bare_dogs.py
+        import _bare_dogs
+        _bare_dogs.trunk(clay, PID, COAT)
+    else:
+        U.trunk(clay, ((-1.70, 3.34, .74, .74, .30, 0, top), (-1.24, 3.24, .92, .92, .32, 0, top), (-.62, 3.24, .94, .90, .33, 2, top), (.02, 3.36, .81, .72, .33, 6, top), (.64, 3.45, .72, .60, .32, 3, top),
+                       (1.24, 3.48, .76, .61, .32, 0, top), (1.80, 3.47, .66, .56, .28, -4, top)))
+        U.muscle(clay, "Body", [(.42, -1.60, 3.62), (.62, -1.10, 3.78), (.60, -.50, 3.68), (.50, .02, 3.56)], .30, .18, (.7, 0, 1), LIGHT)
     clay.strands("Body", (0, -1.66, 2.86), .60, .46, (124, 152, 180, 208, 236), .95, .24, ((LIGHT,),), back=(0, .24, -1), curl=((.16, 0, .40), (.02, 0, .34), (-.14, 0, .26)), thick=.06)
     for s in (1, -1):                                       # three strokes of foxfire on the flank
         for y, z, q in ((-.12, 3.66, 1.0), (.36, 3.66, .84), (.82, 3.66, .68)):
@@ -129,7 +133,8 @@ def legs(clay):
 def sculpt(b, clay):
     U.plain_eyes(b)
     head(b)
-    neck(clay)
+    if not getattr(K, "VOXEL", 0):
+        neck(clay)
     body(clay)
     tails(clay)
     legs(clay)

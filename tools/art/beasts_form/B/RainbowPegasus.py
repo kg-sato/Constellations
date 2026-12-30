@@ -95,7 +95,7 @@ def wings(clay):
 
 def legs(b, clay):
     for tag, places in LEGS.items():
-        H.horseleg(clay, tag, *places, FRONT if tag[0] == "F" else HIND, (WHITE, COAT), (SKY, SKY), HOOF, (.42, .52, .48))
+        H.horseleg(clay, tag, *places, FRONT if tag[0] == "F" else HIND, (WHITE, COAT), (SKY, SKY), HOOF, (.64, .80, .56))
 
 
 def sculpt(b, clay):

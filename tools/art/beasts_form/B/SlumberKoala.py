@@ -29,14 +29,23 @@ GUM = ((144, 58, 122), (112, 40, 96), (76, 26, 70))
 NAIL = ((250, 246, 255), (226, 216, 246), (172, 156, 214))
 HORN = [(0, (100, 76, 158)), (.35, (190, 160, 196)), (.70, (246, 224, 196)), (1, (255, 250, 226))]
 GLOW = (255, 226, 120)
-ARMS = {"L": ((1.78, -.06, 4.12), (2.34, .30, 2.95), (2.42, -.62, 1.92), (.05, -.30, -1), (-.25, .9, -.1)), "R": ((-1.78, -.06, 4.12), (-2.36, -.02, 3.10), (-2.12, -1.50, 2.86), (.12, -1, -.18), (0, -.2, -1))}
+ARMS = {"L": ((1.22, .02, 3.42), (1.92, .16, 2.62), (2.34, -.92, 2.34), (.30, -.95, -.80), (-.25, .6, -.9)), "R": ((-1.22, .02, 3.42), (-1.98, -.08, 2.72), (-1.72, -1.28, 2.58), (.10, -1, -.30), (0, -.3, -1))}
+MOVED = 1.0                                                 # a koala: a great round head on a short body (the owner, 30 December: "Doesnt look like a koala")
+HEAD = (0, -.70, 4.62)
 
 
 def prepare(b, clay):
     B.shed(b, ("Lantern", "Dreams", "BodyGlow"), ("Body",))
     X.drop(b, "Body", lambda mid, col: col[0] < .92 * col[2])        # the old hair; belt and buckle stay
     X.shift(b, "Dreams", lambda mid, col: True, (0, 0, -.42))        # the drops hang under their moons
-    B.face(b, clay, (0, -.92, 4.86), 1.96, 8, (0, -.20, -.20), 15, (.42, -.80, .13), (.36, -.92, .06), NOSE[1], .33, .18)
+    for n, q in dict(Head=(0, -.20, 4.3), HeadFace=(0, -.20, 4.3), HeadGlow=(0, -.20, 4.3), Jaw=(0, -1.2, 3.95), JawFace=(0, -1.2, 3.95), EarL=(1.60, -.2, 5.75), EarR=(-1.60, -.2, 5.75), Horns=(0, -.5, 6.0),
+                     ArmL=ARMS["L"][0], ForeL=ARMS["L"][1], ArmR=ARMS["R"][0], ForeR=ARMS["R"][1]).items():
+        b.pet.parts[n].pivot = type(b.pet.parts["Body"].pivot)(q)
+    X.shift(b, "Dreams", lambda mid, col: True, (0, 0, .30))
+    X.shift(b, "DreamsGlow", lambda mid, col: True, (0, 0, .30))
+    for n, q in dict(HandL=(2.6, -1.8, 1.7), HandR=(-1.65, -2.3, 2.3), Mouth=(0, -2.75, 4.0)).items():
+        b.emit[n] = type(b.emit[n])(q)
+    B.face(b, clay, HEAD, 2.24, 4, (0, -.20, -.20), 15, (.43, -.76, .12), (.36, -.92, .06), NOSE[1], .33, .18)
 
 
 # ------------------------------------------------------------------------------------------------ the animal
@@ -65,20 +74,20 @@ def head(b, clay):
     clay.tube("EarL", [f.at(o + y * t) for t in (.20, .06, -.08, -.15)], [(r * f.k, r * f.k) for r in (.38, .52, .52, .44)], f.R @ A((0, 0, 1.0)), COAT, cut=.586, twin=True)
     clay.tube("EarL", [f.at(o + y * t) for t in (-.10, -.175)], [(r * f.k, r * f.k) for r in (.40, .36)], f.R @ A((0, 0, 1.0)), LILAC, cut=.586, twin=True)
     # horns between the ears, one long piece each
-    c = F.curve([f.at(p) for p in ((.26, .10, .52), (.54, .06, .96), (.88, .0, 1.30), (1.04, -.10, 1.78), (.86, -.18, 2.26))], 7)
-    clay.tube("Horns", c, [(r * f.k, r * f.k) for r in (.23, .22, .205, .185, .16, .13, .09, .025)], (0, -1, .1), [tuple(F.ramp(HORN, (i + q) / 7) for q in (.9, .5, .0)) for i in range(7)], twin=True, cut=.42)
+    c = F.curve([f.at(p) for p in ((.25, .06, .60), (.34, .03, .75), (.42, -.02, .86), (.45, -.07, .97), (.41, -.12, 1.08))], 7)
+    clay.tube("Horns", c, [(r * f.k, r * f.k) for r in (.100, .098, .092, .084, .073, .058, .040, .010)], (0, -1, .1), [tuple(F.ramp(HORN, (i + q) / 7) for q in (.9, .5, .0)) for i in range(7)], twin=True, cut=.42)
 
 
 def sculpt(b, clay):
     head(b, clay)
     clay.forms[:] = [m for m in clay.forms if m.get("maker") != "lipline"]                                    # it lay in crumbs across the steps of the lip
-    B.trunk(clay, ((.50, 1.48, .88, .72, .20), (.48, 1.90, 1.14, .92, .28), (.40, 2.42, 1.28, 1.04, .32), (.26, 3.00, 1.38, 1.08, .34), (.08, 3.60, 1.56, 1.02, .34), (-.16, 4.22, 1.50, .88, .32), (-.40, 4.70, .98, .66, .20)),
+    B.trunk(clay, ((.50, 1.48, .88, .72, .20), (.48, 1.90, 1.14, .92, .28), (.40, 2.42, 1.28, 1.04, .32), (.30, 2.92, 1.32, 1.06, .34), (.14, 3.40, 1.20, .94, .32), (-.06, 3.86, .98, .78, .28), (-.24, 4.20, .74, .60, .20)),
             (HAZE, HAZE, COAT, COAT, COAT, COAT))
     for tag, (s, e, w, down, palm) in ARMS.items():
         x = 1 if tag == "L" else -1
         s, e, w = (A(q, float) for q in (s, e, w))
-        d, u = B.arm(clay, tag, s, e, w, (.70, .50, .56, .42), (LIGHT_, COAT, SHADY), (COAT, COAT, NIGHT), bare=False), X.unit(e - s)
-        B.hand(clay, "Fore" + tag, w, down, palm, x, 1.16, 4, .55, .92, (COAT, NIGHT, NIGHT), (NAIL,), nail=1.0 if x > 0 else 1.25)
+        d, u = B.arm(clay, tag, s, e, w, (.60, .48, .52, .42), (LIGHT_, COAT, SHADY), (COAT, COAT, COAT), bare=False), X.unit(e - s)
+        B.hand(clay, "Fore" + tag, w, down, palm, x, 1.04, 4, .55, .80, (COAT, COAT, SHADY), (((74, 56, 150), (52, 38, 120), (34, 24, 84)),), nail=.80)
     for tag, x, y in (("L", 1, -.18), ("R", -1, .16)):
         B.limb(clay, tag, (.76 * x, .34, 1.92), (1.10 * x, -.06 + y, 1.18), (1.13 * x, .16 + y, .56), (.60, .50, .42), (LIGHT_, COAT, SHADY), bare=False)
         B.foot(clay, "Shin" + tag, 1.18 * x, -.12 + y, (-.36, 0, .36), .175, NIGHT, (NAIL,), wide=.56, long=1.12, high=1.15, hook=1.3)

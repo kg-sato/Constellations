@@ -32,6 +32,7 @@ import studlib as S  # noqa: E402
 import _fine as X  # noqa: E402
 import _voxel as V_  # noqa: E402
 import _finish as FI  # noqa: E402
+import _bare as BA  # noqa: E402
 
 A = np.array
 CARVED = os.path.join(F.ROOT, "assets", "models", "Beasts")
@@ -1280,7 +1281,10 @@ def full(c):
 ROUND = 64.0                # the picture place of faces that shall look round: pieces_of() finds them by it; _finish.py lays the picture itself
 
 
-def write(b, part, polys, smooth=False):
+SKIN = 9.0                  # the second picture place of faces of the animal itself: pieces_of() tells them from what it wears
+
+
+def write(b, part, polys, smooth=False, own=True):
     """[(corners, colour, axis[, light of each corner])] -> triangles of a part. A colour is one for each corner of a triangle"""
     p = b.pet.parts[part]
     for q, c, ax, *light_ in polys:
@@ -1295,7 +1299,7 @@ def write(b, part, polys, smooth=False):
             t = (0, i, i + 1)
             p.faces.append(tuple(k + j for j in t))
             p.cols.append(c[list(t)])
-            p.uvs.append([(ROUND * smooth, 0.0)] * 3)
+            p.uvs.append([(ROUND * smooth, SKIN * own)] * 3)
 
 
 def ear_light(clay, part, g):
@@ -1402,12 +1406,17 @@ def put(self, b, grey=None):
         count[part] = count.get(part, 0) + m
     self.forms = old
     for part, q in self.__dict__.get("claws", []):
+        if q.get("lit"):                                    # the feet of _bare.py: their colours are finished
+            write(b, part, [(q["V"][list(f)], q["C"][list(f)] if grey is None else np.tile(A(grey, float), (len(f), 1)), 0) for f in q["F"]], own=False)
+            count[part] = count.get(part, 0) + V_.count(q)
+            continue
         c = q["C"].reshape(-1, 3)
         write(b, part, [(q["V"][list(f)], c[list(f)].mean(0) if grey is None else A(grey, float) * .36, 0) for f in q["F"]], True)
         count[part] = count.get(part, 0) + V_.count(q)
     return count
 
 
+COAT = "strands lock brush mane tuft hackle pelt fringe hair coat shingle".split()
 HAIR = "strands lock brush mane tuft hackle pelt fringe hair".split()
 
 
@@ -1452,6 +1461,8 @@ def lock_of(m, i):
 def rest(self, b, grey):
     """the kit's own put for what is thin: hair, feathers, horns, single boxes; without the faces that nobody sees"""
     count = {}
+    if HOW.get("bald"):                                     # the owner, 30 December: no fur on animals of the land and on birds (_bare.py)
+        self.forms = [m for m in self.forms if not (m.get("maker") in COAT and not m["part"].endswith(("Face", "Glow")) and re.match(HOW.get("shorn", "Body|Neck|Mane|Leg|Shin|Arm|Fore|Thigh|Tail|Head|Jaw|Belly|Chest"), m["part"]))]
     hairs = [m for m in self.forms if m.get("maker") in HAIR and m.get("tube") and not m["part"].endswith(("Face", "Glow")) and max(max(q) for q in m["tube"]["sizes"]) > .07]
     for part in {m["part"] for m in hairs}:
         gs, polys = grids(self, part), []
@@ -1656,8 +1667,8 @@ def nearest(line, q):
 def pieces_of(p):
     """a part as pieces of _voxel.py: its flat faces, and those that shall look round"""
     out = []
-    for smooth in (False, True):
-        ids = [i for i, u in enumerate(p.uvs) if (isinstance(u, (list, tuple)) and u and u[0][0] > ROUND / 2) == smooth]
+    for smooth, skin in ((False, False), (False, True), (True, False), (True, True)):
+        ids = [i for i, u in enumerate(p.uvs) if (isinstance(u, (list, tuple)) and len(u) and u[0][0] > ROUND / 2) == smooth and bool(isinstance(u, (list, tuple)) and len(u) and u[0][1] > SKIN / 2) == skin]
         if not ids:
             continue
         V = A([[tuple(p.verts[j]) for j in p.faces[i]] for i in ids]).reshape(-1, 3)
@@ -1668,7 +1679,7 @@ def pieces_of(p):
         if smooth:                                          # corners that lie in one place are one corner
             _, first, index = np.unique(np.round(V, 4), axis=0, return_index=True, return_inverse=True)
             F_, V, C = index.ravel()[F_], V[first], C[first]
-        out.append(dict(V=V, F=[tuple(f) for f in F_.tolist()], C=C, U=np.zeros((len(V), 2)), smooth=smooth))
+        out.append(dict(V=V, F=[tuple(f) for f in F_.tolist()], C=C, U=np.zeros((len(V), 2)), smooth=smooth, skin=skin))
     return out
 
 
@@ -1819,10 +1830,10 @@ def lion_faces(own, b, parts, bare, clay):
         made = a.all()
         for n, ps in made.items():
             fr, y0 = (f.jaw, -.33) if n.startswith(j.part) else (f, .755)
-            for g in ps if o["long"] != 1 or o["nose"] != 1 else ():
+            for g in ps if o["long"] != 1 or o["nose"] != 1 or o.get("wide", 1) != 1 else ():
                 v = (A(g["V"]) - fr.o) @ fr.R / fr.k
                 t = np.clip((y0 - v[:, 1]) / .8, 0, 1.1)
-                v[:, 0] *= 1 - (1 - o["nose"]) * t
+                v[:, 0] *= (1 - (1 - o["nose"]) * t) * o.get("wide", 1)          # wide = the whole face broader ("face isnt wide enough", the owner on the wolf)
                 v[:, 1] = np.where(v[:, 1] < y0, y0 - (y0 - v[:, 1]) * o["long"], v[:, 1])
                 g["V"] = v @ fr.R.T * fr.k + fr.o
             got.setdefault(n, []).extend(ps)
@@ -1985,7 +1996,9 @@ def run(own, mode, out):
         import _fit
         if "asis" not in ARGS:
             _fit.auto(a, pid)                               # what it wears lies on its skin
-            for m in fixes():                               # and what the audit of 30 December found on this one
+            if BA.of(pid, "ALL"):                           # it calls the older repairs itself where it still wants them
+                BA.of(pid, "ALL")(a)
+            for m in fixes() if not BA.of(pid, "ALL") else ():         # and what the audit of 30 December found on this one
                 m.ALL.get(pid, lambda a: None)(a)
         if "loose" in ARGS:
             _fit.report(a)
@@ -2001,10 +2014,11 @@ def run(own, mode, out):
                     q[2] = low[2]
         slim(b, clay)
         moved = getattr(own, "MOVED", 0)                    # a creature that stands otherwise than its carved twin: its own joints, effect places and box; the number = how much larger it gets
-        if not moved:
+        moved_ = moved or HOW.get("bald")                   # without its fur it has a size of its own: nothing is drawn out to the box of the carved twin
+        if not moved_:
             K.draw_in(b, low, top)
         free = HOW.get("gentle") or any("tones" in q for q in FACES)             # an owl's beak is short, that of its carved twin was a lance
-        if not moved:
+        if not moved_:
             BM.boxed(b, (low[0], min(q[1] for p in parts.values() if p.kind != "lid" for q in p.verts), low[2]) if free else low, top)
     for n, p in parts.items() if HOW.get("gentle") and not grey else ():
         if n.endswith("Face") and carved[n][1] and not p.faces and parts[n[:-4]].verts:             # a mouth without teeth: every part needs a surface, so a crumb lies inside the jaw
@@ -2035,11 +2049,15 @@ def run(own, mode, out):
         done.update(faces)
     if not grey:
         import _manes
-        done.update(_manes.ALL.get(pid, dict)())
-        for m in fixes():
+        if not HOW.get("bald"):
+            done.update(_manes.ALL.get(pid, dict)())
+        for m in fixes() if not HOW.get("bald") else ():
             done.update(getattr(m, "HAIR", {}).get(pid, dict)())
+        if BA.of(pid, "HAIR"):
+            done.update(BA.of(pid, "HAIR")(done))
         done.update({n: pieces_of(p) for n, p in air.items()})
-    return FI.save(pid, done, off, out, not grey, {n: p.parent for n, p in parts.items()}, free=bool(HOW.get("gentle")) or any("tones" in q for q in FACES), places=places, new=new, **(dict(spots=spots, loose=loose) if air else {}))
+        BA.finish(pid, done, own, new, carved)
+    return FI.save(pid, done, off, out, not grey, {n: p.parent for n, p in parts.items()}, free=bool(HOW.get("gentle")) or any("tones" in q for q in FACES), places=places, new=new, bare=bool(HOW.get("bald")), **(dict(spots=spots, loose=loose) if air else {}))
 
 
 def deeper(c):
@@ -2137,9 +2155,12 @@ ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 if __name__ == "__main__":
     os.makedirs(os.path.join(QA, "tmp"), exist_ok=True)
     HOW.update(OWN.get(ARGS[0], {}))
+    HOW["bald"] = BA.of(ARGS[0]) is not None                # the files of single creatures ask for it while they load
     for m_ in fixes():
         HOW.update(getattr(m_, "OWN", {}).get(ARGS[0], {}))
+    HOW.update(dict(bald=1, smooth=".|Ear", wide=1) | BA.of(ARGS[0]) if BA.of(ARGS[0]) is not None else {})
     HOW.update({k: float(v) if re.fullmatch(r"-?[\d.]*\d", v) else v for k, v in (a.split("=", 1) for a in ARGS if "=" in a)})
     listen()
+    BA.listen()
     K.main = main_
     runpy.run_path(os.path.join(FORM, ARGS[0] + ".py"), run_name="__main__")

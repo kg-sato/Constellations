@@ -572,6 +572,9 @@ def _grid(self, part, b, runs):
 
 
 def _patch():
+    if ST.HOW.get("bald") and not ST.HOW.get("carved"):     # the clean forms of the recipe under the paint of _bare.py, not the trunk and legs of steps
+        for d in (SHAPE, LEGS):
+            d.pop(PID, None)
     import _fit
     import _hoofs as H
     _fit.KEEP[PID] = (*_fit.KEEP.get(PID, ()), *KEEP.get(PID, ()))

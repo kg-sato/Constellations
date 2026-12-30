@@ -72,10 +72,8 @@ def head(b, clay):
 def body(clay):
     M.bent(clay, "Body", [(0, .16, 4.06), (0, .11, 4.55), (0, .07, 5.02), (0, -.12, 5.50), (0, -.36, 5.92)], [(.56, .54), (.78, .72), (.88, .76), (.62, .58), (.44, .42)], (1.0, 0, 0), HIDE)
     clay.tube("Body", [(.24, -.04, 5.06), (.62, -.20, 5.12), (.84, -.30, 5.10)], [(.42, .42), (.42, .42), (.26, .26)], (0, 0, 1), HIDE, twin=True)
-    for z, y, w in ((4.62, -.62, .46), (4.32, -.52, .42), (4.06, -.42, .34)):                                      # pale shields on her front
-        clay.lock("Body", [(0, y + .04, z + .30), (0, y - .06, z), (0, y - .02, z - .26)], (0, -1, 0), w, .12, (CREAM,), slim=(1, .84))
-    # the soft base of the ruff; its locks are laid by tools/art/beasts_voxel/_fix_made.py
-    M.bent(clay, "Body", [(0, .02, 5.04), (0, -.10, 5.42), (0, -.28, 5.80)], [(.74, .66), (.70, .64), (.48, .46)], (1.0, 0, 0), RUFF(-.35))
+    # the ruff: one smooth closed collar, painted in _bare_sea.py
+    M.bent(clay, "Body", [(0, .10, 4.26), (0, .06, 4.48), (0, .00, 4.96), (0, -.10, 5.40), (0, -.24, 5.74), (0, -.36, 5.98)], [(.70, .64), (.96, .86), (1.04, .94), (.90, .82), (.60, .58), (.40, .38)], (1.0, 0, 0), ((60, 220, 60),) * 3)      # the colour by which the painter finds it
 
     # the hind body: one piece, bands of mint and violet, a sting of light
     line, size, tone = [], [], []

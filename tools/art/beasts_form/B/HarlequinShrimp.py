@@ -16,6 +16,7 @@ from beasts import _gear as G, _hair as Hr, _s15_sea as Y  # noqa: E402
 
 PID, PUPIL, FIERCE, EYE, MIDDLE, RISE = "HarlequinShrimp", "wide", .75, 1.0, 3.2, .06
 FACE = 6.0
+MOVED = 1.0                                                 # its feelers end farther back than those of its carved twin: a box of its own, or one corner of it would be drawn out to where they had ended
 CLOSE = [("ArmL", 5.4, 8, 30), ("Tail", 7.0, 10, 180), ("Body", 6.4, 10, 80), ("EarL", 4.0, 6, 20), ("Body", 6.4, 10, 0)]
 POSE = {"LegFL": (0, 0, 14), "ShinFL": (-8, 0, 0), "LegFR": (0, 0, 12), "LegHL": (0, 0, -12), "ShinHL": (8, 0, 0), "LegHR": (0, 0, -12), "Head": (-8, 0, 10), "Jaw": (-8, 0, 0), "ArmL": (-14, 0, 0), "ArmR": (14, 0, 0),
         "EarL": (0, 0, 10), "EarR": (0, 0, -10), "Tail": (12, 0, 0), "FeelL": (0, 0, 10)}
@@ -88,32 +89,27 @@ def head(b, clay):
             empty(b.pet.parts[n])
     K.skull(f, GREEN(), rows=HEAD["skull"])
     K.cheeks(f, GREEN(-.15), rows=HEAD["cheek"])
-    f.add((0, -.62, -.40), (.36, .24, .12), tone=PIT, bev=.05)                                                    # the open mouth and two rows of teeth
-    for x, y, q in ((.08, -.88, .22), (.22, -.84, .19), (.35, -.74, .15)):
-        M.thorn(clay, "Head", [f.at((x, y, -.24)), f.at((x, y - .02, -.24 - q * .5)), f.at((x, y, -.24 - q))], f.R @ A((0, -1.0, 0)), .078, (WHITE,), slim=(1, .7), twin=True)
-        M.thorn(clay, "Head", [f.at((x * .85, y + .06, -.56)), f.at((x * .85, y + .05, -.56 + q * .5)), f.at((x * .85, y + .06, -.56 + q * .85))], f.R @ A((0, -1.0, 0)), .068, (WHITE,), slim=(1, .7), twin=True)
-    f.add((0, -.56, -.56), (.34, .22, .07), tone=GREEN(-.4), bev=.05)
+    f.form([(-.10, -.64, -.30, .44, .50, .12), (-.52, -.62, -.28, .34, .42, .11), (-.78, -.52, -.24, .20, .28, .08)], [LOW, GREEN(-.35)])      # what lies under its mandibles
     clay.tube("Head", [f.at(p) for p in ((0, .16, .52), (0, -.42, .54), (0, -.98, .36), (0, -1.46, .27))], [(.30, .12), (.34, .15), (.20, .11), (.02, .02)], f.R @ A((0, 0, 1.0)), FIRE(.1))                       # the beak plate
     M.thorn(clay, "Head", [f.at((0, -.34, .60)), f.at((0, -.16, .98)), f.at((0, .16, 1.44))], (1, 0, 0), .20, (FIRE(-.3), FIRE(.3), PEACH), slim=(1, .8))
     M.sheet(clay, "Head", lambda a, y: f.at((math.sin(math.radians(a)) * (.80 + .10 * y), .10 + .62 * y, -.02 + math.cos(math.radians(a)) * (.62 + .08 * y))), (-84, -56, -28, 0, 28, 56, 84), (0, .35, .72, 1.0),
-            lambda i, j: (GREEN(.2), GREEN(0), FIRE())[i], NIGHT, thick=.18, cut=.10)
+            lambda i, j: (GREEN(.1), GREEN(0), FIRE())[i], NIGHT, thick=.18, cut=.10)
     # the eyes: a stalk, a ball in one piece with its frame
     mid = f.at(EYES)
     clay.tube("EarL", [f.at((.36, -.30, .30)), f.at((.60, -.56, .66)), mid - LOOK * .55 - (0, 0, .10)], [(.26, .26), (.20, .20), (.28, .28)], (0, 1, 0), FIRE(0), twin=True)
-    clay.tube("EarL", [mid - LOOK * q for q in (.34, .70, 1.05, 1.28)], [(.60, .55), (.62, .56), (.50, .46), (.28, .26)], (0, 0, 1), GREEN(-.1), twin=True)
+    clay.tube("EarL", [mid - LOOK * q for q in (.30, .52, .78, 1.00, 1.14)], [(.58, .52), (.66, .60), (.62, .57), (.46, .43), (.24, .22)], (0, 0, 1), [GREEN(.1), GREEN(.1), FIRE(.05), FIRE(-.1)], twin=True)
     e = K.eye_frame(clay, "EarL", mid, LOOK, GREEN(-.1))
     K.eye_blocks(e, GREEN(-.1), FIRE(0), GREEN(-.4), PIT, fall=-15, slant=-14, s=1.42)
     e.add((0, .085, -.185), (.24, .02, .030), (0, 0, 0), SHINE, part="EarLGlow", bev=0)
-    # mandibles, two feelers below the mouth
-    M.prong(clay, "Jaw", [f.at(p) for p in ((.40, -.44, -.20), (.64, -.98, -.30), (.42, -1.38, -.42), (.05, -1.50, -.46))], (0, 0, 1), .19, .24, (FIRE(-.2), FIRE(), FIRE(.3)), 6, (.9, 1, .94, .74, .44, .08), teeth=((.60, .28), (.76, .22)), twin=True)
-    clay.tube("Jaw", [f.at(p) for p in ((.18, -.52, -.52), (.34, -.95, -.78), (.26, -1.05, -1.20), (.10, -1.24, -1.44))], [(.08, .08), (.09, .09), (.06, .06), (.02, .02)], (0, 1, 0), GREEN(0), twin=True)
+    # mandibles
+    M.prong(clay, "Jaw", [f.at(p) for p in ((.44, -.40, -.28), (.62, -.88, -.36), (.40, -1.22, -.46), (.06, -1.30, -.52))], (0, 0, 1), .21, .27, (FIRE(-.2), FIRE(), FIRE(.3)), 6, (.9, 1, .94, .74, .44, .08), teeth=((.60, .28), (.76, .22)), twin=True)
     # an oar and two whips on each side
     a, z = f.at((.54, -.28, .0)), f.at((2.16, -.22, .46))
     up = f.R @ A((0, -.9, .5))
-    clay.tube("FeelL", [a + (z - a) * t for t in (0, .28, .62, .86, 1.0)], [(.16, .08), (.38, .10), (.50, .10), (.42, .08), (.20, .05)], up, [HIDE, HIDE, GREEN(), FIRE(.1)], twin=True)
-    for q in (1.0, .74):
-        c = F.curve([f.at(p) for p in ((.13, -.76, .40), (.20, -1.40, 1.15 * q), (.95 * q, -1.75, 2.35 * q), (2.6 * q, -.8, 3.05 * q), (3.6 * q, .6, 2.7 * q))], 8)
-        clay.tube("FeelL", c, [(t, t) for t in np.linspace(.10, .025, 9)], (0, 1, 0), [FIRE(-.3)] * 3 + [FIRE()] * 3 + [GREEN(.5)] * 2, twin=True, n=4)
+    clay.tube("FeelL", [a + (z - a) * t for t in (0, .28, .62, .86, 1.0)], [(.16, .08), (.38, .10), (.50, .10), (.42, .08), (.20, .05)], up, [FIRE(-.2), HIDE, FLESH(.3), FIRE(.1)], twin=True)
+    for q, dy in ((1.0, 0), (.72, .16)):                    # they rise between the eyes and sweep back beside them, clear of the face
+        c = F.curve([f.at(p) for p in ((.12, -.62 + dy, .42), (.16, -.86 + dy, 1.10), (.42 * q, -.72, 2.05 * q + .3), (1.30 * q, .10, 3.00 * q + .2), (2.30 * q, 1.50, 3.25 * q), (3.00 * q, 3.00, 2.60 * q))], 12)
+        clay.tube("FeelL", c, [(t, t) for t in np.linspace(.11, .030, 13)], (0, 1, 0), [FIRE(-.3)] * 4 + [FIRE()] * 5 + [PEACH] * 3, twin=True, n=5)
 
 
 def body(clay):
@@ -121,19 +117,14 @@ def body(clay):
     clay.tube("Body", line, [(w * .84, w * .90) for w in WIDE], (1, 0, 0), HIDE, cut=.5)
     for i in range(6):                                      # six plates, each with its orange hem over the next one
         surf = lambda a, y, i=i: back(a, y, .05 + .14 * (y - 2 * i) / 2.2)                                       # noqa: E731
-        M.sheet(clay, "Body", surf, (-98, -66, -33, 0, 33, 66, 98), (2 * i + .05, 2 * i + .75, 2 * i + 1.55, 2 * i + 2.12), lambda r, j, i=i: FIRE() if r == 2 else FLESH(.35) if i % 3 == 2 else GREEN(.1 - .15 * r), NIGHT, thick=.20, cut=.10)
-        for a, y, q in ((((40, .62, .19), (74, 1.0, .14)), ((62, .55, .18), (30, 1.05, .14)))[i % 2]):
-            for s in (1, -1):                               # white spots in a dark ring
-                M.patch(clay, "Body", surf, a * s, 2 * i + y, q, INK, .05)
-                M.patch(clay, "Body", surf, a * s, 2 * i + y, q * .62, WHITE, .09, n=6)
+        M.sheet(clay, "Body", surf, (-98, -66, -33, 0, 33, 66, 98), (2 * i + .05, 2 * i + .75, 2 * i + 1.55, 2 * i + 2.12), lambda r, j, i=i: FIRE() if r == 2 else GREEN(.1 - .15 * r), NIGHT, thick=.20, cut=.10)
         p, t, u, w = spine(2 * i + 1.0)                     # the crest
         k = (.85, 1.0, 1.1, 1.0, .85, .70)[i]
         o = p + u * w * 1.02
         M.thorn(clay, "Body", [o, o + u * .50 * k + t * .16 * k, o + u * .86 * k + t * .74 * k], (1, 0, 0), .24 * k, (FIRE(-.3), FIRE(.1), PEACH), slim=(1, .8))
-    for i in range(5):                                      # broad shields down its front
-        p, t, u, w = spine(i + .1)
-        o = p - u * w * .84
-        clay.lock("Body", [o - t * .10, o + t * .30 - u * .06, o + t * .72 - u * .12], -u, w * .74, .15, (PEACH if i % 2 else WHITE,), slim=(.92, 1))
+    for i in range(5):                                      # plates down its front, each over the next one
+        surf = lambda a, y: back(a, y, .02 + .12 * (y - i) / 1.1)                                                # noqa: E731, B023
+        M.sheet(clay, "Body", surf, (122, 142, 162, 180, 198, 218, 238), (i - .15, i + .35, i + 1.0), WHITE if i % 2 == 0 else PEACH, NIGHT, thick=.14, cut=.09)
 
 
 def limbs(clay):
@@ -166,7 +157,7 @@ def fan(clay):
         clay.tube("Tail", [o + d * long * (t + .02 * (t < .1)) for t in ts[:-1]] + [o + d * long * 1.03], [(q + .06, .05) for q in size], FACE_, WHITE)
         clay.tube("Tail", [o + d * long * t for t in ts], [(q, .11) for q in size], FACE_, tones)
         return o
-    painted = ([FIRE(-.3), FIRE(), PEACH, HIDE, LOW], [LOW, HIDE, GREEN(), GREEN(.5), FIRE()])
+    painted = ([LOW, HIDE, GREEN(-.2), GREEN(.3), FIRE()], [LOW, HIDE, GREEN(-.2), GREEN(.3), FIRE()])
     for i, (a, long, w, c) in enumerate(BLADES):
         for s in (1, -1):
             g = math.radians(a) * s
@@ -174,7 +165,7 @@ def fan(clay):
             o = blade(d, long, w, painted[c], .08 + .09 * (2 - i) + .014 * s)
             if i < 2:
                 M.thorn(clay, "Tail", [o + d * long * .94, o + d * (long + .22), o + d * (long + .46)], FACE_, .14, (FIRE(-.2), PEACH), slim=(1, .7))
-    o = blade(OUT, 3.5, .66, [GREEN(-.5), GREEN(-.2), GREEN(.1), GREEN(.5), FIRE()], -.08)
+    o = blade(OUT, 3.5, .66, [LOW, HIDE, GREEN(-.2), GREEN(.3), FIRE()], -.08)
     for q in (-1, 0, 1):
         d = X.unit(OUT + A((q * .35, 0, 0)))
         p = o + OUT * 3.30 + A((q * .26, 0, 0))

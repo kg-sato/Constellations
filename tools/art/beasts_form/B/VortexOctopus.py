@@ -36,10 +36,10 @@ WIDE = [(1.16, 1.04), (1.42, 1.22), (1.62, 1.42), (1.66, 1.46), (1.34, 1.16), (.
 GRIP = [(.62, -.55, 3.15), (1.80, -.85, 2.70), (3.10, -.20, 3.05), (3.95, .55, 4.40), (3.65, .75, 5.75), (2.80, .75, 6.10), (2.40, .55, 5.35), (2.72, .20, 4.80)]      # both rise beside the hood: before it they hid the eyes
 WHIP = [(-.62, -.55, 3.15), (-1.85, -.90, 2.60), (-3.20, -.35, 2.85), (-4.05, .30, 4.05), (-3.95, .25, 5.50), (-3.80, -.40, 6.50), (-3.55, -1.35, 7.05), (-3.25, -2.10, 6.80)]
 ARMS = {}
-for i_, a0 in enumerate((338, 28, 78, 128, 178, 218), 2):
-    a_ = np.radians(a0 + A((0, 14, 34, 58, 82, 104, 118)))
-    r_ = A((.70, 1.45, 2.25, 3.00, 3.55, 3.70, 3.30)) * (1.0 if i_ % 2 else .90)
-    ARMS[i_] = (np.c_[np.cos(a_) * r_, np.sin(a_) * r_, A((3.10, 2.75, 1.85, 1.05, .70, .95, 1.55)) + (.0 if i_ % 2 else .22)], .52, .10, 11, (0, 0, 1), lambda k: A((0, 0, -1.0)), .34)
+for i_, a0 in enumerate((306, 20, 64, 108, 152, 232), 2):      # every arm keeps to its own sector and turns with the others, so that none lies over its neighbour; the ends rise and show their cups
+    a_ = np.radians(a0 + A((0, 4, 12, 22, 32, 42, 50)))
+    r_ = A((.70, 1.45, 2.25, 2.95, 3.50, 3.78, 3.55)) * (1.0 if i_ in (3, 6) else .94)
+    ARMS[i_] = (np.c_[np.cos(a_) * r_, np.sin(a_) * r_, A((3.10, 2.75, 1.80, .95, .58, .98, 2.05))], .52, .10, 13, (0, 0, 1), lambda k: A((0, 0, -1.0)), .30)
 
 
 def turning(path, ball):
@@ -87,19 +87,6 @@ def head(b, clay):
     two((.29, -1.76, 3.92), (.05, .12, .05), (-12, 0, 0), PIT, bev=0)
     clay.tube("Jaw", [(0, -1.20, 3.12), (0, -1.60, 2.96), (0, -1.94, 2.90), (0, -2.10, 3.06)], [(.28, .13), (.23, .12), (.14, .09), (.04, .04)], (0, 0, 1), list(BEAK[1:]))
     clay.add("Jaw", (0, -1.42, 3.14), (.16, .26, .05), (8, 0, 0), ((255, 150, 200), (236, 110, 178), (180, 66, 140)), bev=0)
-    # bright spots low on the flanks, a fin of thorns on the ridge
-    for y, z, r in ((.62, 5.02, .25), (1.02, 5.72, .22), (1.45, 6.42, .17), (1.92, 7.04, .13)):
-        p = clay.hit("Head", (0, y, z), (1, .25, 0))
-        S.spot(clay, "Head", p, (1, .25, .10), r, NIGHT, PINK, 1.0, twin=True)
-    for i, t in enumerate(np.linspace(.52, .93, 6)):
-        n = t * (len(HOOD) - 1)
-        j = min(int(n), len(HOOD) - 2)
-        a, z = A(HOOD[j]), A(HOOD[j + 1])
-        d = X.unit(z - a)
-        up, r = np.cross((1.0, 0, 0), d) * -1, WIDE[j][1] + (WIDE[j + 1][1] - WIDE[j][1]) * (n - j)
-        up = up if up[1] < 0 else -up
-        p, q = a + (z - a) * (n - j) + up * (r + .02), .92 - .07 * i
-        clay.lock("Head", [p - up * .14 - d * .10, p + up * .30 * q + d * .26 * q, p + up * .52 * q + d * .74 * q], (1, 0, 0), .25 * q, .07, (LOW, PINK), slim=(1, .5))
     # horns: a great pair, a second one behind it, thorns on the cheeks
     great = F.curve([(1.20, -.40, 5.40), (2.05, -.55, 5.95), (2.55, -.45, 7.15), (2.05, -.10, 8.55)], 6)
     clay.spike("Head", great, (0, -1, 0), .38, (HORN[0], HORN[0], HORN[1], HORN[1], HORN[2], HORN[3]), (1, .94, .80, .56, .14), twin=True)
@@ -124,14 +111,14 @@ def sculpt(b, clay):
         def tone(k):
             coat = S.blend(HIDE, ROSY, float(np.clip((k - m * .50) / (m * .50), 0, 1)) * .72)
             return coat
-        S.arm(clay, name, c, w, down, tone, PINK, PALE, ((214, 72, 168), (190, 52, 152), (130, 32, 112)) if raised else None, range(2, 13) if raised else range(2, 8), PALE)
+        S.arm(clay, name, c, w, down, tone, PINK, PALE, ((214, 72, 168), (190, 52, 152), (130, 32, 112)) if raised else None, (), PALE)
         for j in ((5, 7, 9) if raised else (5, 8)):         # points of light on its back
             t = X.unit(c[j + 1] - c[j])
             d = A(down(j), float)
             d = X.unit(d - t * (d @ t))
             e = X.unit(t + np.cross(t, d))
             p = (c[j] + c[j + 1]) / 2 - d * w[j] * .84
-            clay.bar(name + "Glow", p - e * .10, p + e * .10, -d, .10, .05, SHINE)
+            clay.tube(name + "Glow", [p + d * .06, p - d * .05], [(.13, .13), (.11, .11)], e, SHINE)
     c, w, m, down, _ = line_of(8)                           # hooks on the club of the arm that strikes
     for j, q in ((10, .8), (12, 1.0), (14, 1.2)):
         t = X.unit(c[j + 1] - c[j - 1] if j < 14 else c[j] - c[j - 1])

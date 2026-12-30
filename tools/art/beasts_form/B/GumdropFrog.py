@@ -119,10 +119,10 @@ def body(b, clay):
     for i, (z, w, d) in enumerate(((2.12, .82, .47), (1.86, .97, .60), (1.60, 1.0, .66), (1.34, .90, .60), (1.09, .66, .44))):
         o = -1.50 + .03 * i
         line += [(0, o, z + .07), (0, o, z - .07), (0, o, z - .125)]
-        size += [(w, d), (w, d), (w * .86, d * .80)]
+        size += [(w, d), (w, d), (w * .95, d * .93)]
         tones += [LEMON if i % 2 else FOLD] * 3
         if i < 4:
-            clay.add("ThroatGlow", (0, o, z - .130), (w * .90, d * .88, .030), (0, 0, 0), LEMON, bev=0)
+            clay.add("ThroatGlow", (0, o, z - .130), (w * .74, d * .74, .030), (0, 0, 0), LEMON, bev=0)
     clay.tube("Throat", line, size, (0, -1, 0), tones, cut=.42)
 
 
@@ -167,14 +167,6 @@ def gear(b, clay):
         d = X.unit(z - a)
         n = X.unit(A((.25 * s, -1, .35)) - d * (A((.25 * s, -1, .35)) @ d))
         put("Shin" + tag, *X.jewel((a + z) / 2 + n * .44, n, .17, STONE, "gold", 6, long=1.1))
-        # ---- two plates of bronze on the shoulder, held by a strap
-        h, e = (A(q, float) for q in ARMS[tag][:2])
-        way = X.unit((s, -.05, .42))
-        p = max((H.hit(clay, "Leg" + tag, h * (1 - t) + e * t, way) for t in (.0, .2, .4)), key=lambda q: q @ way)
-        X.LEAN[0] = 3
-        put("Leg" + tag, X.lames(p + (0, .02, .34) + way * .02, way, (.42 * s, 0, -1), .44, .54, 2, BRONZE, .09))
-        X.LEAN[0] = 0
-        put("Leg" + tag, X.beam(p + A((-.02 * s, 0, .30)), p + A((-.52 * s, .04, .52)), (.4 * s, 0, 1), (0, 1, 0), .06, .32, LEATHER))
 
 
 if __name__ == "__main__":

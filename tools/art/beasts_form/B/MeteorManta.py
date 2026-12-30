@@ -81,33 +81,19 @@ def head(b, clay):
     W.spike(clay, "JawFace", [j.at(p) for p in ((.60, -1.12, -.30), (.74, -1.32, .04), (.72, -1.30, .32), (.64, -1.20, .58))], (0, -1, 0), .15 * HEAD_K, BONE, twin=True, tip=.12)
 
 
-def slabs(clay, part, glow, places, wide, thick, out, tones, twin=False):
-    """a row of rock slabs on a bed of fire: places = [(from, to), ...] along the row"""
-    a, z = places[0][0], places[-1][1]
-    if len(places) > 1:
-        line = [a, *((A(p[1]) + A(q[0])) / 2 for p, q in zip(places, places[1:])), z]
-        clay.tube(glow, line, [(wide * .86, .05)] * len(line), out(0), SHINE, twin=twin)
-    for i, (a, z) in enumerate(places):
-        a, z, q = A(a, float), A(z, float), 1 - .10 * (i % 2)
-        m = (a + z) / 2 + out(i) * thick * .25
-        clay.tube(part, [a, a + (m - a) * .5, m + (z - m) * .5, z], [(wide * q * .72, thick * .55), (wide * q, thick), (wide * q, thick), (wide * q * .66, thick * .5)], out(i), tones[i % len(tones)], twin=twin)
-
-
 def body(clay):
     W.trunk(clay, "Body", TRUNK, (.0, .18, .38, .58, .78, 1.0), lambda t, a: MINT if a < 40 else HIDE if a < 100 else PALE if a < 150 else UNDER, n=12)
-    for a, ts, w, both in ((0, ((.10, .24), (.27, .43), (.46, .60), (.63, .76)), .40, False), (44, ((.15, .31), (.34, .50), (.53, .66)), .38, True)):      # rock on its back, fire between the slabs
-        for s in (1, -1)[:1 + both]:
-            slabs(clay, "Body", "BodyGlow", [(TRUNK.at(t, a * s, .05), TRUNK.at(u, a * s, .05)) for t, u in ts], w, .17, lambda i, a=a, s=s: TRUNK.out(.3 + .13 * i, a * s), (ROCK, ROCK2))
+    # a clean back (the owner, 30 December: "Back looks a little too messy"): four thorns down its middle, as on the tail, and a crack of fire on each side of them; the crust is painted (_bare_sea.py)
+    for t, q in ((.16, .92), (.36, 1.30), (.56, 1.10), (.75, .80)):
+        p, d, o = TRUNK.at(t, 0), TRUNK.way(t), TRUNK.out(t, 0)
+        W.spike(clay, "Body", [p - o * .12, p + o * .30 * q + d * .16 * q, p + o * .60 * q + d * .50 * q], (1, 0, 0), .20 * q, [ROCK, CORAL], tip=.12, flat=1.7)
+    for s in (1, -1):
+        line = [TRUNK.at(t, a * s, .01) for t, a in ((.14, 27), (.22, 36), (.32, 27), (.43, 38), (.53, 29), (.63, 40), (.74, 30))]
+        clay.tube("BodyGlow", line, [(q, .05) for q in (.02, .055, .07, .075, .065, .05, .015)], TRUNK.out(.4, 30 * s), SHINE, n=4)
     # wings: one blade, white below, white bands and two eye spots on top, rock and thorns along the front edge
-    edge, frame = W.fin(clay, "FinL", SPAN, [3.24, 3.24, 2.56, 1.48, .20], (0, 0, 1), [MINT, HIDE, HIDE, MINT], m=7, thick=.21, lead=[TEAL], under=[PALE, PALE, PALE, UNDER], rays=((.50, .56, .86), (-.02, .10, .72)), ray=[MINT], twin=True, slim=.72)
-    for t, s, r in ((.38, .26, .30), (.60, .30, .22)):
-        p, _, e, o, q = frame(t)
-        p = p + e * q * s
-        up = W.touch(clay, "FinL", p, o)
-        W.spot(clay, "FinL", up, o, r, SEA, .03, twin=True, up=e)
-        W.spot(clay, "FinL", up, o, r * .52, PALE, .05, twin=True, up=e)
-    on = lambda t: edge(t, -.80) + frame(t)[3] * .10                                                            # noqa: E731
-    slabs(clay, "FinL", "FinLGlow", [(on(t), on(u)) for t, u in ((.24, .37), (.40, .54), (.57, .71), (.74, .88))], .34, .24, lambda i: frame(.3 + .17 * i)[3], (ROCK, ROCK2), twin=True)
+    edge, frame = W.fin(clay, "FinL", SPAN, [3.24, 3.24, 2.56, 1.48, .20], (0, 0, 1), [MINT, HIDE, HIDE, MINT], m=7, thick=.21, lead=[ROCK], under=[PALE, PALE, PALE, UNDER], rays=((.50, .56, .86), (-.02, .10, .72)), ray=[MINT], twin=True, slim=.72)
+    top = lambda t, e: W.touch(clay, "FinL", frame(t)[0] + frame(t)[2] * frame(t)[4] * e, frame(t)[3]) + frame(t)[3] * .015          # noqa: E731
+    clay.tube("FinLGlow", [top(t, e) for t, e in ((.26, -.60), (.36, -.44), (.46, -.58), (.57, -.42), (.68, -.56), (.80, -.40))], [(q, .05) for q in (.015, .06, .07, .065, .055, .015)], frame(.5)[3], SHINE, n=4, twin=True)
     for t, q in ((.34, 1.0), (.55, .66), (.74, .84)):
         p, d, e, o, _ = frame(t)
         a = edge(t, -.88) + o * .06
@@ -151,16 +137,6 @@ def gear(b, clay):
         both("Head", K.sleeve(a, z, f.R @ A((0, -.6, .8)), r, r, [(214, 196, 190), (255, 255, 255), (255, 250, 240)], steps=((0, -.03), (0, .045), (1, .045), (1, -.03))))
     a, z = j.at((.64, -1.18, -.18)), j.at((.68, -1.24, -.08))
     both("JawFace", K.sleeve(a, z, (0, -1, 0), .19, .19, X.tones("gold"), steps=((0, -.03), (0, .04), (1, .04), (1, -.03))))
-    shard = [(0, (36, 28, 54)), (.35, (120, 60, 96)), (.7, (236, 96, 84)), (1, (255, 196, 150))]
-    for i, (x, y, q, n) in enumerate(((0, -.25, 1.30, 6), (.10, .85, .85, 5))):                                # crystals that grew in the meteor, their hearts still hot
-        z = W.touch(clay, "Body", (x, y, 3), (0, 0, 1))[2] - .10
-        rough, hot = G.split(G.crystals((x, y, z), (.05, .45, 1), q, shard, n, bed=(74, 66, 96), light=GLOW, seed=3 + i), GLOW)
-        put("Body", rough)
-        put("BodyGlow", hot)
-    skin = W.comb(clay, "Body")
-    for x, y, q, k in ((1.12, .25, .95, 1), (-1.05, .62, .75, 2)):                                              # coral on its shoulders
-        a, o = G.spot(skin, (0, y, 2.75), (0, 1, 0), 52 * np.sign(x))
-        put("Body", G.coral(a, o + (0, .2, .5), q, [(0, (170, 40, 80)), (.6, (255, 92, 120)), (1, (255, 178, 170))], 4, seed=k, tips=(255, 250, 240)))
     old = K.BM.load(os.path.join(K.ART, "beasts_mix", PID + ".py"), "mix_" + PID)                                # the crust of the meteor and its two riveted bands, as in the mix
     for i, n in enumerate(old.SIDES):
         old.slab(b, "Tail2", "Tail2Glow", METEOR + n * .74, n, .25, i)

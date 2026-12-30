@@ -58,7 +58,7 @@ def head(b, clay):
     one((0, -.90, -.300), (.36, .52, .02), (0, 0, 0), GUM, bev=0)
     j.add((0, -.84, -.318), (.38, .50, .02), tone=GUM, bev=0)
     # one broad pad of leather for a nose, two dark holes far apart, a darker bridge
-    f.form([(-1.10, .02, .368, .36, .27, .06), (-1.42, -.03, .352, .37, .285, .08), (-1.51, .02, .30, .31, .24, .05)], NOSE)
+    f.form([(-1.02, .02, .335, .34, .25, .06), (-1.16, -.01, .372, .365, .275, .07), (-1.42, -.03, .352, .37, .285, .08), (-1.51, .02, .30, .31, .24, .05)], NOSE)
     two((.185, -1.505, .17), (.068, .035, .062), (0, 0, 0), PIT, bev=0)
     f.form([(-.42, .40, .485, .20, .15, .04), (-.80, .34, .425, .24, .18, .04), (-1.16, .28, .372, .26, .20, .04)], UMBER)
     K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ SIGHT, TAN), TAN, TOP, UMBER, PIT, fall=-12, slant=-11, s=1.06)
@@ -78,7 +78,8 @@ def sculpt(b, clay):
     clay.tube("Body", [(.46, -2.30, 3.95), (.78, -2.24, 3.30), (.80, -2.02, 2.58), (.62, -1.56, 2.02)], [(.32, .12), (.58, .26), (.56, .26), (.36, .12)], (.3, -1, 0), TAN, twin=True)       # the breast in two halves
     clay.tube("Body", [(.70, 1.95, 3.55), (.92, 2.40, 3.00), (.92, 2.40, 2.35), (.76, 2.05, 1.80)], [(.30, .10), (.56, .22), (.58, .22), (.38, .10)], (.5, 1, 0), TAN, twin=True)
     for tag, (h, k, f, r) in LEGS.items():
-        H.pillar(clay, tag, h, k, f, r, (TOP, TAN, UMBER, DARK), CREAM, angles=(-54, -18, 18, 54) if tag[0] == "F" else (-42, 0, 42), nails=1.0, deep=1.06)
+        H.pillar(clay, tag, h, k, f, r, (TOP, TAN, UMBER, DARK), CREAM, angles=(), deep=1.0)
+        clay.paw("Shin" + tag, f[0], f[1] - .30, (-.51, -.17, .17, .51) if tag[0] == "F" else (-.44, 0, .44), .16, DARK, CREAM, wide=.68, long=1.10, high=1.0)       # toes with broad nails before the pillar
 
 
 def gear(b, clay):

@@ -135,29 +135,32 @@ async function show(i,first){at=(i+pets.length)%pets.length;const p=pets[at],my=
 // ---------------------------------------------------------------- the grades
 $('marks').innerHTML=Array.from({length:10},(_,i)=>`<button data-g="${i+1}" aria-pressed="false">${i+1}</button>`).join('');
 const say=t=>{$('saved').textContent=t;};
-function form(){const p=pets[at],g=grades[p.id]||{};for(const b of $('marks').children)b.setAttribute('aria-pressed',String(+b.dataset.g===g.grade));$('note').value=g.note||'';
- say(!ready?'':!db?'Not signed in, not saved':g.grade&&g.made&&g.made<p.made?'Changed since your grade':g.grade?'Saved':'');}
-const busy={},again={};
-async function save(id){if(!db)return say('Not signed in, not saved');if(busy[id]){again[id]=1;return;}busy[id]=1;if(pets[at].id===id)say('Saving');
- try{await db.doc('grades/'+id).set(grades[id]);if(pets[at].id===id)say('Saved');}catch(e){if(pets[at].id===id)say('Not saved. Tap the grade again.');}
+function form(){const p=pets[at],was=grades[p.id],new_=was&&old(p),g=was&&!new_?was:{};for(const b of $('marks').children)b.setAttribute('aria-pressed',String(+b.dataset.g===g.grade));$('note').value=g.note||'';
+ $('note').placeholder=new_&&was.note?'You wrote: '+was.note:'What should change? (optional)';
+ say(!ready?'':!db?'Not signed in, not saved':new_&&was.grade?'Changed, you gave '+was.grade:g.grade?kept[p.id]?'Saved':'Not saved. Tap the grade again.':'');}
+const busy={},again={},kept={},early={};
+const old=p=>{const g=grades[p.id];return!g?.grade||g.made<p.made;};
+async function save(id){if(!ready){early[id]=1;return say('Saving');}if(!db)return say('Not signed in, not saved');if(busy[id]){again[id]=1;return;}busy[id]=1;if(pets[at].id===id)say('Saving');
+ try{await db.doc('grades/'+id).set(grades[id]);kept[id]=1;if(pets[at].id===id)say('Saved');}catch(e){kept[id]=0;if(pets[at].id===id)say('Not saved. Tap the grade again.');}
  busy[id]=0;if(again[id]){again[id]=0;save(id);}}
-function put(change){const p=pets[at];grades[p.id]={...(grades[p.id]||{}),...change,made:p.made,at:new Date().toISOString()};save(p.id);count();}
+function put(change){const p=pets[at];grades[p.id]={...(old(p)&&grades[p.id]?.made<p.made?{}:grades[p.id]||{}),...change,made:p.made,at:new Date().toISOString()};save(p.id);count();}
 $('marks').addEventListener('click',e=>{const g=+e.target.dataset?.g;if(!g||!pets.length)return;put({grade:g});for(const b of $('marks').children)b.setAttribute('aria-pressed',String(+b.dataset.g===g));});
 let timer=0,due=null;const flush=()=>{clearTimeout(timer);if(due){due();due=null;}};
 $('note').addEventListener('input',()=>{const v=$('note').value;due=()=>put({note:v});clearTimeout(timer);timer=setTimeout(flush,700);});
 $('note').addEventListener('blur',flush);addEventListener('pagehide',flush);
 $('next').onclick=()=>{flush();show(at+1);};$('back').onclick=()=>{flush();show(at-1);};
 addEventListener('keydown',e=>{if(e.target===$('note')||$('all').open)return;if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('back').click();});
-function count(){const n=pets.filter(p=>grades[p.id]?.grade).length;$('open').textContent=n+' of '+pets.length+' graded';$('count').textContent=n+' of '+pets.length+' graded';}
-$('open').onclick=()=>{flush();$('rows').replaceChildren(...pets.map((p,i)=>{const b=document.createElement('button'),s=document.createElement('span'),m=document.createElement(grades[p.id]?.grade?'b':'span');s.textContent=p.name;m.textContent=grades[p.id]?.grade||'open';if(!grades[p.id]?.grade)m.className='none';b.append(s,m);b.setAttribute('aria-current',String(i===at));b.onclick=()=>{$('all').close();show(i);};return b;}));$('all').showModal();$('rows').children[at]?.scrollIntoView({block:'center'});};
+function count(){const n=pets.filter(p=>!old(p)).length;$('open').textContent=n+' of '+pets.length+' graded';$('count').textContent=n+' of '+pets.length+' graded';}
+$('open').onclick=()=>{flush();$('rows').replaceChildren(...pets.map((p,i)=>{const b=document.createElement('button'),s=document.createElement('span'),m=document.createElement(grades[p.id]?.grade?'b':'span');s.textContent=p.name;m.textContent=!grades[p.id]?.grade?'open':old(p)?'changed, was '+grades[p.id].grade:grades[p.id].grade;if(old(p))m.className='none';b.append(s,m);b.setAttribute('aria-current',String(i===at));b.onclick=()=>{$('all').close();show(i);};return b;}));$('all').showModal();$('rows').children[at]?.scrollIntoView({block:'center'});};
 $('close').onclick=()=>$('all').close();$('all').addEventListener('click',e=>{if(e.target===$('all'))$('all').close();});
 // ---------------------------------------------------------------- start
 const go=()=>{const h=location.hash.slice(1),i=pets.findIndex(p=>p.id===h);return i;};
 (async()=>{setup();try{pets=await(await fetch('pets.json')).json();}catch(e){$('wait').textContent='The list of pets did not load. Open the page again.';return;}
  count();const h=go();show(h<0?0:h,true);
  db=window.claude?.use?await window.claude.use('db'):null;ready=true;if(!db)return form();
- let first=true;db.collection('grades').onSnapshot(s=>{for(const d of s.docs)if(!busy[d.id]&&!(due&&pets[at].id===d.id))grades[d.id]=d.data();count();if(!due&&document.activeElement!==$('note'))form();
-  if(first&&!s.metadata?.fromCache){first=false;if(go()<0&&at===0){const i=pets.findIndex(p=>!grades[p.id]?.grade);if(i>0)show(i);}}},()=>say('The saved grades did not load'));})();
+ let first=true;db.collection('grades').onSnapshot(s=>{for(const d of s.docs){kept[d.id]=1;if(early[d.id])grades[d.id]={...d.data(),...grades[d.id]};}
+  for(const d of s.docs)if(!early[d.id]&&!busy[d.id]&&!(due&&pets[at].id===d.id))grades[d.id]=d.data();count();if(!due&&document.activeElement!==$('note'))form();
+  if(first&&!s.metadata?.fromCache){first=false;for(const id in early){delete early[id];save(id);}if(go()<0&&at===0){const i=pets.findIndex(old);if(i>0)show(i);}}},()=>say('The saved grades did not load'));})();
 addEventListener('hashchange',()=>{const i=go();if(i>=0&&i!==at)show(i);});
 const ro=new ResizeObserver(draw);ro.observe(cv);
 }

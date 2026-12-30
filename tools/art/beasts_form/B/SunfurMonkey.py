@@ -59,8 +59,6 @@ def head(b, clay):
     B.eyes(b, clay, SKIN, DEEP, NOSE, PIT, GLOW, -17, -15, .90)
     B.tube(f, [(0, -.88, .22), (0, -1.00, .07), (0, -1.00, -.06)], [(.08, .05), (.20, .10), (.13, .06)], (0, -1, .1), NOSE)
     B.nostrils(f, .105, .030, .050, .034, PIT, 10)
-    for i in range(3):                                      # stripes of the sun down both cheeks
-        B.tube(f, [(.60 + .05 * i, -.64 + .17 * i, .04), (.655 + .045 * i, -.62 + .17 * i, -.10), (.645 + .05 * i, -.60 + .18 * i, -.25)], [(.030, .035), (.045, .04), (.012, .02)], (1, -.6, 0), STRIPE, twin=True)
     B.fang(f, [(.31, -.92, -.16), (.34, -1.00, -.36), (.32, -.97, -.58)], .085, "HeadFace", slim=(1, .60))
     B.teeth(f, (.085, -.98, -.17), (.20, -.96, -.17), 2, -.15, .056, "HeadFace")
     B.teeth(f, (.42, -.70, -.22), (.43, -.46, -.24), 2, -.14, .055, "HeadFace")
@@ -80,6 +78,7 @@ def mane(b, clay):
 
 def sculpt(b, clay):
     head(b, clay)
+    clay.forms[:] = [m for m in clay.forms if m.get("maker") != "lipline"]                                    # the fangs cut the black line of the mouth into pieces
     mane(b, clay)
     B.trunk(clay, ((2.10, 1.86, .62, .52, .16), (1.72, 2.04, .94, .74, .26), (1.22, 2.28, 1.08, .84, .32), (.56, 2.74, 1.10, .86, .36), (-.10, 3.30, 1.36, 1.00, .38), (-.66, 3.86, 1.40, .98, .34), (-1.20, 4.44, .96, .78, .28)),
             (SKIN, SKIN, COAT, COAT, COAT, COAT))

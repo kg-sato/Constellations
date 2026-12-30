@@ -62,17 +62,14 @@ def head(b, clay):
 
 
 def sculpt(b, clay):
-    # ---- the foot in one piece, the neck with its pale throat, four plates on it that overlap; the tail
+    # ---- the foot in one piece, the neck with its pale throat (its bands are painted, _bare_sea.py); the tail
     clay.tube("Body", [(0, 2.50, .50), (0, 1.80, .67), (0, .80, .83), (0, -.30, .83), (0, -1.20, .80), (0, -1.98, .56)], [(.80, .44), (1.12, .62), (1.34, .78), (1.32, .78), (1.10, .75), (.70, .44)], (0, 0, 1), HIDE(-.10))
     neck = [(0, -.50, 1.10), (0, -1.35, 1.65), (0, -1.95, 2.45), (0, -2.35, 3.15)]
     S.trunk(clay, "Body", neck, (1.0, .95, .80, .64), HIDE, SHIELD, (0, 1, .6))
-    for i, (y, z, w) in enumerate(((-1.74, .74, .62), (-1.98, 1.34, .62), (-2.36, 1.96, .54), (-2.68, 2.56, .46))):
-        p, out = S.seat(clay, "Body", (0, 0, z), (0, -1, -.35))
-        S.scute(clay, "Body", p, out, (0, 0, 1), w * .92, .33, (SHIELD,) * 3, ((1, -.10), (1, .07), (.80, .15)))
     S.trunk(clay, "Tail", [(0, 1.95, .52), (0, 2.90, .42), (0, 3.60, .36), (0, 4.15, .52)], (.72, .52, .30, .06), HIDE, SHIELD, deep=.72)
     # ---- the coil: one winding of thick copper that gets thinner to the top
     t = np.linspace(0, 1, 50)
-    clay.tube("Shell", [coil(q) for q in t], [(.60 * (1 - .74 * q), .56 * (1 - .74 * q)) for q in t], (0, 0, 1), [COPPER(-.10 + .25 * (i // 3 % 2)) for i in range(49)], cut=.42)
+    clay.tube("Shell", [coil(q) for q in t], [(.60 * (1 - .74 * q), .56 * (1 - .74 * q)) for q in t], (0, 0, 1), [COPPER(-.55 + .95 * i / 48 + .16 * (i // 3 % 2)) for i in range(49)], cut=.42)
     head(b, clay)
 
 

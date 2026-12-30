@@ -76,7 +76,7 @@ def head(b, clay):
 
 
 def body(b, clay):
-    H.trunk(clay, SPINE, WIDE, (-1.28, -1.02, -.68, -.25, .25, .75, 1.20, 1.50), (STORM, STORM, COAT, COAT, SNOW, SNOW))
+    H.trunk(clay, SPINE, WIDE, (-1.28, -1.02, -.68, -.25, .25, .75, 1.20, 1.50), (COAT, COAT, COAT, COAT, SNOW, SNOW))
     # the mass of the shoulders; the white breast in shaggy rows
     clay.tube("Body", [(.40, -.60, 4.06), (.74, -.78, 3.78), (.92, -.80, 3.36), (.86, -.74, 2.98)], [(.20, .10), (.44, .28), (.46, .28), (.20, .10)], (1, -.2, .3), COAT, twin=True)
     clay.tube("Body", [(0, -1.10, 3.90), (0, -1.32, 3.30), (0, -1.10, 2.62), (0, -.62, 2.14)], [(.46, .14), (.82, .28), (.72, .28), (.36, .12)], (0, -1, .3), SNOW)

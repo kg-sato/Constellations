@@ -156,10 +156,14 @@ def hook():
         got = was_put(self, b, grey)
         o, look = sys.modules["__main__"], LOOK.get(ME, {})                       # the bird's own recipe with its tones
         gone = look.get("drop", lambda m: False)
+        bald = MAIN.HOW.get("bald")                         # no feathers on trunk, neck and legs any more, only on wings, tail and crest (_bare.py)
+        if bald:
+            had, plucked = gone, re.compile(MAIN.HOW.get("plucked", "(Body|Neck|Leg|Shin|Talon|Foot)[A-Z]*"))
+            gone = lambda m: had(m) or bool(plucked.fullmatch(m["part"])) and m["quilled"] != "lock"             # noqa: E731
         draw(self, b, [m for m in mine if not gone(m)], grey)
         if look.get("arm", True):
             arms(self, b, mine, grey, tones_(o, *look["arm_tones"]) if "arm_tones" in look else None, look["arm_way"](o) if "arm_way" in look else None)
-        for q in COAT[ME](o) if ME in COAT else ():
+        for q in COAT[ME](o) if ME in COAT and not bald else ():
             coat(self, b, grey, **q)
         EXTRA.get(ME, lambda *a: None)(o, self, b, grey)
         return got

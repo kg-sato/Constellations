@@ -61,8 +61,10 @@ def head(b, clay):
     up = j.R @ A((0, 0, 1.0))                               # a forked tongue of light
     S.pod(clay, "JawGlow", [j.at(p) for p in ((0, -.30, -.18), (0, -.95, -.10), (0, -1.55, .04), (0, -1.90, .02))], [(.24, .06), (.21, .06), (.15, .05), (.12, .045)], up, SHINE)
     S.pod(clay, "JawGlow", [j.at(p) for p in ((.035, -1.84, .03), (.10, -2.10, -.04), (.22, -2.36, -.02))], [(.08, .045), (.06, .04), (.015, .02)], up, SHINE, "trap", twin=True)
-    S.teeth(f, "HeadFace", [(.12, -1.83, -.14, .34, .058), (.31, -1.66, -.15, .76, .092), (.40, -1.36, -.17, .30, .056), (.46, -1.10, -.17, .28, .054), (.54, -.84, -.19, .24, .052), (.64, -.58, -.21, .20, .048)], BONE, -1)
-    S.teeth(j, "JawFace", [(.11, -1.70, -.24, .24, .050), (.22, -1.58, -.20, .52, .074), (.32, -1.28, -.21, .28, .054), (.42, -.96, -.21, .26, .052), (.50, -.64, -.21, .20, .048)], BONE, 1)
+    # a serpent's teeth (the owner, 30 December: "Teeth are not from a serpent"): two long fangs above that bend back, out of a fold of gum, two small ones below, no row
+    S.horn(clay, "HeadFace", [f.at(p) for p in ((.265, -1.54, -.10), (.285, -1.68, -.42), (.29, -1.64, -.86), (.28, -1.42, -1.22))], f.R @ A((1.0, 0, 0)), .125 * f.k, (BONE,), tip=.06, m=7, twin=True)
+    S.pod(clay, "HeadFace", [f.at(p) for p in ((.255, -1.46, -.15), (.272, -1.58, -.27), (.282, -1.655, -.40))], [(.115 * f.k, .115 * f.k), (.145 * f.k, .14 * f.k), (.128 * f.k, .125 * f.k)], f.R @ A((1.0, 0, 0)), GUM, twin=True)
+    S.horn(clay, "JawFace", [j.at(p) for p in ((.21, -1.50, -.30), (.225, -1.60, -.06), (.22, -1.52, .16))], j.R @ A((1.0, 0, 0)), .075 * j.k, (BONE,), tip=.08, m=5, twin=True)
 
 
 def body(clay):

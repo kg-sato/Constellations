@@ -92,7 +92,7 @@ def legs(b, clay):
     for tag, (s, y) in LEGS.items():
         L, hip, knee, heel, foot = "Leg" + tag, A((.58 * s, .28, 2.72)), A((.74 * s, -.06 + y, 1.98)), A((.76 * s, .44 + y, 1.26)), A((.82 * s, .10 + y, 0))
         W.thigh(clay, L, s, hip, knee, (.66, .50), MIST, ((.30, .56, .74, (MIST, WHITE)),))
-        W.shank(clay, L, s, (knee + (0, .06, .06), heel, foot + (0, 0, .22)), .185, MASK, SILVER)
+        W.shank(clay, L, s, (knee + (0, .06, .06), heel, foot + (0, 0, .22)), .185, MASK)
         W.foot(clay, L, foot, MASK, GOLD, long=1.12, w=.150, high=.28)
 
 

@@ -68,6 +68,18 @@ def head(b, clay):
         B.tube(f, [(.50, y, .40 + .05 * (k < 1)), (.62, y, .66), (.70, y, .84 - .06 * (k < 1))], [(.17 * k, .12), (.22 * k, .13), (.12 * k, .09)], (0, -1, 0), tone, part="EarL", twin=True)
 
 
+def paw_at_arm(clay, part, wrist, side):
+    """in the look of the game its hands are the paws of _bare.py, the same as its feet, only larger: the raised one bends over to strike, the other reaches forward"""
+    V = sys.modules["_bare"]
+    d = X.unit((0, -1, .16) if side > 0 else (-.05, -1, .02))
+    c = X.unit(A((0, 0, -1.0)) + d * d[2])                  # the palm looks down
+    R = np.stack([np.cross(-d, -c), -d, -c], 1)             # its side, its heel, the back of the hand
+    pieces = V.paw_pieces(0, 0, (-.50, -.25, 0, .25, .50), .125, SHADY, NAIL[1], .66, 1.32, 1.20, 2.3)
+    for q in pieces:
+        q["V"] = (A(q["V"]) - (0, .20, .20)) * 1.34 @ R.T + wrist
+    V.put(clay, part, pieces)
+
+
 def sculpt(b, clay):
     head(b, clay)
     f = b.head
@@ -84,14 +96,17 @@ def sculpt(b, clay):
         flow = X.unit((0, .55, -1) if d[2] < .3 else (.55 * x, .30, -1))
         side = X.unit(np.cross(d, flow))
         B.tuft(clay, "Fore" + tag, [e + d * .10 + side * q + flow * .30 for q in (-.42, -.14, .14, .42)], (flow * .42 + d * .16, flow * .96 + d * .10), -d, .23, (COAT, SKY), slim=(1, .60))
-        B.hand(clay, "Fore" + tag, w, down, palm, x, 1.55, 5, .75, .82, (COAT, COAT, SHADY), NAIL, thumb=False, nail=1.12)
+        paw_at_arm(clay, "Fore" + tag, w, x) if getattr(K, "VOXEL", 0) else B.hand(clay, "Fore" + tag, w, down, palm, x, 1.55, 5, .75, .82, (COAT, COAT, SHADY), NAIL, thumb=False, nail=1.12)
     for tag, x in (("L", 1), ("R", -1)):
         h, k, w = A((.95 * x, .25, 2.35)), A((1.35 * x, -.42, 1.45)), A((1.32 * x, .12, .72))
         B.limb(clay, tag, h, k, w, (.80, .57, .48), (SKY, COAT, SHADY))
         B.tuft(clay, "Leg" + tag, [k + (q, .42, .52) for q in (-.40, -.13, .13, .40)], ((0, .16, -.42), (0, .20, -.92)), (0, 1, .1), .22, (COAT, COAT), slim=(1, .60))
         B.foot(clay, "Shin" + tag, 1.40 * x, -.12, (-.50, -.25, 0, .25, .50), .125, SHADY, NAIL, wide=.66, long=1.32, high=1.30, hook=1.5)
     # ---- the ruff: a core of its own colour, three rounds of long locks, light at their ends
-    clay.tube("Mane", [f.at((0, -.02, .02)), f.at((0, .30, -.10)), f.at((0, .70, -.34))], [(1.04, .98), (1.22, 1.10), (1.12, .84)], (0, -.2, 1), COAT)
+    if getattr(K, "VOXEL", 0):                              # a bull's neck that falls from the skull to the shoulders
+        clay.tube("Mane", [f.at((0, .02, .02)), f.at((0, .36, -.10)), f.at((0, .74, -.42)), f.at((0, .82, -.86))], [(.74, .74), (.92, .84), (1.06, .80), (.96, .60)], (0, -.2, 1), COAT)
+    else:
+        clay.tube("Mane", [f.at((0, -.02, .02)), f.at((0, .30, -.10)), f.at((0, .70, -.34))], [(1.04, .98), (1.22, 1.10), (1.12, .84)], (0, -.2, 1), COAT)
     down = (0, .72, -.70)
     ring = lambda n, a=0: np.arange(n) * 360 / n + a                                                            # noqa: E731
     clay.strands("Mane", f.at((0, .62, -.28)), 1.22, 1.02, range(-120, 121, 30), 1.45, .36, ((COAT, COAT, SKY),), back=down, thick=.09)

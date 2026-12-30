@@ -16,8 +16,8 @@ from mathutils import Vector  # noqa: E402
 
 PID, PUPIL, FIERCE, EYE, MIDDLE, RISE = "RunetailSquirrel", "slit", 1.0, 1.0, 3.0, .16
 FACE = 5.6
-MOVED = 1.274                                               # the tail had been four times the animal: it is a fifth smaller, the whole as high in the game as before, so the squirrel is larger
-TS, ROOT_ = .80, A((0, 2.05, 3.05))
+MOVED = 1.42                                                # the tail had been four times the animal: it is a fifth smaller, the whole as high in the game as before, so the squirrel is larger
+TS, ROOT_ = .68, A((0, 2.05, 3.05))
 CLOSE = [("ShinFL", 3.8, 14, 50), ("Body", 6.4, 14, 60), ("Tail2", 9.0, 8, 180), ("Head", 5.6, 6, 90)]
 POSE = {"LegFL": (26, 0, 0), "ShinFL": (-20, 0, 0), "LegFR": (-24, 0, 0), "LegHL": (-22, 0, 0), "ShinHL": (18, 0, 0), "LegHR": (22, 0, 0), "Neck": (4, 0, 12), "Head": (6, 0, 14), "Jaw": (-14, 0, 0),
         "Tail": (0, 0, 8), "Tail2": (0, 5, 0), "Tail3": (0, 8, 0)}
@@ -87,9 +87,6 @@ def head(b, clay):
         h.lock([a, a + A((.24, .36, -.02)) * long, a + A((.34, .78, -.08)) * long, a + A((.36, 1.10, -.16)) * long], (1, -.35, .1), .17, .10, (CREAM[1], CREAM[0], CREAM[0]), slim=(1, .84, .42), twin=True)
     ears = ("EarL", "EarR")
     U.ear_point(h, ears, (.36, .14, .40), (.76, .24, 1.26), (.25, -.93, .22), (COAT, WINE), w=.21)
-    for x, d, long, w in ((0, (.12, .40, 1), .92, .12), (.05, (.42, .50, 1), .70, .10)):                         # their brushes
-        a, d = A((.70 + x, .22, 1.10)), X.unit(d)
-        h.lock([a, a + d * long * .42, a + d * long * .76 + (0, .05, 0), a + d * long + (0, .14, 0)], (0, -1, .4), w, .07, (COAT, LIGHT, CREAM[0]), slim=(.9, 1, .36), twin=True, part=ears)
     # horns of living wood: a beam that bends up, three tines
     beam = [A(q) for q in ((.24, .10, .46), (.44, .42, .88), (.70, .72, 1.30), (.96, .90, 1.80), (1.04, .82, 2.24), (1.02, .72, 2.62))]
     h.tube(beam, [(r, r) for r in (.135, .125, .11, .095, .07, .025)], (0, -1, .3), WOOD, twin=True)
@@ -118,7 +115,7 @@ def tail(b, clay):
         return tuple(X.lighter(c, .16)), tuple(c), tuple(X.lighter(c, -.24))
     for n, i0, i1 in (("Tail", 0, 13), ("Tail2", 11, 23), ("Tail3", 21, 35)):
         idx = list(range(i0, i1 + 1, 3))
-        clay.tube(n, LINE[idx], [(r * .80, r * .70) for r in FAT[idx]], side[i0], [tone(i / 36, .92) for i in idx[:-1]])
+        clay.tube(n, LINE[idx], [(r * 1.0, r * .86) for r in FAT[idx]], side[i0], [tone(i / 36, .92) for i in idx[:-1]])
     for q, i in enumerate((1, 5, 9, 13, 17, 21, 25, 29)):
         r, many = FAT[i], (5, 6, 7, 8, 8, 8, 7, 5)[q]
         for m in range(many):

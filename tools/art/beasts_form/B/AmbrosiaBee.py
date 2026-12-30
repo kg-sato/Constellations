@@ -74,8 +74,8 @@ def head(b, clay):
 def body(clay):
     M.bent(clay, "Body", BREAST, [(.52, .50), (.80, .76), (1.02, .92), (.90, .82), (.52, .52)], (1.0, 0, 0), HIDE)
     clay.tube("Body", [(.40, -.02, 5.02), (.84, -.10, 5.06), (1.12, -.14, 5.04)], [(.44, .42), (.44, .42), (.26, .26)], (0, 0, 1), HIDE, twin=True)
-    # the soft base of the ruff; its locks are laid by tools/art/beasts_voxel/_fix_made.py
-    M.bent(clay, "Body", [(0, -.08, 5.08), (0, -.12, 5.46), (0, -.22, 5.84)], [(.82, .74), (.78, .72), (.54, .52)], (1.0, 0, 0), RUFF(-.35))
+    # the ruff: one smooth closed collar, painted in _bare_sea.py
+    M.bent(clay, "Body", [(0, .02, 4.40), (0, -.02, 4.62), (0, -.07, 5.05), (0, -.12, 5.48), (0, -.20, 5.80), (0, -.28, 6.02)], [(1.00, .92), (1.22, 1.10), (1.34, 1.20), (1.16, 1.06), (.78, .74), (.50, .48)], (1.0, 0, 0), RUFF(-.1))
 
     # the hind body: one piece, dark, with four broad bands of honey between golden hems
     line, size, tone = [HIND[0]], [(WIDE[0] * .9, WIDE[0] * .85)], [LOW]

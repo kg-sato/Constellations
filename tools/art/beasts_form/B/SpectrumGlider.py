@@ -91,7 +91,6 @@ def head(b, clay):
 def body(b, clay):
     W.trunk(clay, TRUNK, (NIGHT, INDIGO, HIDE, HIDE, PALE, PALE))
     clay.tube("Body", [(.30, -1.72, 4.94), (.68, -1.14, 4.62), (.78, -.30, 4.10)], [(.26, .18), (.44, .30), (.20, .12)], (.5, 0, 1), HIDE, twin=True)          # where the wings grow out
-    W.rows(clay, TRUNK, (5, 4, 3), 10, (30, 112), 1.10, ((INDIGO, HIDE),), 1, tip=.55)
     W.spine(clay, "Neck", [A((0, -1.10, 4.20)), *NECK], [.74, *THICK], HIDE, INDIGO, PALE, -1, 1.0, None, 0, LILAC)
     # a crest of fins down neck and back
     fin = lambda part, p, q, k: clay.tube(part, [p, p * .5 + q * .5 + (0, -.05 * k, .08 * k), q], [(.30 * k, .06), (.24 * k, .05), (.02, .02)], W.SIDE, [HOT, ROSE], n=4)        # noqa: E731
@@ -116,40 +115,50 @@ def body(b, clay):
     clay.tube("TailL2", [e - t * .10, e + t * .34, e + t * .98], [(.09, .07), (.15, .07), (.02, .02)], (1, 0, 0), [ROSE, PALE], twin=True, n=4)
 
 
+RAYS = ((.30, (2.35, 3.55, 2.35)), (.52, (4.45, 4.40, 3.05)), (.72, (6.10, 4.75, 4.70)), (.89, (7.25, 4.75, 6.85)))          # a ray of the wing: where it leaves the front edge, where it ends
+TIP = (7.62, 4.35, 10.45)
+EDGE = ((0, .92), (.25, .79), (.5, .735), (.75, .79), (1, .92))                      # the edge of the skins is hollow between two rays, their ends stand out of it
+
+
+def rays():
+    """the lines from the front edge to the back edge, from the body to the tip"""
+    front = lambda u: A([np.interp(u * 24, range(25), FRONT[:, k]) for k in range(3)])                         # noqa: E731
+    out = [[front(0), front(0) * .5 + A((.55, 2.5, 2.70)) * .5 + (0, 0, .30), A((.55, 2.5, 2.70))]]
+    for u, e in RAYS:
+        a, e = front(u), A(e, float)
+        out.append([a, a * .5 + e * .5 + (0, .10, .42), e])
+    return [*out, [front(.93), front(.93) * .5 + A(TIP) * .5, A(TIP, float)]]
+
+
+def sheet(one, two, t, u, billow=.07):
+    """the place on the skin of W.skin() between two rays, exactly as it lays it, and the way it looks there"""
+    along = lambda line, q: A([np.interp(q, np.linspace(0, 1, len(line)), A(line, float)[:, i]) for i in range(3)])       # noqa: E731
+    p, q = along(one, t), along(two, t)
+    n = X.unit(np.cross(q - p, along(one, .9) + along(two, .9) - along(one, 0) - along(two, 0)))
+    n = n if n[2] > 0 else -n
+    return p + (q - p) * u + n * billow * np.linalg.norm(q - p) * np.sin(np.pi * u) * np.sin(np.pi * min(t, .8)), n
+
+
 def wings(clay):
-    """one broad sheet of three strips: night in front, rose at the back and the tip, paler below; the bands of light lie in it and show on both sides"""
-    us, strips = np.linspace(.0, 1, 10), ((0, .26), (.26, .60), (.60, 1))
-    for v0, v1 in strips:
-        rings, tones = [], []
-        for u in us:
-            a, c = chord(u, v0), chord(u, v1)
-            h, k = A((0, 0, thick(u, v0))), A((0, 0, thick(u, v1)))
-            rings.append([a + h, c + k, c - k, a - h])
-        for u, w in zip(us, us[1:]):
-            t = .62 * (v0 + v1) / 2 + .42 * (u + w) / 2
-            top = INDIGO if t < .24 else HIDE if t < .48 else HOTS(-.9) if t < .66 else HOT if t < .84 else ROSE
-            low = LILAC if t < .55 else ROSE
-            tones.append([top, top, low, top])
-        clay.form("WingL", rings, tones, twin=True)
-    bone = [chord(u, .015) for u in np.linspace(.02, 1, 9)]
-    clay.tube("WingL", bone, [(q, q) for q in np.linspace(.29, .09, 9)], (0, 0, 1), NIGHT, twin=True)
-    tip = A(FRONT[-1])
-    W.spike(clay, "WingL", [tip - (.10, .25, 0), tip + (.10, .55, 0), tip + (.02, 1.35, .25)], .17, (LILAC, PALE), (0, 0, 1), None, True)
-    for u, long in ((.30, .86), (.48, .76), (.66, .62)):    # thorns on the front edge
-        p, d = chord(u, 0), X.unit(chord(u + .05, 0) - chord(u, 0))
-        o = X.unit(A((d[1], -d[0], .25)) + d * .7)
-        W.spike(clay, "WingL", [p, p + o * long * .55, p + o * long + d * .14], long * .26, (LILAC, PALE), (0, 0, 1), None, True)
-    for k, (w0, w1, u0, u1, wide, glow) in enumerate(((.21, .17, .10, .94, .56, CYAN_L), (.46, .45, .08, .91, .48, VIOLET_L), (.70, .73, .08, .87, .38, PINK_L))):
+    """the wings are built as its crown is (the owner, 30 December: "Wings could look better"): a strong front edge, rays that leave it one behind the other, clean skins between them with a hollow edge;
+    the three bands of light run through all of them side by side, each parallel to that edge"""
+    up, R = (0, 0, 1), rays()
+    for a, z in zip(R, R[1:]):
+        W.skin(clay, "WingL", a, z, up, (INDIGO, HIDE, HOT, ROSE), EDGE, .05, .07)
+    for k, q in enumerate(R[1:-1]):
+        d = X.unit(q[2] - q[1])
+        W.spike(clay, "WingL", [q[0], q[1], q[2], q[2] + d * .30], .155 - .015 * k, (NIGHT, INDIGO, LILAC), up, (1, .86, .52, .08), True)
+    bone = [A((.10, -1.35, 4.45)), *[A([np.interp(u * 24, range(25), FRONT[:, k]) for k in range(3)]) for u in np.linspace(.04, .94, 9)], A(TIP) - (.02, .30, .22), A(TIP) + (.05, .25, .55)]
+    clay.tube("WingL", bone, [(q, q) for q in (.34, .36, .33, .30, .27, .25, .22, .19, .17, .14, .10, .02)], up, [NIGHT] * 8 + [INDIGO, LILAC, PALE], twin=True)
+    for k, (v, wide, glow) in enumerate(((.46, .050, CYAN_L), (.65, .040, VIOLET_L), (.81, .032, PINK_L))):
         rings = []
-        v0, v1 = strips[k]                                  # it lies on the flat strip and turns where the strip turns, so that it never sinks in
-        for u in [u0, *[u for u in us if u0 + .04 < u < u1 - .04], u1]:
-            t = (u - u0) / (u1 - u0)
-            w = w0 + (w1 - w0) * t
-            i = min(int(u * 9), 8)
-            flat = lambda fn: sum(g * ((1 - s) * fn(us[j], v0) + s * fn(us[j], v1)) for j, g in ((i, 1 - u * 9 + i), (i + 1, u * 9 - i)) for s in [(w - v0) / (v1 - v0)])       # noqa: E731, B023
-            p, h = flat(chord), A((0, 0, flat(thick) + .045 + .06 * (1 - u)))
-            q = X.unit(chord(u, min(1, w + .05)) - chord(u, w - .05)) * wide * np.sin(np.pi * (.10 + .86 * t)) ** .6 * .5
-            rings.append([p - q + h, p + q + h, p + q - h, p - q - h])
+        for i, (a, z) in enumerate(zip(R, R[1:])):
+            for u in (.0, .25, .5, .75) if i < len(R) - 2 else (.0, .25, .5, .75, 1):
+                reach = np.interp(u, *zip(*EDGE))
+                share = (i + u) / (len(R) - 1)
+                w = wide * np.interp(share, (0, .12, .8, 1), (.25, 1, .9, .3))
+                (q0, n), (q1, _) = sheet(a, z, (v - w) * reach, u), sheet(a, z, (v + w) * reach, u)
+                rings.append([q0 + n * .14, q1 + n * .14, q1 - n * .14, q0 - n * .14])
         clay.form("WingLGlow" + ("", "2", "3")[k], rings, (glow,) * 3, twin=True)
 
 
@@ -170,12 +179,6 @@ def gear(b, clay):
     for i in (4, 5):                                        # silver collars on the neck
         d = X.unit(NECK[i + 1] - NECK[i - 1])
         put("Neck", K.sleeve(NECK[i] - d * .12, NECK[i] + d * .12, W.SIDE, THICK[i] + .01, THICK[i] + .01, band, rims, .5))
-    for u in (.30, .48, .66):                               # silver cuffs on the bones of the wings
-        p, d = chord(u, .015), X.unit(chord(u + .05, .015) - chord(u - .05, .015))
-        r = float(np.interp(u, (.02, 1), (.29, .09)))
-        cuff = K.sleeve(p - d * .09, p + d * .09, (0, 0, 1), r, r, band, rims, .32)
-        put("WingL", cuff)
-        put("WingR", X.mirror(cuff))
     y = clay.hit("Body", (0, 0, 4.50), (0, -1, 0))[1]       # the stone on its breast, the star on its brow
     ring, stone = X.jewel((0, y - .08, 4.50), (0, -1, -.30), .34, CYAN_L, "silver", 8, long=1.2)
     put("Body", ring)

@@ -1,6 +1,6 @@
 """DaybreakSunfish, version B "all blocks": the morning as a fish, from few closed pieces. A high disc of a body that runs from gold over rose and blue into the night, two great
-blades above and below, a hem of seven leaves, a golden mask with an ivory beak in a wreath of rays. Things: the three cast rays and the stone on its brow, enamel on the cheeks,
-windows of light in its flanks, clasps round the blades, the spear, barnacles, block clouds that drift round it.
+blades above and below, a hem of seven leaves, a golden fish's face with thick lips, rays that lie on the body like petals. Things: the three cast rays and the stone on its brow,
+windows of light in its flanks, clasps round the blades, block clouds that drift round it.
     python tools/art/turn.py tools/art/beasts_form/B/DaybreakSunfish.py out=<scratch folder> [grey]"""
 import math
 import os
@@ -24,6 +24,9 @@ tone = lambda c, up=.35, low=.72: (tuple(q + (255 - q) * up for q in c), c, tupl
 PEACH, ROSE, LILAC, PALE, BLUE, VIOLET, NIGHT = (tone(c) for c in ((255, 184, 142), (250, 128, 152), (224, 186, 236), (188, 212, 250), (104, 146, 252), (84, 68, 200), (50, 40, 128)))
 WHITE = ((255, 255, 255), (246, 248, 255), (206, 214, 240))
 IVORY = ((255, 255, 248), (255, 250, 236), (224, 196, 192))
+LIP = ((255, 170, 150), (250, 104, 104), (196, 52, 84))
+MOUTH = ((255, 236, 170), (255, 214, 120), (222, 150, 60))
+LINE = (34, 16, 40)
 MAW = ((170, 44, 96), (138, 30, 78), (92, 16, 54))
 PIT = ((56, 34, 104), (38, 22, 80), (24, 14, 56))
 CLOUD = ((255, 255, 255), (255, 240, 244), (250, 190, 206))
@@ -31,13 +34,13 @@ GLOW = (255, 224, 128)
 SHINE = (GLOW,) * 3
 BLADE = [VIOLET, BLUE, PALE, PALE, WHITE]
 C = A((0, .35, 5.4))
-P, HEAD_K, TILT, HINGE, GAPE = A((0, -2.55, 5.42)), 1.75, 0, A((0, -.30, -.40)), 20
-LOOK, EYES = X.unit((.48, -.87, .03)), A((.42, -.55, .19))
-SKULL = [(.34, -.68, .78, .72, .50, .18), (.06, -.84, .92, .82, .56, .21), (-.24, -.80, .86, .72, .48, .19), (-.48, -.62, .64, .54, .36, .15), (-.62, -.46, .46, .40, .26, .10)]
+P, HEAD_K, TILT, HINGE, GAPE = A((0, -2.50, 5.42)), 1.72, 0, A((0, -.30, -.40)), 5
+LOOK, EYES = X.unit((.74, -.67, .04)), A((.60, -.34, .27))
+SKULL = [(.44, -.82, .94, .78, .58, .24), (.10, -.86, .98, .80, .60, .26), (-.24, -.72, .84, .70, .52, .24), (-.54, -.50, .60, .52, .40, .19), (-.80, -.26, .36, .36, .28, .13), (-1.00, -.13, .17, .23, .18, .08), (-1.05, -.08, .10, .15, .12, .04)]
 SPAN = ((-2.7, .84, 1.02), (-2.0, 1.18, 1.62), (-1.2, 1.37, 2.32), (-.4, 1.45, 2.86), (.35, 1.46, 3.10), (1.2, 1.40, 2.98), (2.0, 1.18, 2.50), (2.7, .80, 1.74), (3.2, .38, .90))
 TRUNK = W.Hull([(0, y, 5.4) for y, _, _ in SPAN], [(w, h) for _, w, h in SPAN], .92, 32)
 at_y = lambda y: float(np.interp(y, [q[0] for q in SPAN], np.linspace(0, 1, 9)))                                # noqa: E731
-DAWN = ((-2.7, GOLD), (-1.95, HONEY), (-1.45, PEACH), (-.90, GOLD), (-.74, ROSE), (-.05, LILAC), (.55, WHITE), (.70, PALE), (1.30, BLUE), (2.05, VIOLET), (2.65, NIGHT), (3.2, NIGHT))      # where each colour of the morning begins
+DAWN = ((-2.7, LIP), (-1.45, LIP), (-.52, GOLD), (-.40, ROSE), (.12, LILAC), (.55, WHITE), (.70, PALE), (1.30, BLUE), (2.05, VIOLET), (2.65, NIGHT), (3.2, NIGHT))      # where each colour of the morning begins
 
 
 def prepare(b, clay):
@@ -47,38 +50,37 @@ def prepare(b, clay):
 # ------------------------------------------------------------------------------------------------ the animal
 
 def head(b, clay):
+    """the face of a sunfish: the disc of the body runs out into a blunt nose with a small mouth between thick lips, large eyes far to the sides, a cover over the gills"""
     f, j = b.head, b.jaw
-    K.skull(f, W.jawed(GOLD, MAW, rows=4, top=HONEY, tip=0), rows=SKULL)
-    K.cheeks(f, GOLD, rows=[(-.48, (.16, .46), -.50, -.04, .07), (-.22, (.20, .72), -.58, .04, .10), (.12, (.20, .86), -.62, .08, .12), (.38, (.20, .74), -.52, .04, .10)])
-    K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ LOOK, GOLD), GOLD, BRONZE, BRONZE, PIT, fall=-15, slant=-15, s=1.42)
-    K.brow(f, HONEY, ((.04, -.80, .38), (.26, -.74, .47), (.62, -.44, .62), (.94, .02, .76)), .15, .10)
-    # the beak: a hooked blade above that grows out of the mask, one below it
-    f.form([(-.40, -.24, .30, .34, .20, .09), (-.66, -.24, .24, .30, .15, .08), (-.90, -.30, .10, .20, .10, .06), (-1.08, -.42, -.10, .09, .06, .03), (-1.14, -.52, -.28, .04, .03, .01)], IVORY)
-    f.form([(-.16, -.64, -.14, .30, .30, .06), (-.54, -.58, -.16, .24, .24, .06)], MAW)
-    K.jaw(j, W.jawed(IVORY, MAW, IVORY, GOLD, 4, GOLD), rows=[(.0, -.92, -.40, .42, .48, .12), (-.34, -.90, -.42, .38, .44, .12), (-.64, -.76, -.42, .25, .31, .09), (-.88, -.62, -.40, .11, .15, .05), (-.97, -.54, -.42, .05, .08, .02)])
-    # the wreath: two rows of straight rays that lie back over the body
-    for r, y, n, long, wide, cols, lean, odd in ((1.24, .62, 15, 2.05, .37, (tone((255, 150, 74)), GOLD, HONEY), .52, .72), (1.12, .34, 15, 1.02, .34, (tone((214, 70, 116)), ROSE, PEACH), .34, .84)):
-        for i in range(n):
-            a = 2 * math.pi * (i + (.5 if n * r > 17.5 else 0)) / n
-            d = X.unit((math.sin(a), lean, math.cos(a)))
-            o, l = P + (math.sin(a) * r, y, .02 + math.cos(a) * r), long * (1 if i % 2 else odd)
-            clay.tube("Rays", [o - d * .30, o + d * l * .30, o + d * l * .66, o + d * l], [(wide * .55, .10), (wide, .16), (wide * .72, .12), (wide * .12, .03)], (0, -1, 0), list(cols), n=4)
+    K.skull(f, W.jawed(GOLD, MAW, rows=6, top=HONEY, tip=2), rows=SKULL)
+    K.cheeks(f, GOLD, rows=[(-.66, (.10, .30), -.46, -.16, .10), (-.36, (.16, .60), -.68, -.04, .16), (.02, (.20, .84), -.84, .02, .20), (.36, (.20, .93), -.86, .04, .20), (.45, (.20, .88), -.80, .00, .18)])
+    K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ LOOK, GOLD), GOLD, BRONZE, BRONZE, PIT, fall=-15, slant=-15, s=1.46)
+    # the mouth: a dark throat, a thick lip above that falls at its corners, one below, blunt teeth behind it
+    f.form([(-.30, -.66, -.10, .30, .30, .08), (-.70, -.60, -.10, .27, .27, .08), (-.92, -.50, -.12, .20, .20, .06)], MAW)
+    K.jaw(j, W.jawed(GOLD, MAW, LIP, HONEY, 4, HONEY), rows=[(.06, -.98, -.44, .46, .52, .16), (-.36, -.94, -.46, .38, .46, .15), (-.70, -.78, -.45, .27, .33, .11), (-.90, -.66, -.44, .18, .22, .07)])
+    arc = lambda q: [(-x, y, z) for x, y, z in q[::-1]][:-1] + q                                                # noqa: E731
+    w = [.045, .070, .088, .094, .088, .070, .045]
+    W.tube(f, arc([(0, -1.085, -.135), (.16, -1.03, -.160), (.29, -.88, -.250), (.38, -.66, -.415)]), [(q, q) for q in w], (0, -.4, 1), MOUTH, twin=False)
+    W.tube(j, arc([(0, -1.02, -.450), (.16, -.97, -.450), (.28, -.82, -.450), (.36, -.62, -.450)]), [(q, q) for q in w], (0, -.4, 1), MOUTH, twin=False)
+    W.tube(f, arc([(0, -1.085, -.235), (.16, -1.03, -.255), (.30, -.88, -.340), (.41, -.60, -.52)]), [(q, q) for q in (.010, .030, .034, .036, .034, .030, .010)], (0, -.4, 1), (LINE,) * 3, twin=False, n=6)
+    for x, y in ((.090, -.99), (.235, -.90)):
+        W.tube(j, [(x, y, -.44), (x, y, -.31), (x * .97, y + .015, -.23)], [(.058, .045), (.050, .040), (.018, .018)], (0, -1, 0), IVORY)
+    # the first light of the day: rays that lie on the body like petals, long and short ones
+    for i in range(14):
+        g, l = 360 * i / 14, (1.62, 1.12)[i % 2]
+        at = lambda y, k=0.0: TRUNK.at(at_y(y), g, .03 + k)                                                     # noqa: E731, B023
+        y0 = -2.12
+        clay.tube("Rays", [at(y0), at(y0 + l * .34, .02), at(y0 + l * .70, .02), at(y0 + l, -.02)], [(.29, .08), (.36, .10), (.23, .08), (.02, .03)], TRUNK.out(at_y(y0 + l * .5), g), [HONEY, GOLD, HONEY], n=4)
 
 
 def body(clay):
     cuts = [at_y(y) for y, _ in DAWN[:-1]] + [1.0]
     W.trunk(clay, "Body", TRUNK, cuts, lambda t, a: [c for y, c in DAWN if at_y(y) <= t + 1e-6][-1], n=12, ends=(.9, .5))
-    for i in range(3):                                      # gills: curved plates of gold with light behind them
-        t = at_y(-1.02 + .42 * i)
+    for i in range(2):                                      # gills: curved plates of gold with light behind them
+        t = at_y(-.62 + .36 * i)
         h = 24 - 3 * i
         W.lay(clay, "BodyGlow", TRUNK, [(t + .034, 90 - h * .9), (t + .022, 90), (t + .034, 90 + h * .9)], [(.03, .05), (.10, .07), (.03, .05)], SHINE, n=4)
         W.lay(clay, "Body", TRUNK, [(t + .012, 90 - h), (t, 90 - h * .4), (t, 90 + h * .4), (t + .012, 90 + h)], [(.05, .06), (.13, .13), (.13, .13), (.05, .06)], GOLD)
-    for s in (1, -1):                                       # a ridge of golden plates over the brow and below the chin
-        for a, l in ((152, .62), (134, .95), (116, .70), (99, 1.05), (84, .66)):
-            y = C[1] + math.cos(math.radians(a)) * 2.86
-            d = X.unit((0, math.cos(math.radians(a)) * .9, s * math.sin(math.radians(a))))
-            p = TRUNK.at(at_y(y), 0 if s > 0 else 180)
-            clay.tube("Body", [p - d * .22, p + d * l * .30, p + d * l * .70 + (0, .05, 0), p + d * l * 1.08 + (0, .16, 0)], [(l * .26, .10), (l * .36, .16), (l * .26, .11), (l * .05, .03)], (1, 0, 0), [BRONZE, GOLD, HONEY])
     # the two pairs of blades, taller than the body, bones of light in them, a clasp round each root
     for tag, s in (("T", 1), ("B", -1)):
         n, o = "Fin" + tag, C + A((0, 1.15, 2.62 * s))
@@ -90,13 +92,10 @@ def body(clay):
                 clay.tube(n + "Glow", [g - h * .1, g + h * l * .08, g + h * l * .20], [(.02, .12), (.095, .33 if y == 0 else .24), (.02, .10)], (1, 0, 0), SHINE, n=4)
         g = o + X.unit((0, .30, s)) * .95
         clay.tube(n, [g + A((0, q, 0)) for q in (-1.12, -.62, .70, 1.10)], [(.14, .12), (.42, .17), (.42, .17), (.14, .12)], (0, 0, 1), GOLD)
-    # side fins: fans of five short blades
-    o = A((1.10, .25, 5.05))
-    for i in range(5):
-        d = X.unit((.95, .55 + .10 * i, math.sin(math.radians(38 - 30 * i)) * 1.1))
-        e, l = np.cross(d, (.3, -1, 0)) * -1, (1.7, 2.2, 2.4, 2.1, 1.6)[i]
-        p = o + (0, .06 * i, .12 * (2 - i))
-        W.fin(clay, "FinL", [p, p + d * l * .5, p + d * l], [.40, .74, .46, .07], np.cross(d, e), [VIOLET, BLUE, PALE, WHITE], m=4, thick=.34, back=e, lead=[GOLD], twin=True)
+    # side fins: one broad blade each, with bones in it
+    d = X.unit((.80, .72, .10))
+    o, e = A((1.18, .20, 5.05)), X.unit((-.10, .15, -1))
+    W.fin(clay, "FinL", [o, o + d * .85, o + d * 1.75 + (0, 0, .10), o + d * 2.60 + (0, 0, .34)], [.70, 1.75, 1.60, .30], np.cross(d, e), [VIOLET, BLUE, PALE, WHITE], m=6, thick=.13, back=e, lead=[GOLD], rays=((-.10, -.25, .86), (.35, .40, .80)), ray=[PALE, WHITE], twin=True, slim=.6)
     # the hem: seven leaves of night, a rim of gold round each
     for i in range(7):
         a = math.radians(-72 + 24 * i)
@@ -134,8 +133,6 @@ def gear(b, clay):
     put("Head", set_)
     put("HeadGlow", stone)
     for s in (1, -1):
-        o = X.unit((.62 * s, -1, 0))                        # enamel on the cheeks
-        put("Head", X.plate(W.touch(clay, "Head", f.at((.60 * s, -.30, -.18)), o) + o * .03, o, (-.10 * s, 0, -1), .24, .66, enamel, .07, .25))
         for y, z, r in ((1.62, 6.85, .27), (1.72, 5.75, .36), (1.62, 4.55, .27), (.95, 7.15, .20), (.95, 4.00, .20)):         # windows in the flank
             frame, light = X.panel(W.touch(clay, "Body", (0, y, z), (s, 0, 0)), TRUNK.out(at_y(y), 90 * s) * .6 + A((.4 * s, 0, .10 * (z - 5.4))), r, GLOW, night, "gold", int(z * 10), long=1.15)
             put("Body", frame)
@@ -155,9 +152,6 @@ def gear(b, clay):
         a = math.radians(-72 + 24 * i)
         d = A((0, math.cos(a), math.sin(a)))
         b.solid("TailGlow", [F.gem(C + d * (0, 2.62, 2.80) + d * (1.45, 1.75, 2.0, 2.25, 2.0, 1.75, 1.45)[i] * .62 + (.05 * (-1) ** i + .011 * i, 0, 0), (1, 0, 0), 4, .34, .11, .22)], GLOW)
-    way = X.unit((.75, -.25, -.55))
-    put("Body", G.spear(W.touch(clay, "Body", C + (0, 1.0, .4), -way), way, 2.3, wrap=(255, 126, 150), metal=G.GOLD))      # somebody once tried to hold the morning
-    put("Body", G.barnacles(W.comb(clay, "Body"), [(1.1, .9, 3.2), (-1.2, .2, 7.7)], .20, [(0, (150, 130, 170)), (1, (250, 250, 255))], (44, 36, 120)))
 
 
 if __name__ == "__main__":

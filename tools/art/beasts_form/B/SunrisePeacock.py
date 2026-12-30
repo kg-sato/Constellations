@@ -62,7 +62,7 @@ def neck(clay):
     r = np.interp(np.linspace(0, 1, 9), [0, .3, .7, 1], [.58, .50, .42, .42])
     W.spine(clay, "Neck", NECK, r, SEA, SEA, GILT, -1, .94, (.62, .13, (GILT, BRIGHT)), 1, BRIGHT)
     at = lambda z: np.interp(z, NECK[:7, 2], NECK[:7, 1])                                                      # noqa: E731
-    for x0, x1, tone in ((.10, .74, SEA), (.70, 1.0, SKY)):
+    for x0, x1, tone in ((.10, 1.0, SEA),):
         rings = []
         for z, w in HOOD:
             y = [at(z) + .14 - .16 * x ** 2 for x in (x0, x1)]

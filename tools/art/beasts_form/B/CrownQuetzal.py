@@ -70,9 +70,7 @@ def head(b, clay):
     S.glint(b, clay, EYES, LOOK, EYE_S, SHINE)
     S.nose(f, -1.71, .145, .10, PEARL, PIT, .08)
     S.horn(clay, "Head", [f.at(p) for p in ((0, -1.34, .18), (0, -1.62, .34), (0, -1.76, .56), (0, -1.66, .84))], (1, 0, 0), .24, (JADE, JADE, MINT), tip=.16)        # the nose turns up, as on the old temples
-    lip = [f.at(p) for p in ((.27, -1.62, -.01), (.40, -1.20, .02), (.47, -.80, .02), (.66, -.34, .02), (.80, .06, .04))]
-    S.pod(clay, "Head", lip, [(.05, .05), (.08, .07), (.08, .07), (.08, .07), (.04, .04)], f.R @ A((1.0, -.3, 0)), GOLD, twin=True)          # a golden lip
-    S.horn(clay, "Head", [f.at(p) for p in ((.38, .0, .48), (.70, .50, .84), (.86, 1.10, .86), (.78, 1.62, 1.14))], f.R @ A((0, -.3, 1.0)), .29, (SUNNY[0], SUNNY[1], GOLD, IVORY), twin=True)
+    S.horn(clay, "Head", [f.at(p) for p in ((.44, -.04, .40), (.74, .06, .74), (1.02, .04, 1.02), (1.18, -.14, 1.36))], f.R @ A((0, -1.0, .3)), .19, (SUNNY[0], SUNNY[1], GOLD, IVORY), twin=True)
     up = j.R @ A((0, 0, 1.0))                               # a forked tongue
     S.pod(clay, "JawFace", [j.at(p) for p in ((0, -.30, -.18), (0, -.90, -.13), (0, -1.40, -.12), (0, -1.72, .0))], [(.26, .06), (.24, .07), (.18, .06), (.13, .05)], up, RED)
     S.pod(clay, "JawFace", [j.at(p) for p in ((.04, -1.64, -.02), (.12, -1.94, .09), (.20, -2.14, .05))], [(.085, .05), (.07, .045), (.015, .02)], up, RED, "trap", twin=True)
@@ -82,23 +80,14 @@ def head(b, clay):
 
 def body(clay):
     cut = [PLACES.index(i) for i in CUTS]
-    got = S.spine(clay, list(zip(NAMES, cut, cut[1:])), LINE[PLACES], FAT[PLACES], FAT[PLACES] * .96, (JADE, FOREST, IVORY), BACK[PLACES], cut=.52)
+    S.spine(clay, list(zip(NAMES, cut, cut[1:])), LINE[PLACES], FAT[PLACES], FAT[PLACES] * .96, (JADE, FOREST, IVORY), BACK[PLACES], cut=.52)
     for name, idx in (("Neck", (1, 3, 5, 7)), ("Body", (7, 9, 11, 13, 15))):         # golden plates down throat and breast
         S.throat(clay, name, [LINE[i] - BACK[i] * FAT[i] * .95 for i in idx], [-BACK[i] for i in idx], [FAT[i] * .60 for i in idx], (GOLD,), .13)
     out, up = -BACK[9], -WAY[9]                             # the sun on its breast: a disc of gold with eight rays, a disc of jade, a stone of light
     p, x = S.lay(clay, "Body", LINE[9] + out, out)[0], np.cross(up, out)
-    for a in np.radians(range(0, 360, 45)):
-        w = x * math.sin(a) + up * math.cos(a)
-        S.pod(clay, "Body", [p + w * .60, p + w * .80 + out * .02, p + w * 1.16], [(.22, .10), (.19, .10), (.015, .02)], out, GOLD, "dia")
     for r, z, tone in ((.80, .10, GOLD), (.54, .19, JADE)):
         S.pod(clay, "Body", [p - out * .30, p + out * z, p + out * (z + .05)], [(r, r), (r, r), (r * .88, r * .88)], up, tone, cut=.58)
     SUN[:] = [p + out * .26, out]
-    for n, q in enumerate(got):                             # three clear rows of large feathers along its back
-        if n:
-            k = 1.22 - .40 * n / len(got)
-            for g in (-58, 58, 0) if n % 2 else (-30, 30):
-                p, o = S.skin(q, g, .52)
-                plume(clay, q.part, p - q.way * q.long * .55 - o * .06, p + q.way * (q.long * .5 + .62 * k) + o * .16, o, .36 * k, [FOREST, JADE, MINT])
     root, e, t = LINE[42], LINE[42], WAY[42]                # five long plumes at the end of the tail
     for dx, dz, long in ((0, 0, 1.0), (-.50, .55, .86), (.45, -.35, .84), (-.9, 1.05, .68), (.75, -.62, .66)):
         c = F.curve([e - t * .15, e + A((1.3 + dx * .3, .15, .55 + dz * .5)) * long, e + A((2.5 + dx * .8, -.45, 1.7 + dz * 1.0)) * long, e + A((3.2 + dx * 1.3, -1.35, 3.1 + dz * 1.3)) * long], 7)
@@ -132,7 +121,7 @@ def wings(clay):
     up = X.unit(got[at[0]][2])
     for n, i in enumerate(at):
         p, q, o, h, _ = got[i]                              # the long feathers, green with golden ends
-        plume(clay, "WingL", p, q, o, h * 1.0, [JADE, (JADE, FOREST)[n % 2], GOLD], .055, True)
+        plume(clay, "WingL", p, q, o, h * 1.0, [FOREST, JADE, GOLD], .055, True)
         p, q, o, h, _ = got[i + 1]                          # over them a row half as long, one feather over every second
         if n % 2 == 0:
             plume(clay, "WingL", p + up * .05, q + up * .05, o, h * 1.75, [JADE, MINT, MINT], .07, True)

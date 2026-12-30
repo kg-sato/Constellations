@@ -58,9 +58,12 @@ def head(b, clay):
     size = dict(wide=1.18, long=.86)
     K.skull(f, HIDE, **size)
     K.cheeks(f, HIDE, wide=1.10, long=.92)
-    K.lips(f, TOP, gum=GUM, **size)
+    K.lips(f, TOP, **size)
+    for m in clay.forms:                                    # the dark line of the mouth begins behind the fangs: across the front it looked like a moustache
+        if m.get("maker") == "lipline":
+            m["rings"], m["tones"] = m["rings"][3:], m["tones"][3:]
     K.jaw(j, HIDE, **size)
-    one((0, -.86, -.150), (.24, .54, .02), (0, 0, 0), GUM, bev=0)
+    one((0, -.78, -.120), (.24, .46, .02), (0, 0, 0), GUM, bev=0)
     j.add((0, -.72, -.228), (.21, .40, .02), tone=GUM, bev=0)
     # the ram: one plate of stone from the nape to the bridge of the nose, a smaller one along the nose
     f.form([(.74, .38, .60, .40, .26, .09), (.34, .42, .90, .66, .40, .15), (-.16, .42, .98, .68, .38, .15), (-.58, .36, .80, .52, .28, .11), (-.98, .24, .52, .24, .13, .06)], SAND)
@@ -70,9 +73,9 @@ def head(b, clay):
     H.horn(f, ((0, -.84, .44), (0, -1.12, .74), (0, -1.22, 1.06), (0, -1.12, 1.44)), (1, 0, 0), .235, BONE, twin=False, slim=(1, .84, .56, .06))
     H.horn(f, ((.36, .26, .66), (.62, .74, .98), (.74, 1.10, 1.22), (.76, 1.40, 1.52)), (0, 0, 1), .200, BONE, slim=(1, .84, .54, .06))
     H.horn(f, ((.56, .12, .46), (.98, .40, .58), (1.22, .72, .68), (1.36, 1.02, .86)), (0, 0, 1), .165, BONE, slim=(1, .84, .54, .06))
-    H.horn(f, ((.23, -1.31, -.03), (.25, -1.36, -.22), (.235, -1.30, -.42)), (0, -1, 0), .078, (TOOTH,), "HeadFace", slim=(1, .76, .12), n=4)
-    H.horn(j, ((.155, -1.20, -.32), (.165, -1.27, -.06), (.16, -1.20, .14)), (0, -1, 0), .070, (TOOTH,), "JawFace", slim=(1, .76, .12), n=4)
-    H.teeth(f, "HeadFace", (.32, -1.18, -.11), (.42, -.62, -.19), 5, .21, .052, TOOTH)
+    H.horn(f, ((.215, -1.27, -.10), (.235, -1.33, -.25), (.225, -1.28, -.43)), (0, -1, 0), .078, (TOOTH,), "HeadFace", slim=(1, .76, .12), n=4)
+    H.horn(j, ((.13, -1.16, -.32), (.135, -1.22, -.20), (.13, -1.18, -.08)), (0, -1, 0), .062, (TOOTH,), "JawFace", slim=(1, .76, .12), n=4)
+    H.teeth(f, "HeadFace", (.32, -1.12, -.17), (.42, -.62, -.25), 5, .19, .052, TOOTH)
     H.teeth(j, "JawFace", (.25, -1.02, -.25), (.33, -.56, -.25), 4, .17, .048, TOOTH, up=1)
     clay.tube("EarL", [f.at(p) for p in ((.50, .16, .40), (.86, .34, .66), (1.10, .60, .98), (1.34, .74, 1.30))], [(.10 * HEAD_K, .05 * HEAD_K), (.17 * HEAD_K, .055 * HEAD_K), (.13 * HEAD_K, .045 * HEAD_K), (.02 * HEAD_K, .02 * HEAD_K)],
               f.R @ A((.3, -1, .3)), [HIDE, HIDE, TOP], twin=True)

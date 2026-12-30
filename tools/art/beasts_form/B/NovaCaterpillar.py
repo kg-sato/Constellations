@@ -27,7 +27,7 @@ HORN = (((160, 40, 104), (128, 26, 86), (78, 16, 60)), ((236, 122, 140), (212, 8
 BONE, GOLD = ((255, 252, 240), (255, 246, 226), (214, 184, 160)), ((255, 238, 150), (246, 196, 74), (190, 122, 40))
 GUM, PIT, GLOW = ((150, 36, 96), (112, 24, 76), (70, 14, 52)), ((56, 16, 56), (40, 10, 42), (26, 6, 30)), (255, 226, 96)
 SHINE = (GLOW,) * 3
-P, HEAD_K, TILT, HINGE, GAPE = A((0, -.72, 5.20)), 1.34, 9, A((0, -.28, -.26)), 24
+P, HEAD_K, TILT, HINGE, GAPE = A((0, -.72, 5.20)), 1.34, 9, A((0, -.28, -.26)), 15
 EYES, LOOK = A((.50, -.70, .25)), X.unit((.48, -.85, .22))
 PINCER = ((.56, -.46, -.28), (1.02, -.98, -.50), (.98, -1.46, -.60), (.52, -1.76, -.58))        # beside its mouth, not before it
 LINE = F.curve([(1.55, 4.25, .52), (1.05, 3.35, .78), (.42, 2.42, 1.02), (.08, 1.42, 1.20), (0, .50, 1.52), (0, -.10, 2.42), (0, -.10, 3.52), (0, -.46, 4.55)], 7)
@@ -101,10 +101,10 @@ def head(b, clay):
     K.jaw(j, SHELL(-.3), "cat", wide=1.10)
     j.add((0, -.56, -.245), (.27, .36, .02), tone=GUM, bev=0)
     clay.tube("JawGlow", [j.at(p) for p in ((0, -.16, -.20), (0, -.55, -.19), (0, -.88, -.235))], [(.30, .06), (.26, .07), (.12, .03)], j.R @ A((0, 0, 1.0)), SHINE)
-    for x, y, q in ((.09, -1.06, .30), (.24, -1.02, .40), (.37, -.86, .28)):
-        M.thorn(clay, "HeadFace", [f.at((x, y, -.14)), f.at((x, y - .03, -.14 - q * .5)), f.at((x, y - .01, -.14 - q))], f.R @ A((0, -1.0, 0)), .098, (BONE,), slim=(1, .74), twin=True)
-    for x, y, q in ((.08, -.94, .26), (.22, -.86, .34), (.31, -.68, .22)):
-        M.thorn(clay, "JawFace", [j.at((x, y, -.29)), j.at((x, y - .02, -.29 + q * .5)), j.at((x, y, -.29 + q))], j.R @ A((0, -1.0, 0)), .088, (BONE,), slim=(1, .74), twin=True)
+    for x, y, q in ((.10, -1.06, .24), (.255, -1.01, .32), (.385, -.86, .24)):
+        M.thorn(clay, "HeadFace", [f.at((x, y, -.14)), f.at((x, y - .03, -.14 - q * .5)), f.at((x, y - .01, -.14 - q))], f.R @ A((0, -1.0, 0)), .080, (BONE,), slim=(1, .70), twin=True)
+    for x, y, q in ((.175, -.92, .25), (.30, -.74, .22)):
+        M.thorn(clay, "JawFace", [j.at((x, y, -.29)), j.at((x, y - .02, -.29 + q * .5)), j.at((x, y, -.29 + q))], j.R @ A((0, -1.0, 0)), .070, (BONE,), slim=(1, .70), twin=True)
     # two great ribbed horns, two small ones, pincers beside the mouth
     for path, w, rings in ((((.36, .02, .40), (.92, .14, 1.02), (1.28, -.10, 1.78), (1.02, -.74, 2.48)), .42, (.20, .32, .44, .56)), (((.58, .24, .26), (1.14, .48, .46), (1.48, .52, .96)), .23, (.36, .54))):
         side = np.cross(A(path[1]) - A(path[0]), A(path[-1]) - A(path[1]))
@@ -125,8 +125,7 @@ def body(clay):
         tones = [SHELL(.45), SHELL(.2), SHELL(0), SHELL(-.3), SHELL(-.8)][::g.way]
         M.sheet(clay, part, g.shield, (-102, -72, -36, 0, 36, 72, 102), rows, lambda i, j, c=tones: c[i], NIGHT, thick=.20, cut=.11, lift=.02)
         M.rail(clay, part, lambda a, y, g=g: g.shield(a, y, .02), [(a, -.99 * g.way) for a in (-101, -72, -36, 0, 36, 72, 101)], .07, .10, GOLD)
-        for s in (-1, 1):                                   # a bar of magenta on each flank, a thorn over it
-            M.rail(clay, part, lambda a, y, g=g: g.shield(a, y, .03), [(62 * s, z * g.way) for z in (.62, .10, -.50)], .10 * q + .03, .05, PINK)
+        for s in (-1, 1):                                   # a thorn on each flank
             if g.i > 1:
                 o, k = g.shield(80 * s, -.25 * g.way), (.55 + .45 * q) * (1, .62, .82)[g.i % 3]
                 M.thorn(clay, part, [o, o + (g.side * s + up * .30) * .36 * k - t * .10 * k, o + (g.side * s + up * .35) * .66 * k - t * .42 * k], up, .17 * k, HORN[1:], slim=(1, .8))
@@ -144,7 +143,7 @@ def body(clay):
                 e, w = elbow(hip, s, j)
                 tip = w + A((-s * .30, -.78, -.42))
                 M.arm(clay, part, hip, e, w, (.26, .25, .22), (HIDE, SHELL(0), HIDE))
-                clay.lock(part, [w - (w - e) * .12, w * .6 + tip * .4 + A((s * .18, -.16, .22)), w * .28 + tip * .72 + A((s * .12, -.10, .14)), tip], (0, .2, 1), .27, .22, HORN[1:], slim=(1, .94, .52))
+                M.prong(clay, part, [w - (w - e) * .12, w * .62 + tip * .38 + A((s * .16, -.14, .20)), w * .24 + tip * .76 + A((s * .12, -.10, .14)), tip + A((-s * .06, .02, -.10))], (0, .2, 1), .17, .20, HORN[1:], 7, (.96, 1, .98, .84, .62, .36, .05))
     d = X.unit(LINE[0] - LINE[1])
     for s in (-1, 1):                                       # a fork at its end
         p = LINE[0]
@@ -168,7 +167,7 @@ def gear(b, clay):
         put("HeadGlow", K.stone(f.at((.80 * s, -.06, -.04)), f.R @ A((1.0 * s, -.35, .10)), .095, GLOW, gold))
         b.solid("Ear" + "RL"[s > 0] + "Glow", [F.gem(f.at((1.10 * s, 1.70, 1.22)), (0, -1, .3), 4, .32, .13, .15)], GLOW)
     c = F.curve([f.at(p) for p in PINCER], 20)
-    for i in (5, 8):
+    for i in (6,):
         d = X.unit(c[i + 1] - c[i - 1])
         M.both(b, "Head", K.sleeve(c[i] - d * .08, c[i] + d * .08, (0, 0, 1), .235, .19, ring, slope))
     for g in RINGS:
@@ -182,7 +181,7 @@ def gear(b, clay):
             for s in (-1, 1):
                 j = g.i - 5
                 e, w = elbow(g.at(s * g.q * .80, -g.q * .34, 0), s, j)
-                put(g.part, K.sleeve(e + (w - e) * .72, e + (w - e) * .98, (0, 0, 1), .23, .23, ring, slope), X.stud(e + (s * .26, .08, 0), (s, .3, 0), .13, "gold", 6))
+                put(g.part, K.sleeve(e + (w - e) * .74, e + (w - e) * .94, (0, 0, 1), .215, .215, ring, ((0, -.05), (.2, .06), (.8, .06), (1, -.05))), X.stud(e + (s * .26, .08, 0), (s, .3, 0), .13, "gold", 6))
 
 
 if __name__ == "__main__":

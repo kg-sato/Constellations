@@ -111,5 +111,15 @@ The bar is the Lunar Wolf after his note on its mane. What was wrong again and a
 - **It stands out from sky and snow**: a pale body needs a deep tone (Blizzard Titan, Crater Golem).
 - Code: `_fix_<kind>.py` beside `_step.py` (cats, furry, heavy, birds, scales, sea, made), one function for each creature; `_step.py <Id> loose` lists what stands off. The grading page: `tools/grade_page/`.
 
+## 8g. No fur, painted coats (the owner after grading all 141, 30 December)
+"The fur you made in alot of these doesnt look good, especially in land mammals ... the bugs and sea creatures look amazing ... remove it for both birds and land animals, look at how you did the shading for the snow leopards tail aswell as spots on his body ... your skipping alot of details on how the claws look." 10 = excellent, 9 = could be better, 8 and below = has to be addressed.
+- **Land animals and birds have clean cut bodies** like the sea creatures: large planes, few clear masses, no locks, tufts, leaves or shingles. Feathers only on wings, tail and crest. This replaces the hair rules of 8c and 8f.
+- **The coat is paint**: a run of colour from back to belly, one clean marking with a border of its own (teeth, points, petals, cracks, waves ... no two pets alike), a second smaller one, darker feet. `Skin` in `tools/art/beasts_voxel/_bare.py` cuts the faces along the border, so nothing lies on the skin.
+- **The body is cut into plates** ("they look a little too smooth now, find a fix", the owner on the first drafts): every flat face stands a little proud with a slanting edge, pale towards the light and dark below, each plate with a light of its own; the paint goes over them. `chisel`, `relief` and `lean` in `_bare.py` do it by themselves; `BARE[Id]["cut"]` sets it for one animal (`most` = how many plates, `face=0` = a smooth head). It needs clean long faces: stacks of thin rings become rubble. Sea creatures and insects stay without.
+- **A tail is clean rings** with a run of light and dark in each stretch and a coloured end (`tail`). A mane that tells the animal is one closed piece like a dragon's fin (`crest`).
+- **Feet are built**: toes that arch, grooves between them, a bed for every claw, claws with a ridge that run from the colour of the foot to a pale point (`paw`, `bird_foot`, `hoof_pieces`, `claw`). Every pet has them.
+- **No weapons float beside an animal** (`GONE`).
+- Each kind has its file `_bare_<kind>.py`: BARE (settings), PAINT, ALL, HAIR.
+
 ## 9. What stays ours
 Our 141 creatures with their ideas, moves and effects (docs/CREATURES.md), never the animals of the references; imposing, never cute, also the Commons. Our ladder from Common to Ascended with its heights. Every thing they already wear, finely cut as now. Part names, hinges, effect places and at most 30,000 triangles for the near model (owner, 28 December: "not using enough detail / triangles"; one part under 20,000) as in the brief. No runes, no religious signs.

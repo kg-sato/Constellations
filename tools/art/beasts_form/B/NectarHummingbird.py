@@ -51,7 +51,7 @@ def head(b, clay):
     f = b.head
     # small and round
     K.skull(f, EMERALD, rows=[(.60, -.22, .32, .32, .26, .11), (.30, -.36, .49, .49, .38, .17), (-.10, -.37, .54, .54, .42, .17), (-.40, -.28, .47, .43, .31, .13), (-.58, -.16, .36, .28, .19, .08)])
-    K.cheeks(f, EMERALD, "beak", wide=1.02)
+    K.cheeks(f, EMERALD, "beak", wide=.88)
     # the beak: a short sheath of gold, out of it the long blade
     W.bill(f, ((-.44, .09, .23, .25), (-.70, .08, .170, .180), (-1.00, .05, .105, .110)), (GOLD, GOLD))
     a, z, d, u = rapier(f)
@@ -61,7 +61,7 @@ def head(b, clay):
     # the mask of a duelist, dark round the eye and swept back to a point
     W.eye(f, sys.modules[__name__], PLUM, INK, PIT, -14, 1.14)
     W.path(f, ((.50, -.16, .20), (.60, .14, .27), (.60, .50, .38)), (1, -.1, .1), .17, .05, (PLUM,), slim=(1, .60))
-    K.brow(f, MINT, ((.05, -.66, .40), (.26, -.58, .46), (.56, -.26, .55), (.78, .20, .72)), .14, .09)
+    K.brow(f, MINT, ((.05, -.68, .36), (.26, -.60, .44), (.54, -.28, .58), (.70, .10, .74)), .12, .08)
     for x, long, rise, w in ((0, 2.5, .72, .32), (.24, 2.0, .42, .29), (.36, 1.40, .08, .24)):       # the plume of a hat, swept back
         W.plume(f, A((x, .05 + x * .4, .44 - x * .4)), (x * .9, 1, rise), long, w, (PLUM, VIOLET, LILAC, PEARL), up=(x, -.4, 1), bend=.22)
 
@@ -76,11 +76,11 @@ def body(b, clay):
     W.breast(clay, ((5.00, 3, .58), (5.48, 4, .52), (5.96, 3, .50)), .84, ((VIOLET, LILAC),), y0=-.1)
     for y, z, rx, rz, way, count, step, long in ((.92, 3.62, .82, .72, (0, .56, -.83), 4, 46, 1.15), (.42, 4.52, 1.08, 1.00, (0, .48, -.88), 5, 42, 1.25), (-.02, 5.44, 1.08, 1.02, (0, .38, -.92), 4, 44, 1.20)):
         W.row(clay, "Body", (0, y, z), rx, rz, W.half(count, step), long, (EMERALD, MINT), way)
-    for s in (1, -1):                                       # small feet drawn up, each with a dagger for a spur
-        q = A((.42 * s, -.05, 3.35))
-        clay.tube("Body", [q + (0, .25, .24), q + (0, -.18, -.20), q + (0, -.46, -.52)], [(.26, .24), (.17, .16), (.13, .12)], (s, 0, 0), GOLD)
-        W.foot(clay, "Body", q + (0, -.54, -.66), GOLD, INK, (38, 0, 0), long=.60, w=.095, high=.19)
-        W.quill(clay, "Body", q + (0, -.34, -.42), q + (.12 * s, .56, -1.62), (0, .8, .6), .15, (GOLD, PEARL), .07, shape=(.70, .90, 1, .80, .10), at=(.12, .16, .60))
+    for s in (1, -1):                                       # legs drawn up: a thigh that grows out of the belly, a shank, a foot ("legs are floating", the owner, 30 December)
+        hip, knee, heel, foot = A((.40 * s, .62, 3.72)), A((.50 * s, -.10, 3.12)), A((.52 * s, .22, 2.62)), A((.52 * s, -.16, 2.14))
+        W.thigh(clay, "Body", s, hip, knee, (.40, .32), ((255, 0, 160), (235, 0, 150), (190, 0, 120)))              # a colour that nothing else has: _bare_birds1.py paints it
+        W.shank(clay, "Body", s, (knee * .82 + heel * .18 + (0, .03, 0), heel, foot), .125, GOLD)
+        W.foot(clay, "Body", foot + (0, -.02, -.20), GOLD, INK, (24, 0, 0), long=.72, w=.11, high=.22)
 
 
 def tail(clay):

@@ -172,7 +172,6 @@ def gear(b, clay):
         side = A((0, -1.0, 0)) if tag[0] == "F" else A((math.copysign(1, h[0]), 0, 0))
         q = X.unit(X.unit(k - h) - d)
         n = X.unit(side - q * (side @ q) + q * .4)
-        put("Shin" + tag, X.stud(k + n * r * 1.10, n, .20, "gold", 6))
 
 
 if __name__ == "__main__":

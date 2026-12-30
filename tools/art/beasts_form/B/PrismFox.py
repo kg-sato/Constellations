@@ -9,12 +9,15 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np  # noqa: E402
 
+from mathutils import Vector  # noqa: E402
+
 import _blocks as K  # noqa: E402
 import _hunters as U  # noqa: E402
 from _blocks import A, F, X, empty  # noqa: E402
 
 PID, PUPIL, FIERCE, EYE, MIDDLE = "PrismFox", "slit", 1.0, 1.0, 2.4
 FACE = 4.4
+MOVED = 1.0                                                 # a fox carries its head high, its carved twin crept along like a hyena: own joints, own places for its effects
 CLOSE = [("ShinFL", 3.2, 14, 50), ("Body", 5.4, 14, 145), ("Tail", 4.4, 12, 60)]
 POSE = {"LegFL": (28, 0, 0), "ShinFL": (-20, 0, 0), "LegFR": (-26, 0, 0), "LegHL": (-24, 0, 0), "ShinHL": (18, 0, 0), "LegHR": (24, 0, 0), "Head": (12, 0, 24), "Jaw": (-10, 0, 0), "Tail": (0, 0, 20)}
 SHADE = .75
@@ -39,7 +42,11 @@ def prepare(b, clay):
     for n, p in b.pet.parts.items():
         if not n.startswith("Lid"):
             empty(p)
-    b.head, b.jaw = U.heads(b, clay, "Head", (0, -2.66, 2.74), 1.38, (0, -.28, -.18), 21, (.36, -.72, .21), (.52, -.84, .14), PLUM[0][1], (5, 0, 0), wide=.27, high=.14)
+    for n, at in dict(Head=(0, -1.86, 3.42), Mane=(0, -1.50, 3.10), Tail=(0, 1.86, 2.52)).items():
+        b.pet.parts[n].pivot = Vector(at)
+    for n, at in dict(Mouth=(0, -4.2, 2.9), Mane=(0, -1.6, 3.9), TailTip=(0, 4.66, 5.0), TailMid=(0, 4.0, 3.0)).items():
+        b.emit[n] = Vector(at)
+    b.head, b.jaw = U.heads(b, clay, "Head", (0, -2.40, 3.62), 1.38, (0, -.28, -.18), 21, (.36, -.72, .21), (.52, -.84, .14), PLUM[0][1], (5, 0, 0), wide=.27, high=.14)
 
 
 def head(b):
@@ -84,10 +91,14 @@ def crystals(clay):
 
 def body(clay):
     top, saddle = (LIGHT, COAT, COAT, COAT, WHITE[1], WHITE[1]), (PLUM[0], PLUM[0], COAT, COAT, WHITE[1], WHITE[1])
-    U.trunk(clay, ((-1.66, 2.20, .74, .74, .30, 0, top), (-1.10, 2.06, .95, .90, .32, 0, top), (-.52, 2.08, .92, .84, .32, 3, top), (.04, 2.22, .78, .70, .31, 8, saddle), (.58, 2.38, .66, .58, .30, 7, saddle),
-                   (1.10, 2.48, .68, .56, .30, 0, saddle), (1.60, 2.46, .74, .62, .28, -3, saddle), (1.94, 2.42, .52, .46, .20, -8, top)))
-    U.muscle(clay, "Body", [(.42, -1.60, 2.62), (.60, -1.06, 2.76), (.62, -.50, 2.66), (.56, .0, 2.50)], .30, .18, (.7, 0, 1), LIGHT)            # shoulder blades
-    for i in range(5):                                      # the torn edge of the dark saddle
+    if getattr(K, "VOXEL", 0):                          # in the look of the game: one clean closed trunk with its neck, its rows stand in _bare_dogs.py
+        import _bare_dogs
+        _bare_dogs.trunk(clay, PID, COAT)
+    else:
+        U.trunk(clay, ((-1.66, 2.20, .74, .74, .30, 0, top), (-1.10, 2.06, .95, .90, .32, 0, top), (-.52, 2.08, .92, .84, .32, 3, top), (.04, 2.22, .78, .70, .31, 8, saddle), (.58, 2.38, .66, .58, .30, 7, saddle),
+                       (1.10, 2.48, .68, .56, .30, 0, saddle), (1.60, 2.46, .74, .62, .28, -3, saddle), (1.94, 2.42, .52, .46, .20, -8, top)))
+        U.muscle(clay, "Body", [(.42, -1.60, 2.62), (.60, -1.06, 2.76), (.62, -.50, 2.66), (.56, .0, 2.50)], .30, .18, (.7, 0, 1), LIGHT)            # shoulder blades
+    for i in range(5) if not getattr(K, "VOXEL", 0) else ():                   # the torn edge of the dark saddle
         clay.hair("Body", (.58 + .02 * i, -.02 + .40 * i, 2.58 + .02 * i), (1, 0, .35), (0, .30, -1), .34, .34 + .14 * (i % 2), PLUM[0], 5)
     # white hair on the breast: narrow locks, row over row
     hang = ((.16, 0, .40), (.02, 0, .34), (-.14, 0, .28))
@@ -102,7 +113,8 @@ def body(clay):
 def sculpt(b, clay):
     U.plain_eyes(b)
     head(b)
-    crystals(clay)
+    if not getattr(K, "VOXEL", 0):
+        crystals(clay)
     body(clay)
     U.legs(clay, LEGS, (LIGHT, COAT, COAT, PLUM[0], PLUM), LEG, CLAW, None, toes=(-.23, 0, .23), w=.105, wide=.36, long=.86, high=.86, hook=1.9)
     for tag, (h, k, w, _) in LEGS.items() if not getattr(K, "VOXEL", 0) else ():

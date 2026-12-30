@@ -79,8 +79,8 @@ def mountain(clay):
         d = A((math.sin(a), -math.cos(a), 0))
         c = A((0, .15, 5.86)) + d * .74
         clay.lock("Body", [c - (0, 0, .30), c + (0, 0, .22 * q) + d * .03, c + (0, 0, .74 * q) - d * .08], d, .31, .17, (WARM(-.3), WARM(.5)), slim=(1, .60))
-    for z, r, tone, part in ((5.98, .60, FIRE, "BodyGlow"), (6.26, .42, FIRE, "BodyGlow"), (6.50, .27, SUN, "BodyGlow2"), (6.72, .13, SUN, "BodyGlow2")):
-        clay.add(part, (0, .15, z), (r, r, .17), (0, 0, 25 + 40 * r), tone, bev=0)
+    clay.tube("BodyGlow", [(0, .15, 5.80), (0, .15, 6.10), (0, .15, 6.34)], [(.66, .66), (.62, .62), (.40, .40)], (0, 1, 0), FIRE)
+    clay.tube("BodyGlow2", [(0, .15, 6.20), (0, .15, 6.44), (0, .15, 6.66), (0, .15, 6.84)], [(.44, .44), (.38, .38), (.22, .22), (.05, .05)], (0, 1, 0), SUN)
     # rivers that run over the steps, the hottest lava in their middle, a thick drop at the end
     for a0, turn, low, w in ((-26, 24, 2.75, .30), (58, 28, 2.8, .28), (150, 24, 2.9, .28), (-104, 28, 2.9, .30)):
         z = A((6.36, *np.linspace(6.02, low, 6)))
@@ -111,7 +111,7 @@ def pillar(clay, tag, h, k, w, foot):
     h, k, w, out = A(h), A(k), A(w), A((s, 0, 0))
     clay.tube(L, [h + (-.06 * s, 0, .52), h + (.06 * s, 0, .10), h * .4 + k * .6, k + (0, 0, .10), k - (0, 0, .06)], [(.60, .46), (.80, .62), (.78, .64), (.80, .66), (.66, .54)], out, [LOW, SKIN, SKIN, TOP], cut=.42)
     clay.tube(Z, [k + (0, 0, .22), (k + w) / 2, w - (0, 0, .10), A((foot[0], (foot[1] + w[1]) / 2, .26))], [(.60, .50), (.63, .53), (.60, .52), (.66, .58)], out, [LOW, SKIN, LOW], cut=.42)
-    clay.paw(Z, *foot, (-.54, -.18, .18, .54), .165, SKIN, IVORY, wide=.70, long=1.15, high=1.12, hook=1.7)
+    clay.paw(Z, *foot, (-.54, -.18, .18, .54), .165, STONE(-.05), IVORY, wide=.70, long=1.15, high=1.12, hook=1.7)
     for i, (z, q) in enumerate(((.42, .82), (-.22, .66))):
         p = A((k[0] + s * (.72 - .03 * i), k[1] - .10 if i == 0 else (k[1] + w[1]) / 2, k[2] + z))
         S.scute(clay, L if i == 0 else Z, p, (s, 0, .16), (0, 0, 1), q * .78, q * .46, (STONE(-.45), STONE(.0), STONE(.38)), ((1, -.12), (1, .06), (.70, .17), (.40, .22)))
@@ -133,13 +133,11 @@ def head(b, clay):
     # the eye in its closed frame under one heavy brow
     K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ LOOK, SKIN), SKIN, LOW, LOW, PIT, fall=-14, slant=-10, s=1.16)
     K.brow(f, TOP, ((.06, -1.06, .46), (.32, -.94, .58), (.68, -.58, .69), (1.00, -.04, .80)), .140, .115)
-    # horns of basalt; the right one broke off long ago
+    # horns of basalt
     great, rock = F.curve([(.44, -.02, .48), (.72, .30, .92), (.76, .86, 1.20), (.62, 1.20, 1.60)], 6), (STONE(-.5), STONE(-.2), STONE(.0), STONE(.25), STONE(.6), STONE(.9))
     left, right = [f.at(q) for q in great], [f.at(A(q) * (-1, 1, 1)) for q in great]
-    clay.spike("Head", left, (0, -1, .4), .200 * HEAD_K, rock, (1, .94, .78, .50, .12))
-    clay.spike("Head", right[:4], (0, -1, .4), .200 * HEAD_K, rock, (1, .96, .86))
-    d = X.unit(right[3] - right[2])
-    clay.bar("Head", right[3] - d * .05, right[3] + d * .07, (0, -1, .4), .15, .15, IVORY)
+    for way in (left, right):
+        clay.spike("Head", way, (0, -1, .4), .200 * HEAD_K, rock, (1, .94, .78, .50, .12))
     horn(f, ((.68, .10, .16), (.96, .28, .23), (1.16, .56, .34), (1.24, .90, .50)), (0, 0, 1), .150, (STONE(-.3), STONE(.1), STONE(.6)), (1, .72, .14))
     clay.lock("Head", [f.at(q) for q in ((0, -.62, .50), (0, -.44, .72), (0, -.18, .94))], f.R @ A((1.0, 0, 0)), .20 * HEAD_K, .11 * HEAD_K, (STONE(-.1), STONE(.4)), slim=(1, .52))
     # the tusks of a mammoth in thick sockets
@@ -161,7 +159,7 @@ def sculpt(b, clay):
         pillar(clay, tag, *q)
     # ---- the neck in one piece with its pale throat, thorns of rock on its ridge
     r = [.985, .955, .90, .845, .78, .68, .50]
-    S.trunk(clay, "Neck", NECK, r, HIDE, SHIELD, (0, .5, 1))
+    S.trunk(clay, "Neck", NECK[::2], r[::2], HIDE, SHIELD, (0, .5, 1))
     for i, (a, z, d, up, x) in enumerate(S.stretches(NECK, (0, .5, 1))):
         if i:
             q, p = .74 - .05 * i, (a + z) / 2 + up * r[i] * .92
@@ -182,9 +180,9 @@ def gear(b, clay):
     f = b.head
     put = lambda n, *s: b.put(n, *s, studs=False)                                                              # noqa: E731
     K.spark(b, f.at(EYES), f.R @ LOOK, .046)
-    put("HeadGlow", K.stone(f.at((0, -.50, .70)), f.R @ A((0, -.9, .5)), .10, HOT, (STONE(-.5)[1], STONE()[1], STONE()[0])))
+    put("HeadGlow", K.stone(f.at((0, -.50, .70)), f.R @ A((0, -.9, .5)), .05, HOT, (STONE(-.5)[1], STONE()[1], STONE()[0])))
     # ---- what a thousand years left on the mountain: fire crystals, the spears of heroes
-    for a, z, big, n, seed in ((72, 3.05, 1.55, 6, 2), (-118, 3.6, 1.25, 5, 5), (28, 4.55, .85, 4, 7)):
+    for a, z, big, n, seed in ((72, 3.05, 1.55, 6, 2), (-118, 3.6, 1.25, 5, 5)):
         o = A((math.sin(math.radians(a)), -math.cos(math.radians(a)), .55))
         rock, fire = G.split(G.crystals(wall(a, z, .30), o, big, [(0, (120, 24, 34)), (.5, (232, 74, 36)), (1, (255, 190, 90))], n, bed=STONE()[1], light=HOT, seed=seed), HOT)
         put("Body", rock)

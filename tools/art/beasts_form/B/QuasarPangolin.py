@@ -116,11 +116,11 @@ def sculpt(b, clay):
         side = X.unit(np.cross(d, palm))
         side = side if side[0] * x > 0 else -side
         clay.tube("Fore" + tag, [wr - d * .20, wr + d * .10, wr + d * .44, wr + d * .70], [(.30, .24), (.42, .27), (.52, .27), (.44, .18)], -palm, SAND)
-        for u, q in ((-.36, .84), (0, 1.0), (.36, .90)):    # three scythes
-            o = wr + side * u + d * .52 - palm * .04
-            path = [o - d * .05, o + d * .42 * q - palm * .10 + side * u * .12, o + d * 1.0 * q - palm * .04 * q + side * u * .28, o + d * 1.52 * q + palm * .30 * q + side * u * .34, o + d * 1.86 * q + palm * .84 * q + side * u * .34]
-            clay.tube("Fore" + tag, path, [(.15, .20), (.16, .215), (.14, .19), (.095, .13), (.012, .02)], -palm, list(CLAWS), cut=.5)
-            b.claws.append(("Fore" + tag, path[0] * .45 + path[1] * .55, X.unit(path[1] - path[0]), palm))
+        for u, q in ((-.35, .90), (0, 1.0), (.35, .92)):    # three fingers; their claws are laid by _bare_heavy.py
+            o = wr + side * u + d * .50 - palm * .03
+            tip = o + d * .52 * q + side * u * .16 + palm * .06
+            clay.tube("Fore" + tag, [o - d * .06, o + d * .20 * q - palm * .06, tip - d * .10, tip], [(.15, .17), (.175, .20), (.165, .185), (.14, .15)], -palm, SAND, cut=.4)
+            b.claws.append(("Fore" + tag, o + d * .26 * q + side * u * .08, X.unit(tip - o), palm, tip, q))
         a, e, o = X.unit(el - sh), X.unit(wr - el), X.unit((x, -.05, .42))
         for t, long in ((.62, .84), (.22, .96), (-.18, .98)):
             scale(clay, "Arm" + tag, sh * (1 - t) + el * t + o * (.52 - .10 * t), a, o, .52, long, DEEPER if t == .22 else PLATE)
@@ -149,8 +149,8 @@ def gear(b, clay):
     put = lambda n, *s: b.put(n, *s, studs=False)                                                              # noqa: E731
     K.spark(b, b.eye, b.look, .038)
     d_, m, l = X.tones("gold")
-    for part, p, d, palm in b.claws:                        # a ring of gold round the root of each scythe
-        put(part, K.sleeve(p - d * .08, p + d * .08, -palm, .155, .21, [m, l, m, d_], ((0, -.05), (.1, .06), (.9, .06), (1, -.05)), cut=.5))
+    for part, p, d, palm, *_ in b.claws:                        # a ring of gold round the root of each scythe
+        put(part, K.sleeve(p - d * .07, p + d * .07, -palm, .18, .205, [m, l, m, d_], ((0, -.05), (.1, .06), (.9, .06), (1, -.05)), cut=.5))
     for i, a in enumerate(np.radians(np.linspace(-150, 150, 13))):      # the necklace: set star stones between golden beads
         q = np.cos(a) * .5 + .5
         o = X.unit((np.sin(a), -np.cos(a) * .9 - .15, -.12))

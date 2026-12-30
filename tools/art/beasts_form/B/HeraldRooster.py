@@ -50,7 +50,7 @@ def head(b, clay):
     K.cheeks(f, COCK, "beak")
     clay.tube("Head", [f.at((0, .0, -.06)), (0, -.80, 5.60), (0, -.78, 5.20)], [(.56, .56), (.54, .54), (.52, .52)], (0, -1, 0), COCK)
     W.beak(f, [(-.42, .11, .285, .265), (-.80, .16, .245, .240), (-1.14, .11, .190, .195), (-1.40, -.03, .130, .150), (-1.54, -.27, .078, .102), (-1.48, -.60, .014, .018)], [BEAK, BEAK, BEAK, IRON, IRON], holes=(-.80, .19, .09, .030, PIT))
-    W.teeth(clay, f, "HeadTeeth", [(.22, -.62, -.06), (.19, -.90, -.05), (.14, -1.16, -.04)], 4, WHITE, .055, 0, start_=.04)
+    clay.tube("HeadTeeth", [f.at(q) for q in ((.255, -.50, -.085), (.245, -.80, -.065), (.19, -1.12, -.055), (.13, -1.34, -.145))], [(.022 * HEAD_K, .022 * HEAD_K)] * 4, f.R @ A((1.0, 0, 0)), IRON, twin=True)      # no teeth: the dark edge on which the beak closes
     W.beak(j, [(-.20, -.28, .275, .11), (-.72, -.25, .220, .100), (-1.06, -.23, .145, .072), (-1.32, -.24, .02, .02)], BEAK)
     j.add((0, -.62, -.138), (.155, .36, .02), tone=MOUTH, bev=0)
     j.add((0, -.62, -.114), (.095, .32, .03), (-3, 0, 0), GLOW, part="JawGlow", bev=0)
@@ -77,7 +77,7 @@ def body(b, clay):
         W.hackle(clay, "Body", (0, y, z), r, np.arange(n) * 360 / n + (18 if n == 10 else 0), long, w, tones, .27, tip=.36)
     # the tail of a dragon: gold below, flames of plate on its ridge
     r = np.interp(np.arange(13), (0, 4, 12), (.60, .44, .18))
-    W.spine(clay, "Tail", [A((0, .95, 2.95)), *TAIL], [.62, *r], COCK, WINE, HACKLE, 1, .94, (.86, .21, (COCK, FLAME)), 1, AMBER)
+    W.spine(clay, "Tail", [A((0, .95, 2.95)), *TAIL], [.62, *r], COCK, WINE, HACKLE, 1, .94, None, 1, AMBER)                                # its ridge is one piece: rooster_tail() of _bare_birds1.py
     for tag, s, dy in LEGS:
         hip = A((.66 * s, .15, 2.75))
         heel, foot = hip + (.18 * s, .32 + dy, -1.38), hip + (.20 * s, -.10 + dy, -2.75)

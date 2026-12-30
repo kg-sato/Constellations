@@ -81,15 +81,19 @@ def head(b, clay, i):
 
 def body(clay):
     top = (LIGHT, COAT, COAT, COAT, LOW, LOW)
-    U.trunk(clay, ((-1.86, 3.18, 1.16, .92, .30, 0, top), (-1.32, 3.14, 1.62, 1.18, .32, 0, top), (-.68, 3.16, 1.60, 1.16, .33, 2, top), (-.04, 3.20, 1.36, 1.00, .33, 5, top), (.60, 3.26, 1.12, .82, .33, 5, top),
-                   (1.24, 3.28, 1.02, .74, .32, 0, top), (1.86, 3.26, 1.12, .82, .32, 0, top), (2.44, 3.18, .84, .66, .27, -8, top)))
-    # three pairs of muscles: the breast, the shoulder, the hind quarters
-    U.muscle(clay, "Body", [(.30, -2.02, 3.74), (.66, -2.10, 3.30), (.70, -2.02, 2.80), (.44, -1.80, 2.34)], .48, .24, (.25, -1, .1), COAT)
-    U.muscle(clay, "Body", [(.84, -1.76, 3.86), (1.16, -1.10, 4.02), (1.12, -.40, 3.86), (.92, .20, 3.64)], .40, .24, (.6, 0, 1), LIGHT)
-    U.muscle(clay, "Body", [(.76, 1.10, 3.66), (.86, 1.70, 3.80), (.74, 2.24, 3.66), (.46, 2.60, 3.30)], .40, .22, (.6, .1, 1), LIGHT)
-    U.tail(clay, "Body", NECKS[0], (.96, .90, .82, .74), COAT)
+    if getattr(K, "VOXEL", 0):                              # in the look of the game: one clean closed trunk, its rows stand in _bare_dogs.py; the points of the muscles had stood out of the necks
+        import _bare_dogs
+        _bare_dogs.trunk(clay, PID, COAT)
+    else:
+        U.trunk(clay, ((-1.86, 3.18, 1.16, .92, .30, 0, top), (-1.32, 3.14, 1.62, 1.18, .32, 0, top), (-.68, 3.16, 1.60, 1.16, .33, 2, top), (-.04, 3.20, 1.36, 1.00, .33, 5, top), (.60, 3.26, 1.12, .82, .33, 5, top),
+                       (1.24, 3.28, 1.02, .74, .32, 0, top), (1.86, 3.26, 1.12, .82, .32, 0, top), (2.44, 3.18, .84, .66, .27, -8, top)))
+        # three pairs of muscles: the breast, the shoulder, the hind quarters
+        U.muscle(clay, "Body", [(.30, -2.02, 3.74), (.66, -2.10, 3.30), (.70, -2.02, 2.80), (.44, -1.80, 2.34)], .48, .24, (.25, -1, .1), COAT)
+        U.muscle(clay, "Body", [(.84, -1.76, 3.86), (1.16, -1.10, 4.02), (1.12, -.40, 3.86), (.92, .20, 3.64)], .40, .24, (.6, 0, 1), LIGHT)
+        U.muscle(clay, "Body", [(.76, 1.10, 3.66), (.86, 1.70, 3.80), (.74, 2.24, 3.66), (.46, 2.60, 3.30)], .40, .22, (.6, .1, 1), LIGHT)
+    U.tail(clay, "Body", NECKS[0], (.96, .90, .78, .50) if getattr(K, "VOXEL", 0) else (.96, .90, .82, .74), COAT)
     for s in (1, -1):
-        U.tail(clay, "Body", [A(q) * (s, 1, 1) for q in NECKS[1]], (.86, .80, .72, .64), COAT)
+        U.tail(clay, "Body", [A(q) * (s, 1, 1) for q in NECKS[1]], (.86, .80, .68, .44) if getattr(K, "VOXEL", 0) else (.86, .80, .72, .64), COAT)
     # ---- fire along the spine
     for i, y in enumerate((-.35, .50, 1.30, 2.10)):
         z, long = (4.02, 3.92, 3.84, 3.86)[i], (1.35, 1.20, 1.30, 1.05)[i]

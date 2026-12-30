@@ -53,7 +53,6 @@ def head(b, clay):
     j.add((0, -.54, -.262), (.27, .33, .03), tone=GUM, bev=0)
     # the mask: dark round the eyes, a stripe that runs from each down the cheek; a pale brow over it, a dark nose
     B.eyes(b, clay, CREAM, SAND, NOSE, PIT, GLOW, -14, -13, 1.06)
-    B.tube(f, [(.52, -.70, .16), (.66, -.50, .04), (.76, -.26, -.10), (.79, -.02, -.28)], [(.17, .05), (.19, .06), (.15, .06), (.05, .03)], (1, -.5, 0), MASK, twin=True)
     K.brow(f, CREAM, ((.05, -.94, .32), (.24, -.88, .41), (.54, -.68, .52), (.80, -.32, .55)), .13, .10)
     B.tube(f, [(0, -.90, .20), (0, -1.02, .07), (0, -1.02, -.07)], [(.11, .06), (.20, .11), (.13, .06)], (0, -1, .1), NOSE)
     B.nostrils(f, .100, .030, .050, .034, PIT, 10)
@@ -80,9 +79,10 @@ def sculpt(b, clay):
         clay.tube("Fore" + tag, [w - d * .16, w + d * .10, w + d * .50, w + d * .80], [(.36, .28), (.48, .30), (.52, .30), (.42, .20)], -c, MASK)
         for u, pts in zip((-.36, 0, .36), tips):
             o = w + v * u + d * .46
-            line = F.curve([o, *[o + v * (u * .22 * i + p[0]) + c * p[1] + d * p[2] for i, p in enumerate(pts, 1)]], 5)
-            clay.tube("Fore" + tag, line, [(.145, .19), (.150, .20), (.135, .18), (.11, .145), (.075, .10), (.012, .02)], -c, [SCYTHE[0], SCYTHE[1], SCYTHE[2], SCYTHE[2], SCYTHE[3]], cut=.5)
-            b.rings.append(("Fore" + tag, line[2], X.unit(line[3] - line[1]), c))
+            line = [o + v * (u * .20 * i + p[0]) + c * p[1] * .92 + d * p[2] * .92 for i, p in enumerate(pts, 1)]
+            import _bare
+            clay.tube("Fore" + tag, [w + v * u * .9 + d * .10, o + d * .06, o + d * .30 + c * .03, o + d * .46 + c * .06], [(.17, .22), (.215, .27), (.205, .25), (.15, .18)], -c, MASK)      # a thick finger
+            _bare.put(clay, "Fore" + tag, _bare.claw([o + d * .26 + c * .02, *line], .185, (255, 234, 178), (176, 130, 90), -c, m=9, tip=.45))
     for tag, x, y in (("L", 1, -.10), ("R", -1, .22)):
         k, w = A((1.22 * x, .30 + y, 1.25)), A((1.22 * x, .58 + y, .58))
         B.limb(clay, tag, (.88 * x, .82, 1.90), k, w, (.72, .56, .48), (LIME, GREEN, DEEP), bare=False)
@@ -106,9 +106,6 @@ def gear(b, clay):
         put(part, K.sleeve(p - t * .09, p + t * .09, -c, .145, .19, [light, mid, light, dark], ((0, -.05), (.15, .06), (.85, .06), (1, -.05)), cut=.5))
     y = clay.hit("Body", (0, 0, 2.36), (0, -1, 0))[1]       # the bell under the knot, a stone of cherry light on both sides
     put("Body", *X.bell((0, y - .36, 1.98), .30))
-    for s in (1, -1):
-        set_, stone = X.jewel(clay.hit("Body", (.74 * s, 0, 2.45), (0, -1, 0)) + (0, -.17, 0), (.2 * s, -1, 0), .17, GLOW, "gold", 8, long=1.15)
-        put("Body", set_, stone)
 
 
 if __name__ == "__main__":

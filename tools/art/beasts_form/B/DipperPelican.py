@@ -46,10 +46,8 @@ def head(b, clay):
     W.bill(f, ((-.44, .17, .30, .32), (-1.00, .13, .215, .34), (-1.70, .07, .165, .40), (-2.30, .01, .140, .42), (-2.78, -.01, .135, .34), (-3.10, .0, .155, .22), (-3.36, -.16, .125, .13), (-3.36, -.60, .035, .04)),
            (ORANGE, ORANGE, ORANGE, ORANGE, ORANGE, RUST, RUST), hole=(A((.275, -1.06, .27)), PIT))
     clay.tube("Head", [f.at(q) for q in ((0, -.50, .47), (0, -1.10, .35), (0, -1.90, .22), (0, -2.76, .13), (0, -3.10, .12))], [(.07, .12), (.09, .14), (.085, .12), (.075, .10), (.05, .08)], (1, 0, 0), SUN)
-    for i in range(6):                                      # the saw: broad teeth of three sizes
-        q, x = (.30, .38, .26, .40, .30, .36)[i], (.345, .365, .385, .395, .385, .345)[i]
-        p = A((x - .035, -.86 - .34 * i, -.08))
-        clay.lock("HeadFace", [f.at(p + (0, 0, .06)), f.at(p + (.01, -.02, -q * .45)), f.at(p + (.02, -.05, -q))], f.R @ A((1.0, 0, 0)), .095 * HEAD_K, .055 * HEAD_K, (TOOTH,), slim=(1, .55), twin=True)
+    # no teeth (the owner, 30 December: "teeth look wierd"): the cutting edge of the beak, one dark clean line on each side
+    clay.tube("HeadFace", [f.at(q) for q in ((.30, -.60, -.03), (.335, -1.00, -.055), (.385, -1.70, -.075), (.40, -2.30, -.105), (.32, -2.78, -.115), (.20, -3.05, -.115))], [(.045 * HEAD_K, .040 * HEAD_K)] * 6, f.R @ A((1.0, 0, 0)), RUST, twin=True)
     W.eye(f, sys.modules[__name__], WHITE, VIOLET, PIT, -14, 1.10)
     K.brow(f, WHITE, ((.08, -.66, .50), (.30, -.58, .55), (.62, -.26, .64), (.80, .16, .74)), .18, .11)
     for x, z, long, w in ((0, .46, 1.62, .30), (.18, .34, 1.46, .27), (.32, .12, 1.18, .24)):       # a crest of violet blades with burning ends
@@ -69,21 +67,19 @@ def pouch(b, clay):
     b.put("Jaw", skin, studs=False)
     rail = [A(q) for q in ((.30, -.26, -.17), (.55, -.60, -.17), (.69, -1.10, -.17), (.65, -1.80, -.17), (.42, -2.56, -.17), (0, -3.04, -.17))]
     clay.tube("Jaw", [j.at(q) for q in rail] + [j.at(q * (-1, 1, 1)) for q in rail[-2::-1]], [(.115 * HEAD_K, .125 * HEAD_K)] * 11, j.R @ A((0, 0, 1.0)), ORANGE)
-    for i, q in enumerate((.26, .34, .28, .34)):
-        p = A(((.645, .59, .50, .385)[i], -1.36 - .40 * i, -.10))
-        clay.lock("JawFace", [j.at(p + (0, 0, -.05)), j.at(p + (0, 0, q * .5)), j.at(p + (-.01, 0, q))], j.R @ A((1.0, 0, 0)), .088 * HEAD_K, .055 * HEAD_K, (TOOTH,), slim=(1, .55), twin=True)
+    edge = [q * (.86, .94, 1) + (0, 0, .10) for q in rail]
+    clay.tube("JawFace", [j.at(q) for q in edge] + [j.at(q * (-1, 1, 1)) for q in edge[-2::-1]], [(.075 * HEAD_K, .055 * HEAD_K)] * 11, j.R @ A((0, 0, 1.0)), RUST)      # the line on which the beak closes
 
 
 def body(b, clay):
     # heavy and hunched: the back is the highest place, the breast hangs
-    W.trunk(clay, ((1.76, 2.80, .66, .52, .30, 172), (1.20, 2.90, .96, .78, .34, 168), (.58, 3.08, 1.16, .98, .36, 160), (.0, 3.34, 1.22, 1.06, .36, 148), (-.42, 3.74, 1.10, .98, .34, 132), (-.66, 4.20, .84, .76, .30, 106)),
+    W.trunk(clay, ((1.76, 2.80, .66, .52, .30, 172), (1.20, 2.90, .96, .78, .34, 168), (.58, 3.08, 1.16, .98, .36, 160), (.0, 3.34, 1.22, 1.06, .36, 148), (-.42, 3.74, 1.10, .98, .34, 132), (-.58, 4.16, .90, .84, .28, 112)),
             (SHADY, LILAC, LILAC, LILAC, WHITE, WHITE))
-    clay.tube("Body", [(.46, -.02, 4.42), (.88, -.10, 4.14), (.96, .06, 3.66), (.82, .30, 3.26)], [(.20, .14), (.44, .30), (.44, .28), (.20, .14)], (1, 0, .2), LILAC, twin=True)
     for y, z, rx, rz, way, count, step, long, tones in ((1.02, 3.02, 1.00, .84, (0, .88, -.47), 5, 40, 1.20, (LILAC, WHITE)), (.42, 3.26, 1.18, 1.04, (0, .87, -.49), 5, 40, 1.20, (NIGHT, DUSK)), (-.16, 3.70, 1.18, 1.10, (0, .76, -.65), 5, 38, 1.15, (DUSK, VIOLET))):
         W.row(clay, "Body", (0, y, z), rx, rz, W.half(count, step), long, tones, way)
     W.breast(clay, ((3.40, 3, .64), (3.90, 3, .60)), 1.0, ((LILAC, WHITE),), y0=-.3)
     # the neck in one piece, a round of violet lances at its foot
-    W.neck(clay, "Neck", ((0, -.56, 3.80), (0, -.56, 4.30), (0, -.44, 4.85), (0, -.34, 5.40), (0, -.58, 5.94), (0, -1.06, 6.26), (0, -1.40, 6.36)), ((.74, .72), (.68, .68), (.60, .60), (.56, .55), (.56, .54), (.54, .52), (.48, .46)), WHITE)
+    W.neck(clay, "Neck", ((0, -.56, 3.80), (0, -.56, 4.30), (0, -.44, 4.85), (0, -.34, 5.40), (0, -.58, 5.94), (0, -1.06, 6.26), (0, -1.40, 6.36)), ((.62, .62), (.86, .82), (.68, .66), (.56, .55), (.56, .54), (.54, .52), (.48, .46)), WHITE)
     W.ruff(clay, (0, -.56, 4.74), .90, .92, W.half(8, 45, .5), .98, .44, (DUSK, VIOLET, VIOLET), flare=(.62, .34, .04), part="Neck", thick=.09)
     W.fan(clay, lambda H: H.fan((0, 1.85, 2.80), (0, 1, .10), 1.55, 5, W.ONE, spread=80, cover=W.ONE), (WHITE, ORANGE, VIOLET), (LILAC, WHITE))
 
@@ -93,7 +89,7 @@ def legs(b, clay):
         L, hip = "Leg" + tag, A((.66 * s, .35, 2.75))
         knee, heel, foot = hip + (.14 * s, -.40 + dy, -.70), hip + (.16 * s, .26 + dy, -1.45), hip + (.18 * s, -.14 + dy, -2.75)
         W.thigh(clay, L, s, hip, knee, (.70, .56), LILAC, ((.24, .60, .82, (LILAC, WHITE)),))
-        W.shank(clay, L, s, (knee + (0, .08, .06), heel, foot + (0, 0, .26)), .235, ORANGE, SUN, 3)
+        W.shank(clay, L, s, (knee + (0, .08, .06), heel, foot + (0, 0, .26)), .235, ORANGE, None, 3)
         W.foot(clay, L, foot, ORANGE, IRON, long=1.24, w=.185, high=.34, hook=1.1, web=RUST)
 
 

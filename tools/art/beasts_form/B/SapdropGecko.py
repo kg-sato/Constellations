@@ -67,9 +67,6 @@ def body(clay):
     S.pod(clay, "Body", [(.60, -1.36, 4.02), (.92, -1.10, 3.66), (.92, -.62, 3.24), (.66, -.16, 2.90)], [(.16, .16), (.40, .48), (.40, .46), (.14, .14)], (0, 0, 1), HIDE, twin=True)
     S.pod(clay, "Body", [(.62, .86, 2.14), (.80, 1.36, 2.08), (.72, 1.92, 1.92), (.46, 2.36, 1.78)], [(.14, .14), (.40, .46), (.38, .42), (.14, .14)], (0, 0, 1), HIDE, twin=True)
     ridge = [S.lay(clay, "Body", q, (0, .45, 1))[0] for q in LINE[1:9]]
-    sap = [[S.lay(clay, "Body", (1, y + .10 * (1 - t), z0 - long * t), (1, 0, .30 * (1 - t)))[0] + (.02, 0, 0) for t in (0, .35, .68, .84, 1)] for y, z0, long in ((.92, 2.76, .98), (.40, 3.10, 1.24), (-.14, 3.40, .98))]
-    for q in sap:                                           # sap runs down its flanks, each stream one piece that ends in a drop
-        S.pod(clay, "BodyGlow", q, [(.11, .05), (.10, .06), (.085, .06), (.16, .09), (.05, .04)], (1, 0, .1), SHINE, "trap", twin=True)
     for i, p in enumerate(ridge):
         q = (.62, .80, .94, 1.0, .94, .82, .70, .56)[i]
         S.blade(clay, "Body", p, (0, .55, 1), (0, 1, -.4), q, .34 * q ** .5, .13, (INK, INK, AMBER[2]), lean=.5)

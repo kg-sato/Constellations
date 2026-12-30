@@ -14,6 +14,7 @@ from _blocks import A, F, X  # noqa: E402
 
 PID, PUPIL, FIERCE, EYE, MIDDLE, RISE = "TwinkleSeahorse", "slit", 1.0, 1.1, 3.8, .08
 FACE = 5.6
+MOVED = 1.0                                                 # its lance points up, not far before its nose as that of the carved twin: a box and an effect place of its own
 CLOSE = [("FinL", 5.6, 4, 20), ("Body", 5.6, 6, 0), ("Body", 6.0, 8, 90), ("Tail", 3.6, 6, 60), ("Body", 6.6, 12, 160)]
 POSE = {"Neck": (8, 0, 10), "Head": (6, 0, 10), "Jaw": (-14, 0, 0), "FinL": (0, 0, -22), "FinR": (0, 0, 22), "Tail": (10, 0, 0)}
 SHADE = .75

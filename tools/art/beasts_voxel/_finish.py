@@ -62,11 +62,13 @@ def fitted(v, box, want):
     return v
 
 
-def save(pid, parts, off, folder=OUT, whole=True, on=None, new=None, free=False, places=None, spots=None, loose=((0, 0, 0), (0, 0, 0))):
+def save(pid, parts, off, folder=OUT, whole=True, on=None, new=None, free=False, places=None, spots=None, loose=((0, 0, 0), (0, 0, 0)), bare=False):
     """whole = False: only the parts that are there yet, neither fitted nor complete; on = {part: its parent} of the eyes that the carved twin lacks; new = {part: its parent, kind, motion and
     pivot} of things the carved twin has not: then the creature may be taller than its twin and grows by that much in the game, its body stays as large as it was; free = it may be shorter than its twin, whose beak was longer;
-    spots = {effect place: where} on things that hover (_hover.py), those of `new`: they lie outside of the box that is fitted; loose = the sides (from, to) at which such a thing had been the
+    bare = no fur any more; spots = {effect place: where} on things that hover (_hover.py), those of `new`: they lie outside of the box that is fitted; loose = the sides (from, to) at which such a thing had been the
     outermost of the twin: there the creature ends where it ends"""
+    if bare:                                                # an animal that has lost its fur (_bare.py) is as long and as high as it is: its body keeps its size in the game
+        loose = ((0, 1, 0), (0, 1, 1))
     twin = json.load(open(os.path.join(CARVED, pid + ".json"), encoding="utf-8"))
     k, info = twin["scale_from_design"], {p["name"]: dict(p) for p in twin["parts"]}
     for name, p in (new or {}).items():
@@ -161,10 +163,11 @@ def save(pid, parts, off, folder=OUT, whole=True, on=None, new=None, free=False,
         d["own"] = ["length"]
     if places:
         d.update(game_height=round(twin["game_height"] * size[2] / twin["height"] * places[2], 2), seat_y=round(float(size[2]) * .8, 3), own=["height", "length", "width", "game_height", "emit", "seat_y", *places[0]])
-    if new:
+    if new or (bare or spots is not None) and not places:     # its only hovering thing may be gone (_bare.py): its height and effect places are still its own
+        new = new or {}
         d.update(game_height=round(twin["game_height"] * high / twin["height"] * (places[2] if places else 1), 2), own=[*(d["own"] if places else ("height", "game_height")), *new, *missing])
-        if spots is not None:
-            d["own"] += ["length", "emit"]
+        if spots is not None or bare:
+            d["own"] += [n for n in ("length", "emit") if n not in d["own"]]
     os.makedirs(folder, exist_ok=True)
     B.write(pathlib.Path(folder, pid + ".glb"), j, blob)
     json.dump(d, open(os.path.join(folder, pid + ".json"), "w"), indent=1)

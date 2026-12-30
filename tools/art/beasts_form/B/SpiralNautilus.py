@@ -28,6 +28,7 @@ mix = K.BM.load(os.path.join(K.ART, "beasts_mix", "SpiralNautilus.py"), "mix_nau
 whorl = mix.whorl
 MOUTH = whorl(mix.END)[0]
 LOOK, EYES = X.unit((.60, -.80, .06)), A((1.12, -2.06, 3.26))
+LINES = []                  # the arms as they were built, for their cups (_bare_sea.py)
 
 
 def prepare(b, clay):
@@ -76,8 +77,9 @@ def sculpt(b, clay):
             path = [A(p, float) - (0, 0, .42) for p in path]
         if name in ("Tentacle6", "Tentacle7"):              # the claws of the long arms stood before the beak
             path = [A(p, float) - (0, 0, {"6": 1.35, "7": 1.95}[name[-1]] * w) for p, w in zip(path, (0, 0, .25, .70, .95, 1))]
-        _, c, w = W.tentacle(path, r0, r1, m, 6, (1, 0, 0), .8)
-        S.arm(clay, name, c, A(w) * 1.02, lambda k: down, lambda k: S.blend(FLESH, HOOD, float(np.clip((k - m * .45) / (m * .55), 0, 1)) * .75), AMBER, None, cups=(), flat=.84)      # noqa: B023
+        _, c, w = W.tentacle(path, r0 * (1.12 if m == 8 else 1), r1, m, 6, (1, 0, 0), .8)
+        LINES.append((name, A(c), A(w) * 1.02, A(down, float), m))
+        S.arm(clay, name, c, A(w) * 1.02, lambda k: down, lambda k: S.blend(FLESH, HOOD, float(np.clip((k - m * .45) / (m * .55), 0, 1)) * .75), AMBER, None, cups=(), flat=.92)      # noqa: B023
 
 
 def gear(b, clay):

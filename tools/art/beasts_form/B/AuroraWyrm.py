@@ -60,8 +60,6 @@ def head(b, clay):
         S.horn(clay, "Head", [c[k], c[k] + d * long * .55, c[k] + d * long + (0, 0, .18 * long)], (0, 1, 0), r, (ICE[1], ICE[2]), m=4, twin=True)
     for i, (y, z, long) in enumerate(((.18, .10, 1.45), (.12, -.14, 1.18), (.0, -.34, .88))):         # a frill of three blades at each cheek
         S.blade(clay, "Head", f.at((.62, y, z)), f.R @ X.unit((.80 - .10 * i, .85, .20 - .42 * i)), f.R @ A((0, .3, -1.0)), long, .26, .10, ICE, twin=True, lean=.3)
-    for y, z, up, long in ((.02, .56, .95, 1.05), (.30, .50, .62, 1.30), (.50, .30, .22, 1.0)):      # the crest that leads into the mane
-        S.blade(clay, "Head", f.at((0, y, z - .06)), f.R @ X.unit((0, .85, up)), (0, 0, -1), long, .34, .12, ICE, lean=.3)
     for y, z, r in ((-.32, -.13, .11), (-.06, -.06, .14), (.22, .0, .16)):   # light runs along its cheeks
         p, o = S.lay(clay, "Head", f.at((1.2, y, z)), f.R @ A((1.0, 0, 0)))
         S.pod(clay, "HeadGlow", [p - (0, 0, r * 1.2), p + o * .02, p + (0, 0, r * 1.2)], [(.015, .04), (r, .09), (.015, .04)], o, SHINE, "dia", twin=True)
@@ -77,14 +75,9 @@ def body(clay):
     S.spine(clay, PIECES_, LINE, WIDE, WIDE * .97, (DEEP, SEA, GLASS), up=UP, cut=.50)
     for part, a, z in PIECES_:
         k = range(max(a, 1), z + 1)
-        S.throat(clay, part, [LINE[i] - UP[i] * WIDE[i] * .92 for i in k], [-UP[i] for i in k], [WIDE[i] * .62 for i in k], [FROST, GLASS], thick=.10, bury=.16)
         for s in (1, -1):
             o = [X.unit(AXES[i][2] * s * math.sin(math.radians(104)) + UP[i] * math.cos(math.radians(104))) for i in k]
             S.pod(clay, part + "Glow", [LINE[i] + q * WIDE[i] * .99 for i, q in zip(k, o)], [(.10 * WIDE[i] + .025, .05) for i in k], o, SHINE, "dia")
-    for n, i in enumerate(range(3, 32, 2)):                 # a crest of blades from the tail to where the mane begins
-        part = next(q for q, a, z in PIECES_ if a <= i < z)
-        h = (1.0, .74)[n % 2] * (.42 + .95 * WIDE[i])
-        S.blade(clay, part, LINE[i] + UP[i] * WIDE[i] * .94, UP[i], -AXES[i][1], h, .30 * h ** .5, .11, ICE, lean=.6)
     for a in (0, 2.1, 4.2):                                 # three blades at the end of the tail
         S.blade(clay, "Tail2", LINE[1], X.unit((.35 * math.cos(a), -.55, 1.0 + .35 * math.sin(a))), (math.cos(a), 0, math.sin(a)), 1.25, .20, .10, ICE, lean=.35)
 

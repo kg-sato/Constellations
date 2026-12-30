@@ -113,21 +113,12 @@ def lion(b, clay):
     M.thorn(clay, "Horn", [f.at(p) for p in ((.20, -1.02, -.14), (.215, -1.08, -.38), (.20, -1.02, -.68))], f.R @ A((0, -1.0, 0)), .115, (CREAM,), slim=(1, .60), twin=True)
     for i in range(3):
         f.add((.33 + .040 * i, -.86 + .14 * i, -.27), (.036, .056, .085 - .012 * i), (0, 0, -18), CREAM, twin=True, bev=0)
-    # the mane: a saddle in the colour of its roots; the locks over it are laid by tools/art/beasts_voxel/_fix_made.py
-    clay.tube("Mane", [tp(0, y, z) for y, z in ((-1.42, 3.02), (-1.20, 2.86), (-.80, 2.74), (-.20, 2.68), (.12, 2.62))], [(.62, .50), (1.02, .80), (1.36, .92), (1.42, .90), (1.20, .74)], (0, 0, 1), FUR(-.8))
-
+    # the skin over its shoulders: one smooth piece, painted in _bare_sea.py, where the mane is laid too
+    clay.tube("Mane", [tp(0, y, z) for y, z in ((-1.52, 2.66), (-1.30, 2.56), (-.95, 2.52), (-.55, 2.48), (-.26, 2.44))], [(1.00, .84), (1.62, 1.16), (1.93, 1.36), (1.98, 1.41), (1.90, 1.37)], (0, 0, 1), FUR(0), n=12)
 
 
 def horn(b, clay):
     b.great = at = M.prong(clay, "Horn", GREAT, (1, 0, 0), .35, .50, HORN, 10, (1.06, 1.0, .97, .90, .80, .64, .40, .10), TOP, rings=((.50, HORN[2]), (.62, HORN[3])), teeth=((.50, -.86), (.66, -.62)))
-    for i, t in enumerate((.17, .26, .35)):                 # the golden brush
-        p, d, q = at(t)
-        n = -np.cross(d, (1.0, 0, 0))
-        for x in (-.20, 0, .20):
-            o = p + n * .50 * q * .70 + A((x, 0, 0))
-            w = X.unit(n - d * .10 + A((x * .5, 0, -.35)))
-            long = (.62, .82, .66)[i] * (1 if x else 1.2)
-            clay.lock("Horn", [o, o + w * long * .6, o + w * long + d * .10], d, .125, .10, (FUR(-.1), FUR(.4)), slim=(1, .7))
 
 
 def body(b, clay):
@@ -136,7 +127,7 @@ def body(b, clay):
     for y, z, rx, rz, long, tones, lean in ((-1.56, 2.14, 1.36, 1.02, .28, 0, 0), (-1.06, 2.28, 1.74, 1.28, .32, 0, 0), (-.50, 2.33, 1.86, 1.36, .32, 0, 0), (-.08, 2.16, 1.62, 1.16, .16, 1, 0), (.45, 2.06, 1.78, 1.18, .34, 1, 0),
                                             (1.10, 2.06, 1.86, 1.20, .36, 1, 0), (1.80, 2.02, 1.70, 1.12, .36, 1, 2), (2.45, 1.96, 1.34, .92, .34, 1, 5), (3.05, 1.90, .88, .66, .30, 1, 9), (3.52, 1.86, .46, .40, .22, 1, 12)):
         clay.ring("Body", f.at((0, y, z)), rx, rz, long, (HIDE, HIDE, HIDE, LOW, LOW, LOW) if not tones else (NIGHT, NIGHT, LOW, LOW, HIDE, HIDE), TILT + lean)
-    clay.tube("BodyGlow", [tp(0, y, z) for y, z in ((-.2, 3.06), (.9, 3.36), (2.0, 3.24), (2.8, 2.90), (3.42, 2.42))], [(.12, .16), (.20, .20), (.21, .20), (.16, .18), (.05, .12)], (0, 0, 1), SHINE)
+    clay.tube("BodyGlow", [tp(0, y, z) for y, z in ((.34, 3.16), (.9, 3.36), (2.0, 3.24), (2.8, 2.90), (3.42, 2.42))], [(.06, .10), (.20, .20), (.21, .20), (.16, .18), (.05, .12)], (0, 0, 1), SHINE)
 
 
 def wings(b, clay):
@@ -176,7 +167,7 @@ def gear(b, clay):
     cuff(b.great, .41, .36, .52, .12, "Horn")
     cuff(b.low, .24, .22, .31, .09, "Head")
     put("Body", M.hoop(tp(0, -.34, 2.33), 2.00, 1.48, TILT, .15))
-    # the wing cases: a branch of laurel in the dark field, a key line along the side
+    # the wing cases: a line of light in the dark field, a key line along the side
     mid = 45
     out = lambda a, y: M.around(case, a, y)[1][:, 2]                                                             # noqa: E731
     both = lambda n, s: (put(n + "L", s), put(n + "R", X.mirror(s)))                                             # noqa: E731
@@ -184,22 +175,10 @@ def gear(b, clay):
     key = O.key(line, lambda p: out(91, 1.4), .36, 5, .080, .07)
     b.solid("WingL", key, O.GOLD)
     b.solid("WingR", [F.flip(q) for q in key], O.GOLD)
-    stem = [case(mid, y, .17) for y in (3.0, 2.4, 1.8, 1.2, .80)]
-    twig = F.loft(stem, [.045, .06, .06, .055, .03], 4, (1, 0, 0))
+    stem = [case(mid, y, .15) for y in (3.0, 2.4, 1.8, 1.2, .60)]
+    twig = F.loft(stem, [.02, .05, .07, .05, .02], 4, (1, 0, 0))
     b.solid("WingLGlow", [twig], LIGHT)
     b.solid("WingRGlow", [F.flip(twig)], LIGHT)
-    for i, y in enumerate((2.84, 2.38, 1.90, 1.42, 1.00)):
-        p, n = case(mid, y, .16), out(mid, y)
-        up = X.unit(A((0, -1.0, 0)) - n * -n[1])
-        side, k = np.cross(n, up), (.70, .90, .98, .90, .64)[i]
-        for e in (1, -1):
-            d = X.unit(up * .80 + side * e)
-            both("Wing", K.leaf(p, n, d + n * .16, k, k * .27, .07, gold))
-            if i in (1, 2, 3):
-                g = G.place(G.stone(.115, LIGHT, 5), p + side * e * .20 * k - up * .20 * k + n * .05, n)
-                put("WingLGlow", g)
-                put("WingRGlow", X.mirror(g))
-    both("Wing", K.leaf(case(mid, .98, .17), out(mid, .98), (0, -1, .1), .54, .15, .07, gold))
     # the legs: steel with golden rims on thigh and shin, golden clasps, a stud on the knee
     r = R_LEG
     for tag, (h, k, f) in LEGS.items():

@@ -1,5 +1,5 @@
 """SirenManatee, version B "all blocks": the queen of the Starsea from few closed pieces. A tower of a body that sweeps out into a tail, wings, fins and fluke of great waves that break in
-a hook, each wave one closed piece; hair in long waves of blue and rose, the broad muzzle of a manatee with a pink lip and tusks. Things: the gate of scallop behind her head,
+a hook, each wave one closed piece; two great locks of water beside her face (_bare_sea.py), the broad soft muzzle of a manatee with whisker pads. Things: the gate of scallop behind her head,
 the crown of shells, the pearl between her hands, mail of mother-of-pearl on her breast, the string of pearls, rings of gold, the ring of light that circles her.
     python tools/art/turn.py tools/art/beasts_form/B/SirenManatee.py out=<scratch folder> [grey]"""
 import math
@@ -34,8 +34,8 @@ MAW = ((146, 36, 104), (116, 24, 84), (78, 14, 56))
 PIT = ((38, 40, 112), (26, 28, 88), (16, 18, 60))
 GLOW = (255, 226, 116)
 P, HEAD_K, TILT, HINGE, GAPE = A((0, -1.62, 7.66)), 1.50, 6, A((0, -.15, -.36)), 28
-LOOK, EYES = X.unit((.58, -.81, .06)), A((.50, -.68, .23))
-SKULL = [(.60, -.46, .66, .56, .40, .13), (.16, -.44, .73, .68, .46, .17), (-.30, -.34, .69, .63, .41, .16), (-.66, -.31, .51, .55, .30, .12), (-1.00, -.31, .34, .57, .30, .12), (-1.34, -.30, .23, .51, .27, .10), (-1.54, -.24, .12, .36, .19, .06)]
+LOOK, EYES = X.unit((.56, -.83, .05)), A((.56, -.68, .27))
+SKULL = [(.60, -.50, .66, .60, .42, .16), (.18, -.52, .75, .76, .52, .21), (-.24, -.48, .71, .77, .49, .21), (-.56, -.42, .57, .68, .43, .18), (-.86, -.36, .42, .56, .36, .15), (-1.10, -.30, .30, .44, .28, .11), (-1.20, -.20, .20, .30, .18, .08)]
 LINE = F.curve([(0, -1.42, 7.35), (0, -1.12, 6.70), (0, -.72, 5.90), (0, -.32, 4.90), (0, .10, 3.90), (0, .70, 2.95), (0, 1.60, 2.18)], 9)
 SIZE = F.curve([(.74, .70), (.86, .81), (1.36, 1.08), (1.60, 1.31), (1.58, 1.33), (1.30, 1.12), (.98, .90)], 9)
 TAIL = F.curve([(0, 1.35, 2.35), (.10, 2.45, 1.55), (.42, 3.70, 1.20), (.95, 4.90, 1.55), (1.35, 5.70, 2.60), (1.35, 5.95, 3.80)], 12)
@@ -77,30 +77,18 @@ def waves(clay, part, at, look, start, end, longs, wide, cols, up=(0, 0, 1), hoo
 
 
 def head(b, clay):
+    """the face of a manatee: a round skull, a broad blunt muzzle that hangs down in two whisker pads, a small smile under them, small eyes far to the sides"""
     f, j = b.head, b.jaw
-    K.skull(f, W.jawed(MIST, MAW, rows=6, top=ICE, tip=0), rows=SKULL)
-    K.cheeks(f, MIST, rows=[(-.80, (.20, .56), -.38, -.02, .06), (-.36, (.20, .78), -.48, .05, .09), (.10, (.20, .90), -.58, .11, .12), (.48, (.20, .76), -.54, .07, .11)])
-    W.lips(f, PINK, WINE, [(-1.61, (.0, .33), -.37, -.22, .04), (-1.38, (.0, .56), -.40, -.19, .06), (-.96, (.20, .65), -.41, -.20, .06), (-.52, (.20, .76), -.44, -.24, .06), (-.18, (.20, .84), -.48, -.31, .05)])
-    K.jaw(j, W.jawed(MIST, MAW, PINK, MILK, 4, MILK), rows=[(.02, -.88, -.38, .50, .62, .15), (-.44, -.86, -.39, .50, .62, .15), (-.92, -.72, -.39, .42, .54, .12), (-1.28, -.59, -.37, .26, .36, .09), (-1.44, -.50, -.40, .17, .24, .05)])
-    K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ LOOK, MIST), MIST, OCEAN, DEEP, PIT, fall=-16, slant=-15, s=1.20)
-    K.brow(f, ICE, ((.08, -.98, .36), (.32, -.86, .47), (.62, -.54, .60), (.86, -.10, .73)), .125, .085)
-    W.mark(f, [(0, -1.40, .20), (0, -1.02, .345), (0, -.66, .52), (0, -.44, .63)], [(.07, .025), (.13, .035), (.15, .035), (.06, .025)], (0, -.4, 1), tone((255, 150, 190)), twin=False)       # a rose stripe down the muzzle
-    for s in (1, -1):
-        W.mark(f, [(.12 * s, -1.50, .10), (.18 * s, -1.50, .06), (.23 * s, -1.50, -.01)], [(.02, .03), (.05, .035), (.02, .03)], (0, -1, .1), PIT, twin=False)
-    W.tube(j, [(0, -.20, -.40), (0, -.70, -.34), (0, -1.06, -.34), (0, -1.24, -.37)], [(.34, .05), (.35, .07), (.25, .06), (.10, .03)], (0, 0, 1), tone((255, 150, 190)), twin=False)
-    W.teeth(f, "HeadFace", [(.66, -.30, -.42), (.60, -.78, -.39), (.52, -1.20, -.38), (.28, -1.50, -.36), (0, -1.55, -.35)], 7, .062, .22, IVORY, grow=(.8, .9))
-    W.teeth(j, "JawFace", [(.56, -.30, -.39), (.52, -.76, -.39), (.40, -1.16, -.38), (.22, -1.38, -.38), (0, -1.43, -.38)], 7, .060, .20, IVORY, down=(0, 0, 1), grow=(.8, .9))
-    for q, a in ((.95, .35), (.70, .02), (.66, -.30)):      # ears like fins
-        o, d, e = f.at((.72, .06, a * .6)), f.R @ X.unit((1, .55, .30 + a)), f.R @ A((0, .3, -1.0))
-        l = 1.25 * q + .12
-        W.fin(clay, "Head", [o, o + d * l * .5, o + d * l], [.50 * q, .66 * q, .07], np.cross(d, e), [WINE, PINK, tone((255, 150, 190)), WHITE], m=4, thick=.26, back=e, lead=[GOLD], twin=True)
-    # long waves of hair that fall from under the crown over the shoulders and flick out at their ends
-    base = A(((.34, .10, .82), (.92, .06, .55), (1.12, -.02, -.30), (1.02, -.22, -1.15), (1.30, -.40, -2.00), (1.28, -.46, -2.75), (1.72, -.50, -3.20)))
-    for i, (cut, cols) in enumerate(((.94, HAIR), (1.0, HAIR2), (.92, HAIR), (.80, HAIR2), (.66, HAIR))):
-        p = base + np.linspace(0, 1, 7)[:, None] ** .7 * A((.30 * i, .15 * i, .10 * i)) + A((.02 * i, .07 * i, .0))
-        c = F.curve(p, 24)[:int(24 * cut) + 1]
-        c = np.vstack([c[::4], c[-1:] + [[.30 * HEAD_K, 0, .12 + .06 * i]]])
-        wave(clay, "Hair", [f.at(q) for q in c], X.unit((.5, -1, .30)), .36, .15, cols, (.60, .92, .86, .96, 1, .92, .84, .56, .08), twin=True)
+    K.skull(f, W.jawed(AQUA, MAW, rows=6, top=MIST, tip=0), rows=SKULL)
+    K.cheeks(f, AQUA, rows=[(-1.00, (.10, .30), -.44, -.12, .10), (-.62, (.16, .58), -.56, -.02, .15), (-.10, (.20, .78), -.62, .08, .18), (.42, (.20, .72), -.54, .06, .16)])
+    pad = [((.200, -.62, -.16), .16, .22), ((.235, -.90, -.20), .25, .32), ((.245, -1.16, -.22), .29, .36), ((.240, -1.38, -.21), .27, .33), ((.225, -1.52, -.19), .20, .24), ((.215, -1.58, -.18), .11, .13)]
+    W.tube(f, [q for q, _, _ in pad], [(w, h) for _, w, h in pad], (0, 0, 1), ICE, cut=.36)
+    f.form([(-.50, -.20, .52, .46, .30, .13), (-.90, -.12, .37, .38, .24, .12), (-1.24, -.10, .26, .30, .20, .10), (-1.48, -.06, .17, .23, .15, .07), (-1.58, .00, .10, .14, .10, .04)], [MIST, MIST, ICE, ICE])       # the bridge between the pads, blunt in front
+    K.lips(f, ICE, rows=[(-1.38, (.0, .24), -.55, -.36, .05), (-1.16, (.0, .42), -.59, -.32, .07), (-.80, (.10, .55), -.57, -.28, .07), (-.40, (.20, .68), -.555, -.34, .06), (.0, (.20, .70), -.55, -.40, .05)])
+    K.jaw(j, W.jawed(ICE, MAW, PINK, MILK, 4, MILK), rows=[(.02, -.84, -.38, .48, .58, .15), (-.44, -.84, -.42, .48, .58, .15), (-.88, -.78, -.46, .42, .50, .14), (-1.10, -.72, -.48, .32, .38, .11), (-1.24, -.64, -.50, .20, .25, .06)])
+    K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ LOOK, AQUA), AQUA, OCEAN, DEEP, PIT, fall=-16, slant=-15, s=1.02)
+    W.tube(f, [(.115, -1.50, .10), (.122, -1.575, .055)], [(.050, .044), (.056, .048)], (0, 0, 1), PIT)                         # nostrils, close together on the tip
+    W.tube(j, [(0, -.20, -.40), (0, -.60, -.36), (0, -.86, -.38), (0, -.98, -.42)], [(.30, .05), (.30, .07), (.22, .06), (.10, .03)], (0, 0, 1), tone((255, 150, 190)), twin=False)
 
 
 def body(clay):
@@ -135,9 +123,6 @@ def body(clay):
     for h in (-.34, 0, .34):
         q = wr + (-.76, -.59, .44) + np.cross(X.unit((-.6, -.5, .4)), (0, 0, 1)) * h * .85
         W.spike(clay, "ArmL", [q, q + (-.18, -.16, .16), q + (-.26, -.20, .42)], (0, 0, 1), .115, GOLD, twin=True, tip=.14)
-    for t, q in ((.45, .85), (.95, 1.15)):
-        o, d, e = sh * (1 - t) + el * t + (.36, .16, -.05), X.unit((1, .55, -.25)), X.unit((.3, -.6, -1))
-        W.fin(clay, "ArmL", [o, o + d * q * .5, o + d * q], [.44 * q, .58 * q, .06], np.cross(d, e), [WINE, PINK, tone((255, 150, 190)), WHITE], m=4, thick=.26, back=e, twin=True)
 
 
 def sculpt(b, clay):
@@ -155,6 +140,10 @@ def gear(b, clay):
     both = lambda n, s: (put(n + "L", s), put(n + "R", X.mirror(s)))                                            # noqa: E731
     pearl = ((214, 120, 172), (255, 206, 226), (255, 255, 255))
     K.spark(b, f.at(EYES), f.R @ LOOK, .046)
+    for x, y, z in ((.32, -1.48, -.08), (.44, -1.34, -.19), (.30, -1.52, -.25), (.42, -1.36, -.35)):              # the roots of the whiskers
+        for s in (1, -1):
+            o = f.R @ X.unit(((x - .16) * s, -.45, (z + .22) * .5))
+            put("Head", X.stud(W.touch(clay, "Head", f.at((x * s, y, z)), o) + o * .01, o, .068, ((20, 60, 160), (40, 104, 214), (90, 160, 240)), 6, .5))
     star = F.gem((0, -.34, -.18), (0, -1, .3), 6, .26, .13, .10)
     b.solid("JawGlow", [(A([j.at(p) for p in star[0]]), star[1])], GLOW)
     o = f.R @ X.unit((0, -.62, .78))

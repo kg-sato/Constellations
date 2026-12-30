@@ -30,7 +30,7 @@ TONGUE = ((250, 138, 152), (230, 98, 118), (168, 56, 80))
 PIT = ((40, 28, 36), (28, 20, 28), (18, 12, 20))
 LIGHT, ICE = (140, 226, 255), (44, 104, 224)
 P, HEAD_K, TILT, HINGE, GAPE = (0, -2.05, 4.95), 1.30, 4, (0, -.20, -.26), 34
-EYES, LOOK, EYE_S = A((.50, -.62, .26)), X.unit((.52, -.85, .08)), 1.1
+EYES, LOOK, EYE_S = A((.44, -.68, .24)), X.unit((.44, -.89, .08)), 1.1
 PADS = [(-.62, (.02, .46), -.34, .04, .10), (-.90, (.012, .66), -.46, .13, .17), (-1.36, (.012, .70), -.48, .14, .19), (-1.60, (.012, .60), -.42, .08, .16), (-1.70, (.02, .44), -.32, .0, .10)]
 LINE = [(0, 3.5, .62), (0, 2.7, .82), (0, 1.7, 1.25), (0, .6, 1.75), (0, -.4, 2.45), (0, -1.05, 3.35), (0, -1.45, 4.25), (0, -1.65, 4.75)]
 SIZE = [(.44, .37), (.82, .64), (1.26, 1.01), (1.52, 1.36), (1.50, 1.38), (1.24, 1.10), (1.02, .92), (.82, .80)]
@@ -58,8 +58,8 @@ def head(b, clay):
 def body(clay):
     w, h = zip(*SIZE)
     got = S.spine(clay, "Body", LINE, w, h, lambda i: (TOP, HIDE, LOW) if i < 5 else (HIDE, HIDE, LOW), cut=.52)
-    for i, (t, r) in enumerate(((.10, 1.10), (.62, 1.09))):           # heavy folds of its neck: closed rolls that lie round it
-        for k in (5, 6):
+    for i, (t, r) in enumerate(((.10, 1.10), (.62, 1.09))):           # heavy folds of its neck: closed rolls that lie round it. Gone since 30 December: they made a row of hoops
+        for k in ():
             q, u = got[k], (i, t)[1]
             c = q.a + (q.z - q.a) * u
             s = [x * (1 - u) + z * u for x, z in ((w[k], w[k + 1]), (h[k], h[k + 1]))]

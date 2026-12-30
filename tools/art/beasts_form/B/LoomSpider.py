@@ -88,14 +88,12 @@ def head(b, clay):
     K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ LOOK, MASK()), MASK(), HIDE, MASK(-.55), PIT, fall=-17, slant=-16, s=1.24)
     K.eye_blocks(K.eye_frame(clay, "Head", f.at(LOWER), f.R @ WAY, MASK()), MASK(), MASK(-.3), MASK(-.55), PIT, fall=-16, slant=-16, s=.42)
     K.brow(f, MASK(.5), ((.035, -.97, .22), (.17, -.86, .38), (.42, -.63, .52), (.66, -.30, .58)), .105, .070)
-    out = f.R @ LOOK
-    clay.lock("Head", [clay.hit("Head", f.at((.37, -.66, z)), out) + out * .02 for z in (-.17, -.30, -.44)], out, .10, .07, (ROSE,), slim=(1, .7), twin=True)      # a painted tear
     # jaws: one thick piece a side with a curved fang; feelers with a golden needle
     j = lambda *p: f.at(p)                                                                                       # noqa: E731
     clay.tube("Jaw", [j(.15, -.36, -.42), j(.19, -.58, -.50), j(.255, -.80, -.62), j(.255, -.88, -.86)], [(.28, .28), (.40, .40), (.38, .38), (.27, .27)], (0, -1, .3), [LOW, HIDE, HIDE], twin=True)
     M.thorn(clay, "Jaw", [j(.255, -.86, -.80), j(.32, -1.03, -1.06), j(.26, -1.07, -1.32), j(.10, -1.0, -1.54)], (0, -1, .2), .23, (BONE,), slim=(1, .78, .40), twin=True)
     clay.tube("FeelL", [j(.42, -.20, -.34), j(.80, -.30, -.26), j(1.14, -.46, -.20), j(1.22, -.70, -.38), j(1.20, -.98, -.62)], [(.16, .16), (.19, .19), (.20, .20), (.19, .19), (.13, .13)], (0, 0, 1), [HIDE, HIDE, TOP, HIDE], twin=True)
-    M.thorn(clay, "FeelL", [j(1.21, -.90, -.55), j(1.18, -1.16, -.82), j(1.08, -1.28, -1.06), j(.90, -1.32, -1.24)], (1, 0, 0), .16, (GOLD,), slim=(1, .72, .36), twin=True)
+    M.thorn(clay, "FeelL", [j(1.205, -.92, -.57), j(1.18, -1.16, -.82), j(1.08, -1.28, -1.06), j(.90, -1.32, -1.24)], (1, 0, 0), .118, (GOLD,), slim=(1, .72, .36), twin=True)
 
 
 def trunk(clay):
@@ -106,29 +104,19 @@ def trunk(clay):
     for h, k, _ in (*LEGS.values(), LOOM):
         d = X.unit((k - h) * (1, 1, .3))
         clay.tube("Body", [h - d * .70, h - d * .25, h + d * .20], [(.26, .24), (.40, .38), (.36, .34)], (0, 0, 1), LOW, twin=True)
-    # the belly: one smooth spindle, bristles below, two rows of petals above
-    for i, t in enumerate((.10, .24, .38, .52, .66, .79, .90)):
-        p, tilt, rx, rz = spine(t)
-        clay.ring("Belly", p, rx, rz, (.28, .34, .34, .34, .32, .28, .22)[i], (HIDE, HIDE, HIDE, LOW, NIGHT, NIGHT), tilt)
-    for t, angles, long in ((.60, (-150, -120, 120, 150, 180), .80), (.40, (-135, 135, -165, 165), .90)):
-        for g in angles:
-            q, R = M.around(belly, g, t)
-            clay.lock("Belly", [q - R[:, 2] * .06, q + R[:, 1] * long * .55 + R[:, 2] * .10, q + R[:, 1] * long + R[:, 2] * .24], R[:, 2], .36, .09, (LOW, HIDE), slim=(1, .72))
-    for t, step, long, wide, tones in ((.50, 36, 1.30, .52, (LOW, HIDE, TOP)), (.15, 36, 1.30, .46, (HIDE, TOP, PALE))):
-        for i in range(-2, 3):
-            q, R = M.around(belly, i * step, t)
-            n, o, k = R[:, 1], R[:, 2], 1 - .08 * abs(i)
-            clay.lock("Belly", [q - o * .10, q + n * long * .36 * k + o * .11, q + n * long * .74 * k + o * .16, q + n * long * k + o * .34], o, wide * k, .13, tones, slim=(1.0, .92, .52))
+    # the belly: one smooth spindle
+    ts = (.03, .10, .22, .36, .50, .64, .77, .88, .97)      # smooth: its cloth is painted (_bare_sea.py)
+    clay.tube("Belly", [spine(t)[0] for t in ts], [(spine(t)[2] * k, spine(t)[3] * k) for t, k in zip(ts, (.80, 1, 1, 1, 1, 1, 1, 1, .80))], (0, -.4, 1), HIDE, cut=.5, n=12)
 
 
 def legs(clay):
-    tones, edge, hair = (HIDE, LOW, NIGHT, NIGHT), (BRONZE, GOLD, PALE), (HIDE, TOP)
+    tones, edge = (HIDE, LOW, NIGHT, NIGHT), (BRONZE, GOLD, PALE)
     steps = (INK, NIGHT, LOW, HIDE, TOP, PALE, POINT)
     for tag, (h, k, f) in LEGS.items():
-        M.thigh(clay, "Leg" + tag + "L", h, k, R_LEG, tones, twin=True, ridge=False, fringe=hair)
+        M.thigh(clay, "Leg" + tag + "L", h, k, R_LEG, tones, twin=True, ridge=False)
         M.blade(clay, "Shin" + tag + "L", h, k, f, R_LEG, steps, edge, HIDE, twin=True)
     h, k, f = LOOM
-    M.thigh(clay, "Loom", h, k, R_LEG * .94, tones, twin=True, ridge=False, fringe=hair)
+    M.thigh(clay, "Loom", h, k, R_LEG * .94, tones, twin=True, ridge=False)
     M.blade(clay, "Loom", h, k, f, R_LEG * .94, steps, edge, HIDE, twin=True, wide=.38, teeth=((.40, .7),), spur=1.1)
 
 

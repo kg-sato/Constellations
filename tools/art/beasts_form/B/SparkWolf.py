@@ -75,9 +75,13 @@ def mane(clay):
 
 def body(clay):
     top = (NAVY, NAVY, BLUE, BLUE, ICE, ICE)
-    U.trunk(clay, ((-1.74, 2.62, .72, .74, .30, 0, top), (-1.30, 2.60, .88, .90, .32, 0, top), (-.62, 2.66, .87, .84, .34, 6, top), (.04, 2.86, .72, .66, .33, 10, top), (.66, 3.02, .60, .52, .32, 7, top),
-                   (1.24, 3.05, .60, .50, .32, -3, top), (1.76, 2.96, .68, .58, .28, -8, top), (2.10, 2.88, .48, .44, .18, -12, top)))
-    U.muscle(clay, "Body", [(.36, -1.72, 3.10), (.54, -1.20, 3.38), (.58, -.62, 3.28), (.50, .0, 3.06)], .30, .20, (.6, 0, 1), BLUE)             # shoulder blades higher than the head
+    if getattr(K, "VOXEL", 0):                          # in the look of the game: one clean closed trunk with its neck, its rows stand in _bare_dogs.py
+        import _bare_dogs
+        _bare_dogs.trunk(clay, PID, BLUE)
+    else:
+        U.trunk(clay, ((-1.74, 2.62, .72, .74, .30, 0, top), (-1.30, 2.60, .88, .90, .32, 0, top), (-.62, 2.66, .87, .84, .34, 6, top), (.04, 2.86, .72, .66, .33, 10, top), (.66, 3.02, .60, .52, .32, 7, top),
+                       (1.24, 3.05, .60, .50, .32, -3, top), (1.76, 2.96, .68, .58, .28, -8, top), (2.10, 2.88, .48, .44, .18, -12, top)))
+        U.muscle(clay, "Body", [(.36, -1.72, 3.10), (.54, -1.20, 3.38), (.58, -.62, 3.28), (.50, .0, 3.06)], .30, .20, (.6, 0, 1), BLUE)             # shoulder blades higher than the head
     for i, y in enumerate((.10, .66, 1.22, 1.74)):          # the hackles run on down the spine, a pair a time
         z = (3.44, 3.48, 3.50, 3.46)[i]
         for s in (1, -1):
@@ -103,7 +107,8 @@ def body(clay):
 def sculpt(b, clay):
     U.plain_eyes(b)
     head(b)
-    mane(clay)
+    if not getattr(K, "VOXEL", 0):
+        mane(clay)
     body(clay)
     U.legs(clay, LEGS, (SKY, BLUE, BLUE, NAVY, (NAVY, NAVY)), LEG, BONE, None, hind=.94, toes=(-.33, -.11, .11, .33), w=.102, wide=.42, long=.98, high=1.0, hook=2.1)
 

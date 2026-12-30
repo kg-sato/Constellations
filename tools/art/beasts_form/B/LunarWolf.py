@@ -112,16 +112,20 @@ def body(b, clay):
     two = lambda c, h, rot=(0, 0, 0), tone=SILVER, **k: clay.add("Body", c, h, rot, tone, twin=True, **k)        # noqa: E731
     # the trunk: deep at the chest, drawn up at the belly; the night lies on its back
     fur, night = (SILVER, SILVER, SILVER, MID, MID, MID), (INDIGO, INDIGO, SILVER, SILVER, MID, MID)
-    for y, z, rx, rz, long, tilt, tones in ((-1.80, 3.46, .82, 1.00, .34, 0, fur), (-1.20, 3.32, .98, 1.16, .36, 0, fur), (-.55, 3.28, 1.00, 1.12, .38, 4, night), (.10, 3.37, .90, .90, .36, 9, night),
+    if getattr(K, "VOXEL", 0):                          # in the look of the game: one clean closed trunk with its neck, its rows stand in _bare_dogs.py
+        import _bare_dogs
+        _bare_dogs.trunk(clay, PID, SILVER)
+    for y, z, rx, rz, long, tilt, tones in () if getattr(K, "VOXEL", 0) else ((-1.80, 3.46, .82, 1.00, .34, 0, fur), (-1.20, 3.32, .98, 1.16, .36, 0, fur), (-.55, 3.28, 1.00, 1.12, .38, 4, night), (.10, 3.37, .90, .90, .36, 9, night),
                                             (.74, 3.48, .78, .68, .36, 6, night), (1.36, 3.52, .84, .64, .34, 0, night), (1.92, 3.48, .84, .66, .32, -6, night), (2.32, 3.42, .62, .54, .18, -10, night)):
         clay.ring("Body", (0, y, z), rx, rz, long, tones, tilt, thick=.14)
     for i in range(6) if not getattr(K, "VOXEL", 0) else ():         # the torn lower edge of the night
         clay.hair("Body", (.80 - .02 * i, -.42 + .42 * i, 3.98 - .02 * i), (1, 0, .42), (0, .35, -1), .34, .34 + .16 * (i % 2), INDIGO, 4)
-    two((.40, 2.34, 3.20), (.30, .22, .40), (10, 0, -16), MID, bev=.06)
+    if not getattr(K, "VOXEL", 0):
+        two((.40, 2.34, 3.20), (.30, .22, .40), (10, 0, -16), MID, bev=.06)
     # long hair: a crest down the spine, a fringe under the chest and before the thigh
     if not getattr(K, "VOXEL", 0):                          # in the look of the game the mane of _manes.py lies over them, only single leaves looked out
         clay.strands("Body", (0, -.42, 3.34), .94, 1.02, range(-70, 71, 35), .74, .30, ((INDIGO, DUSK, MID), (INDIGO, MID, SILVER)))
-    for i in range(6):
+    for i in range(6) if not getattr(K, "VOXEL", 0) else ():
         clay.hair("Body", (.52, -1.55 + .34 * i, 2.40 + .05 * max(0, i - 2) ** 2), (.45, 0, -1), (0, .8, -.6), .26, .55 - .04 * i, MID if i % 2 else DUSK, 10)
     ring = lambda n, turn=0: np.arange(n) * 360 / n + turn                                                      # noqa: E731
     # ---- the brush of the tail: a core of four bars, rounds of locks that flow to its end and turn into night
@@ -137,14 +141,16 @@ def body(b, clay):
 
 def legs(b, clay):
     for tag, (h, k, w, (fx, fy)) in LEGS.items():
-        clay.leg(tag, h, k, w, (fx, fy), (WHITE, SILVER, MID, DUSK, (INDIGO, NIGHT)))
-        clay.coat("Shin" + tag, A(w) + (0, .24, .10), (0, 1, 0), (0, .3, -1), 2, 1, .18, .34, (INDIGO,), twin=False)
+        clay.leg(tag, h, k, w, (fx, fy), (WHITE, SILVER, MID, DUSK, (INDIGO, NIGHT)), tuft=not getattr(K, "VOXEL", 0))
+        if not getattr(K, "VOXEL", 0):
+            clay.coat("Shin" + tag, A(w) + (0, .24, .10), (0, 1, 0), (0, .3, -1), 2, 1, .18, .34, (INDIGO,), twin=False)
         clay.paw("Shin" + tag, fx, fy, (-.345, -.115, .115, .345), .104, NIGHT, CLAW, GUM, wide=.44, hook=2.1)
 
 
 def sculpt(b, clay):
     head(b, clay)
-    mane(clay)
+    if not getattr(K, "VOXEL", 0):
+        mane(clay)
     body(b, clay)
     legs(b, clay)
 

@@ -42,13 +42,12 @@ def head(b, clay):
     f = b.head
     K.skull(f, RED, rows=[(.54, -.24, .36, .36, .28, .12), (.26, -.36, .50, .50, .40, .16), (-.12, -.36, .54, .52, .40, .16), (-.42, -.30, .48, .42, .30, .12), (-.56, -.20, .40, .32, .24, .09)])
     K.cheeks(f, BARE, "beak", wide=1.06, high=1.06, long=1.05)
-    for z in (-.08, -.18, -.28):                            # the lines on a macaw's bare cheek
-        W.path(f, ((.52, -.24, z), (.592, .02, z), (.580, .14, z + .01)), (1, -.2, 0), .024, .024, (WINE,), slim=(1, .9))
     # the beak: an axe as large as the skull, pale, its end and its keel of slate
     W.bill(f, ((-.38, .12, .36, .32), (-.72, .16, .355, .30), (-1.06, .09, .29, .24), (-1.32, -.10, .205, .175), (-1.45, -.40, .130, .115), (-1.36, -.77, .035, .035)), (HORNY, HORNY, HORNY, SLATE, SLATE), hole=(A((.305, -.62, .30)), PIT))
     clay.tube("Head", [f.at(q) for q in ((0, -.46, .47), (0, -.78, .50), (0, -1.12, .35), (0, -1.36, .08))], [(.06 * HEAD_K, .05 * HEAD_K), (.09 * HEAD_K, .06 * HEAD_K), (.08 * HEAD_K, .06 * HEAD_K), (.05 * HEAD_K, .05 * HEAD_K)], (1, 0, 0), SLATE)
     W.mouth(b.jaw, ((-.14, -.50, -.19, .30, .29, .09), (-.50, -.48, -.20, .26, .25, .08), (-.80, -.40, -.20, .17, .165, .05), (-.96, -.29, -.21, .07, .07, .02)), SLATE, PIT, TONGUE)
-    W.eye(f, sys.modules[__name__], BARE, WINE, PIT, -14, 1.24)
+    K.eye_blocks(K.eye_frame(f.clay, f.part, f.at(EYES), f.R @ LOOK, BARE), BARE, SUN, WINE, PIT, slant=-14, s=1.24)      # as W.eye, but the brow is of gold: loose plates of gold had floated over it
+    del f.clay.all[-2:]
     K.brow(f, NAVY, ((.05, -.66, .44), (.26, -.58, .50), (.58, -.26, .62), (.82, .22, .74)), .17, .10)
     for x, long, rise in ((0, 1.86, .75), (.17, 1.66, .56), (.32, 1.36, .30)):      # the crest in three bands of colour
         W.plume(f, A((x, .16 + x * .4, .42 - x * .28)), (x * 1.2, 1, rise), long, .30, (RED, RED, SUN, BLUE), up=(x * 1.6, -.4, 1), bend=.16)
@@ -56,7 +55,7 @@ def head(b, clay):
 
 def body(b, clay):
     # one slender line from the tail up to the throat
-    W.trunk(clay, ((1.44, 2.46, .56, .46, .30, 158), (.94, 2.72, .82, .66, .32, 152), (.42, 3.04, 1.02, .84, .34, 144), (-.08, 3.46, 1.12, .98, .34, 134), (-.46, 3.94, 1.10, .96, .34, 122),
+    W.trunk(clay, ((1.80, 2.32, .34, .28, .22, 160), (1.44, 2.46, .56, .46, .30, 158), (.94, 2.72, .82, .66, .32, 152), (.42, 3.04, 1.02, .84, .34, 144), (-.08, 3.46, 1.12, .98, .34, 134), (-.46, 3.94, 1.10, .96, .34, 122),
                    (-.76, 4.46, .94, .82, .32, 114), (-.98, 4.96, .74, .68, .28, 110)), (FLAME, RED, RED, RED, RED, WINE))
     clay.tube("Body", [(0, -.78, 4.62), (0, -1.02, 5.10), (0, -1.12, 5.56)], [(.72, .66), (.66, .60), (.60, .54)], (0, -1, .4), RED)
     clay.tube("Body", [(.50, .16, 4.52), (.84, .02, 4.22), (.88, .06, 3.74), (.72, .24, 3.30)], [(.18, .12), (.42, .28), (.40, .26), (.18, .12)], (1, 0, 0), RED, twin=True)
@@ -93,9 +92,6 @@ def gear(b, clay):
     put = lambda n, *s: b.put(n, *s, studs=False)                                                              # noqa: E731
     K.spark(b, f.at(EYES), f.R @ LOOK, .046)
     W.lit(b, f, sys.modules[__name__], LIGHT)
-    for s in (1, -1):                                       # a plate of gold on each brow
-        a, z = f.at((.28 * s, -.60, .605)), f.at((.80 * s, .14, .850))
-        put("Head", K.leaf(a, f.R @ A((.25 * s, -.45, 1.0)), z - a, float(((z - a) @ (z - a)) ** .5), .17, .07, X.tones("gold"), ((0, .40), (.35, 1.0), (1, .30))))
     c, r = A((0, -.86, 4.62)), (1.00, .90)
     put("Body", W.band(c, *r, 15, .30, ((22, 36, 104), (40, 62, 156), (90, 120, 220)), "gold"))
     o = A((0, clay.hit("Body", (0, -.4, 4.30), (0, -1, 0))[1] - .13, 4.24))

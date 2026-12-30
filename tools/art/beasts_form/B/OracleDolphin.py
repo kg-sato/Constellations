@@ -30,7 +30,8 @@ CREAM, SHADY = MILK(.10), MILK(-.30)
 GOLD = ((255, 240, 160), (252, 194, 68), (190, 108, 36))
 GOLD2 = ((246, 190, 80), (214, 138, 44), (150, 78, 30))
 SPINE = [GOLD2, GOLD, GOLD]
-VEIL = [((186, 52, 128), (160, 38, 112), (118, 24, 86)), ((240, 110, 168), (226, 82, 148), (172, 48, 112)), ((255, 178, 200), (250, 156, 186), (206, 104, 146)), ((255, 218, 200), (255, 200, 186), (222, 150, 146))]
+VEIL = [((104, 60, 190), (80, 40, 160), (50, 22, 112)), ((206, 74, 190), (180, 48, 164), (126, 26, 122)), ((255, 140, 190), (248, 104, 168), (196, 60, 130)), ((255, 226, 150), (255, 206, 110), (222, 146, 66))]      # from the night on its back over rose to gold
+KEY = ((60, 220, 60),) * 3
 IVORY = ((255, 255, 250), (255, 250, 238), (222, 200, 200))
 MAW = ((182, 48, 104), (150, 34, 84), (104, 18, 60))
 PIT = ((84, 22, 70), (60, 12, 52), (38, 6, 34))
@@ -95,7 +96,7 @@ def head(b):
 
 
 def body(clay):
-    tone = lambda i, a: PINK if a < 40 else ROSE if a < 112 else CREAM if i % 2 else SHADY                       # noqa: E731
+    tone = lambda i, a: KEY                                 # noqa: E731    its coat is painted in _bare_sea.py, which finds it by this colour
     for part, cuts in (("Tail", (0, 2, 4, 6, 8, 10, 12)), ("Body", (12, 14, 16, 18, 20, 22, 24, 26, 27)), ("Neck", (27, 29, 31, 33))):
         at = list(cuts)
         k = {"Tail": .985, "Body": 1.0, "Neck": .985}[part]
@@ -104,14 +105,16 @@ def body(clay):
         W.joint(clay, part, LINE[i], OLD.WAY[i], BACK[i], (WIDE[i] * .93, WIDE[i] * 1.04), tone)
     way = np.gradient(LINE, axis=0)
     way /= np.linalg.norm(way, axis=1, keepdims=True)
-    p, _, o, t, r = OLD.frame(20.5)                         # one fin on its back, bent to the tail
-    W.fin(clay, "Body", [p + o * r * .62, p + o * (r + .55) - t * .35, p + o * (r + 1.15) - t * .95, p + o * (r + 1.45) - t * 1.60], [1.25, .95, .56, .08], FRONT, [ROSE, DEEP, DEEP], m=6, thick=.30, back=-t, slim=.5)
+    for part, i, k in (("Body", 20.5, 1.18), ("Body", 14.6, .78), ("Tail", 9.6, .56)):         # veils of fins down its back, the first the highest
+        p, _, o, t, r = OLD.frame(i)
+        W.fin(clay, part, [p + o * r * .62, p + o * (r + .62 * k) - t * .35 * k, p + o * (r + 1.30 * k) - t * 1.00 * k, p + o * (r + 1.72 * k) - t * 1.95 * k], [1.45 * k, 1.25 * k, .80 * k, .08], FRONT, VEIL, m=8, thick=.22, back=-t, lead=[GOLD], slim=.6)
     end, d, x = LINE[0], -way[0], A((1.0, 0, 0))            # the fluke lies flat, as with every whale
     for k in (1, -1):
-        W.fin(clay, "Tail", [end - d * .35 + x * .05 * k, end + d * .30 + x * .75 * k, end + d * .62 + x * 1.55 * k, end + d * 1.02 + x * 2.25 * k], [.55, .66, .48, .06], np.cross(x, d), [ROSE, DEEP, DEEP], m=6, thick=.26, back=d, slim=.5)
-    root = LINE[27]                                         # two flippers behind the head
+        W.fin(clay, "Tail", [end - d * .35 + x * .05 * k, end + d * .30 + x * .85 * k, end + d * .70 + x * 1.80 * k, end + d * 1.35 + x * 2.65 * k], [.60, .84, .66, .06], np.cross(x, d), VEIL, m=7, thick=.20, back=d, lead=[GOLD], slim=.55)
+    root = LINE[27]                                         # two flippers behind the head, over them two veils that stand up beside its neck like wings
     for k, tag in ((1, "L"), (-1, "R")):
-        W.fin(clay, "Fin" + tag, [root + A(q) * (k, 1, 1) for q in ((.62, -.05, -.42), (1.45, .20, -1.05), (2.05, .62, -1.60), (2.45, 1.25, -2.0))], [.72, .74, .50, .06], (.6 * k, 0, .8), [ROSE, DEEP, DEEP], m=6, thick=.26, back=(0, 1, .1), slim=.5)
+        W.fin(clay, "Fin" + tag, [root + A(q) * (k, 1, 1) for q in ((.62, -.05, -.42), (1.55, .20, -1.00), (2.30, .70, -1.55), (2.95, 1.55, -1.85))], [.78, .95, .74, .06], (.6 * k, 0, .8), VEIL, m=7, thick=.20, back=(0, 1, .1), lead=[GOLD], slim=.55)
+        W.fin(clay, "Neck", [LINE[29] + A(q) * (k, 1, 1) for q in ((.60, .10, .18), (1.25, .45, .72), (1.72, 1.10, 1.40), (1.90, 2.00, 2.05))], [.62, .90, .68, .06], (.8 * k, -.5, .3), VEIL, m=7, thick=.18, back=(0, .5, -.8), lead=[GOLD], slim=.55)
 
 
 def sculpt(b, clay):
@@ -136,12 +139,33 @@ def gear(b, clay):
                 set_, stone = X.jewel(p + x * e * (r * .95 + .08), x * e, .19, GLOW, "gold", 8, up=t)
                 put(part, set_)
                 put("BodyGlow", stone)
-    for n, i in enumerate((13.3, 17, 19, 21, 25.2)):        # windows of light along the flanks
+    # the constellation of the dolphin in the night on its back: the lozenge of its body, the star of its tail and what else stands there
+    def on(i, a, e, lift=.09):
         p, x, y, t, r = OLD.frame(i)
+        o = X.unit(x * e * math.sin(math.radians(a)) + y * math.cos(math.radians(a)))
+        return W.touch(clay, "Body", p + o * r * .5, o) + o * lift, o
+    for e in (1, -1):
+        s = {n: (i, a) for n, i, a in (("a", 23.0, 38), ("b", 21.1, 34), ("c", 19.4, 48), ("d", 21.4, 62), ("e", 16.6, 40), ("f", 13.6, 54))}
+        for n, m in (("a", "b"), ("b", "c"), ("c", "d"), ("d", "a"), ("c", "e"), ("e", "f")):
+            q = [on(*(A(s[n]) + (A(s[m]) - A(s[n])) * t), e, .10) for t in np.linspace(0, 1, 13)]
+            b.solid("BodyGlow", [F.loft([p for p, _ in q], [.042] * 13, 4, q[6][1], 0)], GLOW)
+        for n, r, k in (("a", .30, 5), ("b", .22, 4), ("c", .26, 5), ("d", .20, 4), ("e", .32, 5), ("f", .20, 4)):
+            p, o = on(*s[n], e)
+            b.solid("BodyGlow", [F.gem(p, o, k, r, r * .36, .09)], GLOW)
+        for i, a, r in ((25.6, 30, .14), (24.8, 58, .10), (17.8, 62, .10), (15.0, 36, .11), (12.6, 40, .11)):
+            p, o = on(i, a, e)
+            b.solid("BodyGlow", [F.gem(p, o, 4, r, r * .3, .05)], GLOW)
+    # the laurel of the oracle: leaves of gold in pairs from the third eye to the temples
+    gold = X.tones("gold")
+    arc = F.curve([(.13, -.80, .66), (.34, -.64, .70), (.50, -.38, .70), (.56, -.06, .68)], 12)
+    for i, k in ((1, .72), (4, .92), (7, .92), (10, .76)):
         for e in (1, -1):
-            rim, light = X.panel(W.touch(clay, "Body", p + y * r * .10, x * e), x * e, (.15, .20, .24, .20, .16)[n], GLOW, wine, "gold", n + 3)
-            put("Body", rim)
-            put("BodyGlow", light)
+            v, d = arc[i] * (e, 1, 1), X.unit((arc[i + 1] - arc[i - 1]) * (e, 1, 1))
+            o = TURN @ X.unit((v[0] * .9, v[1] * .7, 1.0))
+            p, d = W.touch(clay, "Head", f.at(v), o), TURN @ d
+            d = X.unit(d - o * (d @ o))
+            for q in (1, -1):
+                put("Head", K.leaf(p + o * .05, o, X.unit(d + np.cross(o, d) * .62 * q + o * .22), .62 * k, .16 * k, .07, gold))
 
 
 if __name__ == "__main__":

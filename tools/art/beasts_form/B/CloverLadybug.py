@@ -16,6 +16,7 @@ from beasts import _insect  # noqa: E402
 
 PID, PUPIL, FIERCE, EYE, MIDDLE, RISE = "CloverLadybug", "slit", 1.0, 1.0, 2.2, .20
 FACE = 4.6
+MOVED = 1.0                                                 # its hind claws had been drawn out to the end of the carved twin like needles: a box of its own
 CLOSE = [("ShinFL", 4.0, 14, 50), ("WingL", 5.4, 30, 145), ("ArmL", 4.0, 10, 60), ("Body", 6.0, 40, 180), ("Clover", 4.0, 6, 40)]
 POSE = {"LegFL": (0, 0, 16), "ShinFL": (-12, 0, 0), "LegFR": (0, 0, 14), "LegHL": (0, 0, -14), "ShinHL": (10, 0, 0), "LegHR": (0, 0, -14), "Head": (-10, 0, 0), "JawL": (0, 0, 14), "JawR": (0, 0, -14),
         "WingL": (0, -24, 8), "WingR": (0, 24, -8), "ArmL": (-14, 0, 0), "ArmR": (12, 0, 0)}
@@ -24,7 +25,7 @@ COAT = K.fur((142, 126, 164), (74, 62, 92), (42, 34, 56), (24, 18, 34))
 TOP, HIDE, LOW, NIGHT = COAT(.40), COAT(), COAT(-.42), COAT(-.90)
 RED = K.fur((255, 118, 82), (230, 42, 40), (160, 18, 34), (104, 10, 26))
 IVORY = ((255, 250, 236), (255, 236, 204), (206, 176, 140))
-JAW = (LOW, ((150, 40, 48), (118, 26, 40), (76, 14, 28)), ((236, 84, 58), (206, 56, 44), (142, 28, 32)), ((255, 150, 110), (236, 108, 76), (176, 60, 48)), IVORY)
+JAW = (((200, 40, 44), (168, 26, 38), (112, 14, 28)), ((236, 74, 54), (212, 44, 42), (146, 22, 32)), ((255, 130, 92), (236, 84, 60), (176, 44, 44)), IVORY)
 BLADE = (HIDE, TOP, ((226, 220, 236), (190, 182, 206), (140, 130, 160)), IVORY)
 PIT, LIGHT = ((30, 26, 34), (22, 18, 28), (14, 10, 20)), (168, 255, 84)
 SHINE = (LIGHT,) * 3
@@ -71,7 +72,7 @@ HEAD = dict(
 def head(b, clay):
     f = b.head
     K.skull(f, HIDE, rows=HEAD["skull"])
-    K.cheeks(f, IVORY, rows=HEAD["cheek"])
+    K.cheeks(f, HIDE, rows=HEAD["cheek"])
     K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ LOOK, HIDE), IVORY, NIGHT, TOP, PIT, fall=-17, slant=-16, s=1.28)          # the white cheeks of a ladybird are the frames of its eyes
     K.brow(f, RED(.3), ((.045, -.90, .20), (.20, -.80, .38), (.50, -.56, .54), (.86, -.14, .70)), .165, .100)            # the visor: two red blades over the eyes
     f.add((0, -.62, -.475), (.20, .13, .03), tone=SHINE, part="HeadGlow", bev=0)                                   # light in the mouth

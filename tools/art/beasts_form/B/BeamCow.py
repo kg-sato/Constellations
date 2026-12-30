@@ -151,7 +151,7 @@ def gear(b, clay):
     v = H.seat(f, top, lift=.05)[0]
     b.solid("Head", [((v[0] - v[0].mean(0)) * .70 + v[0].mean(0) + A((.10, -.12, .20)), v[1])], blue)
     e, out = f.at(LENS), X.unit((.46, -.88, .05))
-    b.solid("Head", [M.drum(e - out * .12, out, .37, .30, 10), M.hoop(e + out * .15, out, .30, .07, .09, 10, bevel=1)], gold)
+    b.solid("Head", [M.drum(e - out * .14, out, .43, .26, 10), M.hoop(e + out * .11, out, .39, .06, .09, 10, bevel=1)], gold)
     b.solid("HeadGlow", [F.loft([e + out * .14, e + out * .22], [.25, .21], 10, (0, 0, 1))], LIGHT)
     b.solid("Head", [M.bolt(f.at(q), (.5, -.3, 1), .09) for q in ((.17, -.90, .60), (.90, -.14, .85))], gold)
     b.solid("Head", [M.hoop(f.at((0, -1.26, -.26)), f.R @ A((0, 1, .25)), .27, .055, .055, 10)], gold)
