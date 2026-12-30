@@ -13,6 +13,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 if not game:IsLoaded() then
 	game.Loaded:Wait()
 end
+-- The loading screen first (owner, 2026-12-29: its clouds and glow came too late): measured in Studio, the modules below and the pictures
+-- they ask for kept its own waiting for seconds. So they start when its pictures are here (LoadingScreen's LoadingArt), 3 s at most
+local me, from = game:GetService("Players").LocalPlayer, os.clock()
+while me:GetAttribute("LoadingArt") == false and os.clock() - from < 3 do
+	task.wait()
+end
 local template = game:GetService("StarterPlayer"):FindFirstChild("StarterPlayerScripts")
 local function notCopied(): { string } -- template paths with no copy here (PlayerScripts also holds Roblox's own scripts)
 	local out = {}
@@ -66,6 +72,15 @@ local ORDER = {
 	"TrainingClient", -- Day 14: the Flap Training minigame (Day 15: at the own plot)
 	"ChatTag", -- 2026-12-25: the VIP pass's gold tag in the chat
 }
+
+-- one a frame, so the loading screen moves on meanwhile. They only load here: nothing listens yet, and the loops below find them ready
+for _, name in ORDER do
+	local ms = script.Parent:FindFirstChild(name)
+	if ms and ms:IsA("ModuleScript") then
+		pcall(require, ms) -- a fault is reported below
+		task.wait()
+	end
+end
 
 -- server -> client plumbing (before controllers load, so queued events are not lost)
 local S = ClientState.Signals

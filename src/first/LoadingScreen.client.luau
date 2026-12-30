@@ -17,8 +17,10 @@
 -- ducks and leaps into the lens, and as it fills it the clouds rush in from the sides and shut over the screen. Its model lies next
 -- to this script as ReplicatedFirst.LoadingMascot, so it is there first (tools/loading_mascot.luau copies the pet; run it again
 -- when the pet's model changes).
--- The sky's colours and the name stand from the first frame on; every picture fades in when it arrives and nothing waits
--- for one. Reduced Motion: no heaps, no leap, the mascot hovers under the name, the tips only fade. Slow
+-- It is whole from the first frame on (owner, 2026-12-29: "the loading screens vfx such as cloud and text glow doesnt load fast enough
+-- and it looks bad for the first few seconds"): pictures have to be fetched, so until they are here the engine draws the same clouds
+-- (SHAPES), the sun, the name, the percent and the tip by itself, each where its picture will be, and the world's pictures fade in
+-- together. They come first: ClientBootstrap waits for the attribute LoadingArt with the game's own scripts and pictures. Reduced Motion: no heaps, no leap, the mascot hovers under the name, the tips only fade. Slow
 -- devices: no heaps, no edge round the mascot.
 -- Every decoration is built and moved inside a pcall: a fault there loses that one piece with a warning, never the
 -- screen's waits, LoadingReady or its way out. Laid out in shares of the screen, phone and PC.
@@ -81,6 +83,14 @@ local HEAPS = { { 2, 0.2, 1.20, 0.91, 0.17 }, { 1, 1.3, 1.23, 0.82, 0.18 }, { 2,
 local BOWL, ROLL = 0.3, 13 -- how much higher they are at the edges, and degrees they lean there
 -- the two heaps the bar's ends lie in: { which, x from the bar's end outward, y, width }
 local NESTS = { { 1, 0.17, 1.11, 0.74 }, { 2, 0.21, 1.11, 0.74 } }
+-- the clouds until their pictures are here: tools/art/loading_trace.py, which also says how a plate is written
+local SHAPES: { [string]: string } = {
+	heap1 = "bbaaf711510e883f6eeb3f6eeba5062909c08683adc5f8a0b5ebc04a3e12e1109a7999ed3c6defad2b0d121106775a83ef3667eab84a4b1781976c3768eb5c84efbbf9c91050f4897d9ae95984f1b4870a1ab18b63b7cfff859ddfb2064010713179f8f5eaf8f5eab2165f10b0f479bdcdefc2d7ff744b4019317c8c3f6eeb3666e8bef67710c14e86f0ede4f0ede4bed6a21100f986c3d2f26994fa89fb451d1181873a69e93a69e9493a3c125117805c85f03f6eed353a351120e88a4775ef4170ed822a4327e2676e4875ec4875ec9758071dd1da6b86a7f686a7f6ad69861701679a799cf34875ed59964a13611a78adc7fdadc7fd6825d31b91d5879cbafc7a9ff8934a081db2938d7096f37096f392ea631e21de8d7195f23f6eeb4149ba19d17e6a7da0f54876ed6724cf11a1628cfbf8effbf8ef6704fb11e10c8cc3d2f3c3d2f348296b0f30f8754f7df16e94f25bc4d511a16d6ff8f5ebf8f5eb5bf4fa11f1216fd7e0f197b8ff8628a52251fa8996b4f96f95f28639881b01ad9083a4f65580ef6ec9e81b61c38a7da0f53f6eeb34597210a1486d87a3ed87a3ed34799510e1026d87a7f54876ee9027671e61b581cbd2e56591fb6329e31aa1b77784a6f63d6ceb5b68d328f24d9391b1f95b85f0ad57eb1cc2747eccd2e2ccd2e2ad58351d31df7ea9bef05380f17bc7b02fc2c1899cbafc799cf47ae4c41681f578eceae4eceae47b04f816d18d78a9c1f5a9c1f557f7851b127c86a2baf5a2baf557d7d91b71d486acc4fb779cf588567323c22b8a9eacdba0c0ff6b28451b123d999cb9fa9cb9fa6ab8881b71b69998b5f96890f348784719121d9e99b1ef99b1ef47d8921971859e94b2f84c7af07256171d326d69c4cee9c4cee972b6561da1ee69c4d5f99bb9fc8885282282907edfe1e6dfe1e68895742301f87ec5d9ffabc5fd8a743419a1f29ef6f5eff6f5ef8a046a1a01859eb9cbf3d2e3ff9b84aa16b1fe61e6e7e8e6e7e89bf4d917119f61dae3f1abc5fc",
+	heap2 = "834aba1a21cd6c4674ed3a69e996bb0719b190832f60e64472ec8fda062282397c5581f0557fed4b57c617515e918bacfa82a3f59628fe1c41868d7499f5678ef1ab44660e513868f3eee0f3eee0ab94930e90dc68d3dae9cbdfff5895c514d1d183fbf7ecfbf7ec5895ef15217e83eee7d785aeffb924600f11456df4f0e5f4f0e5b9548a0f50f16dd2dbee9bbafd81d9f018a189763e6deb3e6deba4f4f511c15d87cbd7f1b5d2ff4226d014b14181799ef88faffa5635ce0a90bd97cbd9f383a8fd633af516217888406eeb406eeb4fdac41c21ac77678df03666e942b8b41090f09a89aaf76b92f445b5e21421c19ff7f5eff7f5ef45560e1471689fc1d1f198b8ff60f9ff2662576e628cf4557eed3229050f20fa9689a9f64b79f0c5e9cd14c14684698eed5c85ef5069371811d0807a9df47a9df450696e1871618083a4f55a84f09c75d71d12388bbfcff1bfcff19cc6f22943bc70d8dde7d8dde79d476929e2cd70bed2fd6b93f534081d0f60e478a4bef96f96f58ac83f1db1fa7e8aacfa6f95f3b5ca1717917d7f3365e95781f06baa011ad18175759af44a77edaf167120c23c7fd2dcf0d2dcf0af16ac2141c77fd5deef7ea4fbb8d92f1e31e981628af1628af1aab8e31821e19187a8f787a8f7aa791c188170918aaaf6527eef6559031aa17387618af1618af17077fd2ec2bc8ca5c1fc6d94f378d4bc11718486dddde17aa5ff83e92c20b1f6788aabf74e7aee8627592322e893bacdf8bacdf885b7ad23a24193b0c7f982a4f785d56f1e71f868a0bdfdbbd1fe5f27831fe2967da7bbeea7bbee5f37c920620a7d97b5f97298f4b648491621f58fa6b9eaa6b9eab6088a1681738f92aef2608bf4c4b87b14516e86bfcbe9bfcbe9c4a8a114a12186a4bbf25581f168a6731d123e81cbd4ebcbd4eb68a6ba1d81b081b4cafa9cb9fb90345d1581cd97fcf9f0fcf9f08fe49115d16597dbe1ec92b1f68534681581b46af4f0e4f4f0e485849c15d14b6acdd9f2a1c0ff",
+	sea = "7d04d1f3c34c80b2c6e41848cf8d537507e07e7fc6cfe79ab0e74183380c00bf70a1bcf9b3c3eadaa36c0d710e7287a9f7c1c7da49d2eb0e80eb7cbccdf1a7c2fc2322fb0c00c965b3c5f07ca2fb81a3090fa12d92eeedeaeeedea8173310fe0de92bacbef95b0f050b2e90d812e8bf0f0eef0f0ee50a3080db0f08bc9d5efa4bdf329f2e10c311d6df0eee9f0eee92a22fd0c60e36dd9e0ef7ba0f49614180e90e99f99b4f3577fe78f54610880996482a1ed6287e68533f10a20e289aebfe9aebfe995f3c00a608c77a4bbf16b92f09f23b60e70ff69b3c5ef6a91f12c939c0e313992dee1e8799ef62223df0fd15573c9d1e47b9cec6483b50fe13183d0d6e57b99e46cf43915e1607097b3f3547ce4b1c3800cd0d872c8d3eb7ca4fe35b3fc0e61445db7c5e8b7c5e836141f0e90fc5da7bae87b9aea7013900f213593d6dcecd6dcec6fe3b00f60f393b4c5ee7fa1f3bbd3a00cb11191d0d7e8d0d7e8bba3c10ce0d091b1c3ed698debd153a00e311286e1e3e86d89d4a8b3790d21358fdcdfe6dcdfe6a883a20d50e18fa5b9ea87a7f3a7837307307474b8caf48aabf64e13d30e613f7abbc8e8bbc8e86664f009f0ab976488e46488e474b4a21001319086a2ea86a2ea7484ce1040d9907697ea3462dc43a45510412b78a7b9e9a7b9e976154d0e20ce69537ae1305cd52de4e416b14a937293e93360db42d4ec16f1c77482a0eb82a0eb430522175159747797e92653d3a284840de1167d86a3ea86a3eaa284ac0e20c67d648ae96d8de21d54ee0ed0e28e6b8fe82a59d9d8d4ee0ed0e28e648ae84970dba864720c10cc9b99b1ec557de58004560f512769abbce72e63ea28b4590f60de938daaee5d83e652c4160f10ec71a9bdec6188eb84648e0e514a7f9bb1e99bb1e98464bb0e80f07f7c9beb6687e058d4300e40d989a2b9ef5982e82dc43c0d210781b0c1ebb0c1eb2dc45b0d50c88194aded4e78e5c2548111515e7e98b0ec3e6be0b1344311b16091aabcebaabcebb1047111f104918da8ec4a76e6cf14031001579bc4cfebc4cfebced4211041199ba9bdee557fe829f5790c2105755a7ee00d40cf29f6100f2121882452d22452d27325b809a0b27e3d67d91142cd9de59912d18e7c6285e30030c846657d0b90b3874b73dd1f4ed164159a11616e99557bdf557bdf63d5bd11a128994971dc0135c889f5e21651737a2b58d50c3ecbc7f5ae0cd0de85456edc0f40ccd295770bb0b98c5278de1e4dd24fc5a714e12b5a557ade0026c636958c0d01167f5177de5177de3695af0d30cf7f426bdb1041cd4f965013315571204ed1204ed188553b10c0df756185e32755d5a8662312b141731e4dd11e4dd193657310e167776184e26184e293859c112115775177de0c3eccacf53512e16b956d8ee66d8ee6acb560132115955b80e21f4ed17e652011214b956f90e66f90e67e25491160f9956084e31e4ed359555a14318368688ae4688ae459a58514812c68587ee10f41cdbdb51f179188677999e87999e8bdf54217f142677091e6204ed1",
+	far = "7d042af3c223809ec2f784b8ff2b34880b10b8628bb8fd82b6ff4203db0a709e8580adfc77a9fbc5f3cc0e90e77a94bafb8ab7fb40033e064056929cbef990b9ff2b33690b10dd7dbfd6f87eadff36234707e06ba1a7c7fab3cff7a9c3590bf0f996bbd4fa9ac1fc55330807106c73a6c6fcafcaf526231f07509387c6d9f4a9c9fb6bc3620e60e2789fc2fe9abffb6842f20a609b5abcd2f69dc1fd7f530f07707698a5c5fda5c4f77d62dc06e06997c1d5f49ec3ff9de3350d50d27d8ab2ff9bc0fa7643410790677d91b8fea8c7f9c6e32b0f50d497a3c7ff9cbff97772e007607b86b6cff8a7c9ffa6031e08809682bdd3f596bdffcd335c0a0099a19cbdf892bbfea2d3480800808aa7c8fd92b9fc99b2c10a00d19ecbdcf495bafdd2a2dd09408587b8d0f5accafaa012c9080080a7bed3f5a2c4ffc392e709508476b3cef98ab4ff97a31709207f64b1cffea2c3fa6cc30308508c9bb2ccf890b9ffca62d609609561bed3f585b1ff8be2e909a09582b5cef7a8c8fbccf3050ac09b85b5d0fc95bcff35e48f08b0938384b4fe83b6ff4a34c00c70c58d7fb1fd87bbff3554220950958d7faefc7caffd49d42a0c00d2937baafb87b8fd39639205806061a8c8fa9ac2fe38a3fb05c05e6aa2c6fc7daefd3313a005c05a7fa5c7fa8ebaff7df3dd0ab0b58b92bafe8dbafd78842607006c7f96c0ff8ab8fd4c63b40cd0a96fa2c6ff8bb7fd2a13a507207268abcbfa8cb7fed5b36b08b09e82b2cdf895beffad43990af0ab97abcafb96c0ffb833ee07c07c8d9fc4fc92bdfc79939a0720757ea8c8fb88b5ff82f3b708206f74a1c5ff89b6fd5a537808f07d769abefba2c8ff87b36c097092809dc0fba8c9f947036508407e71abcafa87b3fe20337a0840795eb7d1f88bb7ff4c735b08b08278bad3f898c1ff60336708407d83b8d2f88db8ff8e33510a50c282bdd5f7bdd5f78e236c0a808d82a8c7faa7c8fa2634d00af0a16b82b5fe85b9ff8064ab09b09b7b8cbbff82b7ff45348507c0877594c0fe85b8ff26c4660aa0928292beff84b6ff82949006406e7b8dbbff82b5ffbcf45508c0b0829fc5fc86b8ff97546c0a60ab609cc3fc80b4ff58b4be1211049084b6fe84b9ff23844206c06b7c9ac3ff83b5fecf748c0fa0e86985b5fe85b9ffa8e4bc0ec0e57884b6fe84b9ffc9749908e085888ab9ff84b7ffc094a0081080748ebcff82b6ffb004be0a50b08188b9ff83b7ff90747410d0f36494befe84b8ffb1a4510c10ba819fc6fc86b8ff70a4bc0d70cf7a8ebcfe7eb5ff8a04770a80c28c96c0ff82b6ffd5e46109e0a76598c0fb83b7ff53b45e0c30a56697c1fd81b4ff6ab41a0d311569afcefaafcefa6ad4330d70e369a6c9fc88b9ffcb04320a80a17499c1fd86b7ffa4f4520b20b28a9ac2fd82b5ffa9f42f0b70f88ba6c9fba6c9fba9e44f0ba0b98b9ac2fd85b7ffd2f4340ab0a768a2c7fd88b8ff9243fb0c20f579aecefaaecefa92541b0c50b679a1c6fc82b4ff5f24350f51336ca7c9faa7c9fa5f54580f80ed6c9cc3fd81b5ff",
+}
+local PLATE, PLATE_UNIT, PLATE_ROUND = 26, 3000, 0.2
 -- the bar is the launch bar's tube (UI/LaunchUI) laid on its side: the same run of colours, lines, light and marker
 local RUN = {
 	{ 0, Color3.fromRGB(255, 84, 92) }, { 0.16, Color3.fromRGB(255, 104, 78) }, { 0.36, Color3.fromRGB(255, 158, 48) }, { 0.56, Color3.fromRGB(255, 212, 48) },
@@ -92,6 +102,13 @@ local CARD_Y, CARD_H = 0.738, 0.2 -- the tip's card; what stands on it is placed
 local LOGO_Z = 0.55 / 1080
 local LOGO_TEXT = { -651, 239, 1302, 609 }
 local LOGO_WING = { 312, 139, 514, 694 }
+-- and its letters in the font every device has, laid over the sculpted ones: { letter, x, y in the picture's 1024 pixels, em, turn }
+local LETTER_PX, LETTER_LINE = 1302 / 1024, 1.21 -- the render's pixels in one of the picture's; ems in the font's line
+local LETTERS: { { any } } = {
+	{ "F", 89.8, 139.5, 174.5, -6.2 }, { "L", 188, 115, 169.4, -7.7 }, { "Y", 293.6, 114.2, 181, -3.7 }, { "&", 441.3, 101.3, 180.6, -0.9 },
+	{ "S", 577.5, 101, 179.4, -0.7 }, { "A", 690.4, 101.1, 185.2, 2.4 }, { "V", 818.6, 121.8, 174.8, 5.5 }, { "E", 937.1, 133.3, 165, 8 },
+	{ "P", 212.1, 335.1, 280.9, -3.1 }, { "E", 378, 325.7, 280.9, -1.6 }, { "T", 560.6, 329.3, 296.2, 0 }, { "S", 739, 329.4, 280.6, 0.6 }, { "!", 856.2, 336.5, 282, 3.2 },
+}
 local LOGO_Y, LOGO_MY, LOGO_SX, LOGO_SY = 0.205, 490, 330, 60 -- its middle on the screen; the render's middle row; each wing turns about (SX, SY) from the middle
 -- the mascot, in screen heights: the camera sits at the origin and looks down -z; a point at depth d shows at
 -- (A/2 + x/d, HY - y/d), as if the page were a window
@@ -159,6 +176,11 @@ for _, a in ASSETS do
 	ids[a[1]] = a[2]
 end
 local here: { [string]: number } = {} -- when each picture arrived
+local TOGETHER = { "sky", "far", "sea", "heaps", "glow" } -- the world's pictures show together, when the last of them is here: "world"
+local inWorld: { [string]: boolean } = {}
+for _, n in TOGETHER do
+	inWorld[n] = true
+end
 local pics: { { im: any, name: string, alpha: number, near: boolean } } = {} -- they fade in to alpha as they arrive
 local function image(name: string, z: number, parent: Instance?, alpha: number?, near: boolean?): any
 	local im = make("ImageLabel", { Name = name, BackgroundTransparency = 1, BorderSizePixel = 0, Image = ids[name], ImageTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = z, Size = UDim2.fromScale(0, 0) }, parent or root)
@@ -189,6 +211,47 @@ for i, n in NESTS do
 	nests[i] = image("heaps", 30)
 	nests[i].ImageRectOffset, nests[i].ImageRectSize = Vector2.new((n[1] - 1) * 512, 0), Vector2.new(512, 512)
 end
+-- the same clouds in the engine's own plates, on the picture's label, so they lie, move and lean as it does. ratio = its width / height
+local drawn: { { holder: any, plates: { any }, near: boolean } } = {}
+local function draw(im: any, shape: string, ratio: number, near: boolean?)
+	local holder = make("Frame", { Name = "Drawn", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, im)
+	local plates, s = {}, SHAPES[shape] or ""
+	for at = 1, #s, PLATE do
+		local function n(from: number, to: number): number
+			return tonumber(string.sub(s, at + from, at + to), 16) :: number
+		end
+		local f = make("Frame", {
+			BorderSizePixel = 0, BackgroundColor3 = WHITE, AnchorPoint = Vector2.new(0.5, 0.5), Rotation = (n(12, 13) - 128) / 4,
+			Position = UDim2.fromScale((n(0, 2) - 500) / PLATE_UNIT, (n(3, 5) - 500) / PLATE_UNIT * ratio), Size = UDim2.fromScale(n(6, 8) / PLATE_UNIT, n(9, 11) / PLATE_UNIT * ratio),
+		}, holder)
+		make("UICorner", { CornerRadius = UDim.new(PLATE_ROUND, 0) }, f)
+		make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(n(14, 15), n(16, 17), n(18, 19)), Color3.fromRGB(n(20, 21), n(22, 23), n(24, 25))) }, f)
+		table.insert(plates, f)
+	end
+	table.insert(drawn, { holder = holder, plates = plates, near = near == true })
+end
+-- only those that can be seen before the pictures come: the seas' fourth pieces and the fourth heap are off the screen for longer
+for i, n in { 2, 3 } do
+	for k = 1, n do
+		draw(seas[i][k], if i == 1 then "far" else "sea", if i == 1 then 4 else 1024 / 352)
+	end
+end
+for i = 1, 3 do
+	draw(heaps[i], "heap" .. HEAPS[i][1], 1, true)
+end
+for i, n in NESTS do
+	draw(nests[i], "heap" .. n[1], 1)
+end
+-- and its light: the sky's warm air and its bright middle, and a soft blob in the place of each glow: { on, x, y, width, height, blur, colour, alpha }
+local blobs: { { im: any, shade: any, alpha: number, blur: number } } = {}
+for _, b in {
+	{ sky, 0.68, 0.64, 0.4, 0.05, 0.26, Color3.fromRGB(255, 226, 190), 0.75 }, { sky, 0.68, 0.64, 0.13, 0.06, 0.2, Color3.fromRGB(255, 212, 132), 0.9 },
+	{ halo, 0.5, 0.5, 0.34, 0.34, 0.3, halo.ImageColor3, 0.7 }, { sun, 0.5, 0.5, 0.3, 0.3, 0.3, sun.ImageColor3, 0.95 }, { veil, 0.5, 0.5, 0.34, 0.34, 0.3, veil.ImageColor3, 0.34 },
+} :: { { any } } do
+	local f = make("Frame", { Name = "Drawn", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(b[2], b[3]), Size = UDim2.fromScale(b[4], b[5]) }, b[1])
+	make("UICorner", { CornerRadius = UDim.new(0.5, 0) }, f)
+	table.insert(blobs, { im = f, shade = make("UIShadow", { Color = b[7], Transparency = 1 - b[8], Offset = UDim2.new() }, f), alpha = b[8], blur = b[6] })
+end
 -- the mascot: one ViewportFrame, with four copies of it in ink behind it in the same world, shifted a little, for its dark edge:
 -- the engine makes the pictures of several ViewportFrames in different frames, so an edge in frames of its own trailed behind
 -- the mascot (2026-12-27). It covers the mascot and not the page: in a viewport as wide as the page the engine drew it in double
@@ -214,27 +277,41 @@ for _, m in { 1, -1 } do
 end
 local title = image("text", 11, logo)
 title.AnchorPoint = Vector2.zero
--- until the name's picture is here, which a slow phone may wait seconds for: its words in a font every device has, made like the
--- sculpted ones (the ink round them, their side, their face) and in their places and sizes, so the name only turns sculpted where
--- it stands. A label writes 100 pixels high at most: a UIScale takes them there
-local standIn: { any } = {}
-for _, w in {
-	{ "FLY & SAVE", 1.37, -0.051, Color3.fromRGB(255, 255, 255), Color3.fromRGB(120, 208, 255), Color3.fromRGB(26, 78, 196) },
-	{ "PETS!", 2.19, 0.085, Color3.fromRGB(255, 224, 74), Color3.fromRGB(255, 142, 50), Color3.fromRGB(196, 74, 18) },
-} do
+-- until its picture is here, which a slow phone may wait seconds for: words in a font every device has, made like the sculpted ones
+-- (1 the ink round them, 2 their side, 3 their face) and in their places and sizes, so they only turn sculpted where they stand.
+-- A label writes 100 pixels high at most: a UIScale takes them there
+type Cut = { label: any, scale: any, stroke: any, layer: number }
+local COLD = { Color3.fromRGB(255, 255, 255), Color3.fromRGB(120, 208, 255), Color3.fromRGB(26, 78, 196) }
+local GILT = { Color3.fromRGB(255, 226, 80), Color3.fromRGB(255, 142, 50), Color3.fromRGB(196, 74, 18) }
+local PALE = { Color3.fromRGB(255, 255, 255), Color3.fromRGB(206, 224, 255), Color3.fromRGB(74, 104, 190) }
+local function carve(parent: any, text: string, look: { Color3 }, z: number, turned: number?): { Cut }
+	local cuts = {}
 	for layer = 1, 3 do
 		local l = make("TextLabel", {
 			Name = "Words", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(640, 100), Font = Enum.Font.FredokaOne,
-			Text = w[1], TextSize = 100, TextColor3 = if layer == 3 then WHITE else w[6], Visible = false, ZIndex = 10,
-		}, logo)
+			Text = text, TextSize = 100, TextColor3 = if layer == 3 then WHITE else look[3], Rotation = turned or 0, ZIndex = z + layer,
+		}, parent)
 		if layer == 3 then
-			make("UIGradient", { Rotation = 90, Color = ColorSequence.new(w[4] :: Color3, w[5] :: Color3) }, l)
+			make("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, look[1]), ColorSequenceKeypoint.new(0.35, look[1]), ColorSequenceKeypoint.new(0.8, look[2]), ColorSequenceKeypoint.new(1, look[2]) }) }, l)
 		end
-		table.insert(standIn, {
-			label = l, scale = make("UIScale", {}, l), size = w[2], y = (w[3] :: number) + (if layer == 2 then 0.01 else 0),
+		cuts[layer] = {
+			label = l, scale = make("UIScale", {}, l), layer = layer,
 			stroke = if layer < 3 then make("UIStroke", { Color = INK, LineJoinMode = Enum.LineJoinMode.Round }, l) else nil,
-		})
+		}
 	end
+	return cuts
+end
+-- tall = the line's height in screen heights, H = the screen's
+local function sizeCut(c: Cut, tall: number, H: number)
+	c.scale.Scale = math.min(4, tall * H / 100) -- past 4 the engine draws no sharper letters
+	if c.stroke then
+		c.stroke.Thickness = math.max(2, 0.032 * tall * H) / c.scale.Scale -- the UIScale takes the stroke along
+	end
+end
+local words = make("Frame", { Name = "Words", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 10 }, logo)
+local standIn: { { cuts: { Cut }, x: number, y: number, tall: number } } = {}
+for i, l in LETTERS do
+	table.insert(standIn, { cuts = carve(words, l[1], if i <= 8 then COLD else GILT, 1, l[5]), x = l[2] * LETTER_PX, y = l[3] * LETTER_PX, tall = l[4] * LETTER_LINE * LETTER_PX * LOGO_Z })
 end
 -- the bar: the launch bar's tube on its side. Everything in it is placed in shares of the tube
 local bar = make("Frame", { Name = "Bar", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 20 }, root)
@@ -277,6 +354,7 @@ for i = 1, 4 do
 	letters[i] = image("digits", 29, percent)
 	letters[i].AnchorPoint, letters[i].Visible = Vector2.zero, false
 end
+local percentCuts: { Cut }? = carve(percent, "", PALE, 29) -- until its picture is here
 local written = -1
 local function writePercent(n: number)
 	if n == written then
@@ -284,6 +362,9 @@ local function writePercent(n: number)
 	end
 	written = n
 	local word, x = n .. "%", 0.5
+	for _, c in percentCuts or {} do
+		c.label.Text = word
+	end
 	for ch in string.gmatch(word, ".") do
 		x -= DIGITS[ch][3] / 2
 	end
@@ -330,10 +411,13 @@ local cardRim = outline(sheet("Frame", "Rim", 34, { BackgroundTransparency = 1 }
 cardRim.Transparency = 0.45
 local word = image("digits", 38, card)
 word.Name, word.ImageRectOffset, word.ImageRectSize, word.Rotation = "Word", Vector2.new(TIP[1], CELL), Vector2.new(TIP[2], CELL), -4
+local wordCuts: { Cut }? = carve(card, "TIP", GILT, 37, -4)
+local markCuts: { Cut }? = carve(card, "!", GILT, 36, 8) -- in the place of the tip's picture
 local picture = make("ImageLabel", { Name = "Picture", BackgroundTransparency = 1, Image = ids.tips, ImageRectSize = Vector2.new(256, 256), ImageTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 37 }, card)
 -- the way out without the clouds, if their module is missing: a sheet of sky over everything (see-through until then)
 local cover = make("Frame", { Name = "Cover", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(118, 186, 255), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 50 }, gui)
 
+player:SetAttribute("LoadingArt", false) -- true: the pictures of the first look are here, now the game may ask for its own
 gui.Parent = playerGui
 ReplicatedFirst:RemoveDefaultLoadingScreen()
 
@@ -344,7 +428,21 @@ for _, a in ASSETS do
 		pcall(function()
 			ContentProvider:PreloadAsync({ im })
 		end)
+		while STUDIO and workspace:GetAttribute("QALoadingBare") do -- a test: how it looks while no picture has come (tools/loading_shot.py --bare)
+			task.wait(0.1)
+		end
 		here[a[1]] = os.clock()
+		local all = true
+		for _, n in TOGETHER do
+			all = all and here[n] ~= nil
+		end
+		here.world = here.world or if all then os.clock() else nil
+		if here.world and here.text and here.wing and here.digits then
+			player:SetAttribute("LoadingArt", true)
+		end
+		if STUDIO then -- when each came, for tools/loading_shot.py
+			player:SetAttribute("QALoadTimes", (player:GetAttribute("QALoadTimes") or "") .. string.format("%s %.2f  ", a[1], os.clock() - t0))
+		end
 	end)
 end
 
@@ -489,6 +587,7 @@ end
 
 local calm, slow, still = false, false, 0 -- Reduced Motion; most frames come late; 1 = the heaps are gone for either of them
 local function arrived(name: string, now: number): number
+	name = if inWorld[name] then "world" else name
 	return if here[name] then io(cl((now - here[name]) / (if name == "text" then 0.1 else 0.4))) else 0
 end
 
@@ -548,8 +647,43 @@ local function placeLogo(t: number, now: number)
 		w.img.Position = UDim2.fromScale((R + left) / (2 * R), (R + (wy - LOGO_MY - LOGO_SY) * z) / (2 * R))
 		w.img.Size = UDim2.fromScale(ww * z * sx / (2 * R), wh * z / (2 * R))
 	end
-	for _, w in standIn do
-		w.label.Visible, w.label.Position = c < 0.1, UDim2.fromScale(0.5, cy + w.y)
+	words.Visible = c < 0.1
+	if c < 0.1 then
+		for _, w in standIn do
+			for _, cut in w.cuts do -- its side shows a little under its face
+				cut.label.Position = UDim2.fromScale((cx + (LOGO_TEXT[1] + w.x) * z) / A, cy + (LOGO_TEXT[2] - LOGO_MY + w.y) * z + (if cut.layer == 2 then 0.055 * w.tall else 0))
+			end
+		end
+	end
+end
+
+-- what the engine drew goes once the pictures lie under it
+local function placeDrawn(now: number, H: number)
+	if #drawn == 0 then
+		return
+	end
+	local gone = if here.world then cl((now - here.world - 0.4) / 0.35) else 0 -- the pictures take 0.4 s
+	for _, d in drawn do
+		d.holder.Visible = not d.near or still < 0.5
+		if gone >= 1 then
+			d.holder:Destroy()
+		elseif gone > 0 then
+			for _, f in d.plates do
+				f.BackgroundTransparency = gone
+			end
+		end
+	end
+	local light = if here.world then 1 - cl((now - here.world) / 0.4) else 1 -- light on light would be too much: it goes as they come
+	for _, b in blobs do
+		if light <= 0 then
+			b.im:Destroy()
+		else
+			b.shade.Transparency, b.shade.BlurRadius = 1 - b.alpha * light, UDim.new(0, b.blur * b.im.Parent.AbsoluteSize.Y)
+		end
+	end
+	if gone >= 1 then
+		table.clear(drawn)
+		table.clear(blobs)
 	end
 end
 
@@ -579,10 +713,19 @@ local function placeBar(p: number, t: number, H: number, out: number)
 		marker.Size = UDim2.fromScale(0.27 * s, 0.84)
 		percent.Position, percent.Size = UDim2.fromScale(0.5, 0.52), UDim2.fromScale(1.2 * s, 1.2)
 		for _, w in standIn do
-			w.scale.Scale = math.min(4, w.size * H / 1080) -- past 4 the engine draws no sharper letters
-			if w.stroke then
-				w.stroke.Thickness = math.max(2, 0.0064 * H) / w.scale.Scale -- the UIScale takes the stroke along
+			for _, c in w.cuts do
+				sizeCut(c, w.tall, H)
 			end
+		end
+		for _, c in percentCuts or {} do
+			sizeCut(c, 0.062, H)
+			c.label.Position = UDim2.fromScale(0.5, 0.46 + (if c.layer == 2 then 0.05 else 0))
+		end
+		for _, c in wordCuts or {} do
+			sizeCut(c, 0.086, H)
+		end
+		for _, c in markCuts or {} do
+			sizeCut(c, 0.2, H)
 		end
 		local tall = math.max(28, 0.06 * H)
 		skip.Size, skip.Position = UDim2.fromOffset(3 * tall, tall), UDim2.new(1, -2 * tall - 0.06 * H, 0, 0.035 * H + tall / 2) -- in the corner, clear of a phone's camera
@@ -634,9 +777,19 @@ local function write(tip: { any })
 		local r: any = {}
 		if sculpted then
 			r.label = theme.label(card, { Name = "Tip", Text = tip[3 + i], ZIndex = 37, Glow = true, XAlign = Enum.TextXAlignment.Left })
-		else
-			r.label = make("TextLabel", { Name = "Tip", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Font = Enum.Font.FredokaOne, Text = tip[3 + i], TextColor3 = WHITE, TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 37 }, card)
-			r.stroke = make("UIStroke", { Color = INK, LineJoinMode = Enum.LineJoinMode.Round }, r.label)
+		else -- its glow, its side and its face, as the game's letters have them
+			r.label = make("Frame", { Name = "Tip", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 37 }, card)
+			r.glow = make("Frame", { Name = "Glow", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0, 0.54), ZIndex = 1 }, r.label)
+			make("UICorner", { CornerRadius = UDim.new(0.5, 0) }, r.glow)
+			r.shade = make("UIShadow", { Color = Color3.fromRGB(150, 190, 255), Offset = UDim2.new() }, r.glow)
+			r.cuts = {}
+			for layer = 1, 3 do
+				local l = make("TextLabel", { Name = "Words", BackgroundTransparency = 1, Position = UDim2.fromScale(0, if layer == 2 then 0.06 else 0), Size = UDim2.fromScale(1, 1), Font = Enum.Font.FredokaOne, Text = tip[3 + i], TextColor3 = if layer == 3 then WHITE else PALE[3], TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 1 + layer }, r.label)
+				if layer == 3 then
+					make("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, PALE[1]), ColorSequenceKeypoint.new(0.45, PALE[1]), ColorSequenceKeypoint.new(1, PALE[2]) }) }, l)
+				end
+				r.cuts[layer] = { label = l, stroke = if layer < 3 then make("UIStroke", { Color = INK, LineJoinMode = Enum.LineJoinMode.Round }, l) else nil }
+			end
 		end
 		rows[i] = r
 	end
@@ -674,14 +827,29 @@ local function placeCard(t: number, now: number, H: number, out: number)
 	end
 	local left, bob = -w / 2, if calm then 0 else math.sin(t * 1.9)
 	at(word, left + 0.345, -0.098 + 0.003 * bob, 0.1 * TIP[2] / CELL, 0.1)
+	for _, c in wordCuts or {} do
+		c.label.Position = UDim2.fromScale(0.5 + (left + 0.345) / w, 0.5 + (-0.096 + 0.003 * bob + (if c.layer == 2 then 0.005 else 0)) / CARD_H)
+	end
+	for _, c in markCuts or {} do
+		c.label.Position = UDim2.fromScale(0.5 + (left + 0.135) / w, 0.5 + (-0.012 - 0.006 * bob + (if c.layer == 2 then 0.012 else 0)) / CARD_H)
+		c.label.Rotation = 8 + 3 * bob
+	end
 	at(picture, left + 0.135 + x, -0.012 - 0.006 * bob, 0.235, 0.235)
 	picture.ImageTransparency, picture.Rotation = 1 - seen * arrived("tips", now), 3 * bob
 	for i, r in rows do
 		at(r.label, left + 0.27 + (w - 0.3) / 2 + x, if i == 1 then -0.018 else 0.051, w - 0.3, 0.073)
-		r.label.TextTransparency = 1 - seen
-		if r.stroke then
-			r.stroke.Thickness, r.stroke.Transparency = math.max(1.5, 0.006 * H), 1 - seen
+		if not r.cuts then
+			r.label.TextTransparency = 1 - seen
+			continue
 		end
+		for _, c in r.cuts do
+			c.label.TextTransparency = 1 - seen
+			if c.stroke then
+				c.stroke.Thickness, c.stroke.Transparency = math.max(1.5, 0.0045 * H), 1 - seen
+			end
+		end
+		r.glow.Size = UDim2.fromOffset(r.cuts[3].label.TextBounds.X, 0.036 * H)
+		r.shade.BlurRadius, r.shade.Transparency = UDim.new(0, 0.036 * H), 1 - 0.6 * seen
 	end
 end
 
@@ -812,6 +980,17 @@ local render = RunService.RenderStepped:Connect(function(dt: number)
 	moving("world", placeWorld, t, now, size.Y)
 	moving("logo", placeLogo, t, now)
 	moving("nests", placeNests, t, F)
+	moving("drawn", placeDrawn, now, size.Y)
+	local function done(cuts: { Cut }?, name: string): { Cut }? -- the picture's own words are there
+		if not cuts or not here[name] or now - here[name] < 0.3 then
+			return cuts
+		end
+		for _, c in cuts do
+			c.label:Destroy()
+		end
+		return nil
+	end
+	percentCuts, wordCuts, markCuts = done(percentCuts, "digits"), done(wordCuts, "digits"), done(markCuts, "tips")
 	moving("bar", placeBar, shown, t, size.Y, cl(F / 0.8))
 	moving("tips", placeCard, t, now, size.Y, cl(F / 0.8))
 	moving("flight", fly, now, size.Y, F, dt)

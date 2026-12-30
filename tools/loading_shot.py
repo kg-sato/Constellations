@@ -1,7 +1,8 @@
 """Capture the loading screen in Play: hold it with the QALoadingHold seam, then for each shot set the progress
 (QALoadingAt) or a moment of the mascot's leap into the lens at 100% (QALoadingRush, seconds) on the server, wait for it and
 capture; then clear the attributes (they must never be saved in the place). Run it under tools/studio_lock.py.
-    python tools/loading_shot.py <out folder> [--phone] [--clip] [shot ...]      shot = 0.4 (progress) or r1.2 (leap seconds)
+    python tools/loading_shot.py <out folder> [--phone] [--bare] [--clip] [shot ...]      shot = 0.4 (progress) or r1.2 (leap seconds)
+--bare: as if no picture had come yet, what a slow phone sees first (QALoadingBare); with --clip the film shows them come after 1.5 s
 -> <out>/loading_<pc|phone>_<shot>.png; --clip films a load of 7 seconds and the way into the game -> loading_<pc|phone>.mp4"""
 import argparse
 import os
@@ -23,12 +24,15 @@ def main():
     ap.add_argument("shots", nargs="*")
     ap.add_argument("--clip", action="store_true")
     ap.add_argument("--phone", action="store_true")
+    ap.add_argument("--bare", action="store_true")
     a = ap.parse_args()
     if studio.playing():
         sys.exit("Studio is in Play: the owner may be playtesting")
     out = pathlib.Path(a.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    tag = "phone" if a.phone else "pc"
+    tag = ("bare_" if a.bare else "") + ("phone" if a.phone else "pc")
+    if a.bare:
+        studio.run("workspace:SetAttribute('QALoadingBare', true)", "Edit")
     studio.run("workspace:SetAttribute('QALoadingHold', 300) workspace:SetAttribute('QALoadingAt', 0.05)", "Edit")
     try:
         print(studio.call("start_stop_play", {"is_start": True})[-20:])
@@ -51,16 +55,21 @@ def main():
             time.sleep(3)
             review_play.front()
             studio.call("video_capture", {"is_start": True, "datamodel_type": "Client"})
+            if a.bare:
+                studio.run("local n, worst, last = 0, 0, os.clock() local c = game:GetService('RunService').RenderStepped:Connect(function() n += 1 worst = math.max(worst, os.clock() - last) last = os.clock() end) "
+                           "task.delay(4, function() c:Disconnect() game.Players.LocalPlayer:SetAttribute('QAFrames', string.format('%.1f frames a second, the longest %.0f ms', n / 4, worst * 1000)) end)", "Client")
+                studio.run("task.delay(1.5, function() workspace:SetAttribute('QALoadingBare', nil) end)", "Server")
             studio.run("local t = os.clock() while os.clock() - t < 7 do workspace:SetAttribute('QALoadingAt', 0.05 + 0.95 * (os.clock() - t) / 7) task.wait(0.05) end "
                        "workspace:SetAttribute('QALoadingAt', 1) workspace:SetAttribute('QALoadingHold', nil) task.wait(5)", "Server")
             m = re.search(r'"video"\s*:\s*"([^"]+)"', studio.call("video_capture", {"is_start": False, "datamodel_type": "Client"}))
             if m:
                 shutil.copyfile(m.group(1).replace("\\\\", "\\"), out / f"loading_{tag}.mp4")
             print("clip", bool(m))
+        print(studio.run("local p = game.Players.LocalPlayer return 'came at ' .. tostring(p:GetAttribute('QALoadTimes')) .. ' | ' .. tostring(p:GetAttribute('QAFrames'))", "Client").strip()[-300:])
         print(studio.run("local o = {} for _, m in game:GetService('LogService'):GetLogHistory() do if m.message:find('LoadingScreen') then table.insert(o, m.message) end end return #o .. ' loader warnings ' .. table.concat(o, ' | '):sub(1, 400)", "Client").strip()[-460:])
     finally:
         print(studio.call("start_stop_play", {"is_start": False})[-20:])
-        studio.run("workspace:SetAttribute('QALoadingHold', nil) workspace:SetAttribute('QALoadingAt', nil) workspace:SetAttribute('QALoadingRush', nil)", "Edit")
+        studio.run("workspace:SetAttribute('QALoadingHold', nil) workspace:SetAttribute('QALoadingAt', nil) workspace:SetAttribute('QALoadingRush', nil) workspace:SetAttribute('QALoadingBare', nil)", "Edit")
 
 
 if __name__ == "__main__":
