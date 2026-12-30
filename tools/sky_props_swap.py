@@ -42,6 +42,9 @@ for name, c in info.centres do
 		local g = info.glow_color
 		part.Color = Color3.fromRGB(g[1], g[2], g[3])
 		part.Material = Enum.Material.Neon
+		if "__ID__" == "PantheonDome" then -- its sun, rings and planets were one flat white shape in the first film: gold with light and shade
+			part.Material, part.Color = Enum.Material.SmoothPlastic, Color3.fromRGB(255, 190, 96)
+		end
 	end
 	part.Parent = out
 	table.insert(rep, string.format("%s %.1fx%.1fx%.1f", name, part.Size.X, part.Size.Y, part.Size.Z))

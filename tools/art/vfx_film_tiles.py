@@ -1,6 +1,6 @@
 """Two pictures that tile, laid over the films' models (29 December, a reviewer: the clouds he breaks through show "huge, smooth, empty faces", the golden
 player is "even mustard yellow with hardly any shine"):
-    vfx_cloudtile   1024: soft cubes of mixed size heaped side by side, light from above. Only what they do to a face is in it: blue seams, white upper edges, clear
+    vfx_cloudtile   1024: soft cubes of mixed size heaped side by side, light from above. Only what they do to a face is in it: dusky seams (blue ones showed on red clouds), white upper edges, clear
                     between, so that the part's own colour stays (a SurfaceAppearance laid over it: FilmSets.CloudTile, tools/film_sets_swap.py). One tile
                     lies over TILE = 18 studs (tools/art/film_clouds.py gives the wall and the sea their places on it; Cine/CloudWall lays it on)
     vfx_goldleaf    512: polished gold as a surface that mirrors a sky and a ground: bright bands, deep gold between them, soft dents. Cine/PotionFilm
@@ -53,7 +53,7 @@ def clouds(n=1024, seed=6):
     tone = np.array([r.uniform(-.03, .03) for _ in spots])[who]
     k = np.clip(.42 + .6 * sun - .75 * deep + 1.4 * tone, 0, 1) ** 1.25
     seam, edge = np.clip((.84 - k) / .84, 0, 1) * .8, np.clip((k - .88) / .12, 0, 1) * .3
-    return np.dstack([np.where((edge > seam)[..., None], 255.0, np.array((86, 108, 206.0))), 255 * np.maximum(seam, edge)])
+    return np.dstack([np.where((edge > seam)[..., None], 255.0, np.array((82, 70, 124.0))), 255 * np.maximum(seam, edge)])
 
 
 def gold(n=512, seed=3):

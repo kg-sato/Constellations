@@ -31696,7 +31696,8 @@
   "type": "Model",
   "assetId": "72378337540976",
   "name": "Constellation_Beast_AriesRam",
-  "time": "2026-12-30 01:43"
+  "time": "2026-12-30 01:43",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\BalloonPiglet.glb",
@@ -31724,7 +31725,8 @@
   "type": "Model",
   "assetId": "89163493160878",
   "name": "Constellation_BeastFar_AriesRam",
-  "time": "2026-12-30 01:43"
+  "time": "2026-12-30 01:43",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\BalloonPiglet.glb",
@@ -31822,7 +31824,8 @@
   "type": "Model",
   "assetId": "115074560791950",
   "name": "Constellation_Beast_DewdropCapybara",
-  "time": "2026-12-30 01:43"
+  "time": "2026-12-30 01:43",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\DawnFalcon.glb",
@@ -31850,7 +31853,8 @@
   "type": "Model",
   "assetId": "88775074828218",
   "name": "Constellation_BeastFar_DewdropCapybara",
-  "time": "2026-12-30 01:44"
+  "time": "2026-12-30 01:44",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\DipperPelican.glb",
@@ -32032,7 +32036,8 @@
   "type": "Model",
   "assetId": "138198947946607",
   "name": "Constellation_Beast_LunaMoth",
-  "time": "2026-12-30 01:44"
+  "time": "2026-12-30 01:44",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\LunarWolf.glb",
@@ -32053,7 +32058,8 @@
   "type": "Model",
   "assetId": "71436348833873",
   "name": "Constellation_BeastFar_LunaMoth",
-  "time": "2026-12-30 01:44"
+  "time": "2026-12-30 01:44",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\LunarWolf.glb",
@@ -32285,7 +32291,8 @@
   "type": "Model",
   "assetId": "104437777268531",
   "name": "Constellation_Beast_TaurusBull",
-  "time": "2026-12-30 01:45"
+  "time": "2026-12-30 01:45",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\SunfurMonkey.glb",
@@ -32307,7 +32314,8 @@
   "type": "Model",
   "assetId": "104204131864643",
   "name": "Constellation_BeastFar_TaurusBull",
-  "time": "2026-12-30 01:45"
+  "time": "2026-12-30 01:45",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\UmbraRaven.glb",
@@ -32363,13 +32371,85 @@
   "type": "Model",
   "assetId": "130693805177392",
   "name": "Constellation_Beast_SunfurMonkey",
-  "time": "2026-12-30 01:56"
+  "time": "2026-12-30 01:56",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\SunfurMonkey.glb",
   "type": "Model",
   "assetId": "127286144199159",
   "name": "Constellation_BeastFar_SunfurMonkey",
-  "time": "2026-12-30 01:56"
+  "time": "2026-12-30 01:56",
+  "superseded": true
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\DewdropCapybara.glb",
+  "type": "Model",
+  "assetId": "133485800392349",
+  "name": "Constellation_Beast_DewdropCapybara",
+  "time": "2026-12-30 02:04"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\TaurusBull.glb",
+  "type": "Model",
+  "assetId": "82381040379928",
+  "name": "Constellation_Beast_TaurusBull",
+  "time": "2026-12-30 02:04"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\DewdropCapybara.glb",
+  "type": "Model",
+  "assetId": "127672229677754",
+  "name": "Constellation_BeastFar_DewdropCapybara",
+  "time": "2026-12-30 02:04"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\TaurusBull.glb",
+  "type": "Model",
+  "assetId": "138949608476356",
+  "name": "Constellation_BeastFar_TaurusBull",
+  "time": "2026-12-30 02:04"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\AriesRam.glb",
+  "type": "Model",
+  "assetId": "129662606773509",
+  "name": "Constellation_Beast_AriesRam",
+  "time": "2026-12-30 02:11"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\AriesRam.glb",
+  "type": "Model",
+  "assetId": "107215460393036",
+  "name": "Constellation_BeastFar_AriesRam",
+  "time": "2026-12-30 02:11"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\LunaMoth.glb",
+  "type": "Model",
+  "assetId": "83820834874848",
+  "name": "Constellation_Beast_LunaMoth",
+  "time": "2026-12-30 02:16"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\SunfurMonkey.glb",
+  "type": "Model",
+  "assetId": "132559785471677",
+  "name": "Constellation_Beast_SunfurMonkey",
+  "time": "2026-12-30 02:16"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\LunaMoth.glb",
+  "type": "Model",
+  "assetId": "76632272023178",
+  "name": "Constellation_BeastFar_LunaMoth",
+  "time": "2026-12-30 02:16"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\SunfurMonkey.glb",
+  "type": "Model",
+  "assetId": "125698190883992",
+  "name": "Constellation_BeastFar_SunfurMonkey",
+  "time": "2026-12-30 02:16"
  }
 ]

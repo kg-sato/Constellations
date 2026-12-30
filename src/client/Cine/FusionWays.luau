@@ -458,7 +458,7 @@ for id, on, x, y, z, apart in string.gmatch([[
 	CapricornSeagoat=Head,0,9.29,-1.05,14 CinderSalamander=Body,0,2.49,0.9,14 CircuitCobra=Head,0,7.44,-0.4,14 ClockworkCuckoo=Head,0,5.8,-0.99,4 CloudPuppy=Head,0,4.9,-2.52,4
 	CloudSlime=Crown,0,5.08,-0.79,14 CloverLadybug=Body,0,2.78,-0.69,14 CoilSnail=Head,0,4.21,-2.11,4 CometTadpole=Head,0,3.72,-3.54,4 CoralFlamingo=Body,0,7.04,0.52,14
 	CosmicLion=Body,0,6.42,1.22,4 CraterGolem=Head,0,6.82,-0.5,4 CrownQuetzal=Body,0,6.08,2.13,4 CrystalWhale=Body,0,3.73,1.56,4 CyberAlien=Head,-0.34,6.59,-1.62,4
-	DawnFalcon=Body,-2.14,6.74,1,4 DaybreakSunfish=Body,0,6.57,-1.28,14 DeepjawCroc=Head,0,5.34,-3.44,4 DewdropCapybara=Body,0,4.89,-0.85,14 DialTriceratops=Body,0,5.93,1.78,14
+	DawnFalcon=Body,-2.14,6.74,1,4 DaybreakSunfish=Body,0,6.57,-1.28,14 DeepjawCroc=Head,0,5.34,-3.44,4 DewdropCapybara=Body,0,5.03,-0.85,4 DialTriceratops=Body,0,5.93,1.78,14
 	DipperPelican=Head,0,6.52,-0.2,4 DuneCamel=Body,0,6.85,1.19,4 DustArmadillo=Body,0,4.63,-1.16,14 EarthdiverBeaver=Head,0,5.24,-3.76,4 EmberWyrm=Head,-0.51,8.36,-1.71,4
 	EpochMammoth=Head,0,6.89,-0.61,4 FrostMammoth=Body,0,6.15,1.27,14 FrostYeti=Head,0,6.98,-0.54,14 FrozenHydra=Body,0,2.67,1.28,14 FruitbeakToucan=Body,0,5.29,1.72,14
 	GalaxyShark=Body,0,4,-2.5,14 GlacierOx=Head,0,4.99,-2.84,4 GoldenRobin=Head,0,5.48,-1.48,4 GravitonHippo=Head,0,6.68,-2.33,14 GumdropFrog=Head,0,4.02,-1.63,14
@@ -477,7 +477,7 @@ for id, on, x, y, z, apart in string.gmatch([[
 	SnowOwlKnight=Head,0,5.98,-1.2,14 SnowPenguin=Head,0,7.58,-0.19,4 SparkWolf=Head,0,4.28,-3.34,4 SpectrumGlider=Head,0,5.87,-3.62,4 SpiralNautilus=Body,0,9.87,2.51,4
 	StarHamster=Head,0,6.71,-0.69,4 StarclawCrab=Body,0.73,2.76,-0.96,4 StarhopKangaroo=Body,-0.51,7.48,-0.93,4 StarlightPhoenix=Head,0,9.1,-0.12,4 StaticHedgehog=Head,0,3.11,-2.14,4
 	StormDragon=Body,0,4.34,0.31,14 SunScarab=Body,-1.99,6.4,1.92,4 SunbaskIguana=Head,1.67,9.11,-5.57,4 SunfurMonkey=Mane,0.56,8.14,-1.34,4 SunrayLionfish=Head,0,5.82,-4.27,4
-	SunrisePeacock=Body,0,3.09,0.71,4 TaurusBull=Body,0,6.32,-0.59,4 TempestRhino=Head,0,4.82,-1.44,4 TeslaEel=Head,0,6.02,-0.84,14 ThunderOwl=Head,0,4.73,0.27,4
+	SunrisePeacock=Body,0,3.09,0.71,4 TaurusBull=Body,0,6.27,-0.76,4 TempestRhino=Head,0,4.82,-1.44,4 TeslaEel=Head,0,6.02,-0.84,14 ThunderOwl=Head,0,4.73,0.27,4
 	TidepoolPlatypus=Body,0,5.64,-0.43,4 TwinkleSeahorse=Head,0,6.41,0.21,4 UmbraRaven=Head,0,8.68,-1.62,4 VoidKitsune=Body,0,4.49,0.76,4 VortexOctopus=Head,0,7.21,0.56,14
 	VoyagerAlbatross=Head,0,5.44,-1.59,4 WindBunny=Head,0,5.36,-1.25,14 WishingStarfish=Head,0,9.11,-0.72,4 ZenithGiraffe=Head,0,9.59,-0.98,4 ZephyrDragonfly=Head,0,5.81,-2.49,14
 	ZeusEagle=Head,0,8.04,-1.46,4
