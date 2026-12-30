@@ -16,12 +16,14 @@
 --     looking up at it. He sits down among them and they watch it together, dark against the ring.
 --   Frost: both of its films are in Cine/EventFrost and use this kit, and so does Cine/FrostIntro.
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local FlightFilm = require(script.Parent:WaitForChild("FlightFilm"))
 local Flight = script.Parent.Parent:WaitForChild("Flight")
 local FXKit = require(Flight:WaitForChild("FXKit"))
 local BodyPose = require(Flight:WaitForChild("BodyPose"))
 local WingRig = require(Flight:WaitForChild("WingRig"))
+local Shine = require(Flight:WaitForChild("Shine"))
 
 local EventWays = {}
 
@@ -123,6 +125,26 @@ local function kit(c)
 		p.CFrame = cf
 		p.Parent = set
 		return p
+	end
+	-- a model of Assets.FilmSets in pieces, out of sight: { { P, At = its place from the model's point, Size, Hot = it glows } }; {} while it is not installed
+	function k.prop(name)
+		local list, assets = {}, ReplicatedStorage:FindFirstChild("Assets")
+		local src = assets and assets:FindFirstChild("FilmSets") and assets.FilmSets:FindFirstChild(name)
+		for _, d in if src then src:GetDescendants() else {} do
+			if d:IsA("BasePart") then
+				local p = d:Clone()
+				p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Transparency = true, false, false, false, false, 1
+				p.Parent = set
+				table.insert(list, { P = p, At = src:GetPivot():ToObjectSpace(d.CFrame), Size = d.Size, Hot = d.Material == Enum.Material.Neon })
+			end
+		end
+		return list
+	end
+	-- a soft round patch that lies on the ground and fades out to its rim: scorched grass, the light of embers, a spot of sun
+	function k.patch(size, color, cf, order)
+		local p, d = k.part(size, color, cf, 1), Instance.new("Decal")
+		d.Texture, d.Face, d.Color3, d.Transparency, d.ZIndex, d.Parent = FXKit.T.glow or "", Enum.NormalId.Top, color, 1, order or 1, p
+		return d
 	end
 	function k.light(color) -- (place, how far, how bright), or nothing = off
 		local p, l = k.part(V(0.2, 0.2, 0.2), color, CF(foot), 1), Instance.new("PointLight")
@@ -263,7 +285,7 @@ poses({
 	Shrug = { Waist = V(5), Neck = V(4, 0, 12), LArm = V(36, 0, -46), LElbow = V(84), RArm = V(36, 0, 46), RElbow = V(84), LLeg = V(0, 0, -6), RLeg = V(0, 0, 6) },
 })
 
-local BARK, LEAF = { RGB(96, 68, 46), RGB(80, 56, 38) }, { { RGB(34, 88, 40), RGB(42, 100, 44) }, { RGB(50, 122, 48), RGB(64, 138, 52) }, { RGB(84, 160, 62), RGB(104, 178, 72) } } -- its underside, its sides, its top
+local EMBERS, LEAF = RGB(255, 104, 30), { { RGB(34, 88, 40), RGB(42, 100, 44) }, { RGB(50, 122, 48), RGB(64, 138, 52) }, { RGB(84, 160, 62), RGB(104, 178, 72) } } -- its underside, its sides, its top
 local SUN, COAL = RGB(255, 196, 104), RGB(255, 142, 46)
 -- the tree's crown, as the hub's own block trees are made: whatever blocks lie in one of these { forward, aside, up, how wide, how high }, from the trunk's foot
 local CROWN, CELL = { { 0, 0, 8.9, 4.3, 2.5 }, { 0.8, 1.7, 10.5, 2.7, 1.9 }, { -1.2, -1.9, 10.1, 2.5, 1.8 }, { -1.8, 0.4, 7.9, 2.9, 1.5 } }, 1.3
@@ -275,8 +297,6 @@ local function leafy(x, y, z)
 	end
 	return false
 end
--- his burnt shadow, but for its wings: { aside, up, wide, high, turned }, as he stands there
-local FIGURE = { { -0.54, 1.05, 0.94, 2.2, 3 }, { 0.54, 1.05, 0.94, 2.2, -3 }, { 0, 3.05, 1.95, 2.1, 0 }, { -1.5, 2.95, 0.78, 2.2, 17 }, { 1.5, 2.95, 0.78, 2.2, -17 }, { 0, 4.75, 1.4, 1.36, 0 }, { -0.46, 5.5, 0.52, 0.6, 38 }, { 0.02, 5.62, 0.56, 0.62, 45 }, { 0.48, 5.48, 0.5, 0.58, 52 } }
 
 function EventWays.Solar(c)
 	local k = kit(c)
@@ -319,7 +339,11 @@ function EventWays.Solar(c)
 				if leafy(x, y, z) and not inside then
 					local color = LEAF[if not leafy(x, y, z - 1) then 1 elseif not leafy(x, y, z + 1) then 3 else 2][rnd:NextInteger(1, 2)]
 					local far = math.sqrt(x * x + y * y)
-					table.insert(leaves, { P = k.part(V(CELL, CELL, CELL), color, CFrame.lookAlong(at(TRUNK + x * CELL, (Q + y * CELL) * S, z * CELL - 0.6), F)), Color = color,
+					color = color:Lerp(if z > 7 then RGB(196, 226, 104) else RGB(24, 70, 40), rnd:NextNumber(0, 0.3)) -- no two alike, sun on the upper ones
+					local spot = CFrame.lookAlong(at(TRUNK + x * CELL, (Q + y * CELL) * S, z * CELL - 0.6), F) * ANG(0, rad(rnd:NextNumber(-7, 7)), rad(rnd:NextNumber(-7, 7)))
+					local p = FlightFilm.Cloud("Bit", 1, spot, color) or k.part(V(1, 1, 1), color, spot)
+					p.Parent = k.Set
+					table.insert(leaves, { P = p, Color = color, Size = CELL * rnd:NextNumber(1.02, 1.22),
 						From = if far > 1.9 or z > 8 then SWELL[1] + 0.03 * (4 - x) + rnd:NextNumber(0, 0.14) else SWELL[2] + rnd:NextNumber(0, 0.2) }) -- from the sun's side on; its heart goes last
 				end
 			end
@@ -327,7 +351,20 @@ function EventWays.Solar(c)
 	end
 	for i = 1, 7 do
 		local turn = CFrame.lookAlong(at(TRUNK, Q * S, 1.02 * i - 0.5), F) * ANG(0, rad(5 * (i % 2)), 0)
-		table.insert(logs, { P = k.part(V(1.06 - 0.03 * i, 1.04, 1.06 - 0.03 * i), BARK[i % 2 + 1], turn), At = turn, I = i })
+		local q = { Bits = k.prop("EventLog"), At = turn, I = i }
+		for _, b in q.Bits do
+			b.Off, b.P.Size = CF(b.At.Position * h) * b.At.Rotation, b.Size * (V(1.12 - 0.04 * i, 1, 1.12 - 0.04 * i) * h)
+			b.P.CFrame = turn * b.Off
+		end
+		table.insert(logs, q)
+	end
+	local roots = k.prop("EventRoots")
+	for _, b in roots do
+		b.P.Size, b.P.CFrame = b.Size * (0.92 * h), CFrame.lookAlong(at(TRUNK, Q * S, 0), F) * CF(b.At.Position * (0.92 * h))
+	end
+	local dapple = {} -- spots of sun that fall through the leaves
+	for i, q in { { 1.9, -0.9, 1.5 }, { 0.6, 1.9, 1.2 }, { 3.3, 0.7, 1.3 }, { -0.8, -1.7, 1.1 }, { 1.3, 2.9, 1 } } do
+		dapple[i] = k.patch(V(q[3], 0.04, q[3]), RGB(255, 236, 150), CF(at(q[1], (Q + q[2]) * S, 0.12)), 2)
 	end
 	for i = 1, 9 do -- rows of blocks: round under the crown, a strip behind the trunk
 		table.insert(shade, { P = k.part(V(1, 0.05, 0.74), RGB(14, 34, 62), CF(c.Foot), 0.38), F = 2.05 - 0.74 * i })
@@ -345,71 +382,103 @@ function EventWays.Solar(c)
 			k.move(q.P, CFrame.lookAlong(at(q.F, Q * S, 0.055), F))
 		end
 	end
-	local function tree(t)
+	local function tree(t, dt)
 		for _, q in leaves do
 			local u = math.clamp((t - q.From) / 0.34, 0, 1)
 			q.P.Transparency = if u >= 1 or t < TREE then 1 else 0 -- it stands there from the cut on, not in the player's own picture
 			if u < 1 then
-				q.P.Size = V(CELL, CELL, CELL) * (h * (1 - 0.85 * u * u))
+				q.P.Size = V(q.Size, q.Size, q.Size) * (h * (1 - 0.85 * u * u))
 				q.P.Color = q.Color:Lerp(COAL, math.min(3 * u, 1)):Lerp(BLACK, math.max(2 * u - 1, 0))
 			end
 		end
-		local coal = smooth((t - THIN) / (K - THIN))
+		for i, d in dapple do
+			d.Transparency = if t < TREE then 1 else 0.35 + 0.65 * smooth((t - SWELL[1]) / 0.4) + 0.08 * math.sin(5 * t + 2 * i)
+		end
+		-- it chars from bark to coal, and embers glow in its seams
+		local coal, hot = smooth((t - THIN) / (K - THIN)), smooth((t - THIN + 0.25) / 0.5)
+		local function burns(b, i, clear)
+			b.P.Color = if b.Hot then EMBERS:Lerp(RGB(255, 206, 110), 0.5 + 0.5 * math.sin(7 * t + 1.7 * i)) else WHITE:Lerp(RGB(118, 100, 108), coal)
+			b.P.Transparency = if b.Hot then math.max(clear, 1 - hot) else clear
+		end
+		for i, b in roots do
+			burns(b, i, if t < TREE or t > BARE then 1 else 0)
+			if t > GONE and t <= BARE then
+				k.move(b.P, b.P.CFrame - U * (6 * h * dt))
+			end
+		end
 		for _, q in logs do
 			local x = t - GONE - 0.02 * (6 - q.I)
-			q.P.Color = BARK[q.I % 2 + 1]:Lerp(RGB(34, 28, 30), coal)
-			q.P.Transparency = if t < TREE then 1 else 0
-			if t > BARE then
-				q.P.Transparency = 1 -- the next picture has another place for the lens: nothing is left of it
-			elseif x > 0 then -- block by block it falls into itself
-				local side = CFrame.fromAxisAngle(U, 2.4 * q.I)
-				k.move(q.P, q.At * CF(0, -math.min(14 * x * x, 1.02 * q.I - 0.7 - 0.12 * (q.I % 3)) * h, 0) * side * CF(0.5 * h * math.min(3 * x, 1), 0, 0) * ANG(2 * x, 0, 1.4 * x))
+			for _, b in q.Bits do
+				burns(b, q.I, if t < TREE or t > BARE then 1 else 0) -- (the next picture has another place for the lens: nothing is left of it)
+				if x > 0 and t <= BARE then -- block by block it falls into itself
+					local side = CFrame.fromAxisAngle(U, 2.4 * q.I)
+					k.move(b.P, q.At * CF(0, -math.min(14 * x * x, 1.02 * q.I - 0.7 - 0.12 * (q.I % 3)) * h, 0) * side * CF(0.5 * h * math.min(3 * x, 1), 0, 0) * ANG(2 * x, 0, 1.4 * x) * b.Off)
+				end
 			end
 		end
 	end
 
 	------------------------------------------------------------------------------------------------ the front parts round him
 
+	-- threads of light, each one Beam: a white-hot heart that runs out thin at both ends; every sixth a broad soft band, and embers fly along
 	local streaks = {}
 	local MID = at(0, Q * S, 2.7)
-	for i = 1, if k.Few then 26 else 46 do
+	local rays = k.part(V(0.2, 0.2, 0.2), WHITE, CF(MID), 1)
+	for i = 1, if k.Few then 22 else 40 do
 		local a, r = rnd:NextNumber(0, 6.283), 0.5 + 8.5 * math.sqrt(i / 46)
-		local g = { Off = right * (r * 1.35 * math.cos(a)) + U * (r * math.sin(a)), Late = rnd:NextNumber(0, 0.42), Fast = rnd:NextNumber(0.85, 1.2), P = {} }
+		local g = { Off = right * (r * 1.35 * math.cos(a)) + U * (r * math.sin(a)), Late = rnd:NextNumber(0, 0.42), Fast = rnd:NextNumber(0.85, 1.2), Long = rnd:NextNumber(8, 13) }
 		if (MID + g.Off * h).Y < c.Foot.Y + 0.3 then
 			g.Off = V(g.Off.X, rnd:NextNumber(-2.3, 4), g.Off.Z)
 		end
-		local thick = rnd:NextNumber(0.1, 0.24)
-		for n = 1, 3 do
-			g.P[n] = k.part(V(thick, thick, 1), if i % 3 == 0 then RGB(255, 246, 214) else RGB(255, 206, 110), CF(at(60, 0, -20)), 1, true)
-		end
+		local soft, x = i % 6 == 0, Instance.new("Beam")
+		g.A, g.B, g.X, g.Wide = Instance.new("Attachment"), Instance.new("Attachment"), x, (if soft then 4.4 else rnd:NextNumber(0.8, 1.9)) * h
+		g.A.Parent, g.B.Parent = rays, rays
+		x.Attachment0, x.Attachment1, x.Texture, x.TextureMode, x.TextureSpeed = g.A, g.B, (if soft then FXKit.T.beamSoft else FXKit.tex("aura_ray") or FXKit.T.trail) or "", Enum.TextureMode.Stretch, 0
+		x.Color = ColorSequence.new(if soft then RGB(255, 190, 90) else RGB(255, 236, 170), if i % 3 == 0 then RGB(255, 128, 40) else RGB(255, 178, 60))
+		x.Transparency = if soft then FXKit.seqT({ 0, 1, 0.35, 0.45, 1, 1 }) else FXKit.seqT({ 0, 1, 0.18, 0.1, 0.45, 0, 1, 1 })
+		x.Brightness = if soft then 1.5 else 3
+		x.LightEmission, x.LightInfluence, x.FaceCamera, x.Segments, x.Enabled, x.Parent = 1, 0, true, 8, false, rays
 		table.insert(streaks, g)
 	end
+	local gust = k.part(V(20, 9, 1), WHITE, CFrame.lookAlong(at(15, Q * S, 3.6), -F), 1)
+	local cinders = if FXKit.T.ember then FXKit.emitter(gust, { tex = FXKit.T.ember, life = NumberRange.new(0.5, 0.8), size = FXKit.seq({ 0.3, 0.5, 0.1 }, 0.4), alpha = FXKit.fade(0, 0.1, 0.6), color = FXKit.cs(RGB(255, 240, 180), COAL), speed = NumberRange.new(34, 58),
+		spread = Vector2.new(5, 5), light = 1, influence = 0, dir = Enum.NormalId.Front, shape = Enum.ParticleEmitterShape.Box, rate = 150 * FXKit.DeviceScale }) else nil
 	local function stream(off, f) -- where a thread of it is: `f` studs before him it still runs straight, then round him and on behind him
 		local r = off.Magnitude
 		local push = 2.9 * smooth((5.5 - f) / 5) * (1 - 0.45 * smooth((-f - 5) / 12))
 		return MID + (off * ((r ^ 2.4 + push ^ 2.4) ^ (1 / 2.4) / r) + F * f) * h
 	end
+	local FLOOR = c.Foot.Y + 0.15 * h
 	local function flow(t)
+		local lens = FlightFilm.Now().view.Position
+		if cinders then
+			cinders.Enabled = t > FRONT - 0.35 and t < BURNT - 0.4
+		end
 		for _, g in streaks do
 			local head = 34 - 62 * g.Fast * (t - FRONT + 0.5 - g.Late)
-			local on = t > FRONT - 0.5 + g.Late and head > -22
-			for n, p in g.P do
-				p.Transparency = if on then 0.12 + 0.16 * n else 1
-				if on then
-					local a, b = stream(g.Off, head + 2.3 * (n - 1)), stream(g.Off, head + 2.3 * n)
-					local floor = c.Foot.Y + 0.15 * h
-					a, b = V(a.X, math.max(a.Y, floor), a.Z), V(b.X, math.max(b.Y, floor), b.Z)
-					p.Size = V(p.Size.X, p.Size.Y, (b - a).Magnitude + 0.04)
-					k.move(p, CFrame.lookAt((a + b) / 2, b))
+			local on = t > FRONT - 0.5 + g.Late and head > -22 and t < BURNT
+			g.X.Enabled = on
+			if on then
+				local function thread(f)
+					local p = stream(g.Off, f)
+					return V(p.X, math.max(p.Y, FLOOR), p.Z)
 				end
+				local a, b = thread(head), thread(head + g.Long)
+				local out0, into = thread(head + 0.8) - a, b - thread(head + g.Long - 0.8)
+				g.A.WorldCFrame, g.B.WorldCFrame = CFrame.lookAlong(a, out0) * ANG(0, rad(90), 0), CFrame.lookAlong(b, into) * ANG(0, rad(90), 0) -- a Beam leaves along X
+				local long = (b - a).Magnitude
+				g.X.CurveSize0, g.X.CurveSize1 = long / 3, long / 3
+				local near = (lens - a - (b - a) * math.clamp((lens - a):Dot(b - a) / (long * long), 0, 1)).Magnitude
+				local w = g.Wide * smooth((near - 1.2 * h) / (3.4 * h)) -- none lies broad before the lens
+				g.X.Width0, g.X.Width1 = w, 0.35 * w
 			end
 		end
 	end
 
 	------------------------------------------------------------------------------------------------ his shadow, burnt into the lawn
 
-	-- a flat piece for each feather of his wings as he carries them (open: over his head they would throw no more than a blot), his body in plain
-	-- blocks (all that he wears would be a tangle), and under the big ones a glowing one a little wider
+	-- a flat piece for each feather of his wings as he carries them (open: over his head they would throw no more than a blot) and for every part of
+	-- him, his hair and his hat too, as he stands there in fright; under the big ones a glowing one a little wider, and round it all singed grass
 	local SLANT = 0.92 -- studs it is long for each stud he is high
 	local big, burnt = {}, {}
 	local pair = c.Char:FindFirstChild("ConstellationWings")
@@ -419,32 +488,53 @@ function EventWays.Solar(c)
 		end
 	end
 	table.sort(big, function(a, b) return a.Size.Magnitude > b.Size.Magnitude end)
-	for i = 1, math.min(#big, if k.Few then 22 else 40) do
-		for layer = 1, if i <= (if k.Few then 12 else 22) then 2 else 1 do
+	local feathers = math.min(#big, if k.Few then 22 else 40)
+	for i = #big, feathers + 1, -1 do
+		big[i] = nil
+	end
+	local him = {}
+	for _, d in c.Char:GetChildren() do
+		local p = if d:IsA("Accessory") then d:FindFirstChild("Handle") else d
+		if p and p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" and p.Transparency < 0.9 and not p:FindFirstChildWhichIsA("WrapLayer") and p.Size.Magnitude < 9 * h then
+			table.insert(big, p)
+			him[p] = true
+		end
+	end
+	for i = 1, #big do
+		for layer = 1, if him[big[i]] or i <= (if k.Few then 12 else 22) then 2 else 1 do
 			local p = big[i]:Clone()
-			p:ClearAllChildren()
+			for _, d in p:GetChildren() do
+				if not d:IsA("DataModelMesh") then
+					d:Destroy()
+				end
+			end
+			local mesh = p:FindFirstChildWhichIsA("SpecialMesh")
+			if mesh then
+				mesh.TextureId = ""
+			end
 			if p:IsA("MeshPart") then
 				p.TextureID = ""
 			end
-			p.Name, p.Color, p.Material, p.Transparency, p.LocalTransparencyModifier = "Burnt", if layer == 1 then RGB(38, 25, 22) else COAL, if layer == 1 then Enum.Material.SmoothPlastic else Enum.Material.Neon, 1, 0
+			p.Name, p.Color, p.Material, p.Transparency, p.LocalTransparencyModifier = "Burnt", if layer == 1 then (if him[big[i]] then RGB(24, 16, 16) else RGB(38, 25, 22)) else COAL, if layer == 1 then Enum.Material.SmoothPlastic else Enum.Material.Neon, 1, 0
 			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 			p.Parent = k.Set
-			table.insert(burnt, { P = p, Of = big[i], Wide = if layer == 1 then 0 else 0.34, Up = if layer == 2 then 0.045 + 0.0006 * i else 0.1 + 0.001 * i, Rim = layer == 2 })
+			table.insert(burnt, { P = p, Of = big[i], Mesh = if mesh and mesh.MeshType == Enum.MeshType.FileMesh then mesh else nil, Was = mesh and mesh.Scale, Wide = (if layer == 1 then 0 else 0.24) + (if him[big[i]] then 0.26 else 0), Up = if layer == 2 then 0.13 + 0.0006 * i else 0.18 + 0.001 * i, Rim = layer == 2 }) -- (his clothes make him a little wider than his bones)
 		end
 	end
-	for i, q in FIGURE do
-		for layer = 1, 2 do
-			local wide = if layer == 1 then 0 else 0.3
-			local spot = c.Foot + (right * (Q + q[1]) - F * (SLANT * q[2]) + U * (if layer == 1 then 0.15 + 0.002 * i else 0.07 + 0.0006 * i)) * h
-			table.insert(burnt, { P = k.part(V(q[3] + wide, 0.04, q[4] * SLANT + wide), if layer == 1 then RGB(22, 15, 16) else COAL, CFrame.lookAlong(spot, F) * ANG(0, rad(q[5] * S), 0), 1, layer == 2), Rim = layer == 2 })
-		end
+	local singed = {
+		k.patch(V(19, 0.04, 13), RGB(20, 10, 8), CF(at(-3.2 * SLANT, Q * S, 0.05)), 1),
+		k.patch(V(15, 0.05, 10), RGB(255, 116, 34), CF(at(-3.2 * SLANT, Q * S, 0.05)), 2),
+	}
+	local carried = {} -- in his root's space: the wings taken while he hops, himself as he stands bare in the glare with his arms out
+	for at0, own in { [0.6] = false, [OPEN - 0.08] = true } do
+		k.go(at0, function()
+			for _, p in big do
+				if (him[p] == true) == own then
+					carried[p] = FlightFilm.Root().CFrame:ToObjectSpace(p.CFrame)
+				end
+			end
+		end)
 	end
-	local carried = {} -- in his root's space, taken while he hops
-	k.go(0.6, function()
-		for _, p in big do
-			carried[p] = FlightFilm.Root().CFrame:ToObjectSpace(p.CFrame)
-		end
-	end)
 	local function thrown(v)
 		return V(v.X, 0, v.Z) - F * (v.Y * SLANT)
 	end
@@ -474,14 +564,15 @@ function EventWays.Solar(c)
 		size[i] = a[i].Magnitude + 0.5 * math.abs(a[n]:Dot(main)) + q.Wide * h
 		size[j], size[n] = most / a[i].Magnitude + 0.5 * math.abs(a[n]:Dot(side)) + q.Wide * h, 0.04
 		q.P.Size = V(size[1], size[2], size[3])
+		if q.Mesh then -- an old hat's mesh does not follow its part's size
+			q.Mesh.Scale = q.Was * q.P.Size / s
+		end
 		q.P.CFrame = CFrame.fromMatrix(c.Foot + thrown(cf.Position - c.Foot) + U * q.Up, axes[1], axes[2], axes[3])
 	end
 	local function burn()
 		local middle, most = at(-3 * SLANT, Q * S, 0), 1
 		for _, q in burnt do
-			if q.Of then
-				lay(q)
-			end
+			lay(q)
 			q.P.Transparency = 0
 			q.Far = (q.P.Position - middle).Magnitude
 			most = math.max(most, q.Far)
@@ -586,8 +677,8 @@ function EventWays.Solar(c)
 		return if t < TREE then at(0, 0, 0) + c.Home.LookVector * (2.4 * h) elseif t < SWELL[1] then film.view.Position elseif t < SWELL[2] then at(8 * math.cos(3 * t), (Q + 9) * S, 0) elseif t < K - 0.9 then at(12, (Q + 5) * S, 9)
 			elseif t < GONE + 0.1 then at(0.3, (Q + 1.5) * S, 0) elseif t < K + 0.38 then at(-2.6, (Q + 0.4) * S, 0) elseif t < BURNT then film.view.Position elseif t < BURNT + 0.92 then at(-4, Q * S, 0.4) else film.view.Position
 	end
-	film = k.play(L, shots, { { At = FRONT + 0.02, Speed = 0.3, For = 0.4, In = 0.05, Out = 0.25 } }, function(t)
-		tree(t)
+	film = k.play(L, shots, { { At = FRONT + 0.02, Speed = 0.3, For = 0.4, In = 0.05, Out = 0.25 } }, function(t, dt)
+		tree(t, dt)
 		shadow(t)
 		flow(t)
 		for i, p in steps do
@@ -603,6 +694,8 @@ function EventWays.Solar(c)
 		back(at(4.6, Q * S, 8.6), 14, if t > OPEN and t < BURNT + 0.3 then 2 * smooth((t - FRONT + 0.4) / 0.3) * (1 - smooth((t - BURNT + 0.2) / 0.4)) else 0)
 		if t > FRONT + 0.05 then
 			local cold = smooth((t - BURNT - 0.1) / 1.1)
+			local gone = smooth((t - HOME - 0.1) / 0.5)
+			singed[1].Transparency, singed[2].Transparency = 0.25 + 0.75 * gone, 0.35 + 0.4 * cold + 0.25 * gone
 			for _, q in burnt do
 				if q.Gone then
 					q.P.Transparency = smooth((t - q.Gone) / 0.14)
@@ -729,23 +822,16 @@ function EventWays.Storm(c)
 		m.CF = CFrame.lookAlong(m.Spot, B * math.cos(rad(deg)) + A * math.sin(rad(deg)))
 		m.P = {}
 		local lift = 0.05 + 0.012 * (math.abs(n) % 9) -- they lie over each other near the wrist: each at a height of its own
-		local function piece(wide, share, along, up, hot, aside, turn) -- share = of the feather's length; none = as long as it is wide
-			local size = V(wide, 0.05, if share then share * long else 0.9)
-			if turn == 45 then
-				size = V(wide, 0.05, wide)
+		local wide, deep = 0.86 * W * h, long / 10 * W * h -- (the model is 10 long: a charred feather, embers in its seams)
+		for _, q in k.prop("EventBurnt") do
+			if not q.Hot then
+				q.P.Color = RGB(168, 140, 128) -- the night's violet light on it
 			end
-			table.insert(m.P, { P = k.part(size * W, if hot then EMBER else RGB(30, 22, 24), m.CF, 1, hot), Off = CF((aside or 0) * W * h, (lift + up) * h, -along * long * W * h) * ANG(0, rad(turn or 0), 0), Size = size * W * h, Hot = hot, Stiff = share == nil })
+			q.Size, q.Off = V(q.Size.X * wide, q.Size.Y * h, q.Size.Z * deep), CF(q.At.X * wide, lift * h + q.At.Y * h, q.At.Z * deep)
+			table.insert(m.P, q)
 		end
-		piece(1, 0.3, -0.35, 0, false) -- narrow at its root, wide in the middle, a corner at its tip
-		piece(2, 0.5, -0.02, 0.002, false)
-		piece(1.6, 0.2, 0.3, 0.004, false)
-		piece(1.12, nil, 0.41, 0.006, false, 0, 45)
-		piece(0.3, 0.86, 0, 0.05, true) -- its quill still glows, and its barbs
-		for i = -1, if k.Few then -2 else 1 do
-			for _, s in { 1, -1 } do
-				piece(0.15, nil, 0.2 * i, 0.048, true, 0.42 * s, -36 * s)
-			end
-		end
+		local under = m.CF * CF(0, 0.07 * h, 0)
+		m.Scorch, m.Glow = k.patch(V(6 * W, 0.04, 1.6 * long * W), RGB(14, 8, 8), under, 1), k.patch(V(4 * W, 0.05, 1.2 * long * W), RGB(255, 110, 30), under, 2) -- the lawn is singed round it, and lit by its embers
 		local puff = k.part(V(1.2, 0.2, long * 0.7), WHITE, m.CF + U * 0.3, 1)
 		m.Smoke = if T.smoke and (math.abs(a) > 2.2 or math.abs(b) > 4.5) then FXKit.emitter(puff, { tex = T.smoke, book = "once", life = NumberRange.new(1, 1.7), size = FXKit.seq({ 0.7, 1.7, 2.6 }, 0.3), alpha = FXKit.fade(0.5, 0.12, 0.35), color = FXKit.cs(RGB(150, 150, 178)), speed = NumberRange.new(4, 7), spread = Vector2.new(7, 7),
 			light = 0, influence = 0.6, shape = Enum.ParticleEmitterShape.Box, dir = Enum.NormalId.Top, rate = 5 * FXKit.DeviceScale }) else nil
@@ -766,37 +852,34 @@ function EventWays.Storm(c)
 		return p:Dot(A), p:Dot(B)
 	end
 
-	-- a pool of bolts: crooked pillars of blocks, each a core and its glow
+	-- a pool of bolts, each with the burst of light where it meets the lawn
 	local bolts, glows = {}, {}
-	for i = 1, 10 do
-		local b = { P = {}, T = -9 }
-		for n = 1, 4 do
-			for j = 1, 2 do
-				table.insert(b.P, { P = k.part(V(1, 1, 1), if j == 1 then RGB(240, 250, 255) else RGB(70, 176, 255), CF(at(0, 0, -30)), 1, true), Clear = if j == 1 then 0 else 0.68, N = n, Wide = if j == 1 then 1 else 2.3 })
-			end
-		end
-		bolts[i] = b
+	for i = 1, 11 do
+		local p = k.part(V(0.2, 0.2, 0.2), WHITE, CF(at(0, 0, -30)), 1)
+		bolts[i] = { B = Shine.Bolt(k.Set, at(0, 0, -40), at(0, 0, -30), { Color = RGB(84, 184, 255), Width = 5 * h, Forks = if k.Few then 0 else 1, Glow = 0.9 }), P = p, Hit = nil, T = -9 }
 	end
 	for i = 1, 3 do
 		glows[i] = k.light(BOLT)
 	end
 	local clods, nextBolt, nextClod, nextGlow = {}, 0, 0, 0
-	for i = 1, if k.Few then 18 else 32 do
-		clods[i] = { P = k.part(V(0.5, 0.45, 0.5) * (0.6 + 0.12 * (i % 5)), if i % 3 == 0 then RGB(112, 190, 80) else RGB(112, 78, 56), CF(at(0, 0, -30)), 1), T = -9 }
+	for i = 1, if k.Few then 18 else 32 do -- pieces of the lawn, and crumbs of its earth and grass
+		local lump = if i % 3 == 1 then k.prop("EventClod")[1] else nil
+		local p = if lump then lump.P else FlightFilm.Cloud("Bit", 1, CF(at(0, 0, -30)), if i % 6 == 0 then RGB(126, 204, 84) elseif i % 2 == 0 then RGB(150, 104, 74) else RGB(112, 76, 58))
+		if p then
+			p.Size *= (if lump then 0.62 + 0.09 * (i % 5) else 0.16 + 0.05 * (i % 5)) * h
+			p.Transparency, p.Parent = 1, k.Set
+			table.insert(clods, { P = p, T = -9 })
+		end
 	end
 	local rnd = Random.new(5)
 	local function strike(m, t, big)
 		nextBolt = nextBolt % #bolts + 1
 		local b = bolts[nextBolt]
 		b.T = t
-		local side = CFrame.fromAxisAngle(U, rnd:NextNumber(0, 6.28)).LookVector
-		local way = { V(), U * 4.5 + side * 1.3, U * 10 - side * 1.1, U * 21 + side * 2.4, U * 64 - side * 1.5 }
-		for _, q in b.P do
-			local from, to = m.Spot + way[q.N] * h, m.Spot + way[q.N + 1] * h
-			local w = (0.26 + 0.13 * q.N) * q.Wide * h
-			q.P.Size = V(w, (to - from).Magnitude + 0.7 * w, w)
-			q.P.CFrame = CFrame.lookAt((from + to) / 2, to) * ANG(rad(-90), rad(45), 0)
-		end
+		b.Shape, b.Burst = 0, if big then 0.4 else 1 -- eleven at once would only be white
+		b.Hit = b.Hit or Shine.Halo(b.P, { Color = BOLT, Size = 9 * h, Alpha = 0.8, Star = true }) -- made only now: a film puts out every sign that is there as it begins, and a halo is one to it
+		b.B.At(m.Spot - U * 0.3, m.Spot + (U * 36 + CFrame.fromAxisAngle(U, rnd:NextNumber(0, 6.28)).LookVector * 5) * h)
+		b.P.CFrame = CF(m.Spot + U * (0.7 * h))
 		nextGlow = nextGlow % #glows + 1
 		glows[nextGlow](m.Spot + U * 2.5 * h, 24, 1.3)
 		glows.T = t
@@ -809,16 +892,25 @@ function EventWays.Storm(c)
 	local function burn(t)
 		for _, b in bolts do
 			local x = t - b.T
-			for _, q in b.P do
-				q.P.Transparency = if x < 0 or x > 0.3 then 1 else q.Clear + (1 - q.Clear) * math.clamp((x - 0.12) / 0.16, 0, 1)
+			if x >= 0 and x < 0.3 and b.Shape < math.floor(x / 0.1) then -- it leaps into another shape twice while it stands
+				b.Shape = math.floor(x / 0.1)
+				b.B.Again()
+			end
+			b.B.Show(if x < 0 or x > 0.3 then 0 else 1 - math.clamp((x - 0.14) / 0.16, 0, 1))
+			if b.Hit then
+				b.Hit.Show(if x < 0 or x > 0.24 then 0 else b.Burst * (1 - x / 0.24))
 			end
 		end
+		local lens = FlightFilm.Now().view.Position
 		for _, q in clods do
 			local x = t - q.T
 			q.P.Transparency = if x > 0 and x < 0.95 then smooth((x - 0.7) / 0.25) else 1
 			if x > 0 and x < 0.95 then
 				local p = q.From + q.V * x - U * (32 * h * x * x)
 				k.move(q.P, CF(p.X, math.max(p.Y, q.From.Y + 0.2), p.Z) * ANG(q.Spin * math.min(x, 0.6), q.Spin * x * 0.4, 0))
+				if (p - lens).Magnitude < 4.5 * h then
+					q.P.Transparency = 1 -- none right before the lens
+				end
 			end
 		end
 		for _, m in marks do
@@ -832,10 +924,12 @@ function EventWays.Storm(c)
 						q.P.Color = EMBER:Lerp(RGB(255, 226, 160), math.clamp(2 * heat - 1, 0, 1)):Lerp(RGB(150, 34, 18), 0.4 * (1 - heat))
 					end
 					if x < 0.3 then
-						q.P.Size = if q.Stiff then q.Size else V(q.Size.X, q.Size.Y, q.Size.Z * grow)
-						q.P.CFrame = m.CF * CF(q.Off.X, q.Off.Y, q.Off.Z * grow) * q.Off.Rotation
+						q.P.Size = V(q.Size.X, q.Size.Y, q.Size.Z * grow)
+						q.P.CFrame = m.CF * CF(q.Off.X, q.Off.Y, q.Off.Z * grow)
 					end
 				end
+				m.Scorch.Transparency = 1 - 0.8 * grow * (1 - smooth((t - HOME - 0.4) / 0.6))
+				m.Glow.Transparency = 1 - 0.75 * grow * heat * (1 - wet)
 			end
 		end
 	end
@@ -1013,8 +1107,11 @@ function EventWays.Storm(c)
 		end
 		for _, m in marks do
 			if m.Smoke then
-				m.Smoke.Enabled = t > m.At + 0.08 and t < OVER - 0.1
-				if t > OVER and t < OVER + 0.5 then
+				local thin = m.N % 4 == 0 -- a few go on smoking, thinly
+				m.Smoke.Enabled = t > m.At + 0.08 and t < (if thin then HOME else OVER - 0.1)
+				if t > OVER and thin then
+					m.Smoke.Rate = 1.6
+				elseif t > OVER and t < OVER + 0.5 then
 					m.Smoke:Clear() -- the front has blown it away: from above one sees the marks
 				end
 			end
@@ -1085,8 +1182,8 @@ end
 ------------------------------------------------------------------------------------------------ Eclipse: eyes in the dark
 
 poses({
-	Hold = { Waist = V(-2), Neck = V(0), LArm = V(22, 0, 24), LElbow = V(66), RArm = V(22, 0, -24), RElbow = V(66), LLeg = V(3, 0, -5), RLeg = V(-3, 0, 5) },
-	Peer = { Waist = V(-14, 0, 5), Neck = V(4), LArm = V(66, 0, 22), LElbow = V(50), RArm = V(66, 0, -22), RElbow = V(50), LLeg = V(18, 0, -5), LKnee = V(-24), RLeg = V(-8, 0, 6), RKnee = V(-10) },
+	Hold = { Waist = V(-2), Neck = V(0), LArm = V(14, 0, 36), LElbow = V(54), RArm = V(14, 0, -36), RElbow = V(54), LLeg = V(3, 0, -5), RLeg = V(-3, 0, 5) },
+	Peer = { Waist = V(-14, 0, 5), Neck = V(4), LArm = V(66, 0, 34), LElbow = V(50), RArm = V(66, 0, -34), RElbow = V(50), LLeg = V(18, 0, -5), LKnee = V(-24), RLeg = V(-8, 0, 6), RKnee = V(-10) },
 	Small = { RootDrop = V(0.52), Waist = V(-34), Neck = V(12), LArm = V(64, 0, 40), LElbow = V(104), RArm = V(64, 0, -40), RElbow = V(104), LLeg = V(98, 0, -9), LKnee = V(-128), RLeg = V(76, 0, 9), RKnee = V(-126) },
 	Peek = { RootDrop = V(0.44), Waist = V(-12), Neck = V(24), LArm = V(52, 0, 34), LElbow = V(96), RArm = V(52, 0, -34), RElbow = V(96), LLeg = V(92, 0, -9), LKnee = V(-122), RLeg = V(70, 0, 9), RKnee = V(-118) },
 	Phew = { RootDrop = V(0.3), Root = V(4), Waist = V(6, 0, 5), Neck = V(8, 0, -9), LArm = V(6, 0, -20), LElbow = V(12), RArm = V(44, 0, -22), RElbow = V(92), LLeg = V(72, 0, -9), LKnee = V(-98), RLeg = V(50, 0, 9), RKnee = V(-90) },
@@ -1187,17 +1284,24 @@ function EventWays.Eclipse(c)
 
 	------------------------------------------------------------------------------------------------ him and his feather
 
-	local quill = {}
-	for _, q in { { 0.24, -0.26, 0, 0 }, { 0.42, -0.04, 0.01, -4 }, { 0.5, 0.18, 0.04, -9 }, { 0.42, 0.4, 0.09, -15 }, { 0.24, 0.6, 0.17, -23 } } do -- its vane: narrow, wide, narrow, bent to one side
-		table.insert(quill, { P = k.part(V(q[1], 0.25, 0.1), RGB(222, 120, 36):Lerp(RGB(244, 174, 78), (q[2] + 0.26) / 0.86), CF(foot), 0, true), Off = CF(q[3] * h, q[2] * h, 0) * ANG(0, 0, rad(q[4])) })
+	-- the gold feather of the Chrono Wings' film, its quill between his palms; it shines by itself, and a soft light stands behind it
+	local quill, body = {}, Instance.new("Model")
+	body.Name, body.Parent = "Feather", k.Set
+	for _, q in k.prop("TombFeather") do
+		if string.find(q.P.Name, "Heap") then -- (the sand it lies in there)
+			q.P:Destroy()
+		else
+			q.P.Size, q.Off = q.Size * (0.4 * h), CF(q.At.Position * (0.4 * h)) * q.At.Rotation
+			q.P.Color, q.P.Parent = if q.Hot then RGB(255, 226, 150) else RGB(255, 240, 214), body
+			table.insert(quill, q)
+		end
 	end
-	table.insert(quill, { P = k.part(V(0.06, 1.3, 0.13), RGB(255, 232, 176), CF(foot), 0, true), Off = CF(0.01 * h, -0.12 * h, 0) * ANG(0, 0, rad(-4)) })
-	local T = FXKit.T
-	local halo = if T.glow then FXKit.emitter(quill[1].P, { tex = T.glow, life = NumberRange.new(20), size = NumberSequence.new(3.4 * h), alpha = NumberSequence.new(0.55), color = FXKit.cs(GLOW), locked = true, light = 1, influence = 0 }) else nil
-	if halo then
-		halo:Emit(1)
-	end
-	local hands = CF(0, 0.15 * h, -1.45 * h) -- between them, in his root's space
+	local shine = Instance.new("Highlight")
+	shine.FillColor, shine.OutlineColor, shine.DepthMode, shine.Adornee, shine.Parent = RGB(255, 196, 92), RGB(255, 240, 190), Enum.HighlightDepthMode.Occluded, body, k.Set
+	local wick = k.part(V(0.2, 0.2, 0.2), WHITE, CF(foot), 1)
+	local halo = nil -- made in its first frame: a film puts out every sign that is there as it begins
+	local sparks = if FXKit.T.ember then FXKit.emitter(wick, { tex = FXKit.T.ember, life = NumberRange.new(0.8, 1.5), size = FXKit.seq({ 0.1, 0.16, 0 }, 0.3), alpha = FXKit.fade(0, 0.1, 0.5), color = FXKit.cs(RGB(255, 226, 150), GLOW), speed = NumberRange.new(0.3, 1), accel = V(0, 0.9, 0), rate = 9 * FXKit.DeviceScale }) else nil
+	local grip = V(0, 0, -1.45 * h) -- the middle between his hands, in his root's space, as the last frame's body left them
 	local face, back = CFrame.lookAlong(Vector3.zero, F), CFrame.lookAlong(Vector3.zero, -F)
 	local half = face * ANG(0, rad(-95), 0)
 	local turns = { { 0.04, k.Was }, { 0.44, c.Home }, { BEHIND, c.Home }, { BEHIND + 0.01, face }, { 2.3, face }, { 2.75, half }, { 3.1, face * ANG(0, rad(-170), 0) }, { FEAR, back }, { DARK, back }, { DARK + 0.01, face }, { HOME, face }, { HOME + 0.01, c.Home } }
@@ -1275,7 +1379,7 @@ function EventWays.Eclipse(c)
 	local function sky(w)
 		Lighting.EnvironmentDiffuseScale, Lighting.EnvironmentSpecularScale = wasEnv * w, wasSpec * w
 	end
-	local candle, rim, rim2 = k.light(GLOW), k.light(RGB(255, 178, 112)), k.light(RGB(255, 196, 150))
+	local candle, rim, rim2 = k.light(RGB(255, 184, 96)), k.light(RGB(255, 178, 112)), k.light(RGB(255, 196, 150))
 
 	k.sound(0.02, "CueWonder", { Land = K, FadeIn = 0.4 })
 	k.go(0.1, function() FlightFilm.Light(GONE, 0.9) end)
@@ -1371,18 +1475,19 @@ function EventWays.Eclipse(c)
 
 		-- the feather: it burns low as his heart sinks, and goes out
 		local flame = smooth((t - 0.05) / 0.4) * (1 - 0.3 * smooth((t - 2.4) / 0.7)) * (1 - smooth((t - DARK + 0.2) / 0.14)) * (1 + 0.06 * math.sin(23 * t))
-		local spot = FlightFilm.Root().CFrame * hands * CF(0, -0.25 * h - 0.75 * h * smooth((t - FEAR - 0.1) / 0.34), 0.35 * h * smooth((t - FEAR - 0.1) / 0.34))
+		local spot = FlightFilm.Root().CFrame * CF(grip)
 		for _, q in quill do
 			q.P.Transparency = if flame < 0.03 then 1 else 0
-			k.move(q.P, spot * ANG(rad(-12), 0.5 * math.sin(1.7 * t), rad(8)) * q.Off)
+			k.move(q.P, spot * ANG(rad(-10), 0.3 * math.sin(1.7 * t), rad(-30)) * q.Off)
 		end
-		if halo then
-			halo.Enabled = false
-			if flame < 0.03 then
-				halo:Clear()
-			end
+		shine.Enabled, shine.FillTransparency, shine.OutlineTransparency = flame > 0.03, 1 - 0.2 * flame, 1 - 0.9 * flame
+		wick.CFrame = spot * CF(0.3 * h, 0.6 * h, -0.12 * h)
+		halo = halo or Shine.Halo(wick, { Color = RGB(255, 178, 84), Size = 6 * h, Alpha = 0.55 })
+		halo.Show(flame)
+		if sparks then
+			sparks.Enabled = flame > 0.3
 		end
-		candle(spot.Position + (f.view.Position - spot.Position).Unit * (0.7 * h), 13, 2.2 * flame)
+		candle(spot.Position + U * (0.5 * h) + (f.view.Position - spot.Position).Unit * (0.8 * h), 11, 2.8 * flame)
 		-- the ring's light from before them: in the front view from behind the lens, in the last one a rim round each of them
 		local x = t - K
 		if x > 0 and t < SIT then
@@ -1407,6 +1512,7 @@ function EventWays.Eclipse(c)
 		end
 		act(rig, t, acts, up)
 		BodyPose.Ground(rig)
+		grip = (c.Tip(rig, { "Root", "Waist", "LArm", "LElbow" }, 0.12 * h) + c.Tip(rig, { "Root", "Waist", "RArm", "RElbow" }, 0.12 * h)) / 2
 		local x = t - K
 		local eye = if t < 1.1 then FlightFilm.Root().CFrame * V(0, 1.1 * h, -2.8 * h) elseif t < BEHIND then at(0, 0, 4) + c.Home.RightVector * (7 * h) elseif t < 2.25 then at(2.4, 2.6, 3.4) elseif t < FEAR + 0.3 then at(-6, 1.4, 3.4)
 			elseif x < 0.4 then at(2, 0, 0.6) elseif x < 0.95 then RING elseif x < 1.35 then at(-0.6, 3, 1.6) elseif t < HOME then RING else c.View.Position

@@ -22,8 +22,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local WingsConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("WingsConfig"))
+local WorkshopConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("WorkshopConfig"))
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
+local LuckMath = require(Shared:WaitForChild("LuckMath"))
 local Impact = require(script.Parent:WaitForChild("Impact"))
 local TierScene = require(script.Parent:WaitForChild("TierScene"))
 local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
@@ -274,13 +276,14 @@ local STAT_ICON = { "icon_speed", "icon_stamina", "icon_wingpower" }
 local COLUMN = { UDim2.fromScale(0.8, 0.36), UDim2.fromScale(0.8, 0.555), UDim2.fromScale(0.8, 0.75) } -- right of him, under the title
 
 local function statInfo(tier, worn)
-	local a, b, best = WingsConfig.List[worn or tier - 1] or WingsConfig.List[1], WingsConfig.List[tier] or WingsConfig.List[2], WingsConfig.List[#WingsConfig.List]
+	local a, b = WingsConfig.List[worn or tier - 1] or WingsConfig.List[1], WingsConfig.List[tier] or WingsConfig.List[2]
+	local trained = WorkshopConfig.Levels(game:GetService("Players").LocalPlayer:GetAttribute("Workshop")).Wings
 	return {
 		{ Label = "SPEED", From = a.Speed, To = b.Speed, Text = function(v)
 			return string.format("%d", math.round(v))
 		end },
-		-- how far, not how long: a flight takes about as long with any wings since the warp launch (2026-12-25)
-		{ Label = "DISTANCE", From = a.Speed * a.StaminaSeconds, To = b.Speed * b.StaminaSeconds, Max = best.Speed * best.StaminaSeconds, Text = function(v)
+		-- how far, the same number as in the Wing Shop and the training, not how long: a flight takes about as long with any wings since the warp launch (2026-12-25)
+		{ Label = "DISTANCE", From = LuckMath.Flies(a.Tier, trained), To = LuckMath.Flies(b.Tier, trained), Text = function(v)
 			return UITheme.fmtShort(v, true)
 		end },
 		{ Label = "WING POWER", From = a.WingPowerMult, To = b.WingPowerMult, Solo = true, Text = function(v)
@@ -347,21 +350,12 @@ function CineUI.WingStats(st, tier)
 			ic.Parent = card
 		end
 		big(UITheme.label(card, { Name = "Label", Text = info.Label, Position = UDim2.fromScale(0.665, 0.24), Size = UDim2.fromScale(0.6, 0.3), Color = UITheme.shade(c2, 0.55), ZIndex = 4, Stroke = 0.14 }))
-		local value = big(UITheme.label(card, { Name = "Value", Text = info.Text(if info.Solo then info.To else info.From), Position = UDim2.fromScale(0.665, if info.Max then 0.58 else 0.64),
-			Size = UDim2.fromScale(0.61, if info.Max then 0.38 else 0.46), ZIndex = 4, Stroke = 0.15 }))
+		local value = big(UITheme.label(card, { Name = "Value", Text = info.Text(if info.Solo then info.To else info.From), Position = UDim2.fromScale(0.665, 0.64),
+			Size = UDim2.fromScale(0.61, 0.46), ZIndex = 4, Stroke = 0.15 }))
 		local g = Instance.new("UIGradient")
 		g.Rotation, g.Color = 90, ColorSequence.new(WHITE, UITheme.shade(c2, 0.2))
 		g.Parent = value
-		local fill = nil
-		if info.Max then
-			local track = UITheme.frame(card, { Name = "Bar", Position = UDim2.fromScale(0.665, 0.87), Size = UDim2.fromScale(0.58, 0.12), Color = UITheme.Colors.CharcoalDeep, ZIndex = 4 })
-			UITheme.corner(track, 0.5)
-			fill = UITheme.frame(track, { Name = "Fill", Anchor = Vector2.new(0, 0.5), AnchorReason = "the bar fills from the left",
-				Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromScale(info.From / info.Max, 1), ZIndex = 5 })
-			UITheme.corner(fill, 0.5)
-			UITheme.gradient(fill, { c1, c2 }, 0)
-		end
-		deck.cards[i] = { holder = holder, scale = scale, value = value, fill = fill, info = info }
+		deck.cards[i] = { holder = holder, scale = scale, value = value, info = info }
 	end
 	for i = -1, #STAT_ICON do -- a picture loads only once it is drawn, and a card has a second of its own: a speck of each, now
 		local im = Instance.new("ImageLabel")
@@ -376,9 +370,6 @@ function CineUI.WingStats(st, tier)
 			local info = c.info
 			c.free = true
 			c.value.Text = if info.Solo then info.Text(info.To) else info.Text(info.From) .. " > " .. info.Text(info.To)
-			if c.fill then
-				c.fill.Size = UDim2.fromScale(math.clamp(info.To / info.Max, 0, 1), 1)
-			end
 			c.holder.Position, c.holder.Visible = COLUMN[i], true
 			c.scale.Scale = 1
 		end
@@ -414,9 +405,6 @@ function CineUI.WingStats(st, tier)
 				local u = math.clamp((os.clock() - t0) / s, 0, 1)
 				local v = info.From + (info.To - info.From) * (1 - (1 - u) ^ 3)
 				c.value.Text = if info.Solo then info.Text(info.To) else info.Text(info.From) .. " > " .. info.Text(v)
-				if c.fill then
-					c.fill.Size = UDim2.fromScale(math.clamp(v / info.Max, 0, 1), 1)
-				end
 				local k = math.floor(u * 6)
 				if k ~= last and u < 1 then
 					last = k

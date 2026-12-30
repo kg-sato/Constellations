@@ -10,6 +10,7 @@
 local RevealStage = require((script.Parent :: Instance):WaitForChild("RevealStage") :: ModuleScript) :: any
 local Kit = require((script.Parent :: Instance):WaitForChild("RevealWayKit") :: ModuleScript) :: any
 local FXKit = require(((script.Parent :: Instance).Parent :: Instance):WaitForChild("Flight"):WaitForChild("FXKit") :: ModuleScript) :: any
+local Shine = require(((script.Parent :: Instance).Parent :: Instance):WaitForChild("Flight"):WaitForChild("Shine") :: ModuleScript) :: any
 
 local V, RGB, turn = Vector3.new, Color3.fromRGB, CFrame.Angles
 local smooth, seg, linear, even, but, track, stage, struck = Kit.smooth, Kit.seg, Kit.linear, Kit.even, Kit.but, Kit.track, Kit.stage, Kit.struck
@@ -90,6 +91,7 @@ return function(K: any): any
 	local blocks: { BasePart }, places: { CFrame } = {}, {}
 	local stones: { any } = {}
 	local ends: { Attachment }, arcs: { Beam }, sparks: { ParticleEmitter } = {}, {}, {}
+	local knots: { { i: number, halo: any } } = {} -- a small knot of light at each fist: the cord goes in there, it is not cut off on the hand
 	local function build()
 		local function piece(name: string, material: Enum.Material, size: Vector3): BasePart
 			local p = Instance.new("Part")
@@ -119,6 +121,11 @@ return function(K: any): any
 			local p = piece("Stone", Enum.Material.SmoothPlastic, V(s * 1.3, s, s))
 			p.Color = if i % 2 == 0 then RGB(134, 136, 160) else RGB(150, 134, 128)
 			table.insert(stones, { p = p, at = -9, i = moves(p) })
+		end
+		for k = 1, 2 do
+			local p = piece("RopeKnot", Enum.Material.Neon, V(0.17, 0.17, 0.17))
+			p.Shape = Enum.PartType.Ball
+			knots[k] = { i = moves(p), halo = Shine.Halo(p, { Color = ELECTRIC, Size = 1.7, Alpha = 0.85, Star = true }) }
 		end
 		-- its light: a glow and two arcs from end to end, sparks at both
 		local hold = piece("RopeLight", Enum.Material.SmoothPlastic, V(0.2, 0.2, 0.2))
@@ -207,6 +214,7 @@ return function(K: any): any
 			return V(p.X, math.max(p.Y, 0.18), p.Z)
 		end
 		local new, old = vivid(seen), vivid(was)
+		local lens = (workspace.CurrentCamera :: Camera).CFrame.Position
 		-- one link: its core white-hot, its sheath in the colour; thin = how much of its full width
 		local function draw(i: number, from: Vector3, to: Vector3, thin: number, u: number)
 			local len = (to - from).Magnitude
@@ -216,7 +224,7 @@ return function(K: any): any
 			end
 			local p = pulse(u)
 			local cf = env.AtCF(CFrame.lookAt((from + to) / 2, to, if math.abs((to - from).Unit.Y) > 0.98 then V(1, 0, 0) else V(0, 1, 0)))
-			local w = thin * (0.13 + 0.04 * bright + 0.06 * p)
+			local w = thin * (0.13 + 0.04 * bright + 0.06 * p) * math.clamp((lens - cf.Position).Magnitude / 9, 0.3, 1) -- thinner close to the lens: its bends stay to be seen
 			local color = if u <= front then new else old
 			local core, sheath = blocks[i], blocks[LINKS + i]
 			core.Size, sheath.Size = V(w, w, len + 0.55 * w), V(2.5 * w, 2.5 * w, len + 1.1 * w)
@@ -228,7 +236,7 @@ return function(K: any): any
 		for i = 1, N do
 			if i <= n then
 				nodes[i] = node(i)
-				draw(i, nodes[i - 1], nodes[i], if held < 0.5 then 1 - 0.75 * i / n else 1 + 0.3 * (1 - i / n), i / n) -- (free it ends in a point)
+				draw(i, nodes[i - 1], nodes[i], if held < 0.5 then 1 - 0.75 * i / n elseif i == n then 0.62 else 1 + 0.3 * (1 - i / n), i / n) -- (free it ends in a point; held it narrows into the fist)
 			else
 				draw(i, b, b, 0, 1)
 			end
@@ -236,8 +244,15 @@ return function(K: any): any
 		-- through his other hand, and the end whips about on the lens's side of him
 		local rear = b:Lerp(two, won)
 		local bend = b:Lerp(rear, 0.5 + 0.2 * hash(3, flip)) + (up * (if flip % 2 == 0 then 0.16 else -0.16) + side * (0.1 * hash(4, flip))) * won
-		draw(N + 1, b, bend, 0.85 * won, 1)
-		draw(N + 2, bend, rear, 0.85 * won, 1)
+		draw(N + 1, b, bend, 0.6 * won, 1)
+		draw(N + 2, bend, rear, 0.6 * won, 1)
+		for k, knot in knots do
+			local p, on = if k == 1 then b else rear, if k == 1 then held else won
+			local toLens = env.Space:PointToObjectSpace(lens) - p
+			places[knot.i] = env.AtCF(if on > 0.5 then CFrame.new(p + toLens.Unit * 0.62) else AWAY)
+			knot.halo.Color(new)
+			knot.halo.Show(on * (0.75 + 0.25 * hash(k, flip)))
+		end
 		local from = rear
 		for i = 1, TAIL do
 			local beat = 0.5 + 0.12 * i

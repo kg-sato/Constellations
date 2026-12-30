@@ -27,6 +27,7 @@ local Flight = Client:WaitForChild("Flight")
 local FXKit = require(Flight:WaitForChild("FXKit"))
 local BodyPose = require(Flight:WaitForChild("BodyPose"))
 local EventSky = require(Flight:WaitForChild("EventSky"))
+local BlockFx = require(Client:WaitForChild("Pets"):WaitForChild("BlockFx"))
 local CloudCover = require(Client:WaitForChild("UI"):WaitForChild("CloudCover"))
 local RescueUI = require(Client:WaitForChild("UI"):WaitForChild("RescueUI"))
 local LightingFx = require(Flight:WaitForChild("LightingFx"))
@@ -101,6 +102,45 @@ local function penModels(into, list, plotIndex)
 					break
 				end
 			end
+		end
+	end
+end
+
+------------------------------------------------------------------------------------------------ the lawn
+
+-- round his landing it breaks open, ring after ring, and closes again: pieces of turf with their stud and the earth under them
+-- (tools/art/landing_set.py), none between him and the lens. -> fn(x), x = seconds since the blow; it clears up after itself
+local function breakLawn(at, floor, lens)
+	local list, last = {}, 0
+	local toLens = ((lens - at) * V(1, 0, 1)).Unit
+	for i, r in if FXKit.DeviceScale < 1 then { 4.6, 7.4 } else { 4.6, 7.4, 10.4 } do
+		local n = math.floor(2 * math.pi * r / 2.4)
+		for k = 1, n do
+			local a = (k + i * 0.5) / n * 2 * math.pi
+			local dir = V(math.cos(a), 0, math.sin(a))
+			local q = if dir:Dot(toLens) > 0.35 then nil else BlockFx.Piece("LandSod" .. k % 2 + 1)
+			if q then
+				local p = q[""].p
+				p.Size *= 0.84 + 0.3 * math.random()
+				local foot = V(at.X, floor - p.Size.Y / 2 - 0.08, at.Z) + dir * (r + 0.4 * (math.random() - 0.5))
+				local rest = CFrame.lookAt(foot, foot + dir)
+				p.CFrame, p.Parent = rest, FlightFilm.Room()
+				table.insert(list, { P = p, Rest = rest, Late = (r - 4.6) / 62 + 0.02 * math.random(), Up = 1.5 * (0.7 + 0.5 * math.random()) * (1.18 - 0.18 * i), Tip = -math.rad(10 + 14 * math.random()) })
+				last = math.max(last, (r - 4.6) / 62 + 0.56)
+			end
+		end
+	end
+	return function(x)
+		for _, q in if x > 0 then list else {} do
+			local t = x - q.Late
+			local up = if t <= 0 then 0 elseif t < 0.07 then 1 - (1 - t / 0.07) ^ 2 else 1 - math.clamp((t - 0.07) / 0.44, 0, 1) ^ 2
+			q.P.CFrame = q.Rest * CFrame.new(0, q.Up * up, 0) * CFrame.Angles(q.Tip * up, 0, 0)
+		end
+		if x > last then
+			for _, q in list do
+				q.P:Destroy()
+			end
+			table.clear(list)
 		end
 	end
 end
@@ -315,7 +355,7 @@ function HomecomingFilm.Play(o)
 				edge = if p.hand == j.hand then math.abs(p.side) + p.r else edge
 			end
 			j.side = j.hand * (edge + 0.5 + j.r)
-			pvc.SetRevealAir(m, true)
+			pvc.SetRevealAir(m, true, true)
 			table.insert(pets, j)
 		end
 	end
@@ -452,6 +492,7 @@ function HomecomingFilm.Play(o)
 
 	local cash = tonumber(o.Cash) or 0
 	local counter = nil
+	local lawn = nil
 	local LAST = if calm then 1.5 else L
 	local cues = {
 		{ At = if calm then 0.2 else K + 0.1, Keep = true, Do = function() -- a skip still shows what the run paid
@@ -480,12 +521,11 @@ function HomecomingFilm.Play(o)
 			cue(c)
 		end
 	elseif not calm then
-		local quake = FlightFilm.Quake(H.Position, { 4.6, 7.4, 10.4 }, 2.3, 1.5, low:Lerp(high, 0.5))
+		lawn = breakLawn(H.Position, floor, low:Lerp(high, 0.5))
 		cue({ At = K - 0.72, Sfx = "Hush", Opts = { For = 0.66, To = 0.08 } })
 		cue({ At = K - 0.3, Do = function() State.CineWings = "flare" end })
 		cue({ At = K, Shake = { 1.2, 0.35 } })
 		cue({ At = K, Do = function()
-			quake()
 			FlightFilm.Emit("HomeDust", H * CFrame.new(0, 0.6, 0), nil, 1)
 			FlightFilm.Emit("HomeHit", H * CFrame.new(0, 0.5, 0), Color3.fromRGB(255, 214, 120), 1)
 			State.PlaySfx("LandingBoom")
@@ -558,6 +598,9 @@ function HomecomingFilm.Play(o)
 			end
 			r.AssemblyLinearVelocity, r.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
 			stepPets(t, dt)
+			if lawn then
+				lawn(t - K)
+			end
 			if jobs then
 				hide(hidden, true)
 			end
@@ -580,6 +623,9 @@ function HomecomingFilm.Play(o)
 		end,
 		Done = function(why)
 			link:Disconnect()
+			if lawn then
+				lawn(math.huge)
+			end
 			State.CineWings = nil
 			CloudCover.Look()
 			local tours = o.Tour and why == "End" and not film.Skipped

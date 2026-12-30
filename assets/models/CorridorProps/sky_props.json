@@ -1,4 +1,121 @@
 {
+ "DragonRibs": {
+  "tris": 4318,
+  "size": [
+   62.0,
+   55.0,
+   16.0
+  ],
+  "objects": [
+   "DragonRibs",
+   "DragonRibsGlow"
+  ],
+  "centres": {
+   "DragonRibs": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "DragonRibsGlow": [
+    0.0,
+    -2.5,
+    0.0
+   ]
+  },
+  "glow_color": [
+   220,
+   80,
+   35
+  ],
+  "section": 7,
+  "ring": {
+   "inner_ratio": 0.6904,
+   "axis": [
+    0.0,
+    -0.3065,
+    0.0
+   ],
+   "beat_r": 163
+  }
+ },
+ "IceBlockRing": {
+  "tris": 3572,
+  "size": [
+   68.0,
+   79.0,
+   9.0
+  ],
+  "objects": [
+   "IceBlockRing",
+   "IceBlockRingGlow"
+  ],
+  "centres": {
+   "IceBlockRing": [
+    0.0,
+    0.5,
+    0.0
+   ],
+   "IceBlockRingGlow": [
+    0.0,
+    -5.5,
+    0.0
+   ]
+  },
+  "glow_color": [
+   120,
+   210,
+   245
+  ],
+  "section": 8,
+  "ring": {
+   "inner_ratio": 0.6076,
+   "axis": [
+    0.0,
+    0.0127,
+    0.0
+   ],
+   "beat_r": 185
+  }
+ },
+ "HullGate": {
+  "tris": 5242,
+  "size": [
+   64.0,
+   67.0,
+   8.0
+  ],
+  "objects": [
+   "HullGate",
+   "HullGateGlow"
+  ],
+  "centres": {
+   "HullGate": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "HullGateGlow": [
+    0.0,
+    2.5,
+    0.0
+   ]
+  },
+  "glow_color": [
+   40,
+   150,
+   118
+  ],
+  "section": 9,
+  "ring": {
+   "inner_ratio": 0.6547,
+   "axis": [
+    0.0,
+    -0.1343,
+    0.0
+   ],
+   "beat_r": 172
+  }
+ },
  "StormCitadel": {
   "tris": 1622,
   "size": [
@@ -1789,122 +1906,5 @@
    176
   ],
   "section": "mega"
- },
- "DragonRibs": {
-  "tris": 4318,
-  "size": [
-   62.0,
-   55.0,
-   16.0
-  ],
-  "objects": [
-   "DragonRibs",
-   "DragonRibsGlow"
-  ],
-  "centres": {
-   "DragonRibs": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "DragonRibsGlow": [
-    0.0,
-    -2.5,
-    0.0
-   ]
-  },
-  "glow_color": [
-   220,
-   80,
-   35
-  ],
-  "section": 7,
-  "ring": {
-   "inner_ratio": 0.6904,
-   "axis": [
-    0.0,
-    -0.3065,
-    0.0
-   ],
-   "beat_r": 163
-  }
- },
- "IceBlockRing": {
-  "tris": 3572,
-  "size": [
-   68.0,
-   79.0,
-   9.0
-  ],
-  "objects": [
-   "IceBlockRing",
-   "IceBlockRingGlow"
-  ],
-  "centres": {
-   "IceBlockRing": [
-    0.0,
-    0.5,
-    0.0
-   ],
-   "IceBlockRingGlow": [
-    0.0,
-    -5.5,
-    0.0
-   ]
-  },
-  "glow_color": [
-   120,
-   210,
-   245
-  ],
-  "section": 8,
-  "ring": {
-   "inner_ratio": 0.6076,
-   "axis": [
-    0.0,
-    0.0127,
-    0.0
-   ],
-   "beat_r": 185
-  }
- },
- "HullGate": {
-  "tris": 4674,
-  "size": [
-   64.0,
-   67.0,
-   8.0
-  ],
-  "objects": [
-   "HullGate",
-   "HullGateGlow"
-  ],
-  "centres": {
-   "HullGate": [
-    0.0,
-    -1.0,
-    0.0
-   ],
-   "HullGateGlow": [
-    0.0,
-    2.5,
-    0.0
-   ]
-  },
-  "glow_color": [
-   40,
-   150,
-   118
-  ],
-  "section": 9,
-  "ring": {
-   "inner_ratio": 0.6547,
-   "axis": [
-    0.0,
-    -0.1343,
-    0.0
-   ],
-   "beat_r": 172
-  }
  }
 }

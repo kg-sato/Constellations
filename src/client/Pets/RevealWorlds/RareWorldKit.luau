@@ -53,6 +53,7 @@ local RareEdges = require(script.Parent:WaitForChild("RareEdges")) :: any
 
 local Kit = {}
 Kit.FX = FXKit
+Kit.Shine = require(Client:WaitForChild("Flight"):WaitForChild("Shine")) :: any
 Kit.Ray = FXKit.tex("aura_ray") or FXKit.T.beamSoft -- a shaft of light painted for ribbons: its length runs down the picture
 Kit.Art = Art
 
@@ -594,8 +595,8 @@ end
 swap({ "ember" }, FXKit.tex("vfx_cubeglow_fb"), 1, true)
 swap({ "glow" }, FXKit.tex("vfx_cubeglow_fb"), 1.3, true) -- its halo is the smaller one
 swap({ "bubble" }, FT.cubes, 0.75, true)
-swap({ "line", "streak" }, FXKit.tex("vfx_cubestreak"), 1)
-swap({ "wisp" }, FXKit.tex("vfx_cubestreak"), 1, nil, 0.7) -- a gust is a longer and thinner row
+swap({ "line", "streak" }, FXKit.tex("vfx_cubestreak"), 0.6, nil, 1.1) -- (as small and thin as the raindrops: at full size a row looked like a ladder)
+swap({ "wisp" }, FXKit.tex("vfx_cubestreak"), 0.6, nil, 1.3) -- a gust is a longer and thinner row
 swap({ "ring", "ringHd" }, FXKit.tex("vfx_cubering"), 1)
 swap({ "petal" }, FXKit.tex("vfx_cubepetal"), 1)
 swap({ "feather" }, FXKit.tex("vfx_cubefeather"), 1)

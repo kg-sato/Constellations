@@ -2,7 +2,7 @@
 -- PopScene (owner, 2026-12-22: "make sure no backgrounds are stale solids, always have some creative direction"): the painted
 -- air behind CineUI's reward scene and inside its tiles. TierScene's engine draws and moves it: one clock, and one still under
 -- Reduced Motion.
---   PopScene.Sky(frame, color)   behind the whole scene: evening over a sea of clouds, temples on their islands, the gift's own
+--   PopScene.Sky(frame, color)   behind the whole scene: evening over a sea of block clouds, temples on their islands, the gift's own
 --                                light in the middle, its rays in the first reward's colour
 --   PopScene.Light(k, now)       how strongly that light and its rays shine, 0 to 1
 --   PopScene.Tile(card, color, picture, corner)   inside a turned tile: the reward's picture drifts by in rows, light turns
@@ -55,7 +55,7 @@ local function sea(c, y, secs, w, dip) -- a row of the sea of clouds, two pictur
 	end }
 end
 local function sky(c)
-	local warm = mix(c, 0.78, { 255, 220, 140 })
+	local rose = mix(c, 0.86, { 255, 156, 226 }) -- (gold rays over the violet night mixed to olive: they only make it lighter, violet to rose, gold in the middle alone)
 	return { rank = 60, still = 3, lit = NONE,
 		cam = function(t)
 			return 0.006 * wave(t, 9), 0.008 * wave(t, 7, 0.2), 1.04
@@ -65,20 +65,26 @@ local function sky(c)
 			{ "stars", w = 1.3, a = 0.7, move = function(t)
 				return 0, -0.1 + 0.02 * wave(t, 30)
 			end },
-			{ "glow", w = 2.3, c = { 255, 206, 104 }, move = function(t)
-				return 0, 0.05, nil, (0.66 + 0.06 * wave(t, 2.6)) * (0.35 + 0.65 * shine(t))
+			{ "glow", w = 2.4, c = { 214, 112, 255 }, move = function(t)
+				return 0, 0.05, nil, (0.7 + 0.06 * wave(t, 2.6)) * (0.35 + 0.65 * shine(t))
 			end },
-			{ "rays", w = 2.2, y = 0.035, a = 0.75, c = warm, move = function(t)
+			{ "rays", w = 2.2, y = 0.035, a = 0.5, c = rose, move = function(t)
 				return nil, nil, t * 7, shine(t)
 			end },
-			{ "rays", w = 1.5, y = 0.035, a = 0.5, c = { 255, 244, 206 }, move = function(t)
+			{ "rays", w = 1.5, y = 0.035, a = 0.45, c = { 255, 206, 236 }, move = function(t)
 				return nil, nil, -t * 11, shine(t)
 			end },
-			by("isle_cloud", 0.22, FAR, -0.12, 90, 0.1, 2, 0.006),
-			hover("isle_temple", 0.12, { 196, 176, 244 }, -0.4, 0.05, 7),
+			{ "glow", w = 1.25, c = { 255, 176, 186 }, move = function(t)
+				return 0, 0.05, nil, 0.8 * shine(t)
+			end },
+			{ "glow", w = 0.7, c = { 255, 226, 150 }, move = function(t)
+				return 0, 0.05, nil, (0.86 + 0.06 * wave(t, 2.6)) * shine(t)
+			end },
+			by("cloud_mid", 0.24, FAR, -0.15, 90, 0.1, 2, 0.006),
+			hover("pets_home", 0.07, { 206, 190, 250 }, -0.4, -0.13, 7), -- (over the row of the cards: behind it one saw only its waterfall)
 			sea(FAR, 0.2, 60, 1.5, 0.006),
-			by("isle_cloud", 0.38, { 206, 184, 255 }, -0.27, -52, 0.3, 2, 0.008),
-			hover("isle_temple", 0.22, { 255, 240, 246 }, 0.43, 0.03, 5),
+			by("cloud_mid", 0.36, { 214, 194, 255 }, -0.24, -52, 0.3, 2, 0.008),
+			hover("pets_home", 0.12, { 250, 236, 255 }, 0.42, -0.125, 5),
 			sea({ 200, 172, 250 }, 0.27, -44, 1.7, 0.008),
 			sea(NEAR, 0.36, 30, 2, 0.01),
 			{ "feather", w = 0.13, n = 4, move = function(t, i)

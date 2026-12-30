@@ -91,8 +91,12 @@ function World.Prepare(env: any)
 	end
 	r.stone = set:Piece("RockB", { World = "Stage", Scale = 0.09, Color = RGB(96, 98, 112) })
 	r.flint = set:Piece("RockA", { World = "Stage", Scale = 0.07, Color = RGB(82, 84, 98) })
-	r.ember = set:Piece("EmberGlow", { Color = COAL, Middle = true })
-	set:Trail(r.ember, 1.4, 0.4, FXKit.cs(PALE, EMBER))
+	r.ember = set:Piece("EmberGlow", { Color = RGB(255, 232, 196), Middle = true }) -- white-hot: it is the only light there is
+	local tail = set:Trail(r.ember, 0.6, 0.26, FXKit.cs(PALE, EMBER)) -- a thin line of fire: a broad one hung before him like a brown cloth
+	if tail then
+		tail.Texture = T.trail or ""
+		r.halo = Kit.Shine.Halo(r.ember.Part, { Color = EMBER, Size = 3, Alpha = 0.9, Star = true })
+	end
 	r.fire = set:Piece("FireGlow", {})
 	local core = V(0, 5, 0)
 	for i, q in r.rocks do
@@ -345,6 +349,9 @@ function World.Step(env: any, film: any, dt: number)
 	if at and w < FIRST + HOP * #ROUND then
 		r.emberAt = at
 		set:Size(r.ember, size * (1 + 0.08 * math.sin(w * 23)))
+		if r.halo then
+			r.halo.Size(size * (7.5 + 0.9 * math.sin(w * 19)))
+		end
 		set:Put(r.ember, CFrame.new(at) * CFrame.Angles(w * 5, w * 7, 0))
 	else
 		set:Hide(r.ember)

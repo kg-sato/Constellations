@@ -246,7 +246,7 @@ def inside(job):
         c, nor, there = got["col"][..., :3], got["nor"][..., :3] * 2 - 1, got["col"][..., 3] > .5
         out = sky(shot) if shot[5] else np.zeros((2 * H_, 2 * W_, 3)) + np.array((.05, .05, .2))
         lit = there & (c[..., 0] + c[..., 1] + c[..., 2] >= 29)
-        out[lit] = np.clip(c[lit] - 10, 0, 1)
+        out[lit] = np.interp(np.clip(c[lit] - 10, 0, 1) * 255, (0, 21, 42, 63, 84, 105, 126, 147, 162), (0, 10, 15, 43, 99, 165, 215, 249, 255)) / 255      # how Studio shows Neon (Pets/BlockFx, GIVE and SHOWS)
         rock = there & ~lit
         out[rock] = W.in_game(W.LOOK[job["sec"]], np.clip(c[rock], 0, 1), nor[rock])
         W.write_png(out.reshape(H_, 2, W_, 2, 3).mean((1, 3)), "%s_%02d.png" % (job["out"], n))

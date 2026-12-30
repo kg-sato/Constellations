@@ -57,6 +57,10 @@ local VIOLET: Family = {
 -- the mantle: how far behind, how far aside, how wide, which colour of HOT (studs for a body of size 1)
 local MANTLE = { { 1.6, 0, 5.2, 1 }, { 4.2, 1.5, 4.7, 2 }, { 4.8, -1.6, 4.3, 3 }, { 8, 0.5, 3.8, 4 } }
 
+-- where each crack of the model LandCrack lies: middle x, z, length, angle; tools/art/landing_set.py prints them
+local CRACKS = { { 28.6, -1.5, 16.3, -0.11 }, { 24.1, 10.0, 12.0, 0.31 }, { 19.1, 20.1, 16.8, 0.76 }, { -11.3, 24.9, 17.2, 1.97 }, { -20.4, 16.4, 13.1, 2.38 }, { -26.5, 9.0, 15.5, 2.71 },
+	{ -25.8, -5.5, 12.2, -3.05 }, { -21.8, -15.2, 13.7, -2.57 }, { -10.9, -22.4, 12.3, -2.11 }, { 0.8, -27.6, 18.2, -1.60 }, { 15.4, -19.5, 11.3, -0.92 }, { 25.4, -12.6, 16.5, -0.51 } }
+
 M.FIRE, M.SPARK, M.VIOLET = FIRE, SPARK, VIOLET
 
 type Fire = { puffs: { any }, on: boolean, v: Vector3, last: Vector3?, dir: Vector3, size: number, k: number, owed: number, rate: number, shell: { any }, of: Family,
@@ -157,9 +161,24 @@ function M.New(space: CFrame, n: number, calm: boolean, B: any): any
 	end
 
 	-- the blows -------------------------------------------------------------------------------------------------------------------------
-	local cracks = piece("Cracks", true)
+	-- the cracks: a dark edge, light in the depth, broken plates beside them, and the light they throw on the floor (tools/art/landing_set.py)
+	local cracks = BlockFx.Piece("LandCrack")
+	local vein: BasePart? = cracks and cracks.GlowVein.p
+	for _, q in cracks or {} do
+		q.p.CFrame, q.p.Parent = space * AWAY, folder
+	end
+	local glows: { { p: BasePart, gui: SurfaceGui, im: ImageLabel, at: CFrame } } = {}
+	for _, c in if cracks then CRACKS else {} do
+		local p, g, im = Instance.new("Part"), Instance.new("SurfaceGui"), Instance.new("ImageLabel")
+		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
+		p.Name, p.Size, p.Transparency, p.CFrame = "CrackLight", Vector3.new(1.7 * c[3], 0.05, 13), 1, space * AWAY
+		g.Face, g.SizingMode, g.CanvasSize, g.LightInfluence, g.Brightness, g.Enabled = Enum.NormalId.Top, Enum.SurfaceGuiSizingMode.FixedSize, Vector2.new(96, 96), 0, 2, false
+		im.BackgroundTransparency, im.Size, im.Image, im.Parent = 1, UDim2.fromScale(1, 1), UITheme.asset("vfx_glow") or "", g
+		g.Parent, p.Parent = p, folder
+		table.insert(glows, { p = p, gui = g, im = im, at = CFrame.new(c[1], 0.06, c[2]) * CFrame.Angles(0, -c[4], 0) })
+	end
 	local crackT, crackV, smokeAt = -1, Vector3.zero, 0
-	local CRACK = { HOT[1], HOT[2], HOT[3], HOT[4], HOT[5], G(110, 28, 30) }
+	local COOL = { Color3.new(1, 1, 1), RGB(255, 236, 214), RGB(255, 186, 150), RGB(222, 112, 92), RGB(140, 52, 50), RGB(74, 26, 30) } -- laid over the vein's own colours
 	local lightT, lightK = 99, 0
 	local function around(i: number, count: number, jitter: number): Vector3 -- a direction along the ground
 		local a = 2 * math.pi * (i + jitter * (dice:NextNumber() - 0.5)) / count
@@ -173,7 +192,7 @@ function M.New(space: CFrame, n: number, calm: boolean, B: any): any
 		lightT, lightK = 0, if full then 1 else math.max(lightK, 0.6)
 		-- a body of light, and rays of it
 		B.Add("Core", { v = v + Vector3.new(0, 4 * s, 0), size = { 3 * s, 11 * s, 1 }, grow = 0.45, life = 0.2, tone = of.light, spin = 1 })
-		B.Star(v + Vector3.new(0, 7 * s, 0), 46 * s, 0.24)
+		B.Star(v + Vector3.new(0, 5 * s, 0), 34 * s, if full then 0.34 else 0.28, floor)
 		-- the ball of fire: its heart first, then lumps that break out of it on every side
 		for i = 1, math.ceil((if full then 24 else 8) * few) do
 			local up = dice:NextNumber(0.05, 1)
@@ -203,6 +222,9 @@ function M.New(space: CFrame, n: number, calm: boolean, B: any): any
 		end
 		if full then
 			crackT, crackV, smokeAt = 0, v, 0.3
+			if vein and cracks then
+				vein.Material, cracks.TintChips.p.Color = NEON, ground[1]
+			end
 		end
 	end
 	function T.Hit(v: Vector3, size: number, ground: { Color3 })
@@ -239,8 +261,11 @@ function M.New(space: CFrame, n: number, calm: boolean, B: any): any
 		if only then
 			return
 		end
-		if cracks then
-			cracks.p.CFrame = space * AWAY
+		for _, q in cracks or {} do
+			q.p.CFrame = space * AWAY
+		end
+		for _, q in glows do
+			q.gui.Enabled = false
 		end
 		crackT, lightK = -1, 0
 	end
@@ -286,7 +311,7 @@ function M.New(space: CFrame, n: number, calm: boolean, B: any): any
 				trail(f, dt)
 			end
 		end
-		if cracks and crackT >= 0 then
+		if crackT >= 0 then
 			crackT += dt
 			while smokeAt < crackT and crackT < SMOKES do -- the column: out of the hole behind the clouds, thinner and slower as the fire dies
 				local w = 1 - smokeAt / SMOKES
@@ -297,14 +322,24 @@ function M.New(space: CFrame, n: number, calm: boolean, B: any): any
 			end
 			local k = 1 - (1 - math.min(crackT / 0.22, 1)) ^ 3
 			local cold = math.clamp(crackT / 4.2, 0, 1)
-			cracks.p.Size = cracks.size * Vector3.new(k, 1, k)
-			cracks.p.CFrame = space * CFrame.new(crackV + Vector3.new(0, 0.12, 0))
-			if cold < 1 then
-				local x = cold * (#CRACK - 1)
-				local i = math.min(math.floor(x), #CRACK - 2)
-				cracks.p.Color = CRACK[i + 1]:Lerp(CRACK[i + 2], x - i)
-			elseif cracks.p.Material == NEON then
-				cracks.p.Material, cracks.p.Color = PLAIN, RGB(52, 34, 44)
+			local wide = Vector3.new(k, 1, k)
+			for _, q in cracks or {} do
+				q.p.Size = q.size * wide
+				q.p.CFrame = space * CFrame.new(crackV + Vector3.new(0, 0.12, 0) + q.off * wide)
+			end
+			if vein and cold < 1 then
+				local x = cold ^ 1.7 * (#COOL - 1) -- it stays hot for a while
+				local i = math.min(math.floor(x), #COOL - 2)
+				vein.Color = COOL[i + 1]:Lerp(COOL[i + 2], x - i)
+			elseif vein and vein.Material == NEON then
+				vein.Material, vein.Color = PLAIN, RGB(120, 60, 60)
+			end
+			local throb = if calm then 1 else 1 + 0.1 * math.sin(5 * crackT)
+			for _, q in glows do
+				q.gui.Enabled = cold < 1
+				q.p.CFrame = space * CFrame.new(crackV) * CFrame.new(q.at.Position * wide) * q.at.Rotation
+				q.im.ImageColor3 = RGB(255, 138, 40):Lerp(RGB(214, 48, 30), cold)
+				q.im.ImageTransparency = 1 - 0.85 * k * throb * (1 - cold ^ 2)
 			end
 		end
 	end

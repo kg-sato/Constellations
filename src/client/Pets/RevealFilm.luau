@@ -531,7 +531,7 @@ function RevealFilm.Play(p: any): any
 			f.kd, f.ks = math.max(f.kd, dent), math.max(f.ks, shake)
 		end,
 		Leak = function(n: number, reach: number, alpha: number)
-			C.Leak(1, n, reach, alpha)
+			C.Leak(1, n, reach, alpha, env.Avatar.Head())
 		end,
 		Lift = function(studs: number)
 			C.Lift(1, studs)

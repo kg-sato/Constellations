@@ -94,7 +94,18 @@ function World.Prepare(env: any)
 	for _, side in { -1, 1 } do
 		for i, c in PLUMES do
 			if not (env.Phone and (i == 4 or i == 7 or i == 10)) then
-				table.insert(r.plumes, { p = set:Piece(c[1], { Scale = c[2] :: number, Color = RGB(255, 206, 138) }), side = side, i = i, t = c[3] :: number, open = math.rad(c[4] :: number) })
+				local q: any = { p = set:Piece(c[1], { Scale = c[2] :: number, Color = RGB(176, 70, 20) }), side = side, i = i, t = c[3] :: number, open = math.rad(c[4] :: number) }
+				if q.p.Part then -- the plume is only the quill: fire runs up it, white at the root, red and ragged past its tip
+					q.root, q.tip = Instance.new("Attachment"), Instance.new("Attachment")
+					q.root.Parent, q.tip.Parent = q.p.Part, q.p.Part
+					local b = Instance.new("Beam")
+					b.Texture, b.TextureMode, b.TextureSpeed = FXKit.tex("vfx_fire_strip") or T.beamSoft, Enum.TextureMode.Stretch, if env.Calm then 0.2 else 0.9 + 0.1 * (i % 4)
+					b.LightEmission, b.LightInfluence, b.FaceCamera, b.Segments, b.Brightness = 0.6, 0, true, 6, 1.6
+					b.Width0, b.Width1 = 1.7 * q.p.Part.Size.X, 0.6 * q.p.Part.Size.X
+					b.Color, b.Transparency = FXKit.cs(WHITE, RGB(255, 226, 150), GOLD, FIRE), FXKit.seqT({ 0, 0.1, 0.7, 0.05, 1, 1 })
+					b.Attachment0, b.Attachment1, b.Parent = q.root, q.tip, q.p.Part
+				end
+				table.insert(r.plumes, q)
 			end
 		end
 	end
@@ -365,7 +376,11 @@ function World.Step(env: any, film: any, dt: number)
 		local a = Kit.lerp(-1.45, q.open, out) + lift * (1 + 0.2 * q.t)
 		local root = hang + armAt(q.side, q.t, lift, 0.3 + 0.7 * Kit.out(w, AT.wings + 0.5, AT.wings + 1.05, 2)) - V(0, 0, 0.5 * q.i)
 		local size = math.max(0.05, 0.3 + 0.7 * out) * (1 - 0.14 * fade)
-		set:Size(q.p, V(1 + 0.05 * math.sin(w * 13 + q.i), size * (1 + 0.03 * math.sin(w * 17 + q.i * 2)), 1))
+		set:Size(q.p, V(0.34 + 0.04 * math.sin(w * 13 + q.i), size * (1 + 0.03 * math.sin(w * 17 + q.i * 2)), 1))
+		if q.root then
+			local long = q.p.Part.Size.Y
+			q.root.Position, q.tip.Position = V(0, -0.46 * long, 0), V(0, 0.72 * long, 0)
+		end
 		set:Put(q.p, CFrame.new(root) * CFrame.Angles(0, q.side * -0.16, -q.side * (math.pi / 2 - a)))
 	end
 	for i, f in r.fires do

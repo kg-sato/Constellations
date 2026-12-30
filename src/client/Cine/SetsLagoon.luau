@@ -38,7 +38,7 @@ local WALLS = { { 0, 164, 0.52 }, { 60, 158, 0.52 }, { -60, 158, 0.52 }, { 120, 
 local AIR = Sets.Section(15, { ClockTime = 14, Brightness = 2, AtmosphereDensity = 0.36 }) -- its light, a little more water before the far things
 
 local function build(w)
-	local S = { reef = {}, stars = {}, fry = {}, shoal = {}, rays = {}, behind = {} }
+	local S = { reef = {}, stars = {}, kelp = {}, fry = {}, shoal = {}, rays = {}, behind = {} }
 	for i, c in WALLS do
 		local at = V(c[2] * math.sin(rad(c[1])), -26, -c[2] * math.cos(rad(c[1])))
 		local wall = w.Prop("ReefWall", CFrame.lookAt(at, V(0, at.Y, 0)), c[3])
@@ -47,8 +47,12 @@ local function build(w)
 		end
 	end
 	local function rock(name, cf, s)
-		for _, p in Sets.Parts(w.Prop(name, cf, s)) do
+		local m = w.Prop(name, cf, s)
+		for _, p in Sets.Parts(m) do
 			table.insert(if p.Name:find("Glow") then S.stars else S.reef, p)
+			if p.Name:find("Kelp") then
+				table.insert(S.kelp, { p = p, at = m:GetPivot(), rel = m:GetPivot():ToObjectSpace(p.CFrame), wide = if name == "LagoonArch" then 0.5 else 2.6 })
+			end
 		end
 	end
 	rock("LagoonDeep", CF(0, -4, 0))
@@ -150,6 +154,9 @@ return WingStage.New({
 		Sets.Paint(S.stars, DIM:Lerp(STAR, glow))
 		for _, e in S.giant.all do
 			e.p.Color = if e.p.Name:find("GlowEye") then rgb(255, 96, 18) elseif e.p.Name:find("Glow") then DIM:Lerp(STAR, glow) else DUSK:Lerp(DAY, glow)
+		end
+		for i, k in if w.Calm then {} else S.kelp do -- the weed sways, every bed in its own time
+			k.p.CFrame = k.at * ANG(rad(k.wide * math.sin(T * 1.3 + 1.7 * i)), 0, rad(k.wide * math.sin(T * 0.9 + 2.3 * i))) * k.rel
 		end
 		for _, b in S.rays do
 			b.Brightness = 0.6 + 0.5 * glow

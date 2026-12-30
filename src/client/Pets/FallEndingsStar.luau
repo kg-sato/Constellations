@@ -56,9 +56,11 @@ function M.Add(K: any, G: any, C: any, quick: boolean): { any }?
 	end
 	-- grass round the lens, a butterfly on the flower
 	local grass: { any } = {}
-	local BLADE = site.Cover[1]:Lerp(GREEN, 0.3):Lerp(WHITE, 0.12)
+	local BLADE = site.Cover[1]:Lerp(GREEN, 0.55):Lerp(WHITE, 0.22) -- the blades are darker toward their roots by themselves
 	for i, q in { { -2.9, 37.6, 0.62 }, { -4.6, 36.2, 0.8 }, { 0.9, 36.4, 0.74 }, { 2.2, 34.6, 0.9 }, { -2.2, 33, 0.7 }, { -6.6, 33, 0.95 }, { 5, 31.6, 1 } } do
-		grass[i] = { q = C.New(if i % 2 == 0 then "Tuft1" else "Tuft2", V(1, 1, 1) * q[3], BLADE:Lerp(site.Cover[2], 0.3 * rnd(i))), at = V(q[1], TOP - 0.05, q[2]), turn = 2.4 * i }
+		local tone = BLADE:Lerp(site.Cover[2], 0.3 * rnd(i))
+		local tuft = C.New("LandGrass" .. 1 + i % 2, V(1, 1, 1) * q[3], tone)
+		grass[i] = { q = if tuft.p then tuft else C.New("Tuft" .. 1 + i % 2, V(1, 1, 1) * q[3], tone), at = V(q[1], TOP - 0.05, q[2]), turn = 2.4 * i }
 	end
 	local function lawn(lean: number)
 		for i, q in grass do
@@ -169,7 +171,7 @@ function M.Add(K: any, G: any, C: any, quick: boolean): { any }?
 				{ 0, "SparkleRise", { Volume = 0.35, Pitch = 1.2, For = SPLIT, FadeOut = 0.4 } }, { SPLIT - 0.1, "WhooshBig", { Volume = 0.9, Land = real - SPLIT + 0.1 } }, { OFF, "FeatherFlutter", { Volume = 0.2, Pitch = 1.8 } },
 				{ SPLIT, function()
 					local v = ground(HOME:Lerp(HIGH, R1))
-					B.Star(v, 90, 0.3)
+					B.Star(v, 64, 0.34)
 					K.strike(0.5)
 				end }, { SPLIT + 0.12, "HitBoom", { Volume = 0.5, Pitch = 0.8 } } }
 			for i = 1, n do

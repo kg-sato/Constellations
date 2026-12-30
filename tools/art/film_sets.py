@@ -37,7 +37,7 @@ MARBLE = {"Marble": (212, 210, 224), "MarbleD": (176, 174, 198), "MarbleL": (234
 
 def dais(name, pal):
     """a small floating altar of marble, 52 studs across, top at y 0; three stone feathers rise from its rim at 90, 210 and
-    330 degrees (first one at +Z) with a gem each: Glow1, Glow2, Glow3. GlowR = the ring inlaid in its floor. Origin: the
+    330 degrees (first one at +Z); before each the film sets a FusionLamp. GlowR = the ring inlaid in its floor. Origin: the
     middle of the top."""
     m = K.Model(name, pal, stud=(1.5, 1.5))
     g = m.grid(1.5, (-39, -36, -39), (39, 36, 39))
@@ -50,7 +50,7 @@ def dais(name, pal):
     g.put("MarbleD", (r < 24) & top & ((np.floor(r / 5).astype(int) + np.floor((a + math.pi) / (math.pi / 6)).astype(int)) % 2 == 0))
     g.put("Gold", (r < 26) & (r > 23.6) & top)
     g.put("GlowR", (r < 14.4) & (r > 12) & top)
-    for i, deg in enumerate((90, 210, 330)):
+    for deg in (90, 210, 330):
         t = math.radians(deg)
         c, n = np.array((math.cos(t), 0, math.sin(t))), np.array((-math.sin(t), 0, math.cos(t)))
         base = c * 27
@@ -58,12 +58,34 @@ def dais(name, pal):
         for k, (lean, L, off) in enumerate(((0.16, 33, 0), (0.30, 26, 4.2), (0.30, 26, -4.2))):
             tip = base + c * L * lean + np.array((0, L, 0)) * math.cos(lean) + n * off * 1.9
             g.put("MarbleL" if k == 0 else "Marble", g.feather(base + n * off * 0.6 + np.array((0, 1, 0)), tip, 7.5, 3, tuple(c)))
-        g.put("Gold", g.ell(base + np.array((0, 6, 0)), (4.2, 5.2, 4.2)))
-        at = base + np.array((0, 7, 0)) - c * 2.2
-        gx, gy, gz = g.loc(at)
-        gem = g.ell(at, (3.1, 4.2, 3.1))
-        g.put("Glow%d" % (i + 1), gem)
-        g.heat(gem, np.maximum(0.6, 0.95 - 0.7 * ((gx / 3.1) ** 2 + (gy / 4.2) ** 2 + (gz / 3.1) ** 2) + 0.3 * gy / 4.2), 5)  # a stone lit from inside, not a disc; nowhere black
+    return m
+
+
+@model("Fusion")
+def FusionLamp():
+    """what stands before a winged stone: a shrine of gold steps, 10 wide, 14 tall, its niche closed at the back, and in it a cut crystal
+    (GlowGem) out of steps, bright in its middle and darker to its rim. Without the crystal it is an empty niche. Origin: the middle of
+    its foot, its front at -Z"""
+    m = K.Model("FusionLamp", MARBLE)
+    g = m.grid(0.5, (-5.5, 0, -3), (5.5, 14.5, 3))
+    X, Y, Z = abs(g.X), g.Y, g.Z
+    for y0, y1, w, z, k in ((0, 1, 5.5, -3, "MarbleL"), (1, 2, 5, -2.5, "Gold"), (2, 11.5, 4.5, -1.5, "Marble"), (11.5, 12.5, 5, -2.5, "Gold"), (12.5, 13.5, 3.5, -2, "MarbleL"), (13.5, 14.5, 1.5, -1.5, "Gold")):
+        g.put(k, (X < w) & (Y > y0) & (Y < y1) & (Z > z))
+    arch = (X < 3.5) & (Y > 2) & (Y < 11.5 - np.clip(X - 1.5, 0, 9))  # its head goes in by steps
+    g.put("Gold", (X < 4.5) & (Y > 2) & (Y < 11.5) & (Z > -2) & (Z < -1) & (X > 3.5))
+    g.put("GoldD", (X < 4.5) & (Z > -2) & (Z < -1) & (Y > 2) & (Y < 11.5) & ~arch & (X < 3.5))
+    g.cut(arch & (Z < 1.5))
+    g.put("Dark", arch & (Z > 1.5) & (Z < 2.5))
+    row = np.floor(Y - 4)  # a pair of wings in relief on the back wall, to be seen when the crystal is gone: five rows of feathers, each longer than the one under it
+    wing = arch & (Z > 1) & (Z < 1.5) & (row >= 0) & (row < 5) & (X > .5) & (X < 1 + .5 * row)
+    g.put("Gold", wing & (row % 2 == 0))
+    g.put("GoldD", wing & (row % 2 == 1))
+    c = m.grid(0.5, (-3, 2, -3), (3, 11, 1))
+    x, y, z = abs(c.X), abs(c.Y - 6.5), abs(c.Z + 1)
+    gem = (x + z < 3.1 - .75 * np.floor(np.maximum(y - 1.4, 0) / .75)) & (x < 2.6) & (z < 1.6) & (y < 4)
+    c.put("GlowGem", gem)
+    q = np.maximum(x / 2.6, y / 4)
+    c.heat(gem, np.where(q < .34, 1, np.where(q < .62, .72, .4)), 7)
     return m
 
 
@@ -74,11 +96,11 @@ def FusionDais():
 
 @model("Fusion")
 def FusionDaisDusk():
-    """the same altar in shade, without its gems and its ring: it takes the other's place when the light draws in to the comets.
+    """the same altar in shade, without its ring: it takes the other's place when the light draws in to the comets.
     A mesh with a picture on it cannot be shaded by the game, and in the morning light the pale one burnt out to white."""
     shade = {k: tuple(v * t for v, t in zip(c, (0.78, 0.74, 0.7) if k.startswith("Gold") else (0.54, 0.53, 0.67))) for k, c in MARBLE.items()}
     m = dais("FusionDaisDusk", shade)
-    m.leave = ("GlowR", "Glow1", "Glow2", "Glow3")
+    m.leave = ("GlowR",)
     return m
 
 
@@ -216,9 +238,9 @@ def HallBay():
 
 @model("Hall")
 def HallPlinth():
-    """a statue's plinth, 36 studs tall, 62 wide (x), 108 long (z), its front at -Z. GlowTrim lights with the statue.
-    Origin: the middle of its top."""
-    m = K.Model("HallPlinth", MARBLE, ao=False, stud=(3, 3))
+    """a statue's plinth, 36 studs tall, 62 wide (x), 108 long (z), its front at -Z. GlowTrim, a groove round it, lights with the
+    statue, and TintWash, the stone over and under the groove, takes its light. Origin: the middle of its top."""
+    m = K.Model("HallPlinth", dict(MARBLE, TintWash=K.neutral()), ao=False, stud=(3, 3), studs=("", "TintWash"))
     g = m.grid(3, (-36, -57, -60), (36, 0, 60))
     X, Y, Z = g.X, g.Y, g.Z
     for y0, y1, hx, hz, k in ((-57, -36, 24, 45, "MarbleD"), (-36, -30, 33, 57, "MarbleD"), (-30, -9, 27, 51, "Marble"), (-9, -6, 30, 54, "Gold"), (-6, 0, 33, 57, "MarbleL")):
@@ -235,7 +257,20 @@ def HallPlinth():
     top = (Y > -3) & (Y < 0)
     g.put("MarbleD", top & (abs(X) < 24) & (abs(Z) < 48) & ((np.floor((X + 24) / 12).astype(int) + np.floor((Z + 48) / 12).astype(int)) % 2 == 0))
     g.put("Gold", top & (abs(X) < 27) & (abs(Z) < 51) & ~((abs(X) < 24) & (abs(Z) < 48)))
-    g.put("GlowTrim", (Y > -12) & (Y < -9) & (abs(X) < 30) & (abs(Z) < 54) & ~((abs(X) < 27) & (abs(Z) < 51)))
+    shell = lambda a, b: (abs(X) < a) & (abs(Z) < a + 24) & ~((abs(X) < b) & (abs(Z) < b + 24))  # noqa: E731
+    g.put("GlowTrim", (Y > -12) & (Y < -9) & shell(27, 24))  # it lies in the stone, between two lips
+    wash = ((Y > -15) & (Y < -12) & shell(30, 24)) | ((Y > -18) & (Y < -15) & shell(27, 24)) & g.solid
+    g.put("TintWash", wash)
+    g.heat(wash, np.where(Y > -15, 1, .55))
+    f = m.grid(1.5, (-27, -27, -48), (27, -12, 51))  # a pair of wings in relief in every panel, gold and marble by turns
+    for (u, v, half, on) in ((abs(f.X), f.Z, 51, abs(f.Z) < 48), (f.Z, f.X, 27, abs(f.X) < 27)):
+        n = np.floor((v + half) / 18)
+        mid = abs(v + half - 18 * n - 9)
+        row = np.floor((-16.5 - f.Y) / 1.5)  # from its upper edge down: each row of feathers a step shorter
+        wing = on & (u > (24 if half == 51 else 48)) & (u < (25.5 if half == 51 else 49.5)) & (row >= 0) & (row < 7) & (mid > .8) & (mid < 6.1 - .75 * row)
+        for i, (a, b) in enumerate((("Gold", "GoldD"), ("MarbleL", "MarbleD"))):
+            f.put(a, wing & (n % 2 == i) & (row % 2 == 0))
+            f.put(b, wing & (n % 2 == i) & (row % 2 == 1))
     # wings in relief on the front
     for i, (y, w) in enumerate(((-15, 23), (-19.5, 18), (-24, 13))):
         g.put("Gold" if i % 2 == 0 else "GoldD", (Z < -51) & (Z > -54) & (abs(X) > 4) & (abs(X) < w) & (abs(Y - y) < 1.6))
@@ -416,21 +451,27 @@ def GiftLid():
 
 @model("Gift")
 def GiftChute():
-    """a ribbon parachute: a canopy 46 studs across in eight gores, four ribbons down to the origin (the knot)."""
-    m = K.Model("GiftChute", {"TintWrap": K.neutral(), "TintRib": K.neutral(), "Gold": (250, 200, 70)})
-    g = m.grid(4, (-28, 28, -28), (28, 64, 28))
+    """a ribbon parachute: a canopy 50 studs across in eight gores, each a little full between its seams, closed and in shade from below;
+    a thin rope from every tongue of its hem to the origin (the knot)."""
+    m = K.Model("GiftChute", {"TintWrap": K.neutral(), "TintRib": K.neutral(), "Gold": (250, 200, 70)}, ao=False)
+    g = m.grid(2, (-28, 28, -28), (28, 62, 28))
     X, Y, Z = g.X, g.Y, g.Z
     r, a = np.hypot(X, Z), np.arctan2(Z, X)
-    gore = np.floor((a + math.pi) / (math.pi / 4)).astype(int) % 2 == 0
-    d = (r / 25) ** 2 + ((Y - 36) / 21) ** 2
-    dome = (d < 1) & (d > 0.66) & (Y > 36)
-    skirt = (r < 25) & (r > 19) & (Y < 36) & ((Y > 33) | (np.abs(np.cos(a * 4)) > 0.55))  # the rim hangs in eight tongues
+    turn = (a + math.pi) / (math.pi / 4)
+    gore = np.floor(turn).astype(int) % 2 == 0
+    full = 1 - np.abs(2 * (turn % 1) - 1)  # 0 at a seam, 1 in the middle of a gore
+    d = (r / (23.4 + 2.2 * np.sqrt(full))) ** 2 + ((Y - 36) / 23) ** 2
+    dome = (d < 1) & (Y > 36) & ~((r < 21) & (Y < 41 - .2 * r))  # (the hollow under it is shallow: from below one saw a heap of steps)
+    skirt = (r < 23.6 + 2 * full) & (r > 20) & (Y < 36) & (Y > 35 - 6 * full)  # the hem hangs in eight tongues
     for k, on in (("TintWrap", gore), ("TintRib", ~gore)):
-        g.put(k, (dome | skirt) & on)
-    g.put("Gold", (r < 5) & (Y > 54) & (Y < 60))
+        p = (dome | skirt) & on
+        g.put(k, p)
+        fold = np.where(full < .16, .45, np.where(full < .5, .8, 1)) - .12 * (np.floor(Y / 6) % 2)  # a dark seam, a light middle, and a fold every six studs
+        g.heat(p, np.where((r < 20.5) & (Y < 42), .16, np.where(Y < 33, .55, fold)))
+    g.put("Gold", (r < 4) & (Y > 57) & (Y < 61))
     for i in range(8):
         t = math.radians(22.5 + 45 * i)
-        m.bar("TintRib", (0, 0, 0), (22 * math.cos(t), 34, 22 * math.sin(t)), 1.1)
+        m.bar("TintRib", (0, 0, 0), (22 * math.cos(t), 31, 22 * math.sin(t)), .5)
     return m
 
 

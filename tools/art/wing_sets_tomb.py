@@ -26,6 +26,11 @@ for old, foot, head in (("stone", "Ochre", "Sand"), ("stone2", "SandM", "SandL")
     P(old, WARM[foot], WARM[head])
 P("sand", (222, 144, 70), (255, 220, 138), W)
 P("amber", (232, 112, 24), (255, 206, 96), W)
+P("quill", (150, 66, 22), (255, 214, 132), W)
+P("hemp0", (238, 184, 112), (238, 184, 112), W)                          # the rope: two pale strands and a dark one; every turn has to look like the next, so no foot and head
+P("hemp1", (156, 88, 50), (156, 88, 50), W)
+P("hemp2", (252, 214, 148), (252, 214, 148), W)
+P("cord", (122, 54, 44), (164, 82, 56), W)
 P("glass", (190, 240, 236), (255, 255, 250), W)
 
 
@@ -199,14 +204,67 @@ def TombCog():
 
 @T.model
 def TombFeather():
-    """2.9 long, its quill at 0, its tip toward +y"""
+    """2.9 long, its quill at 0, its tip toward +y; the quill goes on to a point 0.95 under 0, where it sticks in the sand. Heap = the dent round it"""
     m = T.Set("TombFeather", grow=1, least=0)
-    m.add(S.tube([(0, 0, 0), (.02, 1, 0), (.1, 2.1, 0)], [.09, .075, .03], n=6), "glow", part="GlowQuill")
+    m.add(S.tube([(.02, 1.1, 0), (.05, 1.6, 0), (.1, 2.1, 0)], [.075, .055, .03], n=6), "glow", part="GlowQuill")
+    m.add(S.tube([(-.1, -.95, 0), (-.06, -.55, 0), (-.01, .05, 0), (.01, .56, 0), (.02, 1.14, 0)], [.012, .07, .1, .092, .076], n=6), "quill", part="Quill")
+    m.add(S.tube([(-.02, -.02, 0), (0, .16, 0)], [.13, .12], n=6), "amber", part="Quill")
     for s in (-1, 1):
         for k in range(6):
             y, L = .62 + .3 * k, (.62, .74, .78, .74, .62, .5)[k]
             m.add(along((.03 * k * .5, y, 0), (.02 * k + s * L * .62, y + L * .95, 0), (.42, .16), (.5, .7), bevel=.3), "amber", up=(s * .3, 1, 0))
     m.add(brick((.42, .8, .16), .3, (.3, .8)), "amber", at=(.13, 2.62, 0), rot=(0, 0, -5))
+    m.add(S.lathe([(1.5, -.3), (1.15, .0), (.8, .2), (.5, .24), (.3, .06), (.14, -.16), (0, -.2)], 9, 30), "sand", part="Heap")
+    r = np.random.default_rng(5)
+    for k in range(14):                                                 # grains that rolled off it
+        a, d, w = math.tau * k / 14 + r.uniform(-.2, .2), r.uniform(.7, 1.7), r.uniform(.1, .22)
+        m.add(brick((w, w, w), .12), ("sand", "amber")[k % 4 == 1], at=(d * math.sin(a), np.interp(d, (.5, .8, 1.15, 1.3), (.24, .2, 0, -.1)) + .05, d * math.cos(a)), rot=(20 * k, 31 * k, 0), part="Heap")
+    return m
+
+
+STRANDS, TURN = 3, 2.4                                                   # of the rope: how many, and how many studs one turn takes
+
+
+def strand(k, y0, y1, r=.2, out=.24, n=6, ends=(1, 1)):
+    """one strand of the rope from y0 to y1; ends = how fat it is there"""
+    rows = max(2, round((y1 - y0) / TURN * n) + 1)
+    ys = np.linspace(y0, y1, rows)
+    a = math.tau * (ys / TURN + k / STRANDS)
+    return S.tube(np.c_[out * np.sin(a), ys, out * np.cos(a)], np.interp(ys, (y0, y1), (r * ends[0], r * ends[1])), n=5, soft=36, up=(.02, 0, 1))
+
+
+@T.model
+def TombRope():
+    """one turn of the rope he slides down, from 0 up: the next one goes on where it ends. Three strands, one of them dark"""
+    m = T.Set("TombRope", grow=1, least=0)
+    for k in range(STRANDS):
+        m.add(strand(k, -.05, TURN + .05), "hemp%d" % k)
+    return m
+
+
+@T.model
+def TombKnot():
+    """a knot in it: the rope wound twice round itself and drawn through, its middle at 0"""
+    m = T.Set("TombKnot", grow=1.4, least=0)
+    for y, tilt, r, key in ((-.3, 13, .36, "hemp0"), (.04, -11, .42, "hemp2"), (.36, 15, .35, "hemp0")):
+        ring = [(r * math.sin(a), y + r * math.sin(a + 1) * math.tan(math.radians(tilt)), r * math.cos(a)) for a in np.linspace(0, math.tau, 10, endpoint=False)]
+        m.add(S.tube(ring, .24, n=6, soft=40, up=(0, 1, 0), closed=True), key)
+    m.add(S.tube([(-.1, -.5, -.42), (.2, -.12, -.68), (.24, .3, -.62), (-.06, .58, -.36)], [.16, .2, .2, .15], n=5, soft=40, up=(1, 0, 0)), "hemp1")
+    return m
+
+
+@T.model
+def TombRopeEnd():
+    """its lower end: bound with cord, under that the strands come apart. 0 = where the last turn begins, it hangs down 1.9"""
+    m = T.Set("TombRopeEnd", grow=1.4, least=0)
+    for y in (-.06, -.24, -.42):
+        m.add(S.lathe([(.4, -.1), (.47, -.04), (.47, .04), (.4, .1)], 8, 40).at((0, y, 0)), "cord")
+    r = np.random.default_rng(2)
+    for k in range(9):                                                  # three threads of every strand, each its own way
+        a = math.tau * k / 9 + r.uniform(-.2, .2)
+        d, L = np.array((math.sin(a), 0, math.cos(a))), r.uniform(1, 1.5)
+        side = np.array((d[2], 0, -d[0])) * r.uniform(-.25, .25)
+        m.add(S.tube([d * .2 + (0, -.4, 0), d * .34 + side * .4 + (0, -.4 - L * .4, 0), d * r.uniform(.5, .8) + side + (0, -.4 - L * .8, 0), d * r.uniform(.6, 1) + side * 1.6 + (0, -.4 - L, 0)], [.13, .11, .08, .02], n=4, soft=40, up=(.1, 0, 1)), "hemp%d" % (k % 3))
     return m
 
 

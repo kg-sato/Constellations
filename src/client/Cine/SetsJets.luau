@@ -6,6 +6,7 @@
 -- the pack first, then one wing, then the other; one beat, and he hangs between the four open hands. The short cut begins at the button.
 local Cine = script.Parent
 local FXKit = require(Cine.Parent:WaitForChild("Flight"):WaitForChild("FXKit"))
+local Shine = require(Cine.Parent:WaitForChild("Flight"):WaitForChild("Shine"))
 local Sets = require(Cine:WaitForChild("Sets"))
 local WingStage = require(Cine:WaitForChild("WingStage"))
 
@@ -13,7 +14,7 @@ local TX, R = FXKit.T, FXKit.recipe
 local V, CF, ANG, rad, rgb = Vector3.new, CFrame.new, CFrame.Angles, math.rad, Color3.fromRGB
 local smooth, span = Sets.Smooth, Sets.Span
 local WHITE, UP = Color3.new(1, 1, 1), Vector3.yAxis
-local LAMP, OFF, CYAN, RED = rgb(255, 222, 150), rgb(74, 84, 140), rgb(96, 232, 255), rgb(255, 46, 40)
+local LAMP, OFF, CYAN, RED = rgb(255, 222, 150), rgb(56, 62, 92), rgb(96, 232, 255), rgb(255, 46, 40)
 local STEAM, SPARKS = rgb(226, 232, 250), { WHITE, rgb(150, 240, 255), rgb(255, 210, 120) }
 local AIR = Sets.Section(4, { Brightness = 2.2, Ambient = rgb(112, 122, 170), OutdoorAmbient = rgb(126, 140, 196), AtmosphereDensity = 0.36 }) -- the light of Starlight Orbit; its haze lies over far longer ways there
 
@@ -99,19 +100,28 @@ local function build(w)
 	for i = 1, 3 do
 		S.rings[i] = Sets.Parts(deck, "Glow" .. i)
 	end
-	S.lift, S.shaft = w.Prop("JetsLift", CF()), {} -- and the dark hole it comes out of
-	for i, q in { V(11, 0.6, 7.4), V(7.4, 0.62, 11), V(9.4, 0.64, 9.4) } do
-		S.shaft[i] = block(w, q, CF(LIFT.X, q.Y / 2, LIFT.Z), rgb(44, 48, 92))
-	end
+	S.lift = w.Prop("JetsLift", CF())
 	S.liftGlow = Sets.Parts(S.lift, "Glow")
+	S.hatch = WingStage.Kit(w, "JetsHatch") -- the round hole it comes out of, with its doors
+	S.hatch.GlowRim.p.Color, S.doors = rgb(255, 190, 110), { S.hatch.DoorL.p, S.hatch.DoorR.p }
+	for _, e in S.hatch.all do
+		WingStage.Put(e, w.Space * CF(LIFT.X, 0, LIFT.Z))
+	end
+	S.well = w.Light(13) -- the light in the shaft falls on him from below
+	S.well.Color, S.well.Parent.Position = LAMP, w.P(LIFT.X, -1, LIFT.Z)
+	local line = w.Prop("JetsLine", CF())
 	for i, z in { 26, 22.5, 19, 10.5, 7, 3.5 } do -- the line of lamps from the lift to the button; between the third and the fourth lies the inner ring
-		S.line[i] = {}
+		S.line[i] = { lamps = Sets.Parts(line, "GlowL" .. i), pools = {} }
 		for side = -1, 1, 2 do
-			table.insert(S.line[i], block(w, V(1.25, 0.6, 1.25), CF(side * 6, 0.3, z), OFF, true))
+			table.insert(S.line[i].pools, WingStage.Pool(w, V(side * 6, 0.06, z), 7.5, LAMP))
 		end
 	end
-	S.cap = Sets.Parts(w.Prop("JetsButton", CF(BUTTON)), "TintCap")[1]
-	S.cap.Color, S.capAt = RED, S.cap.CFrame
+	local button = w.Prop("JetsButton", CF(BUTTON))
+	S.cap, S.ring = Sets.Parts(button, "Cap")[1], Sets.Parts(button, "GlowRing")
+	S.capAt = S.cap.CFrame
+	S.alarm = Shine.Halo(S.ring[1], { Color = RED, Size = 7, Alpha = 0.5 }) -- its light round it, and on what is near
+	S.red = w.Light(13)
+	S.red.Color, S.red.Parent.Position = RED, w.P(BUTTON.X, RISE + 1.2, BUTTON.Z - 1.4)
 	for i, at in ARMS do
 		local a = { at = at, yaw = V(-at.X, 0, 4 - at.Z), side = math.sign(at.X) }
 		for k, name in { "JetsArmBase", "JetsArmUpper", "JetsArmFore", "JetsArmGrip" } do
@@ -159,6 +169,7 @@ return WingStage.New({
 	Pose = { arrive = "jetsLift", land = "jetsStop", walkA = "jetsMarchA", walkB = "jetsMarchB", reach = "jetsPress", mine = "jetsReady", grow = "jetsReady", hang = "jetsHang" },
 	Walk = { LIFT, V(0, 0.15, 3) }, WalkStep = 0.24, Touch = CF(0, 0, -1.4), Floor = V(0, 0.2, 6), Hang = V(0, 18, 2), Leap = 10,
 	Grow = { From = {}, Colors = SPARKS, Tint = WHITE },
+	Bits = { rgb(238, 232, 220), rgb(236, 108, 44), rgb(74, 82, 128) }, -- hull, orange plates, navy
 
 	Arrive = function(u) -- the lift turns as it rises
 		return CF(LIFT - UP * (11 * (1 - u) ^ 1.15)) * ANG(0, 1.2 * (1 - smooth(u)), 0)
@@ -209,18 +220,34 @@ return WingStage.New({
 	Step = function(w, T, K)
 		local S, me = w.Set, w.Me
 		me.Look = if T >= K.cross and T < K.touch then w.P(16 * math.sin((T - K.cross) * 3.6), 15, -16) elseif T >= K.touch and T < K.grab then w.P(BUTTON.X, RISE, BUTTON.Z) elseif T >= K.answer + 0.7 and T < K.grow then w.P(0, 16, 14) else nil
-		-- the lift, and the dark hole it comes out of
+		-- the lift, and the hole it comes out of
 		local y = if T < K.land then me.Feet.Position.Y - w.Space.Y else LIFT.Y
 		S.lift:PivotTo(w.Space * CF(LIFT.X, y, LIFT.Z) * (if T < K.land then me.Feet.Rotation else CFrame.identity))
-		w.Show(S.shaft, T < K.land)
+		w.Show(S.doors, T < 0.35)
+		if T < 0.35 then -- they are out of the way before his head comes up
+			local open = 5.9 * smooth(T / 0.3)
+			WingStage.Put(S.hatch.DoorL, w.Space * CF(LIFT.X - open, 0, LIFT.Z))
+			WingStage.Put(S.hatch.DoorR, w.Space * CF(LIFT.X + open, 0, LIFT.Z))
+		end
+		WingStage.Settle()
+		S.well.Brightness = 2.2 * (1 - 0.8 * smooth((T - K.land) / 0.3))
 		Sets.Paint(S.liftGlow, LAMP)
 		-- the button goes down with his hand and stays there
 		local down = 0.42 * smooth((T - K.grab + 0.05) / 0.08)
 		S.cap.CFrame = S.capAt - UP * down
-		S.cap.Material = if down > 0.2 then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		local on, beat = smooth((T - K.grab + 0.05) / 0.1), 0.5 + 0.5 * math.sin(T * 6) -- until he presses it, it beckons
+		Sets.Paint(S.ring, rgb(74, 12, 20):Lerp(RED, math.max(on, 0.25 + 0.35 * beat)))
+		S.cap.Color = rgb(222, 222, 222):Lerp(WHITE, on)
+		S.alarm.Show(math.max(on, 0.2 * beat))
+		S.alarm.Size(7 + 4 * math.max(0, 1 - math.abs(T - K.grab - 0.12) / 0.3))
+		S.red.Brightness = on * (0.5 + 0.7 * math.exp(-3 * math.max(0, T - K.grab))) + 0.25 * beat * (1 - on)
 		-- the lamps: a pair just ahead of each of his steps; the rings from the middle to the rim, and a light round it both ways
 		for i, l in S.line do
-			Sets.Paint(l, OFF:Lerp(LAMP, smooth((T - K.cross - 0.2 * (i - 1)) / 0.12)):Lerp(CYAN, smooth((T - K.grab - 0.1) / 0.2)))
+			local lit, blue = smooth((T - K.cross - 0.2 * (i - 1)) / 0.12), smooth((T - K.grab - 0.1) / 0.2)
+			Sets.Paint(l.lamps, OFF:Lerp(LAMP, lit):Lerp(CYAN, blue))
+			for _, d in l.pools do
+				d.Color3, d.Transparency = rgb(255, 176, 56):Lerp(rgb(20, 170, 255), blue), 1 - 0.9 * lit -- strong: the deck is nearly white
+			end
 		end
 		for i, r in S.rings do
 			Sets.Paint(r, OFF:Lerp(LAMP, smooth((T - K.answer - 0.16 * (i - 1)) / 0.2)))

@@ -464,6 +464,34 @@ function M.Start(state: any)
 			end
 		end)
 	end)
+	-- The pad's hoops of cloud turn slowly, each the other way round than the one before it; while he aims FlightClient turns them
+	local hoops: { { Part: BasePart, Mid: CFrame, Off: CFrame, Way: number } } = {}
+	task.spawn(function()
+		local island = workspace:WaitForChild("HubIsland", 60)
+		local padModel = island and island:WaitForChild("LaunchPad", 60)
+		for i, ringModel in if padModel then padModel:GetChildren() else {} do
+			local light = if ringModel.Name == "BoostRing" then ringModel:FindFirstChild("Light") else nil
+			for _, p in if light then ringModel:GetChildren() else {} do
+				if p:IsA("BasePart") and light and light:IsA("BasePart") then
+					table.insert(hoops, { Part = p, Mid = light.CFrame, Off = light.CFrame:ToObjectSpace(p.CFrame), Way = if i % 2 == 0 then 1 else -1 })
+				end
+			end
+		end
+	end)
+	-- rays of light out of the present, and dust of gold in them (tools/art/hub_shops.py HubGiftStand: its rim is 6.5 over the floor)
+	local gift = WorldConfig.StationCFrame("DailyChest")
+	for i, ray in { { -2.4, 2.4, 1.7, 0.45 }, { 0.2, 2.2, 2.3, 0.35 }, { 2.5, 2.6, 1.6, 0.5 }, { 3.5, 4.8, 1.5, 0.55 }, { -3.5, 4.6, 1.5, 0.55 } } do
+		local spot = holder("GiftRay", Vector3.new(0.2, 0.2, 0.2), gift * Vector3.new(ray[1], 6.6, ray[2]), folder)
+		local from, to = Instance.new("Attachment"), Instance.new("Attachment")
+		to.Position = gift:VectorToWorldSpace(Vector3.new(ray[1] * 0.28, 2.3, -1.6 + 0.3 * ray[2]))
+		from.Parent, to.Parent = spot, spot
+		local b = Instance.new("Beam")
+		b.Texture, b.TextureMode, b.TextureLength, b.TextureSpeed = FXKit.T.beamSoft or "", Enum.TextureMode.Stretch, 1, 0.12 * (if i % 2 == 0 then 1 else -1)
+		b.Color, b.LightEmission, b.LightInfluence, b.FaceCamera = ColorSequence.new(Color3.fromRGB(255, 246, 190), GOLD), 0.6, 0, true
+		b.Width0, b.Width1, b.Segments = ray[3], ray[3] * 1.8, 1
+		b.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, ray[4]), NumberSequenceKeypoint.new(0.45, ray[4] + 0.2), NumberSequenceKeypoint.new(1, 1) })
+		b.Attachment0, b.Attachment1, b.Parent = from, to, spot
+	end
 	local resting = true
 	local parts, cfs = {}, {}
 	game:GetService("RunService").RenderStepped:Connect(function()
@@ -476,6 +504,12 @@ function M.Start(state: any)
 		table.clear(parts)
 		table.clear(cfs)
 		local t = os.clock()
+		if live and not aiming then
+			for _, h in hoops do
+				table.insert(parts, h.Part)
+				table.insert(cfs, h.Mid * CFrame.Angles(0, 0, h.Way * t * 0.22) * h.Off)
+			end
+		end
 		for _, m in moving do
 			local cf = m.Rest
 			if live and m.Lid then

@@ -731,6 +731,7 @@ end
 -- the stamina bar and fades (fade only with ReducedMotion); FlightClient calls it with the Money FlightServer paid.
 -- 2026-12-25: streak = rings taken in a row ("x5  +$N"); luck = a luck pickup, in place of the money ("+1x LUCK").
 local LUCK = Color3.fromRGB(214, 178, 255)
+local LINE = 1.12 -- from one line to the next, in lines: their outlines stay apart
 function DynamicHUD.RingPay(amount, streak, luck)
 	local pay = el.Pay
 	if not pay or not flightShown or not el.StHolder.Visible then
@@ -757,7 +758,8 @@ function DynamicHUD.RingPay(amount, streak, luck)
 		local o = pay[(n - 1 - i) % #pay + 1]
 		if o.Move then
 			o.Move:Cancel()
-			local up = rise + i
+			local up = rise + LINE * i
+			o.Group.Position = from - UDim2.fromScale(0, math.max(from.Y.Scale - o.Group.Position.Y.Scale, LINE * i)) -- at once, or the new line comes up under it
 			o.Group.Visible = o.Group.Visible and up <= room -- high on a phone's screen there is no room for it
 			o.Move = TweenService:Create(o.Group, TweenInfo.new(if still then 0 else 0.9, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = from - UDim2.fromScale(0, up) })
 			o.Move:Play()

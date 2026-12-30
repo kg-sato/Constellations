@@ -15,7 +15,7 @@ import numpy as np  # noqa: E402
 import film_kit as F  # noqa: E402
 import setkit as T  # noqa: E402
 
-S = T.S
+S, K = T.S, T.K
 F.section(16)
 for name, c in (("Sun0", (255, 222, 118)), ("Sun1", (255, 206, 88)), ("Sun2", (255, 186, 68)), ("Sun3", (250, 158, 62)), ("Ray0", (255, 178, 60)), ("Ray1", (250, 132, 132)), ("Ray2", (170, 130, 226))):      # from its middle to its rim
     F.tone(name, c)
@@ -114,6 +114,58 @@ def DawnSun():
         on = (u > 86) & (u < 86 + far) & (np.abs(v) < wide / 2 * (1 - .15 * step)) & (np.abs(q.Z) < 6 - step)
         for n, lo in enumerate((0, .4, .75)):                             # gold, then rose, then violet, as the painted sun has them
             q.put("Ray%d" % n, on & (u > 86 + lo * far))
+    return m
+
+
+for name, c in (("Crust0", (84, 54, 98)), ("Crust1", (66, 44, 88)), ("Crust2", (50, 36, 76)), ("CrustL", (110, 74, 114)), ("CrustD", (32, 20, 48))):
+    F.tone(name, c)
+SPOT = (.9, 3.7)                                                         # where he sets the flame
+
+
+@T.model
+def DawnCrust():
+    """the skin of the sleeping sun where he stands before it: small stepped stones with cracks between them. x = 0 is the sun's middle, y = 0 the ground, its front
+    looks to +z and ends at 0; it lies on the face like a scab, thin at its rim. GlowCrack1 .. GlowCrack7 = the cracks, from his hand outward"""
+    m = F.Set("DawnCrust", loose=True, grow=1.15, reach=4)
+    s = .32
+    g = m.cubes(s, (-12.5, -1.3, -5 * s), (8, 12.5, s))
+    x, y = g.X[:, :, 0], g.Y[:, :, 0]
+    r = np.random.default_rng(16)
+    one, two, which = np.full(x.shape, 99.0), np.full(x.shape, 99.0), np.zeros(x.shape, int)
+    n, w = 0, 1.7
+    for j in range(-1, 11):                                              # stones of every size, none like the other
+        for i in range(-8, 7):
+            cx, cy = (i + .5 * (j % 2) + r.uniform(-.46, .46)) * w, (j + .5 + r.uniform(-.46, .46)) * w * .9
+            d = np.hypot(x - cx, y - cy) - r.uniform(0, .35)
+            n += 1
+            nearer = d < one
+            two = np.where(nearer, one, np.minimum(two, d))
+            which = np.where(nearer, n, which)
+            one = np.where(nearer, d, one)
+    gap = two - one                                                      # 0 = right between two stones
+    dice, tone = K.hash3(which, 1, 0, 3), K.hash3(which, 2, 0, 5)
+    far = np.hypot(x - SPOT[0], y - SPOT[1])
+    out = np.hypot((x + 2) / 11, (y - 4) / 9.5)                          # over 1 = past its rim
+    calm = far < 1.6
+    high = -np.floor(dice * 2) + (gap > .8) * (K.hash3(which, 3, 0, 4) > .6)      # in cubes: every stone lies a little higher or lower, some climb in a step
+    high = np.minimum(np.where(calm, 0, high), 1) * s - s * np.floor(np.clip((out - .72) / .28, 0, 1) * 3)
+    crack = np.zeros(x.shape, bool)                                      # one cube wide and without a break: where the stone beside it is another one
+    crack[:-1] |= which[:-1] != which[1:]
+    crack[:, :-1] |= which[:, :-1] != which[:, 1:]
+    crack &= out < .97
+    top = np.where(crack, high.min() - 9, high)
+    body = out < 1
+    for i, key in enumerate(("Crust0", "Crust1", "Crust2")):
+        on = body & ~crack & (np.floor(tone * 3) == i)
+        g.put(key, on[:, :, None] & (g.Z < top[:, :, None]))
+        g.put("CrustL", (on & (gap > .9) & (K.hash3(which, 4, 0, 9) > .35))[:, :, None] & (g.Z < top[:, :, None]) & (g.Z > top[:, :, None] - s))
+    bed = -2 * s
+    g.put("CrustD", (body & crack)[:, :, None] & (g.Z < bed))
+    ring = np.clip(np.floor((far + 1.6 * (K.noise(x / 2.2, y / 2.2, .5, 8) - .5)) / 1.75), 0, 6).astype(int)
+    for i in range(7):
+        on = (crack & body & (ring == i))[:, :, None] & (g.Z < bed + s) & (g.Z > bed)
+        g.put("GlowCrack%d" % (i + 1), on)
+        g.heat(on, np.where(K.hash3(np.floor(x / .9).astype(int), np.floor(y / .9).astype(int), 0, 2) > .4, 1, .75)[:, :, None])
     return m
 
 

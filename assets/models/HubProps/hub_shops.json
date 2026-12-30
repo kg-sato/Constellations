@@ -68,9 +68,9 @@
   "color0": "sRGB numbers (pre-encoded like voxlib); glow white"
  },
  "HubGiftStand": {
-  "tris": 6704,
+  "tris": 7228,
   "tris_per_object": {
-   "HubGiftStand": 4772,
+   "HubGiftStand": 5296,
    "HubGiftStandGlow": 156,
    "HubGiftStandLid": 1328,
    "HubGiftStandWingL": 224,
@@ -91,12 +91,12 @@
   "centres": {
    "HubGiftStand": [
     -0.0,
-    3.25,
+    3.8099,
     4.0
    ],
    "HubGiftStandGlow": [
     -0.0,
-    5.6525,
+    5.4625,
     4.8
    ],
    "HubGiftStandLid": [
@@ -144,10 +144,10 @@
   "color0": "sRGB numbers (pre-encoded like voxlib); glow white"
  },
  "HubSkyTree": {
-  "tris": 10668,
+  "tris": 10716,
   "tris_per_object": {
-   "HubSkyTree": 3944,
-   "HubSkyTreeGlow": 372,
+   "HubSkyTree": 4016,
+   "HubSkyTreeGlow": 348,
    "HubSkyTreeWingL": 3120,
    "HubSkyTreeWingR": 3120,
    "HubSkyTreeWingLGlow": 56,
@@ -173,9 +173,9 @@
     3.75
    ],
    "HubSkyTreeGlow": [
-    -0.2372,
+    -0.1258,
     6.1121,
-    5.5554
+    5.6054
    ],
    "HubSkyTreeWingL": [
     3.9441,

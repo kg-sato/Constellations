@@ -40,17 +40,17 @@ local LIE = STAND + V(0, 0, 3) -- and where they bring him down, his head toward
 local DECKS = { { 900, 206, 1.25 }, { 660, 206, 1.25 }, { 420, 252, 1.5 } } -- the rings of cloud it falls through: height, radius, size
 local SEA = -150 -- the highest heads of the cloud sea; whatever stands on the horizon ends above them
 local CLOTH = FXKit.tex("vfx_ribbon_strip") or TX.beamSoft
--- a ribbon is SPANS curved beams end to end and the two points of its cut end. The first one ends in his fist at HELD of its way,
--- the rest hangs loose from it
-local STRANDS, SPANS = 4, 6
-local HELD = (SPANS - 1) / SPANS
+-- a ribbon is SPANS curved beams end to end and the two points of its cut end (and of its other end, once that is loose too). The first one
+-- comes into his front fist at HELD of its way, runs on into the other one, and its last beam hangs loose from there
+local STRANDS, SPANS = 4, 8
+local HELD = (SPANS - 2) / SPANS
 -- until it opens a ribbon comes out of the bow's knot, lies on the lid for its first RIM and hangs over an edge of it: the first one over
 -- the edge on his side, the others over the one behind, clear of the bow's loops (they lie along X). WIDE = as broad as the bow's tails; in his
 -- fist it is gathered to GATHERED
 local RIM = 2 / SPANS
 local OVER = { V(0, 0, 1), V(0, 0, -1), V(-0.36, 0, -1), V(0.36, 0, -1) }
 local KNOT, EDGE = 6, V(0, 8.3, 0) -- how far from the middle it leaves the knot, and how high it goes over the edge, in the lid's space
-local WIDE, GATHERED = 6.4, 1.5
+local WIDE, GATHERED, LOOSE = 6.4, 0.8, 1.15 -- and LOOSE = the end that hangs out of it
 local TURF = { Color3.fromRGB(96, 200, 84), Color3.fromRGB(62, 150, 70), Color3.fromRGB(150, 104, 70), Color3.fromRGB(255, 180, 220) }
 local DUST, PETAL = Color3.fromRGB(240, 246, 236), Color3.fromRGB(255, 186, 222)
 local COIN = FXKit.tex("rew_coin")
@@ -83,7 +83,7 @@ local WHOLE = { pass = 0.7, down = 1.3, look = 2.4, chute = 3.6, land = 5.1, gra
 local SHORT = { pass = -9, down = -9, look = -9, chute = -0.6, land = 0.8, grab = 1.15, pull = 1.35, burst = 2.2, snap = 2.45, leap = 2.75, cut = 3.55, arrive = 3.72, hero = 3.7, word = 3.75, won = 4.1, named = 5.1, Length = 6.8 }
 
 function Gift.Build(w)
-	local S = { walls = {}, chutes = {}, cloth = {}, strands = {}, wrap = {}, rib = {} }
+	local S = { walls = {}, chutes = {}, cloth = {}, heads = {}, strands = {}, spans = SPANS, wrap = {}, rib = {} }
 	local function skin(m)
 		for _, p in Sets.Parts(m, "TintWrap") do
 			table.insert(S.wrap, p)
@@ -103,9 +103,10 @@ function Gift.Build(w)
 	end
 	calm(w.Prop("GiftIsle", CF()))
 	S.low = { calm(w.Prop("GiftFlowers", CF())) } -- with the horizon: too small to be seen from over the decks
+	S.band = {}
 	local function tied(name, band, scale) -- with its piece of the ribbon, which goes where it goes
 		local m = w.Prop(name, CF(), scale)
-		w.Prop(band, CF(), scale, m)
+		table.move(Sets.Parts(w.Prop(band, CF(), scale, m), "TintRib"), 1, 9, #S.band + 1, S.band)
 		return skin(m)
 	end
 	for i = 1, 4 do
@@ -139,7 +140,7 @@ function Gift.Build(w)
 	S.deck = table.move(clouds, 9, 12, 1, {})
 	S.sea = w.Sea(SEA, 6.8, CLOUD, 2, V(-450, 0, -580)) -- more of it on the side the lens looks to
 	-- round the meadow the green cliffs of the hub's valley, the first section's own, and between them what stands on the horizon
-	for _, c in { { -60, 192, 0.84 }, { 74, 194, 0.8 }, { 132, 192, 0.84 }, { -130, 194, 0.8 } } do
+	for _, c in { { -60, 192, 0.84 }, { 74, 194, 0.8 }, { 138, 300, 1 }, { -134, 290, 0.95 } } do
 		table.insert(S.low, calm(w.Prop("ValleyCliff", round(c[1], c[2], 146 * c[3] - 60) * CFrame.Angles(0, math.pi, 0), c[3])))
 	end
 	w.Drift(clouds, 0.6)
@@ -152,8 +153,8 @@ function Gift.Build(w)
 		w.Flow({ From = V(c[1] * 900, 620, -640), To = V(c[1] * 900 - 420, -140, -c[2]), W0 = c[3], W1 = 5 * c[3], Tex = TX.godray or TX.beamSoft, Tile = 900, Speed = 0.02 * i, Alpha = 0.72, Fade = 1 }).Color = ColorSequence.new(Color3.fromRGB(255, 240, 214))
 	end
 	for j = 1, STRANDS do
-		local r = { beams = {}, ends = {}, points = {} }
-		for i = 1, SPANS + 2 do
+		local r = { beams = {}, ends = {}, points = {}, heads = {} }
+		for i = 1, SPANS + 4 do
 			local b = w.Flow({ From = V(), To = V(0, 1, 0), W0 = 3, Side = V(1, 0, 0), Tex = CLOTH, Speed = 0 })
 			b.TextureMode, b.TextureLength, b.LightEmission, b.Segments = Enum.TextureMode.Stretch, 1, 0, if i > SPANS then 1 else 6
 			if i > SPANS then -- the two points have ends of their own
@@ -166,10 +167,25 @@ function Gift.Build(w)
 				end
 				r.ends[i], r.ends[i + 1] = b.Attachment0, b.Attachment1
 			end
-			r.beams[i] = b
-			table.insert(S.cloth, b)
+			if i > SPANS + 2 then
+				r.heads[i - SPANS - 2] = b
+				table.insert(S.heads, b)
+			else
+				r.beams[i] = b
+				table.insert(S.cloth, b)
+			end
 		end
 		S.strands[j] = r
+	end
+	S.bunch = {} -- the cloth where a fist closes on it: a fold through the hand and the pleats that stand out at both sides of it
+	for h = 1, 2 do
+		S.bunch[h] = {}
+		for i, e in { { V(1.8, 0.4, 0.36), 0, 0, 0.5 }, { V(0.24, 0.8, 0.44), 0.64, 8, 0.8 }, { V(0.24, 0.8, 0.44), -0.64, -8, 0.8 }, { V(0.3, 0.6, 0.54), 0.86, -16, 0.64 }, { V(0.3, 0.6, 0.54), -0.86, 14, 0.64 } } do
+			local p = Instance.new("Part")
+			p.Name, p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = "Pleat", true, false, false, false, false
+			p.Material, p.Size, p.TopSurface, p.BottomSurface = Enum.Material.SmoothPlastic, e[1], Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+			S.bunch[h][i] = { p = p, at = CF(e[2], 0, 0) * CFrame.Angles(rad(e[3]), 0, 0), shade = e[4] }
+		end
 	end
 	S.tufts = {} -- beds of flowers for the last pictures of GiftWays, close to the lens: without a front the meadow was one flat green
 	for i, k in { 0.5, 0.46, 0.42, 0.45 } do
@@ -185,10 +201,20 @@ function Gift.Build(w)
 		S.shafts[i] = w.Flow({ From = SPOT + V(0, 1, 0), To = SPOT + dir * 130, W0 = 8, W1 = 44, Tex = TX.godray or TX.beamSoft, Tile = 130, Speed = 0.12 + 0.05 * i, Alpha = 0.35, Fade = 1 })
 		S.shafts[i].Enabled = false
 	end
-	-- what comes out under the lid while he pulls: a bright band in the gap, and rays out of it
-	S.seam, S.leaks = w.Flow({ From = V(-21.6, 36, 2.6), To = V(21.6, 36, 2.6), W0 = 1, Tex = TX.beamSoft, Tile = 43, Speed = 0 }), {}
+	-- what comes out under the lid while he pulls: the gap itself glows (a wide soft light in the pet's colour, a white-hot middle, and the same
+	-- in the wedge the lid opens on his side), it falls on the rims, and rays come out of it
+	S.seam, S.leaks = {}, {}
+	for i, e in { { TX.beamSoft, 0.3 }, { TX.beamSoft, 0 }, { TX.beamSoft, 0 }, { TX.beamSoft, 0.35, true }, { TX.beamSoft, 0, true } } do
+		local b = w.Flow({ From = V(-21.6, 36, 2.6), To = V(21.6, 36, 2.6), W0 = 1, Side = if e[3] then V(0, 1, 0) else nil, Tex = e[1], Speed = 0 })
+		b.TextureMode, b.TextureLength, b.Segments = Enum.TextureMode.Stretch, 1, 16 -- (a beam reads its fade at the ends of its segments only)
+		b.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, if e[3] then e[2] else 1), NumberSequenceKeypoint.new(0.06, e[2]), NumberSequenceKeypoint.new(if e[3] then 0.6 else 0.94, e[2]), NumberSequenceKeypoint.new(1, 1) })
+		S.seam[i] = b
+	end
+	S.rim = w.Light(26)
 	for i = 1, 7 do
-		S.leaks[i] = w.Flow({ From = V(0, 36, 4), To = V(0, 50, 30), W0 = 2, W1 = 12, Tex = TX.godray or TX.beamSoft, Tile = 60, Speed = 0.1 + 0.04 * i, Alpha = 0.35, Fade = 1 })
+		S.leaks[i] = w.Flow({ From = V(0, 36, 4), To = V(0, 50, 30), W0 = 2, W1 = 12, Tex = TX.godray or TX.beamSoft, Tile = 60, Speed = 0.1 + 0.04 * i })
+		S.leaks[i].Segments = 8
+		S.leaks[i].Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.8), NumberSequenceKeypoint.new(0.12, 0.3), NumberSequenceKeypoint.new(1, 1) }) -- out of the glow, not out of a cut
 	end
 	return S
 end
@@ -253,19 +279,25 @@ local function laid(w, T, j, s, lid)
 		rest = edge + way * (0.6 + 1.2 * u * (1 + math.sin(T * 2.2 + j + 3 * u))) - V(0, 20 * u, 0)
 	end
 	if j == 1 then
-		local hand = w.hand or (STAND + V(1, 3.4, -1.2))
-		local tight, now = smooth(span(T, K.pull, K.pull + 0.16)), w.Film.Real
+		local hand, fist = w.hand, w.fist
+		local tight, now, e = smooth(span(T, K.pull, K.pull + 0.16)), w.Film.Real, math.max(0, (q - HELD) / (1 - HELD)) -- e: behind his front fist
 		if not rest then
-			local u, e = math.min((q - RIM) / (HELD - RIM), 1), math.max(0, (q - HELD) / (1 - HELD)) -- e: the loose end
+			local u = math.min((q - RIM) / (HELD - RIM), 1)
 			local bow = math.sin(math.pi * u)
 			local slack, jolt = (1 - tight) * bow, bow * (g.jerk * math.sin(u * 13 + (now - g.at) * 44) + 0.12 * tight * math.sin(now * 50 + u * 21)) -- his tugs run up the cloth
-			rest = edge:Lerp(hand, u) + V(3 * math.sin(u * 8 + T * 2) * slack + 0.6 * jolt, 1.7 * jolt - 9 * slack, 0) + ((w.fist - hand) * tight + V(-0.5 + 0.7 * math.sin(T * 3.1), -3, 0.5 * math.sin(T * 2.3)) * (1 - 0.6 * tight)) * e -- held in his other fist
+			rest = edge:Lerp(hand, u) + V(3 * math.sin(u * 8 + T * 2) * slack + 0.6 * jolt, 1.7 * jolt - 9 * slack, 0)
+			if e > 0 then -- it hangs from his hand; then the other fist has it too, and the end swings below that
+				local a = g.sway
+				local held = hand:Lerp(fist, math.min(2 * e, 1)) + V(-0.5 + 0.15 * math.sin(now * 2.3), -1.7 * math.cos(a), 0.3 - 1.7 * math.sin(a)) * math.max(0, 2 * e - 1)
+				rest = (hand + V(-0.3 + 0.5 * math.sin(T * 3.1), -2.6, 0.4 * math.sin(T * 2.3)) * e):Lerp(held, tight)
+			end
 		end
 		local free = smooth(span(T, w.hold, w.hold + 0.45))
-		if free > 0 then -- it gave: it streams after his fist
-			local v, e = math.max(0, 1 - s / HELD), math.max(0, (s - HELD) / (1 - HELD))
-			local sag, back = smooth(span(T, K.burst + 0.4, K.burst + 1)), 1 - 2 * smooth(span(T, K.burst + TUMBLE, K.burst + TUMBLE + 0.25))
-			rest = rest:Lerp(hand + V(2.4 * v * math.sin(7 * v - 10 * (T - w.hold)), (10 * v - 5 * v * v) * (1 - 1.5 * sag) - 2.4 * e, -21 * v * back), free)
+		if free > 0 then -- it gave: all of it streams after his fist in long waves, and comes round him as he runs back
+			local v, a = math.max(0, 1 - s / HELD), 6.4 * math.max(0, 1 - s / HELD) - 9 * (T - w.hold)
+			local sag, back = smooth(span(T, K.burst + 0.4, K.burst + 1)), math.pi * smooth(span(T, K.burst + TUMBLE, K.burst + TUMBLE + 0.35))
+			local out = hand + V((9 + 9 * math.sin(back)) * v + 3 * v * math.sin(a) + 0.5 * e * math.sin(7 * T), (14 * v - 5 * v * v) * (1 - 1.35 * sag) + 1.7 * v * math.cos(a) - 2.4 * e, -27 * v * math.cos(back) + 0.7 * e * math.cos(5 * T))
+			rest = rest:Lerp(V(out.X, math.max(out.Y, 0.4), out.Z), free)
 		end
 		return rest
 	end
@@ -276,7 +308,7 @@ local function laid(w, T, j, s, lid)
 	-- loose: it whips out and up in a great arc and flutters down
 	local o = 1 - (1 - e) ^ 3
 	local r = (16 + 92 * s) * o
-	local b = a + 2.6 * o * (0.4 + s) + 1.2 * math.sin(4 * s - 7 * e)
+	local b = a + 2.4 * o * (0.4 + s) + 0.8 * math.sin(4 * s - 7 * e)
 	local out = SPOT + V(math.sin(b) * r, 40 + (62 * math.sin(math.pi * math.min(1, 0.25 + 0.85 * s)) * o - 74 * e * e) * (0.5 + 0.5 * s), math.cos(b) * r)
 	return rest:Lerp(out, smooth(e * 5))
 end
@@ -301,6 +333,12 @@ local function drape(w, T, j, box, lid)
 	local tight, free = smooth(span(T, K.pull, K.pull + 0.16)), smooth(span(T, K.burst, K.burst + 0.3))
 	local gone = if j == 1 then w.hold else K.burst
 	local lies = smooth(span(T, K.land, K.grab)) * (1 - smooth(span(T, gone, gone + 0.15))) -- flat on the lid as far as its edge
+	if j == 1 and T >= gone and r.beams[1].TextureLength == 1 then -- in the air its spans change their length: the folds keep theirs
+		for i = 1, HELD * SPANS do
+			r.beams[i].TextureMode, r.beams[i].TextureLength = Enum.TextureMode.Wrap, 9
+		end
+	end
+	local flies, lens = smooth(span(T, w.hold, w.hold + 0.45)), w.Space:PointToObjectSpace(workspace.CurrentCamera.CFrame.Position)
 	for i = 0, SPANS do
 		local s = i / SPANS
 		local after = if i < SPANS then ribbon(w, T, j, (i + 1) / SPANS, box, lid) else at * 2 - before
@@ -311,12 +349,37 @@ local function drape(w, T, j, box, lid)
 		local held = if j == 1 then 1 else 0 -- the one he pulls narrows to his fist and hangs quieter; the harder he pulls, the thinner it gets
 		local grasp = held * smooth(span(T, K.land, K.grab)) * smooth(span(s, 0.1, HELD))
 		local wide = (WIDE + (GATHERED - WIDE) * grasp) * (1 - 0.25 * held * tight * w.tug.k)
+		local shows = 0
+		if j == 1 then
+			local e = math.max(0, (s - HELD) / (1 - HELD))
+			wide += ((if e > 0 then GATHERED else 2.5 + (GATHERED - 2.5) * smooth(span(s, HELD - 0.2, HELD))) - wide) * flies
+			wide += ((LOOSE - GATHERED) * (if e == 1 then 1 elseif e > 0 then 0.6 * math.max(1 - tight, flies) else 0)) * grasp
+			shows = math.max(flies, if e > 0 then grasp else 0)
+			if shows > 0 then -- his end of it, and all of it in the air, shows the lens its broad side
+				local face = way:Cross(lens - at)
+				face = if face.Magnitude > 0.05 then face.Unit else flat
+				flat = flat:Lerp(if face:Dot(flat) < 0 then -face else face, shows).Unit
+			end
+		end
 		-- pulled tight it turns its flat side to the lens beside him
 		local turn = ((0.9 - 0.6 * held) * math.sin(4.2 * s + 1.7 * T + 1.6 * j) + 1.3 * held * tight) * (1 - lies * (1 - span(s, RIM - 0.05, RIM + 0.2))) + (1 - held) * free * (4 * s + 3 * (T - K.burst))
+		turn += (0.55 * math.sin(5 * s - 5 * T) - turn) * shows
 		local cf = CFrame.fromMatrix(at, way, flat) * CFrame.Angles(turn, 0, 0)
 		r.ends[i + 1].CFrame = cf
 		if i > 0 then
 			r.beams[i].Width1 = wide
+		else -- its other end is cut like the first one, seen as soon as it is loose
+			local q, off = wide / 4, T >= gone + 0.06 and T < K.cut
+			for k, side in { 1, -1 } do
+				local b = r.heads[k]
+				if b.Enabled ~= off then
+					b.Enabled = off
+				end
+				if off then
+					r.points[2 * k + 3].CFrame, r.points[2 * k + 4].CFrame = cf * CF(0, side * q, 0), cf * CF(-0.75 * wide, side * q * 1.9, 0)
+					b.Width0, b.Width1 = 2 * q, 0.05
+				end
+			end
 		end
 		if i < SPANS then
 			local b, arm = r.beams[i + 1], (after - at).Magnitude / 3
@@ -333,6 +396,22 @@ local function drape(w, T, j, box, lid)
 	end
 end
 
+-- the pleats in fist h: cf = how the ribbon goes through it (set space), nil = it holds none. Without h: both away, in the ribbon's colour
+local function pleats(w, h, cf)
+	local c = w.skin[2]
+	for i, list in w.Set.bunch do
+		for _, e in if h == nil or i == h then list else {} do
+			if h == nil then
+				e.p.Color = Color3.new(c.R * e.shade, 0.93 * c.G * e.shade, 0.75 * c.B * e.shade)
+			end
+			e.p.Parent = if cf then w.Folder else nil
+			if cf then
+				e.p.CFrame = w.Space * cf * e.at
+			end
+		end
+	end
+end
+
 -- one tug at the ribbon: the player's press (1), or he by himself while nobody presses
 local function tug(w, film, power)
 	local g, FX = w.tug, w.FX
@@ -342,6 +421,7 @@ local function tug(w, film, power)
 		return
 	end
 	w.Me:Flap(0.4 + 0.6 * g.k * power)
+	g.swing += 7 * power -- the loose end flies up
 	if g.hop <= 0 then
 		g.up = (7 + 11 * g.k) * power
 	end
@@ -395,6 +475,8 @@ local function haul(w, film)
 	local age, moves = film.Real - g.at, on and not w.Calm
 	g.k += ((if q then q.Value else 0) - g.k) * math.min(1, dt * 10)
 	g.legs += (g.side - g.legs) * math.min(1, dt * 12)
+	g.swing += (-42 * g.sway - 3.6 * g.swing) * math.min(dt, 0.05) -- and swings out
+	g.sway += g.swing * math.min(dt, 0.05)
 	g.jerk = if moves then g.power * math.min(1, age * 20) * math.exp(-6 * age) else 0
 	g.rock = if moves then 0.012 * (0.4 + g.k) * math.sin(film.Real * 62) + 0.05 * g.jerk * g.side * math.sin(age * 24) else 0
 	if g.hop > 0 or g.up > 0 then
@@ -616,7 +698,7 @@ function Gift.Film(w)
 	w.K, w.flash, w.leapt = K, 0, false
 	w.hold, w.pace, w.power = K.burst + FRONT - 0.02, if w.Short then 1.34 else 1.18, 0
 	-- k = how far the ribbon has come, jerk = the last tug dying away, legs = the one in front, hop, up, rock = the box, open = the lid
-	w.tug = { k = 0, jerk = 0, power = 0, at = -9, side = 1, legs = 1, taps = 0, seen = 0, hop = 0, up = 0, rock = 0, open = 0, near = 0, real = 0, from = 0, peak = 0, gone = false }
+	w.tug = { k = 0, jerk = 0, power = 0, at = -9, side = 1, legs = 1, taps = 0, seen = 0, hop = 0, up = 0, rock = 0, open = 0, near = 0, real = 0, from = 0, peak = 0, sway = 0, swing = 0, gone = false }
 	w.extra = {}
 	local all = {}
 	for _, p in d.Pets or {} do
@@ -635,13 +717,23 @@ function Gift.Film(w)
 	Sets.Paint(S.rib, skin[2])
 	Sets.Paint(S.star, skin[2]:Lerp(WHITE, 0.2))
 	local cloth = ColorSequence.new(Color3.new(skin[2].R, 0.93 * skin[2].G, 0.75 * skin[2].B):Lerp(WHITE, 0.08)) -- as warm as the band on the box, which has the scene's light
-	for _, b in S.cloth do
-		b.Color = cloth
+	for _, list in { S.cloth, S.heads } do
+		for _, b in list do
+			b.Color = cloth
+		end
 	end
+	for i = 1, SPANS do -- the two short ones at his fists: their folds as large as on the long ones
+		local b = S.strands[1].beams[i]
+		b.TextureMode, b.TextureLength = if i > SPANS - 2 then Enum.TextureMode.Wrap else Enum.TextureMode.Stretch, if i > SPANS - 2 then 4 else 1
+	end
+	pleats(w)
 	for _, b in S.shafts do
 		b.Color, b.Enabled = ColorSequence.new(WHITE:Lerp(rare, 0.4), rare), false
 	end
-	S.seam.Color, S.seam.Enabled = ColorSequence.new(WHITE:Lerp(rare, 0.25)), false
+	for i, b in S.seam do
+		b.Color, b.Enabled = ColorSequence.new(WHITE:Lerp(rare, if i == 1 or i == 4 then 0.75 else 0.1)), false
+	end
+	S.rim.Color, S.rim.Brightness = WHITE:Lerp(rare, 0.45), 0
 	for _, b in S.leaks do
 		b.Color, b.Enabled = ColorSequence.new(WHITE:Lerp(rare, 0.3), rare), false
 	end
@@ -659,12 +751,14 @@ function Gift.Film(w)
 	end
 	for i, p in pets do
 		local rp, last = table.clone(p), i == #pets
+		local rainbow = st.reveals and rp.MutMod == "Rainbow" -- it stays a shape of light: painted by the mutation it was one flat colour, so only its rim runs through them
+		rp.MutMod = if rainbow then "None" else rp.MutMod
 		local real, shape = Sets.PetWidth(rp), Sets.PetShape(rp)
 		local mean = math.sqrt(real * shape.Y)
 		local size = math.clamp(mean * 1.6, 7, 9) * (if last then 1 else 0.55)
 		local k = math.min(size / mean, 1.2 * size / math.max(real, shape.Y))
 		rp.Scale = (tonumber(rp.Scale) or 1) * k
-		w.pets[i] = { rp = rp, src = p, box = measure(st, rp), width = real * k, tall = shape.Y * k, deep = shape.Z * k, from = SPOT + V((i - (#pets + 1) / 2) * 10, 2.6, (i % 2) * 4), at = K.leap + 0.13 * (i - 1), color = Sets.RarityColor(p.Rarity) }
+		w.pets[i] = { rp = rp, src = p, rainbow = rainbow, box = measure(st, rp), width = real * k, tall = shape.Y * k, deep = shape.Z * k, from = SPOT + V((i - (#pets + 1) / 2) * 10, 2.6, (i % 2) * 4), at = K.leap + 0.13 * (i - 1), color = Sets.RarityColor(p.Rarity) }
 	end
 	local star = w.pets[#pets]
 	local left, right, H, D = 0, 0, 5, 0 -- how far the pile reaches to both sides of him, how high, and how far its top leans to the lens
@@ -957,7 +1051,6 @@ function Gift.Film(w)
 			{ At = K.cut + 0.01, Speed = 0.35, For = 0.25, In = 0.05, Out = 0.06 } }, -- he runs at the lens and they hang over him: time to see it before they land
 		Look = LOOK,
 		Start = function()
-			w.hand, w.stand = nil, STAND
 			FX.Air({ tex = TX.petal or TX.feather, Box = V(120, 70, 120), rate = 18, life = NumberRange.new(2.6, 4.4), size = FXKit.seq({ 0.5, 0.7, 0.6 }, 0.3), alpha = FXKit.fade(0.1, 0.15, 0.6), speed = NumberRange.new(2, 7), accel = V(2, -2, 0), light = 0.2,
 				spin = NumberRange.new(-90, 90), spread = Vector2.new(180, 180), color = ColorSequence.new(Color3.fromRGB(255, 196, 226)) })
 			me:Mode("idle")
@@ -1013,16 +1106,25 @@ function Gift.Step(w, film, dt)
 	-- the light under it
 	local gap = 52 * math.sin(g.open) - 4 -- its rim comes down so far over the walls
 	local shine = if T >= K.pull and T < K.burst then math.clamp(gap / 2, 0, 1) * (1 - smooth(span(T, w.hold + 0.02, w.hold + 0.2))) else 0
-	S.seam.Enabled = shine > 0
-	if shine > 0 then
-		S.seam.Attachment0.Position, S.seam.Attachment1.Position = box * V(-21.6, 36 + 0.5 * gap, 22.6), box * V(21.6, 36 + 0.5 * gap, 22.6)
-		S.seam.Width0, S.seam.Width1 = (gap + 3) * shine, (gap + 3) * shine
+	for i, b in S.seam do
+		b.Enabled = shine > 0
+		if shine > 0 then
+			local wide, beat = ({ 2.6 * gap + 8, 1.7 * gap + 2.2, 1.1 * gap + 1, 2 * gap + 5, 1.3 * gap + 1 })[i] * shine, 1 + 0.25 * g.jerk
+			if i <= 3 then
+				b.Attachment0.Position, b.Attachment1.Position = box * V(-24, 36 + 0.5 * gap, 22.6), box * V(24, 36 + 0.5 * gap, 22.6)
+				b.Width0, b.Width1 = wide * beat, wide * beat
+			else -- the wedge: as wide as the lid stands open at the front, nothing at its hinge
+				b.Attachment0.CFrame, b.Attachment1.CFrame = box * CF(-22.3, 36 + 0.5 * gap, 22.6) * CFrame.Angles(0, math.pi / 2, 0), box * CF(-22.3, 36, -16) * CFrame.Angles(0, math.pi / 2, 0)
+				b.Width0, b.Width1 = wide * beat, 0.6
+			end
+		end
 	end
+	S.rim.Parent.Position, S.rim.Brightness = world * V(-4, 38 + 0.5 * gap, 31), (1.2 + 1.6 * g.k + g.jerk) * shine
 	for i, b in S.leaks do
 		b.Enabled = shine > 0
 		if shine > 0 then
 			local x, sway = (i - 4) / 3, if w.Calm then 0 else math.sin(film.Real * 1.9 + i * 2)
-			local from = box * V(17 * x, 36 + 0.5 * gap, 24)
+			local from = box * V(19 * x, 36 + 0.5 * gap, 22.8)
 			b.Attachment0.Position, b.Attachment1.Position = from, from + V(0.75 * x + 0.1 * sway, 0.5 - 0.1 * sway, 1) * (24 + 34 * g.k + 10 * g.jerk)
 			b.Width0, b.Width1 = 0.7 * gap * shine, (5 + 9 * g.k) * shine
 		end
@@ -1061,17 +1163,8 @@ function Gift.Step(w, film, dt)
 			b.Enabled = on > 0
 		end
 	end
-	-- the ribbons
-	w.hand, w.fist = w.Space:Inverse() * me.Hand.Position, w.Space:Inverse() * (me.Model:FindFirstChild("LeftHand") or me.Model:FindFirstChild("Left Arm") or me.Hand).Position
+	w.lid = lid
 	local stand = if T >= K.pull - 0.05 and T < K.burst then HAUL else STAND
-	if stand ~= w.stand then -- at the cut the hands just read are still at his other place
-		w.hand, w.fist, w.stand = w.hand + stand - w.stand, w.fist + stand - w.stand, stand
-	end
-	if lidOn then
-		for j = 1, STRANDS do
-			drape(w, T, j, box, lid)
-		end
-	end
 	-- its light: on his face while it falls, out of the box when it opens
 	local fall01 = if T < K.chute then smooth(span(T, K.look - 0.4, K.chute)) else 0
 	local star = w.pets[#w.pets]
@@ -1083,6 +1176,10 @@ function Gift.Step(w, film, dt)
 
 	-- the pets: shapes of light with a bright rim, then over the lens and down on him
 	for _, p in w.pets do
+		local rim = p.rainbow and p.m and p.m:FindFirstChild("Silhouette")
+		if rim then
+			rim.OutlineColor = Color3.fromHSV(0.25 * film.Real % 1, 0.7, 1)
+		end
 		if p.m and not p.done then
 			local q, long = T - p.at, K.arrive - K.leap
 			local u = if q > 0 then math.min(go(q) / go(long), 1) else 0
@@ -1164,18 +1261,37 @@ function Gift.Step(w, film, dt)
 		me:Mode("idle")
 	end
 	local laid = if T < w.flee then 0 elseif w.Calm then 1 else smooth(span(T, w.flat - 0.14, w.flat + 0.05))
-	local bend = if laid > 0 then { LAID[1] * laid + 5 * hit, LAID[2] * laid, LAID[3] * laid + 12 * hit, LAID[4] * laid } else nil
+	local bend = if laid > 0 then { LAID[1] * laid + 5 * hit, LAID[2] * laid, LAID[3] * laid + 12 * hit, LAID[4] * laid } elseif tight > 0 and T < K.burst then { -14 * tight, 50 * tight, -24 * tight, 36 * tight } else nil -- (as he pulls they lie back: a large pair stood before his hands and the ribbon in them)
 	me:Bend(bend, bend)
 end
 
+-- the ribbons, when he stands as he will be seen: a frame later they hung beside his hand
 function Gift.Late(w, film)
 	if w.Way then
-		w.Way.Late(w, film)
+		return w.Way.Late(w, film)
 	end
+	local T, K, S, me = film.T, w.K, w.Set, w.Me
+	if not w.lid then
+		return
+	end
+	if T < K.cut then
+		local set = w.Space:Inverse()
+		w.hand, w.fist = set * me.Hand.Position, set * (me.Model:FindFirstChild("LeftHand") or me.Model:FindFirstChild("Left Arm") or me.Hand).Position
+		for j = 1, STRANDS do
+			drape(w, T, j, w.box, w.lid)
+		end
+	end
+	pleats(w, 1, if T >= K.grab - 0.04 and T < K.cut then S.strands[1].ends[SPANS - 1].CFrame else nil)
+	pleats(w, 2, if T >= K.pull + 0.1 and T < w.hold + 0.06 then S.strands[1].ends[SPANS].CFrame else nil)
 end
 
 function Gift.Clean(w)
 	leave(w, UDim2.fromScale(0.42, 0))
+	for _, b in w.Set.heads do
+		b.Enabled = false
+	end
+	w.Set.rim.Brightness = 0
+	pleats(w)
 	if w.Way then
 		return w.Way.Clean(w)
 	end
@@ -1190,6 +1306,6 @@ function Gift.Clean(w)
 	table.clear(w.pets)
 end
 
-Gift.Kit = { LOOK = LOOK, own = own, veil = veil, who = who, leave = leave, measure = measure, SKINS = SKINS, PULL = PULL, TURF = TURF, DUST = DUST, PETAL = PETAL, COIN = COIN, cash = cash } -- what GiftWays plays with, and SetsBundle its card
+Gift.Kit = { LOOK = LOOK, own = own, veil = veil, pleats = pleats, who = who, leave = leave, measure = measure, SKINS = SKINS, PULL = PULL, TURF = TURF, DUST = DUST, PETAL = PETAL, COIN = COIN, cash = cash } -- what GiftWays plays with, and SetsBundle its card
 
 return Gift

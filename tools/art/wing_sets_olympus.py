@@ -21,6 +21,10 @@ F.section(11, stone=("Marble", "Statue"), stone2=("MarbleD", "Marble"), fold=("S
 T.paint("white", (250, 250, 246), (255, 255, 252))
 F.tone("White", (244, 244, 240))
 F.tone("Red", (168, 34, 54))
+F.tone("RedD", (112, 20, 50))
+F.tone("RedL", (204, 62, 70))
+T.paint("steel", (178, 184, 214), (234, 238, 255))
+T.paint("inlay", F.C["GoldD"][2], F.C["Gold"][3])
 
 
 def brick(size, bevel=.2, taper=(1, 1)):
@@ -55,6 +59,45 @@ def sun(g, x, z, key, r=15.6):
     key("Gold", ((q > 5.4) & (q < 12.6) & (off < .1 + 1.15 * (12.6 - q) / 7.2)) | (q < 4.6) | ((q > 13.2) & (q < 14.8)))
 
 
+def weave(g, x, z, top, ends=()):
+    """the carpet on a grid of .3125: a gold hem a step lower, a braid, a dark border with gold studs, lozenges every five studs from the seam at z = 26.25 on;
+    top = the height of its pile; it needs x, z of every column"""
+    s = .3125
+    a = np.abs(np.floor(x / .625) + .5) * .625
+    v = (np.floor(z / .625) + .5) * .625 - 26.25
+    p = np.abs((v + 2.5) % 5 - 2.5)                                      # studs from the middle of the nearest lozenge
+    key = np.full(x.shape, "Red", object)
+    rim = a + 1.35 * p
+    key[(rim < 3.7) & (rim > 2.7)] = "RedL"
+    key[rim < 1.5] = "RedD"
+    key[(a < .7) & (p < .7)] = "Gold"
+    key[a > 3.9] = "RedD"
+    key[(a > 4.2) & (a < 4.8) & (np.floor(v / .625).astype(int) % 4 < 2)] = "Gold"
+    key[a > 5] = np.where(np.floor(v / .625 + (a > 5.6)).astype(int) % 2 == 0, "Gold", "GoldD")[a > 5]
+    F.land(g, np.where(np.abs(x) > 5.9, top - s, np.where(a > 5, top + s, top)), key)
+
+
+@T.model
+def OlympusCarpetEnd():
+    """the end of the carpet, laid over it; its 0 is the seam, it looks toward +z: a gold band, a fold that a foot has pushed up, and tassels"""
+    m = F.Set("OlympusCarpetEnd", grow=1.3)
+    s = .3125
+    g = m.cubes(s, (-6.25, -s, -4.375), (6.25, 4 * s, 1.25), at=(0, .06 + .25 - 2 * s, 0))
+    x, z = g.X[:, 0, :], g.Z[:, 0, :]
+    fold = -2.7 + .9 * np.sin(x / 2.1 + .8)                              # where the fold runs
+    q = np.abs(z - fold)
+    high = np.where(z < 0, 2 * s, 0) + s * np.where(z < -.9, (q < .75).astype(int) + (q < .35), 0)
+    key = np.where(z > -.9, np.where(np.floor(x / .625).astype(int) % 2 == 0, "Gold", "GoldD"), np.where(z > -1.5, "RedD", "Red")).astype(object)
+    key[(z < -1.5) & (q < .75)] = "RedL"
+    key[(np.abs(x) > 5) & (z < -.9)] = "Gold"
+    high[(z < fold - .75) | (z > 0)] = -9                                # behind the fold lies the carpet itself
+    tassel = (z > 0) & (np.floor((x + 6.25) / s).astype(int) % 3 != 2) & (z < .7 + .3 * (np.floor((x + 6.25) / s / 3).astype(int) % 2))
+    high[tassel] = 2 * s
+    key[tassel] = "Gold"
+    F.land(g, high, key)
+    return m
+
+
 @T.model
 def OlympusFloor():
     """the floor: its middle is the middle of the golden sun; the carpet begins at z = 26, the greatest stands behind z = -44"""
@@ -70,9 +113,8 @@ def OlympusFloor():
     for part, only in (("", None), ("GlowSun", "Gold")):
         up = m.cubes(.5, (-16, 0, -16), (16, .5, 16), at=(0, -.25 if not only else -.17, 0))
         sun(up, up.X, up.Z, lambda k, on: up.put(part or k, on) if not only or k == only else None)          # noqa: B023
-    c = m.cubes(CELL, (-6.25, 0, 15), (6.25, CELL, 27.5), at=(0, -1, 0))
-    c.put("Gold", c.box((-7, 0, 15.6), (7, 2, 26.3)))
-    c.put("Red", c.box((-5.1, 0, 15.6), (5.1, 2, 26.3)))
+    c = m.cubes(.3125, (-6.25, 0, 15.625), (6.25, 1.25, 26.25), at=(0, -.375, 0))
+    weave(c, c.X[:, 0, :], c.Z[:, 0, :], .625)
     return m
 
 
@@ -80,9 +122,8 @@ def OlympusFloor():
 def OlympusCarpet():
     """15 studs more of the carpet; its 0, 0, 0 is its middle, as high as the floor"""
     m = F.Set("OlympusCarpet", grow=1.2)
-    g = m.cubes(CELL, (-6.25, 0, -7.5), (6.25, CELL, 7.5), at=(0, -1, 0))
-    g.put("Gold", g.Y > 0)
-    g.put("Red", np.abs(g.X) < 5.1)
+    g = m.cubes(.3125, (-6.25, 0, -7.5), (6.25, 1.25, 7.5), at=(0, -.375, 0))
+    weave(g, g.X[:, 0, :], g.Z[:, 0, :] + 26.25, .625)
     return m
 
 
@@ -312,13 +353,47 @@ def OlympusFore():
     return m
 
 
+def blade(m, wide, thick, k=1.0, lights=0, runes=()):
+    """a blade along +y whose flat sides look along z: wide = [(height, half its width)] from the guard to the point; two bevels that end in an edge, a groove with a
+    gold line in it, k = how large those are. lights = in how many pieces, from the point up, the light runs in the groove (GlowL1 ..), a hair over the gold;
+    runes = heights of the signs that lie across it"""
+    def out(q):
+        return q if S._volume(q) > 0 else S.Solid(q.v, [f[::-1] for f in q.f], q.soft)
+    full = wide[-3][1]
+    thin = lambda y: float(np.clip(np.interp(y, [q for q, _ in wide], [h for _, h in wide]) / full, .02, 1))      # noqa: E731  toward the point all of it grows thin
+    rings = []
+    for y, h in wide:
+        u = thin(y)
+        t = thick * u
+        side = [(.8 * h, .64 * t), (.5 * h, t), (.8 * k * u, t), (.5 * k * u, t - .45 * k * u)]
+        rings.append([(q, y, z) for q, z in [(h, 0), *side, *[(-q, z) for q, z in side[::-1]], (-h, 0), *[(-q, -z) for q, z in side], *[(q, -z) for q, z in side[::-1]]]])
+    m.add(out(S.loft(rings, 14)), "steel")
+    y0, y1 = wide[0][0], wide[-3][0] + .68 * (wide[-1][0] - wide[-3][0])
+    n = max(lights, 1)
+
+    def inlay(more, paint, part):
+        for i in range(n):
+            hi, lo = y1 - (y1 - y0) * i / n, y1 - (y1 - y0) * (i + 1) / n
+            name = part and part % (i + 1)
+            ys = sorted({lo, hi, *[y for y, _ in wide if lo < y < hi]})
+            m.add(out(S.loft([[(q * ((.05 if y == y1 else .32 * k * thin(y)) + more), y, v * ((thick - .31 * k) * thin(y) + more)) for q, v in ((1, 1), (1, -1), (-1, -1), (-1, 1))] for y in ys], 14)), paint, part=name)
+            for r, big in runes:
+                if lo <= r < hi:
+                    z = thick * thin(r + big) + .12 * k + more
+                    for cx, w, h in ((0, 1 * big, 1.5 * big), (1.75 * big, .42 * big, .75 * big), (-1.75 * big, .42 * big, .75 * big)):
+                        ring = [(cx + (w + more) * q, r + (h + more) * v) for q, v in ((1, 0), (0, 1), (-1, 0), (0, -1))]
+                        m.add(out(S.loft([[(q, v, e * z) for q, v in ring] for e in (-1, 1)], 14)), paint, part=name)
+    inlay(0, "inlay", "")
+    if lights:
+        inlay(.05, "glow", "GlowL%d")
+
+
 @T.model
-@F.cubed(.75)
+@F.cubed(.75, keep=("steel", "inlay"))
 def OlympusSword():
-    """0, 0, 0 is the middle of the grip; the point lies at 0, 29, 0, the flat sides look along z"""
-    m = T.Set("OlympusSword", grow=1.4, least=300, reach=6)
-    m.add(S.plate(S.rounded([(-2.3, 4), (2.3, 4), (2.0, 24.4), (0, 29.4), (-2.0, 24.4)], [.1, .1, .8, .5, .8], 1), 1.5, .5, 1), "stone")
-    m.add(brick((.7, 19, 1.9), .3), "gold", at=(0, 14, 0))
+    """0, 0, 0 is the middle of the grip; the point lies at 0, 30, 0, the flat sides look along z"""
+    m = T.Set("OlympusSword", grow=1.3, least=300, reach=6)
+    blade(m, [(4.2, 2.4), (22, 2.15), (27, 1.25), (30, .02)], .9, .8)
     both(m, brick((6.2, 2, 2.8), .35), "gold", (2.9, 4.3, 0), (0, 0, 8))
     m.add(brick((1.7, 9, 1.7), .3), "dark", at=(0, -.3, 0))
     m.add(S.ball((3.4, 3.2, 3.4), 8, 5), "gold2", at=(0, -5.4, 0))
@@ -332,16 +407,11 @@ FF.into(T.MODELS, "OlympusKingTorso", "OlympusKingHead", "OlympusKingUpper", "Ol
 
 
 @T.model
-@F.cubed(.7)
+@F.cubed(.7, keep=("steel", "inlay"))
 def OlympusKingSword():
-    """0, 0, 0 is the middle of the grip; the round point lies at 0, 52, 0, the flat sides look along z"""
-    m = T.Set("OlympusKingSword", grow=1.5, least=900, reach=8)
-    edge = [(3.9, 6), (3.7, 22), (3.5, 34), (2.9, 42), (1.7, 48.4), (0, 52)]
-    m.add(S.plate(edge + [(-x, y) for x, y in edge[:-1]][::-1], 2.2, .8, 2), "stone")
-    m.add(S.plate([(x * .52, y * .94 + .8) for x, y in edge] + [(-x * .52, y * .94 + .8) for x, y in edge[:-1]][::-1], 2.7, .3, 1), "stone2")
-    m.add(S.plate([(-.55, 8), (.55, 8), (.5, 44), (0, 50), (-.5, 44)], 3.1, .25, 1), "gold")
-    for i in range(5):
-        m.add(brick((2.2, 2.2, 3.4), .2), "gold2", at=(0, 12 + 7 * i, 0), rot=(0, 0, 45))
+    """0, 0, 0 is the middle of the grip; the point lies at 0, 53, 0, the flat sides look along z. GlowL1 .. GlowL8 = the light in its groove, from the point up"""
+    m = T.Set("OlympusKingSword", loose=True, grow=1.3, least=900, reach=8)      # loose: the gold stays though the light lies round it
+    blade(m, [(7, 3.8), (24, 3.6), (42, 3.2), (48.6, 1.75), (53, .02)], 1.3, 1, 8, ((46.2, .5), (41.6, .85), (36, 1), (30, 1), (23.5, 1), (17, 1), (10.8, 1)))
     for i in range(3):                                              # the guard: two small wings
         both(m, brick((8.6 - 1.6 * i, 2, 3.6 - .5 * i), .35, (.94, .9)), "gold2" if i % 2 else "gold", (5 - .7 * i, 6 + 1.7 * i, 0), (0, 0, 12 + 9 * i))
     m.add(S.ball((5, 5, 5), 12, 6), "gold2", at=(0, 6.4, 0))

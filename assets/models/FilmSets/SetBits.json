@@ -1,0 +1,62 @@
+{
+ "pack": "Bits",
+ "models": {
+  "FilmBit1": {
+   "parts": {
+    "FilmBit1": {
+     "tris": 122,
+     "centre": [
+      0.0,
+      0.5,
+      0.0
+     ],
+     "size": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 122
+  },
+  "FilmBit2": {
+   "parts": {
+    "FilmBit2": {
+     "tris": 128,
+     "centre": [
+      0.0,
+      0.375,
+      0.0
+     ],
+     "size": [
+      1.0,
+      0.75,
+      1.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 128
+  },
+  "FilmBit3": {
+   "parts": {
+    "FilmBit3": {
+     "tris": 122,
+     "centre": [
+      0.0,
+      0.5,
+      0.0
+     ],
+     "size": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 122
+  }
+ }
+}

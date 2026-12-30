@@ -86,7 +86,21 @@ function World.Prepare(env: any)
 	end
 	for i = 1, if env.Phone then 16 else 32 do -- crystals that grow where the beams strike
 		local c = HUE[(i - 1) % 8 + 1]
-		r.crystals[i] = { p = set:Piece(if i % 3 == 0 then "ShardWide" else "ShardLong", { Scale = 0.35 + 0.8 * Kit.rnd(i, 1), Color = WHITE, Alpha = 0.12 }), hue = c, lead = (Kit.rnd(i, 13) - 0.75) * 200, lane = (i - 1) % 8 + 1, d = 24 + 15 * math.floor((i - 1) / 8) + 14 * Kit.rnd(i, 2), off = (Kit.rnd(i, 3) - 0.5) * 7, tilt = V(Kit.rnd(i, 4) - 0.5, 0, Kit.rnd(i, 5) - 0.5) }
+		r.crystals[i] = { p = set:Piece(if i % 3 == 0 then "ShardWide" else "ShardLong", { Scale = 0.35 + 0.8 * Kit.rnd(i, 1), Color = WHITE, Alpha = 0.2 }), hue = c:Lerp(WHITE, 0.25), lead = (Kit.rnd(i, 13) - 0.75) * 200, lane = (i - 1) % 8 + 1, d = 24 + 15 * math.floor((i - 1) / 8) + 14 * Kit.rnd(i, 2), off = (Kit.rnd(i, 3) - 0.5) * 7, tilt = V(Kit.rnd(i, 4) - 0.5, 0, Kit.rnd(i, 5) - 0.5) }
+		-- (they were plain pyramids of one colour) light stands inside the glass, and a pale and a deep one grow at its foot: a druse, as at the picture's edge
+		local k = r.crystals[i]
+		k.core = set:Piece(if i % 3 == 0 then "ShardWide" else "ShardLong", { Scale = 0.35 + 0.8 * Kit.rnd(i, 1), Material = Enum.Material.Neon, Color = Color3.new():Lerp(c, 0.5) })
+		k.chips = {}
+		if k.p.Part then
+			k.p.Part.Reflectance = 0.14 -- its sides take the light differently
+		end
+		local far = math.sin(k.lane * math.pi / 4 + TURN) * k.d > -4 -- only behind the cloud: on the lens's side one stood right before it
+		for n = 1, if env.Phone or not far then 0 else 2 do
+			k.chips[n] = set:Piece("ShardLong", { Scale = (0.35 + 0.8 * Kit.rnd(i, 1)) * (0.42 + 0.2 * Kit.rnd(i, 13 + n)), Color = if n == 1 then c:Lerp(WHITE, 0.45) else c:Lerp(Color3.new(), 0.3), Alpha = 0.06 })
+			if k.chips[n].Part then
+				k.chips[n].Part.Reflectance = 0.12
+			end
+		end
 	end
 	for i = 1, 10 do
 		-- neon comes out about three times as bright as its colour: a full hue would burn to white
@@ -313,11 +327,22 @@ function World.Step(env: any, film: any, dt: number)
 		end
 	end
 	for i, k in r.crystals do
+		local inside = false
 		local grow = if w >= AT.split and w < AT.fold then Kit.back(w, AT.split + 1.05 + k.lane * 0.05 + k.d * 0.004, AT.split + 1.4 + k.lane * 0.05 + k.d * 0.004, 2) else 0
 		if grow > 0.01 and w < AT.wheel then
 			local a = k.lane * math.pi / 4 + TURN
 			set:Size(k.p, V(1, 1, 1) * grow)
-			set:Put(k.p, CFrame.new(C.X + math.cos(a) * k.d, -0.6, C.Z - math.sin(a) * k.d) * CFrame.new(k.off, 0, 0) * CFrame.Angles(k.tilt.X * 0.8, i, k.tilt.Z * 0.8))
+			local foot = CFrame.new(C.X + math.cos(a) * k.d, -0.6, C.Z - math.sin(a) * k.d) * CFrame.new(k.off, 0, 0)
+			set:Put(k.p, foot * CFrame.Angles(k.tilt.X * 0.8, i, k.tilt.Z * 0.8))
+			set:Size(k.core, V(0.46, 0.84, 0.46) * grow)
+			set:Put(k.core, foot * CFrame.Angles(k.tilt.X * 0.8, i, k.tilt.Z * 0.8))
+			inside = true
+			for n, chip in k.chips do
+				local way = i * 2.4 + n * 2.6
+				set:Size(chip, V(1, 1, 1) * grow)
+				local out = k.p.K * 4.2
+				set:Put(chip, foot * CFrame.new(math.cos(way) * out, 0, math.sin(way) * out) * CFrame.Angles(0.42 * math.sin(way), 0, -0.42 * math.cos(way)) * CFrame.Angles(0, i + n, 0))
+			end
 		elseif r.behind[shot] and i <= 12 then -- at the end small ones stand in the two lower corners of the picture
 			local side = if i % 2 == 0 then 1 else -1
 			set:Size(k.p, V(1, 1, 1) * 0.0045 * r.far * Kit.back(w, AT.hero + i * 0.05, AT.hero + 0.4 + i * 0.05, 1.6))
@@ -327,6 +352,12 @@ function World.Step(env: any, film: any, dt: number)
 			set:Put(k.p, CFrame.new(math.cos(i * 2.4) * (9 + k.d * 0.3), drop + k.lead, math.sin(i * 2.4) * (9 + k.d * 0.3)) * CFrame.Angles(w * (2 + i % 4), i, w * 2.5))
 		else
 			set:Hide(k.p)
+		end
+		if not inside then
+			set:Hide(k.core)
+			for _, chip in k.chips do
+				set:Hide(chip)
+			end
 		end
 	end
 

@@ -42,7 +42,8 @@ local luck = nil -- Day 16: { Frame, Icon, Label } of the Luck row
 local friends = nil -- the same of the friend boost, the one row that takes taps
 
 -- Day 16: Snipe's tags ride right after the drawn number: every child of the row marked Trail sits after the label's
--- text, in child order (the row's width scale; the label is left-aligned), gap after it
+-- text, in child order (the row's width scale; the label is left-aligned), gap after it. Trail = "gain" (floatGain's): it never comes
+-- back toward the number as that gets shorter
 local function trail(f, label, gap)
 	local function fit()
 		local a = f.AbsoluteSize.X
@@ -53,8 +54,8 @@ local function trail(f, label, gap)
 		for _, c in f:GetChildren() do
 			if c:IsA("GuiObject") and c:GetAttribute("Trail") then
 				local w = c.Size.X.Scale
-				c.Position = UDim2.fromScale(x + w / 2, 0.5)
-				x += w + 0.02
+				c.Position = UDim2.fromScale(if c:GetAttribute("Trail") == "gain" then math.max(x + w / 2, c.Position.X.Scale) else x + w / 2, 0.5)
+				x += if c.Visible then w + 0.02 else 0
 			end
 		end
 	end
@@ -64,6 +65,7 @@ local function trail(f, label, gap)
 		task.defer(fit) -- the creator marks the child Trail after parenting it
 	end)
 	fit()
+	return fit
 end
 
 local function floatGain(row)
@@ -72,15 +74,16 @@ local function floatGain(row)
 		return
 	end
 	row.LastFloat = now
-	local amount, l = row.Pending, row.Label
+	local amount = row.Pending
 	row.Pending = 0
 	-- 2026-12-22: a gain stands right after its own number (and its tag) and lifts within the row; it used to start a row
-	-- higher and further right, over whatever the number above it was
-	local x = l.Position.X.Scale - l.Size.X.Scale / 2 + UITheme.wide((row.Def.Prefix or "") .. UITheme.fmtShort(row.Value), ROW_H * l.Size.Y.Scale) / ROW_W + TRAIL + 0.01
-	if row.Pill and row.Pill.Visible then
-		x += row.Pill.Size.X.Scale + 0.02
-	end
-	UITheme.floatUp(row.Frame, { Text = "+" .. (row.Def.Prefix or "") .. UITheme.fmtShort(amount), Color = row.Def.Color, XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.6, 0.66), Position = UDim2.fromScale(x + 0.3, 0.6), Rise = 0.36, ZIndex = 12 })
+	-- higher and further right, over whatever the number above it was. 2026-12-29: it goes with the words that are drawn (Trail): while the
+	-- number counts it reads "$2.0M", longer than the "$2M" it ends as, and the gain lay on its M
+	local box = UITheme.frame(row.Frame, { Name = "Gain", Transparency = 1, Size = UDim2.fromScale(0.6, 1), Position = UDim2.fromScale(0, 0.5), ZIndex = 12 })
+	box:SetAttribute("Trail", "gain")
+	row.Fit()
+	UITheme.floatUp(box, { Text = "+" .. (row.Def.Prefix or "") .. UITheme.fmtShort(amount), Color = row.Def.Color, XAlign = Enum.TextXAlignment.Left, Size = UDim2.fromScale(1, 0.66), Position = UDim2.fromScale(0.5, 0.6), Rise = 0.36, ZIndex = 12 })
+	task.delay(1, box.Destroy, box)
 end
 
 local function bind(row)
@@ -175,8 +178,7 @@ function Currency.Mount(parent, onFriends)
 			pill = UITheme.pill(f, { Name = "Mult", Kind = def.Kind, Size = UDim2.fromScale(PILL_W / ROW_W, 0.62), Text = "", Corner = 0.35, Stroke = 0.08, Gloss = false, LabelSize = UDim2.fromScale(0.9, 0.92), TextStroke = 0.12, ZIndex = 4, Visible = false })
 			pill:SetAttribute("Trail", true)
 		end
-		trail(f, label, TRAIL)
-		local row = { Def = def, Frame = f, Icon = icon, Label = label, Pill = pill, Value = nil, Pending = 0, LastFloat = 0 }
+		local row = { Def = def, Frame = f, Icon = icon, Label = label, Pill = pill, Value = nil, Pending = 0, LastFloat = 0, Fit = trail(f, label, TRAIL) }
 		rows[i] = row
 	end
 	if Players.LocalPlayer then
@@ -215,7 +217,7 @@ function Currency.Wide()
 	local far = 1
 	for _, r in { luck, friends, table.unpack(rows) } do
 		for _, c in if r.Frame.Visible then r.Frame:GetChildren() else {} do
-			if c:IsA("GuiObject") and c.Visible and c:GetAttribute("Trail") then
+			if c:IsA("GuiObject") and c.Visible and c:GetAttribute("Trail") == true then
 				far = math.max(far, c.Position.X.Scale + c.Size.X.Scale / 2)
 			end
 		end

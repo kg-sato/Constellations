@@ -1,0 +1,24 @@
+{
+ "CloudHoop": {
+  "objects": [
+   "CloudHoop"
+  ],
+  "tris": 1757,
+  "tris_per_object": {
+   "CloudHoop": 1757
+  },
+  "centres": {
+   "CloudHoop": [
+    0.1361,
+    -0.0934,
+    -0.0601
+   ]
+  },
+  "stud": {
+   "CloudHoop": false
+  },
+  "glow_color": null,
+  "origin": "its middle",
+  "uv": "none (vertex colours, light baked in)"
+ }
+}

@@ -249,7 +249,7 @@ function PetCard.Small(gui, pet)
 		c.OneIn = nil
 		words("Gone", w.Gone, 1, 0.12)
 	elseif w.OneIn then
-		c.Odds = OddsCount.New(card, { Name = "Odds", ZIndex = 7, Stroke = 0.12, Swell = 1.12 })
+		c.Odds = OddsCount.New(card, { Name = "Odds", ZIndex = 7, Stroke = 0.12, Swell = 1.08, Lift = 0.08 }) -- close under the rarity: it may not climb into it
 		c.Odds.Color(ODDS)
 		row(c.Odds.Frame, 1.4)
 	end

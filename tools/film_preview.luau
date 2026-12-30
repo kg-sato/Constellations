@@ -233,7 +233,8 @@ local BodyPose = { POSES = setmetatable({}, { __index = still }), REACTIONS = {}
 local FXKit = setmetatable({ DeviceScale = 1, T = setmetatable({}, { __index = function(_, k) return k end }) }, { __index = function() return Blank end })
 local List = {}
 for i = 1, 16 do List[i] = { Tier = i, Name = "Wings" .. i, Colors = { Primary = Color3.new(1, 1, 1), Secondary = Color3.new(1, 1, 1), Trail = Color3.new(1, 1, 1) } } end
-local modules = { Sets = Sets, FXKit = FXKit, BodyPose = BodyPose, WingsConfig = { List = List } }
+local Shine = setmetatable({}, { __index = function() return function() return setmetatable({}, { __index = function() return function() end end }) end end }) -- light only: nothing of it is to be seen here
+local modules = { Sets = Sets, Shine = Shine, FXKit = FXKit, BodyPose = BodyPose, WingsConfig = { List = List } }
 modules.RevealPlace = { AHEAD = 0, New = function() return setmetatable({ Step = function() return false end }, { __index = function() return Blank end }) end } -- the Winter Egg stays in its ice here
 modules.FilmSpeed = { Rate = function() return 1 end, Whole = function() return true end }
 modules.QteUI = setmetatable({ Start = function() return setmetatable({ Value = 0.7, Done = true }, { __index = function() return Blank end }) end }, { __index = function() return Blank end })

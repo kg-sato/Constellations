@@ -10,6 +10,7 @@
 -- out of the ring under him: he goes up on it, stands there with his wings wide open over the broken storm, and sends it on with one arm.
 local FXKit = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("FXKit"))
 local QteUI = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("QteUI"))
+local Shine = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("Shine"))
 local Sets = require(script.Parent:WaitForChild("Sets"))
 
 local R = FXKit.recipe
@@ -83,21 +84,41 @@ local function perch(boxes)
 	return up, back
 end
 
--- a pet turns to light and back: a = how much of it
+-- a pet turns to light and back: a = how much of it. Its own shapes stay to be seen in it, a white-hot heart burns before them, and it stands
+-- in a glow of its colour (filled to the full it was a yellow cut-out)
 local function shine(w, m, a)
 	local h = m:FindFirstChild("Silhouette")
+	w.glows = w.glows or {}
+	local g = w.glows[m]
 	if a <= 0 then
 		if h then
 			w.St.pvc.SetRevealSilhouette(m, false)
 		end
+		if g then
+			g.back.Destroy()
+			g.heart.Destroy()
+			w.glows[m] = nil
+		end
 		return
 	end
+	local body = m:FindFirstChild("Body", true) or m.PrimaryPart
 	if not h then
-		w.St.pvc.SetRevealSilhouette(m, true, w.hot:Lerp(WHITE, 0.7))
+		w.St.pvc.SetRevealSilhouette(m, true, w.hot:Lerp(WHITE, 0.75))
 		h = m:FindFirstChild("Silhouette")
-		h.FillColor = w.hot:Lerp(WHITE, 0.35)
+		h.FillColor = w.hot:Lerp(WHITE, 0.45)
 	end
-	h.FillTransparency, h.OutlineTransparency = 1 - a, 1 - a
+	if not g and body then
+		local size = m:GetExtentsSize()
+		local far, near = math.max(size.X, size.Y, size.Z), (workspace.CurrentCamera.CFrame.Position - body.Position).Unit
+		local k = if m == w.pet then 0.4 else 1 -- the grown one stands in the burst's own light, and he right before it
+		g = { back = Shine.Halo(body, { Color = w.hot, Size = 1.9 * far, Alpha = 0.6 * k, Offset = near * -0.4 * far }), heart = Shine.Halo(body, { Color = w.hot:Lerp(WHITE, 0.7), Size = 0.85 * far, Alpha = 0.5 * k, Star = m ~= w.pet, Offset = near * 0.6 * far }) }
+		w.glows[m] = g
+	end
+	h.FillTransparency, h.OutlineTransparency = 1 - 0.62 * a, 1 - a
+	if g then
+		g.back.Show(a)
+		g.heart.Show(a * a * (0.85 + 0.15 * math.sin(40 * w.Film.Real)))
+	end
 end
 
 local function plain() -- the burst without its feathers: where the lens is near, one of them filled half the picture
@@ -498,6 +519,13 @@ local function raiseFilm(w, kit)
 
 	for i, t in TAKEN do
 		sound(t, "SpiritCall", { Volume = 0.45, Pitch = 0.8 + 0.12 * i })
+		for j = 1, 2 do -- sparks leave it while it turns
+			cue(t + 0.17 * j, { Do = function()
+				FX.Burst("FusionTurn", function()
+					return FXKit.layers(R.embers(12, 16), R.twinkles(6))
+				end, w.Space * (w.at[i] + V(0, 2 + 0.35 * w.tall * s / b, 0)), w.hot, 0.8)
+			end })
+		end
 		cue(t + 0.5, { Sfx = "CrystalRing", Opts = { Pitch = 0.8 + 0.2 * i }, Shake = { 0.4, 0.3 }, Do = function()
 			local from = w.Space * (w.at[i] + V(0, 3 + 0.3 * w.tall * s / b, 0))
 			w.lit[i] = 1

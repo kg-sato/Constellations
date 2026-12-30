@@ -29,6 +29,7 @@ local TweenService = game:GetService("TweenService")
 local Client = (script.Parent :: Instance).Parent :: Instance
 local FXKit = require(Client:WaitForChild("Flight"):WaitForChild("FXKit") :: ModuleScript) :: any
 local LightingFx = require(Client:WaitForChild("Flight"):WaitForChild("LightingFx") :: ModuleScript) :: any
+local RevealBolt = require((script.Parent :: Instance):WaitForChild("RevealBolt") :: ModuleScript) :: any
 
 local M = {}
 
@@ -245,6 +246,35 @@ function M.New(space: CFrame, calm: boolean, phone: boolean): any
 	for i, c in { { -9, 13, 0.9 }, { 15, -16, 0.8 }, { -26, -20, 1.2 }, { 30, 18, 1.4 }, { -24, 41, 1.6 }, { 8, 40, 1.2 }, { 44, -20, 1.2 }, { -46, -15, 1.4 } } do
 		water("Puddle", CFrame.new(c[1], 0.16 + 0.02 * i, c[2]) * turn(47 * i), c[3]) -- 0.18 to 0.32: over the paving and the tiers' floors
 	end
+	-- beyond the laid floor its flagstones thin out into the plain, and low block mist lies farther off: from afar it was one empty blue sheet
+	local function lay(group: string, name: string, x: number, z: number, size: Vector3, top: number, color: Color3, i: number)
+		local p = put(group, "Shared", name, CFrame.identity, 1, color)
+		if p and group == "Floor" then -- (flagstones belong to the floor: they stay when the rubble flies, and go with it when the ground breaks)
+			p.Reflectance = WET
+			table.insert(laid, p)
+		end
+		if p then
+			p.Size = size
+			p.CFrame = space * CFrame.new(x, top - size.Y / 2, z) * turn(360 * rnd(i, 21))
+			Plain.Home[p] = p.CFrame
+		end
+	end
+	local before = if phone then 26 else 76
+	for i = 1, before do -- and on the side the far lens stands on they reach out to its feet, with a stone among them now and then
+		local r = 42 + 160 * i / before
+		local a, w = math.pi * (0.12 + 0.76 * rnd(i, 31)), (15 - 0.03 * r) * (0.65 + 0.7 * rnd(i, 32))
+		lay("Floor", if i % 2 == 0 then "BlockB" else "BlockA", r * math.cos(a), r * math.sin(a), V(w, if i % 6 == 0 then 4.4 else 2.4, w * (0.55 + 0.4 * rnd(i, 33))), if i % 6 == 0 then 1.5 else 0.5, MARBLE:Lerp(TURF, r / 520), i + 80)
+	end
+	local flags, banksLow = if phone then 14 else 30, if phone then 6 else 12
+	for i = 1, flags do
+		local a, u = i * 2.399, i / flags
+		local r, w = 37 + 64 * u ^ 1.3, (9 - 5 * u) * (0.75 + 0.5 * rnd(i, 22))
+		lay("Floor", if i % 2 == 0 then "BlockA" else "BlockB", r * math.cos(a), r * math.sin(a), V(w, 2.4, w * (0.6 + 0.35 * rnd(i, 23))), 0.55 - 0.3 * u, MARBLE:Lerp(TURF, 0.6 * u), i)
+	end
+	for i = 1, banksLow do
+		local a, r = (i + 0.4 * rnd(i, 24)) / banksLow * 2 * math.pi, 96 + 60 * rnd(i, 25)
+		lay("Crater", if i % 2 == 0 then "PuffA" else "PuffB", r * math.cos(a), r * math.sin(a), V(26 + 16 * rnd(i, 26), 13, 15 + 9 * rnd(i, 27)), 6.5, STORM:Lerp(TURF, 0.15), i + 40)
+	end
 	local pebbles: { { p: BasePart, home: CFrame, v: number } } = {}
 	for i = 1, if phone then 9 else 16 do
 		local a, r = i * 2.399, 4.6 + 0.55 * i
@@ -253,12 +283,11 @@ function M.New(space: CFrame, calm: boolean, phone: boolean): any
 			table.insert(pebbles, { p = p, home = p.CFrame, v = 0.6 + 0.8 * rnd(i, 7) })
 		end
 	end
-	-- the storm: a ring of towering cloud and a roof of it, the fronts turned in. A cloud is two pieces that follow one another in
-	-- Plain.Storm: its body and the lightning that crawls over its face, dark until something lights it
+	-- the storm: a ring of towering cloud and a roof of it, the fronts turned in
 	local ring, clouds = 10, 0
 	local function cloud(kind: string, cf: CFrame, k: number, color: Color3)
 		local body = "Cloud" .. kind
-		if (phone and put("Storm", "Storm", body .. "Low", cf, k, color) or put("Storm", "Storm", body, cf, k, color)) and put("Storm", "Storm", "Vein" .. kind, cf, k, FLICKER) then
+		if phone and put("Storm", "Storm", body .. "Low", cf, k, color) or put("Storm", "Storm", body, cf, k, color) then
 			clouds += 1
 		end
 	end
@@ -488,6 +517,29 @@ function M.New(space: CFrame, calm: boolean, phone: boolean): any
 	------------------------------------------------------------------------------------------------ the storm's light
 	local glowColor, glowK, glowWas = WHITE, 0, -1
 	local strikes: { { i: number, t: number, k: number, c: Color3 } } = {}
+	-- the lightning on its face (2026-12-29: it was flat one-colour strips that faded like tape): a few strokes that leap to where it flashes
+	local strokes: { { b: any, t: number, k: number, again: boolean, from: Vector3, to: Vector3 } } = {}
+	for i = 1, if calm then 0 elseif phone then 3 else 6 do
+		local holder = Instance.new("Part")
+		still(holder)
+		holder.Name, holder.Transparency, holder.Size, holder.CFrame, holder.Parent = "Lightning", 1, V(0.2, 0.2, 0.2), space, folder
+		strokes[i] = { b = RevealBolt.New(holder, { Forks = if phone then 1 else 3 }), t = 1, k = 0, again = false, from = Vector3.zero, to = Vector3.zero }
+	end
+	local nextStroke, runs = 1, 0
+	local function stroke(n: number, color: Color3, k: number)
+		local s, p = strokes[nextStroke], Plain.Storm[n]
+		if not (s and p) then
+			return
+		end
+		nextStroke = nextStroke % #strokes + 1
+		local half, x, y = p.Size / 2, 0.8 * math.random() - 0.4, 0.1 + 0.6 * math.random()
+		local across = (0.12 + 0.3 * math.random()) * (if math.random() < 0.5 then 1 else -1)
+		s.b.Color(color)
+		s.from = space:PointToObjectSpace(p.CFrame * V(x * half.X, y * half.Y, half.Z + 5))
+		s.to = space:PointToObjectSpace(p.CFrame * V((x + across) * half.X, (y - 0.4 - 0.4 * math.random()) * half.Y, half.Z + 5))
+		s.t, s.k, s.again = 0, 0.5 + 0.5 * k, false
+		s.b.At(s.from, s.to, 1.6 + 1.6 * k, -s.from)
+	end
 	function S.Glow(color: Color3, k: number)
 		glowColor, glowK = color, k
 	end
@@ -500,12 +552,37 @@ function M.New(space: CFrame, calm: boolean, phone: boolean): any
 		end
 		local i = if angle then math.floor((angle % 360) / 360 * ring) % ring + 1 else math.random(1, ring)
 		table.insert(strikes, { i = i, t = 0, k = k or 1, c = color })
+		stroke(i, color, k or 1)
+		if (k or 1) >= 0.6 then
+			stroke(i % ring + 1, color, 0.5 * (k or 1))
+		end
 		if (k or 1) >= 0.6 and bright < 1 and os.clock() > steady then
 			boltT, boltK = 0, k or 1
 		end
 	end
 	local function flash(t: number): number -- a hard flash, a dip, a second one that dies away
 		return if t < 0.06 then 1 elseif t < 0.11 then 0.25 elseif t < 0.17 then 0.85 else math.max(0, 0.85 - (t - 0.17) / 0.45)
+	end
+	-- while a knock lights the whole storm its lightning runs over the clouds the lens looks at
+	local function stepStrokes(dt: number, cam: CFrame?)
+		local on = groupOf.Storm and opened < 0.25
+		runs -= dt
+		if on and cam and #strokes > 0 and glowK > 0.15 and runs <= 0 then
+			runs = 0.08 + 0.1 * math.random()
+			local look = space:VectorToObjectSpace(cam.LookVector)
+			local a = math.atan2(look.X, -look.Z) + 0.9 * math.random() - 0.45
+			stroke(if look.Y > 0.7 and clouds > ring then math.random(ring + 1, clouds) else math.floor((a / (2 * math.pi)) % 1 * ring) % ring + 1, glowColor, glowK)
+		end
+		for _, s in strokes do
+			if s.t < 0.62 then
+				s.t += dt
+				if s.t > 0.11 and not s.again then -- the second flash takes another way
+					s.again = true
+					s.b.At(s.from, s.to, 1.6 + 1.6 * s.k, -s.from)
+				end
+				s.b.Show(if on and s.t < 0.62 then s.k * flash(s.t) else 0)
+			end
+		end
 	end
 	local function stepBolt(dt: number)
 		if boltT < 0.62 then
@@ -559,7 +636,7 @@ function M.New(space: CFrame, calm: boolean, phone: boolean): any
 		local back = math.clamp(1 - opened * 3, 0, 1) -- it turns back as it opens, so the horizon's gap is where the lens looks
 		back = back * back * (3 - 2 * back)
 		for n = 1, clouds do
-			local body, vein = Plain.Storm[2 * n - 1], Plain.Storm[2 * n]
+			local body = Plain.Storm[n]
 			local roof = n > ring
 			local e, move = 0, Vector3.zero
 			if opened > 0 then
@@ -577,12 +654,9 @@ function M.New(space: CFrame, calm: boolean, phone: boolean): any
 			body.Color = if struck
 				then Color3.new():Lerp(glowColor:Lerp(bolt, l / power), 0.1 + 0.75 * power)
 				else base[body]:Lerp(Color3.new(), 0.35 * (1 - u) * (1 - e)):Lerp(openTo, math.min(1, e * 1.6)):Lerp(if l > g then bolt else glowColor, power)
-			local crawl = math.max(l, 1.2 * glowK * (if calm or math.noise(brewed * 11, n * 3.7) > -0.1 then 1 else 0.3))
-			vein.Color = (if l > glowK then bolt else glowColor):Lerp(WHITE, 0.35 + 0.4 * math.min(1, crawl))
-			vein.Transparency = math.clamp(math.max(1 - 1.7 * crawl, opened * 5), 0, 1)
 			body.Transparency = math.clamp(e * 2 - 1, 0, 1) ^ 2 -- it thins out on its way: at the end it is put away unseen
 			local at = space * CFrame.new(move * e) * CFrame.Angles(0, (if roof then -0.03 else 0.018) * brewed * back, 0)
-			turned[2 * n - 1], turned[2 * n] = at * stands[2 * n - 1], at * stands[2 * n]
+			turned[n] = at * stands[n]
 		end
 		workspace:BulkMoveTo(Plain.Storm, turned, Enum.BulkMoveMode.FireCFrameChanged)
 	end
@@ -802,6 +876,7 @@ function M.New(space: CFrame, calm: boolean, phone: boolean): any
 		end
 		stepBolt(dt)
 		stepStorm(dt)
+		stepStrokes(dt, cam)
 		stepWave(dt)
 		if hopT < 1 and #pebbles > 0 then
 			hopT += dt

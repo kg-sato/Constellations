@@ -194,6 +194,20 @@
   },
   "TombFeather": {
    "parts": {
+    "TombFeather_Quill": {
+     "tris": 72,
+     "centre": [
+      -0.0149,
+      0.095,
+      0.0
+     ],
+     "size": [
+      0.2685,
+      2.0925,
+      0.2252
+     ],
+     "glow": false
+    },
     "TombFeather": {
      "tris": 486,
      "centre": [
@@ -208,22 +222,93 @@
      ],
      "glow": false
     },
-    "TombFeather_GlowQuill": {
-     "tris": 28,
+    "TombFeather_Heap": {
+     "tris": 707,
      "centre": [
-      0.0199,
-      1.0502,
+      0.1522,
+      0.0297,
+      -0.0369
+     ],
+     "size": [
+      3.2589,
+      0.6594,
+      3.2293
+     ],
+     "glow": false
+    },
+    "TombFeather_GlowQuill": {
+     "tris": 24,
+     "centre": [
+      0.0375,
+      1.5993,
       0.0
      ],
      "size": [
-      0.2199,
-      2.104,
-      0.1558
+      0.1848,
+      1.0075,
+      0.13
      ],
      "glow": true
     }
    },
-   "tris": 514
+   "tris": 1289
+  },
+  "TombRope": {
+   "parts": {
+    "TombRope": {
+     "tris": 198,
+     "centre": [
+      -0.0126,
+      1.2005,
+      0.001
+     ],
+     "size": [
+      0.8013,
+      2.7034,
+      0.8601
+     ],
+     "glow": false
+    }
+   },
+   "tris": 198
+  },
+  "TombKnot": {
+   "parts": {
+    "TombKnot": {
+     "tris": 409,
+     "centre": [
+      0.0,
+      0.0435,
+      -0.0939
+     ],
+     "size": [
+      1.2554,
+      1.318,
+      1.5078
+     ],
+     "glow": false
+    }
+   },
+   "tris": 409
+  },
+  "TombRopeEnd": {
+   "parts": {
+    "TombRopeEnd": {
+     "tris": 516,
+     "centre": [
+      -0.0213,
+      -0.9243,
+      0.0418
+     ],
+     "size": [
+      1.5858,
+      1.9286,
+      1.7201
+     ],
+     "glow": false
+    }
+   },
+   "tris": 516
   },
   "TombFall": {
    "parts": {

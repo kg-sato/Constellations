@@ -111,13 +111,16 @@ def HeavenDome():
 
 @model("Heaven")
 def HeavenHalo():
-    """a ring of gold out of steps, 11 across, upright (its hole looks along z), its edges cut in a step; GlowRim = a line of light on its inner side"""
+    """a ring of gold out of steps, 11 across, upright (its hole looks along z), its edges cut in a step; GlowRim = the light on its inner side,
+    in steps from white at its inmost edge to gold where it touches the ring (GlowRim, GlowMid, GlowDeep: the film gives each its tone)"""
     m = F.Set("HeavenHalo", loose=True, reach=6)
     g = m.cubes(.4, (-6, -6, -1.2), (6, 6, 1.2))
     F.ring(g, (0, 0, 0), 5.05, 1.15, .8, ("Gold", "GoldL"), part=16)
     F.ring(g, (0, 0, 0), 5.05, .7, 1.6, ("Gold", "GoldL"), part=16)
-    rim = m.cubes(.4, (-6, -6, -1.2), (6, 6, 1.2))
-    F.ring(rim, (0, 0, 0), 4.3, .4, .7, ("GlowRim",))
+    F.ring(g, (0, 0, 0), 5.3, .4, 2, ("GoldD", "Gold"), part=32)
+    rim = m.cubes(.2, (-5, -5, -.6), (5, 5, .6))
+    for r, thick, deep, key in ((4.42, .24, 1.0, "GlowDeep"), (4.2, .24, .8, "GlowMid"), (3.98, .24, .4, "GlowRim")):
+        F.ring(rim, (0, 0, 0), r, thick, deep, (key,))
     return m
 
 

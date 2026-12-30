@@ -7,6 +7,8 @@ local Kit = require(script.Parent:WaitForChild("RareWorldKit")) :: any
 local Hero = require(script.Parent:WaitForChild("HeroShots")) :: any
 local Exits = require(script.Parent:WaitForChild("Exits")) :: any
 local Takes = require(script.Parent:WaitForChild("Takes")) :: any
+local Shine = Kit.Shine
+local RevealBolt = require(script.Parent.Parent:WaitForChild("RevealBolt")) :: any
 local FXKit = Kit.FX
 local T = FXKit.T
 local V = Vector3.new
@@ -78,9 +80,13 @@ function World.Prepare(env: any)
 	r.clouds = Hero.Clouds(set, { { -64, 30, -118, 1.2 }, { 22, 46, -176, 1.7 }, { 58, 24, -108, 0.9 }, { -18, 22, -216, 1.5 } }, Takes.Tone(env, RGB(176, 128, 236))) -- what is left of it drifts away
 	r.near = set:Piece("Drum", { World = "Shared", Scale = 0.5, Color = RGB(196, 184, 224) }) -- the one that goes by the lens
 	for i = 1, 3 do
-		r.bolts[i] = set:Piece("Bolt", { Scale = 0.95 + 0.25 * i, Color = RGB(196, 150, 255) })
+		r.bolts[i] = RevealBolt.New(set:Part("BoltHome", V(0.2, 0.2, 0.2), CFrame.new(EYE), { Transparency = 1 }), { Forks = if env.Phone then 1 else 3 })
+		r.bolts[i].Color(VIOLET)
 	end
-	r.tears = { set:Piece("Bolt", { Scale = 1.3, Color = RGB(212, 170, 255) }), set:Piece("Bolt", { Scale = 1.15, Color = RGB(212, 170, 255) }) }
+	r.tears = {} -- each a thin stroke that runs up and a broad one that opens in it
+	for i = 1, 2 do
+		r.tears[i] = { Thin = Shine.Bolt(set.Folder, env.At(EYE), env.At(EYE + V(0, 1, 0)), { Color = VIOLET, Width = 11, Forks = 2 }), Wide = Shine.Bolt(set.Folder, env.At(EYE), env.At(EYE + V(0, 1, 0)), { Color = VIOLET, Width = 26, Forks = 3, Glow = 1.5 }) }
+	end
 	for i = 1, if env.Phone then 8 else 16 do
 		local a = i * 2.399
 		r.puffs[i] = { p = set:Piece(if i % 2 == 0 then "PuffA" else "PuffB", { World = "Shared", Scale = 0.9 + 1.5 * Kit.rnd(i), Color = VIOLET:Lerp(LILAC, 0.25 + 0.6 * Kit.rnd(i, 1)) }), y = 30 + 180 * i / 16, dir = V(math.sin(a), 0.35 * Kit.rnd(i, 2), math.cos(a) * 0.9 + 0.25).Unit, far = 120 + 190 * Kit.rnd(i, 3) }
@@ -294,7 +300,14 @@ function World.Step(env: any, film: any, dt: number)
 	end
 
 	-- lightning: in its flank from outside, right overhead from inside
-	local lit = 0
+	local lit, shown = 0, { 0, 0, 0 }
+	local function strike(n: number, id: number, f: number, from: Vector3, to: Vector3) -- one shape a strike; points from the cyclone's foot
+		shown[n] = f
+		if r.bolts[n].Id ~= id then
+			r.bolts[n].Id = id
+			r.bolts[n].At(from, to, 1.5, V(0, -0.2, 1))
+		end
+	end
 	local function flash(t: number): number
 		return if t < 0 then 0 elseif t < 0.07 then 1 elseif t < 0.12 then 0.2 elseif t < 0.2 then 0.9 else math.max(0, 0.6 - (t - 0.2) * 3)
 	end
@@ -302,24 +315,22 @@ function World.Step(env: any, film: any, dt: number)
 		for i, at in if env.Calm then {} else FLASHES do -- (Reduced Motion: a dim light in there that stays)
 			local f = flash(w - AT.inside - at)
 			lit = math.max(lit, f)
-			local b = r.bolts[i % 3 + 1]
-			if f > 0.5 then
+			if f > 0 then
 				local a = i * 2.1
-				set:Put(b, CFrame.new(EYE + V(30 * math.sin(a), 60, -30 * math.cos(a))) * CFrame.Angles(0, -a, 0.3))
-			elseif f > 0 then
-				set:Hide(b)
+				strike(i % 3 + 1, i, f, V(34 * math.sin(a), 200, -34 * math.cos(a)), V(26 * math.sin(a + 0.9), 46, -26 * math.cos(a + 0.9)))
 			end
 		end
 	else
 		local f = flash(w - (r.boltAt or -9))
 		lit = 0.5 * f
-		for i, b in r.bolts do
-			if f > 0.5 and shot == "tower" and not env.Calm then
-				set:Put(b, CFrame.new(EYE + V(46 * i - 88, 20 + 10 * i, 58)) * CFrame.Angles(0, 0.3 * i, 0.12 * i - 0.2))
-			else
-				set:Hide(b)
+		if f > 0 and shot == "tower" and not env.Calm then
+			for i = 1, 3 do
+				strike(i, r.boltAt, f, V(46 * i - 88, 190, 50), V(46 * i - 88 + 22 * (i - 2), 14 + 10 * i, 58))
 			end
 		end
+	end
+	for i, b in r.bolts do
+		b.Show(shown[i])
 	end
 	r.lamp.Light.Brightness = (if shot == "inside" then (if env.Calm then 1.2 else 0.7) + 1.9 * lit else 0) + (if shot == "tear" and torn == 0 then 1.8 * shudder else 0)
 	set:Put(r.lamp, CFrame.new(EYE + (if shot == "inside" then V(0, 40, 0) else V(-6, 30, 40))))
@@ -343,12 +354,16 @@ function World.Step(env: any, film: any, dt: number)
 		local from = AT.tear + 0.5 * (i - 1) + 0.02
 		local open = Kit.out(w, from, from + 0.14, 2) * 0.35 + 0.75 * Kit.into(w, from + 0.1, BURST, 3)
 		if w > from and ends > 0 and w < AT.strike then
-			set:Size(b, V(open * (1 + 0.08 * math.sin(w * 50 + i)), Kit.out(w, from, from + 0.18, 2), 1))
 			-- they run up its flank, which leans out over the player
-			set:Put(b, CFrame.new(EYE + V(if i == 1 then -9 else 15, 3, 22)) * CFrame.Angles(0.46, 0, if i == 1 then 0.16 else -0.2) * CFrame.Angles(0, if i == 1 then 0 else math.pi, 0))
-			b.Part.Transparency = 1 - ends
+			local foot = CFrame.new(EYE + V(if i == 1 then -9 else 15, 3, 22)) * CFrame.Angles(0.46, 0, if i == 1 then 0.16 else -0.2)
+			local a, z = env.At(foot.Position), env.At(foot * V(0, 190 * Kit.out(w, from, from + 0.18, 2), 0))
+			b.Thin.At(a, z)
+			b.Wide.At(a, z)
+			b.Thin.Show(ends)
+			b.Wide.Show(open * ends)
 		else
-			set:Hide(b)
+			b.Thin.Show(0)
+			b.Wide.Show(0)
 		end
 	end
 	for _, q in r.puffs do

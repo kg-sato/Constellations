@@ -43,15 +43,15 @@
   "GroveShroom": {
    "parts": {
     "GroveShroom": {
-     "tris": 156,
+     "tris": 172,
      "centre": [
       0.0,
-      1.4,
+      1.65,
       0.0
      ],
      "size": [
       5.0,
-      5.0,
+      5.5,
       5.0
      ],
      "glow": false
@@ -71,15 +71,15 @@
      "glow": false
     },
     "GroveShroom_GlowGills": {
-     "tris": 34,
+     "tris": 256,
      "centre": [
       0.0,
-      4.15,
+      3.9,
       0.0
      ],
      "size": [
       7.0,
-      0.5,
+      1.0,
       7.0
      ],
      "glow": true
@@ -99,26 +99,26 @@
      "glow": true
     }
    },
-   "tris": 602
+   "tris": 840
   },
   "GroveFlower": {
    "parts": {
-    "GroveFlower_TintPetal": {
-     "tris": 126,
+    "GroveFlower_Petal": {
+     "tris": 972,
      "centre": [
       0.0,
-      7.0,
-      0.0
+      7.25,
+      0.5
      ],
      "size": [
       12.0,
-      14.0,
-      4.0
+      14.5,
+      3.0
      ],
      "glow": false
     },
     "GroveFlower_TintFoot": {
-     "tris": 126,
+     "tris": 104,
      "centre": [
       0.0,
       -2.0,
@@ -131,22 +131,74 @@
      ],
      "glow": false
     },
-    "GroveFlower_TintHeart": {
-     "tris": 90,
+    "GroveFlower_Heart": {
+     "tris": 648,
      "centre": [
-      0.0,
-      1.5,
+      0.25,
+      2.75,
       0.0
+     ],
+     "size": [
+      7.5,
+      5.5,
+      7.0
+     ],
+     "glow": false
+    },
+    "GroveFlower_GlowGrain": {
+     "tris": 112,
+     "centre": [
+      0.5,
+      5.5,
+      0.25
      ],
      "size": [
       8.0,
       3.0,
-      8.0
+      7.5
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1836
+  },
+  "GroveStalk": {
+   "parts": {
+    "GroveStalk": {
+     "tris": 838,
+     "centre": [
+      0.11,
+      1.705,
+      0.055
+     ],
+     "size": [
+      2.2,
+      3.41,
+      0.99
      ],
      "glow": false
     }
    },
-   "tris": 342
+   "tris": 838
+  },
+  "GroveGills": {
+   "parts": {
+    "GroveGills_GlowGills": {
+     "tris": 1896,
+     "centre": [
+      0.0,
+      -38.2,
+      -17.5
+     ],
+     "size": [
+      238.2,
+      176.6,
+      43.2
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1896
   },
   "GroveVeins": {
    "parts": {

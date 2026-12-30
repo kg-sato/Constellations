@@ -1,10 +1,43 @@
 {
  "pack": "SetFusion",
  "models": {
+  "FusionLamp": {
+   "parts": {
+    "FusionLamp": {
+     "tris": 534,
+     "centre": [
+      -0.0,
+      7.25,
+      0.0
+     ],
+     "size": [
+      11.0,
+      14.5,
+      6.0
+     ],
+     "glow": false
+    },
+    "FusionLamp_GlowGem": {
+     "tris": 188,
+     "centre": [
+      -0.0,
+      6.5,
+      -1.0
+     ],
+     "size": [
+      5.0,
+      8.0,
+      3.0
+     ],
+     "glow": true
+    }
+   },
+   "tris": 722
+  },
   "FusionDais": {
    "parts": {
     "FusionDais": {
-     "tris": 4992,
+     "tris": 5008,
      "centre": [
       -0.0,
       -0.75,
@@ -17,48 +50,6 @@
      ],
      "glow": false,
      "stud": "painted"
-    },
-    "FusionDais_Glow1": {
-     "tris": 38,
-     "centre": [
-      -0.0,
-      6.75,
-      24.75
-     ],
-     "size": [
-      6.0,
-      7.5,
-      4.5
-     ],
-     "glow": true
-    },
-    "FusionDais_Glow2": {
-     "tris": 64,
-     "centre": [
-      -21.0,
-      6.75,
-      -12.0
-     ],
-     "size": [
-      6.0,
-      7.5,
-      6.0
-     ],
-     "glow": true
-    },
-    "FusionDais_Glow3": {
-     "tris": 64,
-     "centre": [
-      21.0,
-      6.75,
-      -12.0
-     ],
-     "size": [
-      6.0,
-      7.5,
-      6.0
-     ],
-     "glow": true
     },
     "FusionDais_GlowR": {
      "tris": 54,
@@ -75,12 +66,12 @@
      "glow": true
     }
    },
-   "tris": 5212
+   "tris": 5062
   },
   "FusionDaisDusk": {
    "parts": {
     "FusionDaisDusk": {
-     "tris": 4992,
+     "tris": 5008,
      "centre": [
       -0.0,
       -0.75,
@@ -95,7 +86,7 @@
      "stud": "painted"
     }
    },
-   "tris": 4992
+   "tris": 5008
   },
   "FusionArenaA": {
    "parts": {

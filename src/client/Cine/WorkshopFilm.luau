@@ -551,8 +551,8 @@ FILM.Set = function(f)
 	local function stamp(_, size, x) -- it comes down on the picture
 		size.Scale = if x < 0.12 then 1.35 - 0.35 * E(x, 0, 0.12) else 1 + 0.1 * bump(x, 0.12, 0.05, 0.16)
 	end
-	for i, stat in { "WingSize", "TopSpeed", "Glide" } do
-		table.insert(q.Words, { At = ({ BURST, BEAT, OPEN })[i] + 0.04, Text = string.upper(WorkshopConfig.Names[stat]) .. " " .. f.Levels[stat], Paint = STAT[stat].Grad, Place = { 0.19 + 0.31 * (i - 1), 0.8 }, Size = { 0.29, 0.12 }, Come = stamp })
+	for i, stat in { "WingSize", "TopSpeed", "Glide" } do -- (one upgrade since 2026-12-29: what it does, a plain word on every beat)
+		table.insert(q.Words, { At = ({ BURST, BEAT, OPEN })[i] + 0.04, Text = ({ "BIGGER!", "FASTER!", "FARTHER!" })[i], Paint = STAT[stat].Grad, Place = { ({ 0.178, 0.48, 0.802 })[i], 0.8 }, Size = { 0.29, 0.12 }, Come = stamp })
 	end
 	local function him(t) -- where he is: off the grass as his wings open, down and off with their beat, then he only glides
 		local y = f.Stand + 2.6 * O(t, BURST, BURST + 0.4) + 0.7 * bump(t, BEAT - 0.2, 0.16, 0.14) - 0.9 * bump(t, BEAT, 0.16, 0.4) + 2.6 * E(t, OPEN - 0.1, OPEN + 0.9)
@@ -758,7 +758,7 @@ FILM.Grow1 = function(f)
 		n.Heat = 0.1 + 0.9 * dying(t, SPARK, 3)
 		n.Beat = -1.25 * (1 - open) + 0.35 * bump(t, FAN + 0.22, 0.12, 0.4)
 		n.Lamp = 1.3 * dying(t, SPARK, 2.6) + 0.35 * E(t, SPARK, SPARK + 0.1)
-		n.Whirl, n.Turn = 0.7 * E(t, SPARK, q.Length), clock * 2
+		n.Whirl, n.Turn = 0.25 * E(t, SPARK, SPARK + 0.12) + 0.75 * O(t, SPARK + 0.05, q.Name), clock * 2 -- it has grown to the ring when the level is stamped
 		n.Draw(clock)
 		local dug = t < BREAK - 0.06 -- the hole goes with the lens
 		hole.Transparency = if dug then 0 else 1

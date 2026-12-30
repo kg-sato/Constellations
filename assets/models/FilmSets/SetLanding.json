@@ -1,0 +1,237 @@
+{
+ "pack": "Landing",
+ "models": {
+  "LandBlast": {
+   "parts": {
+    "LandBlast_GlowHeart": {
+     "tris": 660,
+     "centre": [
+      0.0471,
+      -0.0624,
+      0.02
+     ],
+     "size": [
+      3.7517,
+      3.7573,
+      3.8266
+     ],
+     "glow": true
+    },
+    "LandBlast_GlowFire": {
+     "tris": 5016,
+     "centre": [
+      -0.3323,
+      -0.0694,
+      -0.6303
+     ],
+     "size": [
+      9.2945,
+      11.1636,
+      3.7934
+     ],
+     "glow": true
+    }
+   },
+   "tris": 5676
+  },
+  "LandCrack": {
+   "parts": {
+    "LandCrack_Edge": {
+     "tris": 872,
+     "centre": [
+      2.0417,
+      0.0,
+      -1.5307
+     ],
+     "size": [
+      80.2287,
+      0.0,
+      80.5801
+     ],
+     "glow": false
+    },
+    "LandCrack_GlowVein": {
+     "tris": 872,
+     "centre": [
+      2.0442,
+      0.05,
+      -1.5271
+     ],
+     "size": [
+      80.1963,
+      0.0,
+      80.5716
+     ],
+     "glow": true
+    },
+    "LandCrack_TintChips": {
+     "tris": 3388,
+     "centre": [
+      1.0451,
+      0.02,
+      -2.0958
+     ],
+     "size": [
+      74.6242,
+      0.9163,
+      76.2699
+     ],
+     "glow": false
+    }
+   },
+   "tris": 5132
+  },
+  "LandClod1": {
+   "parts": {
+    "LandClod1": {
+     "tris": 529,
+     "centre": [
+      -0.0173,
+      0.0647,
+      0.0274
+     ],
+     "size": [
+      1.0433,
+      0.8406,
+      1.0156
+     ],
+     "glow": false
+    }
+   },
+   "tris": 529
+  },
+  "LandClod2": {
+   "parts": {
+    "LandClod2": {
+     "tris": 429,
+     "centre": [
+      0.0079,
+      0.0324,
+      -0.0009
+     ],
+     "size": [
+      1.024,
+      0.7752,
+      1.0374
+     ],
+     "glow": false
+    }
+   },
+   "tris": 429
+  },
+  "LandClod3": {
+   "parts": {
+    "LandClod3": {
+     "tris": 491,
+     "centre": [
+      0.0013,
+      0.0693,
+      -0.0341
+     ],
+     "size": [
+      1.0061,
+      0.8313,
+      1.0447
+     ],
+     "glow": false
+    }
+   },
+   "tris": 491
+  },
+  "LandSod1": {
+   "parts": {
+    "LandSod1": {
+     "tris": 507,
+     "centre": [
+      -0.0677,
+      -0.844,
+      -0.0065
+     ],
+     "size": [
+      2.4512,
+      1.9871,
+      2.5287
+     ],
+     "glow": false
+    }
+   },
+   "tris": 507
+  },
+  "LandSod2": {
+   "parts": {
+    "LandSod2": {
+     "tris": 487,
+     "centre": [
+      -0.0452,
+      -0.849,
+      -0.0333
+     ],
+     "size": [
+      2.4077,
+      1.9971,
+      2.4006
+     ],
+     "glow": false
+    }
+   },
+   "tris": 487
+  },
+  "LandTrack": {
+   "parts": {
+    "LandTrack": {
+     "tris": 930,
+     "centre": [
+      0.0578,
+      0.1089,
+      0.0634
+     ],
+     "size": [
+      3.5864,
+      0.5245,
+      2.0718
+     ],
+     "glow": false
+    }
+   },
+   "tris": 930
+  },
+  "LandGrass1": {
+   "parts": {
+    "LandGrass1_Tint": {
+     "tris": 1728,
+     "centre": [
+      0.5265,
+      0.9253,
+      -0.0127
+     ],
+     "size": [
+      4.3145,
+      2.0507,
+      4.7891
+     ],
+     "glow": false
+    }
+   },
+   "tris": 1728
+  },
+  "LandGrass2": {
+   "parts": {
+    "LandGrass2_Tint": {
+     "tris": 1440,
+     "centre": [
+      -0.2369,
+      0.9307,
+      -0.0956
+     ],
+     "size": [
+      4.9274,
+      2.0615,
+      3.6424
+     ],
+     "glow": false
+    }
+   },
+   "tris": 1440
+  }
+ }
+}

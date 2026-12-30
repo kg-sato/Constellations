@@ -601,22 +601,176 @@
   },
   "RainbowDrop": {
    "parts": {
-    "RainbowDrop_Tint": {
-     "tris": 250,
+    "RainbowDrop_TintB3": {
+     "tris": 144,
      "centre": [
-      0.0,
-      0.28,
+      -0.1,
+      -0.6,
       0.0
      ],
      "size": [
-      2.8,
-      3.36,
+      2.2,
+      1.2,
       2.8
      ],
      "glow": false
+    },
+    "RainbowDrop_TintB5": {
+     "tris": 162,
+     "centre": [
+      0.2,
+      0.1,
+      0.0
+     ],
+     "size": [
+      2.4,
+      1.4,
+      2.4
+     ],
+     "glow": false
+    },
+    "RainbowDrop_TintB8": {
+     "tris": 66,
+     "centre": [
+      0.1,
+      1.4,
+      0.0
+     ],
+     "size": [
+      1.0,
+      0.8,
+      1.2
+     ],
+     "glow": false
+    },
+    "RainbowDrop_TintB9": {
+     "tris": 40,
+     "centre": [
+      0.0,
+      1.9,
+      0.0
+     ],
+     "size": [
+      0.8,
+      0.6,
+      0.8
+     ],
+     "glow": false
+    },
+    "RainbowDrop_TintB10": {
+     "tris": 24,
+     "centre": [
+      0.0,
+      2.2,
+      0.0
+     ],
+     "size": [
+      0.4,
+      0.4,
+      0.4
+     ],
+     "glow": false
+    },
+    "RainbowDrop_TintB2": {
+     "tris": 138,
+     "centre": [
+      -0.3,
+      -0.9,
+      0.0
+     ],
+     "size": [
+      2.2,
+      1.0,
+      2.4
+     ],
+     "glow": false
+    },
+    "RainbowDrop_TintB6": {
+     "tris": 124,
+     "centre": [
+      0.2,
+      0.5,
+      0.0
+     ],
+     "size": [
+      2.0,
+      1.0,
+      2.0
+     ],
+     "glow": false
+    },
+    "RainbowDrop_TintB7": {
+     "tris": 98,
+     "centre": [
+      0.2,
+      0.9,
+      0.0
+     ],
+     "size": [
+      1.6,
+      1.0,
+      1.6
+     ],
+     "glow": false
+    },
+    "RainbowDrop_TintB4": {
+     "tris": 164,
+     "centre": [
+      0.0,
+      -0.3,
+      0.0
+     ],
+     "size": [
+      2.4,
+      1.4,
+      2.4
+     ],
+     "glow": false
+    },
+    "RainbowDrop_TintB1": {
+     "tris": 96,
+     "centre": [
+      -0.6,
+      -1.1,
+      0.0
+     ],
+     "size": [
+      1.2,
+      0.6,
+      2.0
+     ],
+     "glow": false
+    },
+    "RainbowDrop_GlowCore": {
+     "tris": 162,
+     "centre": [
+      0.0,
+      0.3,
+      0.0
+     ],
+     "size": [
+      1.6,
+      2.6,
+      1.6
+     ],
+     "glow": true
+    },
+    "RainbowDrop_GlowShine": {
+     "tris": 68,
+     "centre": [
+      0.73,
+      0.03,
+      -0.99
+     ],
+     "size": [
+      0.6,
+      1.2,
+      0.6
+     ],
+     "glow": true
     }
    },
-   "tris": 250
+   "tris": 1286
   },
   "RainbowAsh": {
    "parts": {

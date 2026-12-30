@@ -17,6 +17,10 @@ import setkit as T  # noqa: E402
 S, K = T.S, T.K
 SHOULDER, UPPER, FORE, GRASP = 5.0, 11.0, 10.0, 2.7
 F.section(4, jwhite="Hull", jorange="Orange", jnavy="Dark", jdark="Dark", jsteel="HullD")
+for n, v in (("LitC", 255), ("LitM", 214), ("LitE", 142)):               # a lamp: bright in its middle; the film gives it its colour
+    F.tone(n, [(v * k,) * 3 for k in (.78, .84, .94, 1)])
+for n, c in (("Red", (214, 34, 38)), ("RedD", (142, 18, 34)), ("RedL", (255, 122, 108)), ("Sign", (255, 240, 226))):
+    F.tone(n, c)
 
 
 @T.model
@@ -54,6 +58,7 @@ def JetsTable():
         b = 360 / n
         u = np.abs((a + (0 if k == 2 else b / 2)) % b - b / 2) * math.pi / 180 * r
         g.put("Glow%d" % (k + 1), (np.abs(r - q) < 1.3) & (u < w / 2 + .3) & (y < 0) & (y > -s) & ~(way & (np.abs(x) < 4)))
+    g.cut(np.hypot(x, z - 29) < 6.3)                                     # the round hole of the lift; JetsHatch lines it
     for i in range(4):                                                   # its hull goes in in steps
         g.cut((y < -5 - 2.5 * i) & (r > 45 - 5 * i))
     g.put("Orange", (y < -3.75) & (y > -5) & (r > 46) & (r < 48))
@@ -74,15 +79,75 @@ def JetsLift():
 
 
 @T.model
+def JetsHatch():
+    """the hole he comes up out of, its middle at 0, the deck at y = 0: a raised rim with lamps in it, a dark shaft with a ring of light (GlowRim), two half doors
+    (DoorL, DoorR) that slide away to both sides under the deck"""
+    s = .5
+    m = F.Set("JetsHatch", loose=True, grow=1.2)
+    lo, hi = (-8, -12, -8), (8, 1, 8)
+    g, h = m.cubes(s, lo, hi), m.cubes(s, lo, hi, part="GlowRim")
+    r, a, y = np.hypot(g.X, g.Z), np.degrees(np.arctan2(g.X, g.Z)) % 30, g.Y
+    g.put("Dark", (r > 5.7) & (r < 6.4) & (y < 0))
+    g.put("HullD", (r > 5.7) & (r < 7.8) & (y > 0) & (y < s))
+    g.put("Hull", (r > 5.7) & (r < 7) & (y > s))
+    g.put("Orange", (r > 5.7) & (r < 7) & (y > s) & ((a < 3) | (a > 27)))
+    lamp = (r > 6.2) & (r < 7) & (y > s) & (a > 8) & (a < 22) | (r > 5.7) & (r < 6.2) & (y > -2) & (y < -1.5)
+    g.cut(lamp)
+    h.put("LitM", lamp)
+    for side, name in ((-1, "DoorL"), (1, "DoorR")):
+        d = m.cubes(s, (-6, -1, -6), (6, -.5, 6), part=name)
+        half = (np.hypot(d.X, d.Z) < 5.7) & (d.X * side > 0)
+        d.put("HullD", half)
+        d.put("Orange", half & (np.abs(d.X) < 1.5) & (np.floor((d.Z + 60) / 1.5) % 2 == 0))
+        d.put("Dark", half & (np.hypot(d.X, d.Z) > 5))
+    return m
+
+
+@T.model
+def JetsLine():
+    """the line of lamps from the lift to the button, sunk in metal frames; its 0 is the deck's. GlowL1 .. GlowL6 = pair by pair, the first beside the lift"""
+    s = .25
+    m = F.Set("JetsLine", grow=1)
+    lo, hi = (-8, 0, 1.5), (8, .5, 28)
+    g = m.cubes(s, lo, hi)
+    x, y = np.abs(np.abs(g.X) - 6), g.Y
+    for i, z in enumerate((26, 22.5, 19, 10.5, 7, 3.5)):
+        u = np.abs(g.Z - z)
+        a = np.maximum(x, u)
+        g.put("Dark", (a < 1.5) & (y < s))
+        g.put("Panel", a < 1.25)
+        g.cut(a < .75)
+        h = m.cubes(s, lo, hi, part="GlowL%d" % (i + 1))
+        for key, k in (("LitE", .75), ("LitM", .5), ("LitC", .25)):
+            h.put(key, (np.maximum(np.abs(np.abs(h.X) - 6), np.abs(h.Z - z)) < k) & (h.Y < s))
+    return m
+
+
+@T.model
 def JetsButton():
-    """the large red button, 3.1 high, and its foot; TintCap goes down when he presses it"""
+    """the large red button, 3.1 high, and its foot. Cap goes down when he presses it: a dome in steps with a light side and a white power sign; round it a ring of
+    light (GlowRing), whose colour the film gives"""
     s = .3
     m = F.Set("JetsButton", loose=True, grow=1.4)
     g = m.cubes(s, (-2.4, 0, -2.4), (2.4, 3.3, 2.4))
     r, y = np.hypot(g.X, g.Z), g.Y
-    for lo, hi, q, key in ((0, .6, 2.35, "Dark"), (.6, 1.8, 1.75, "Hull"), (1.8, 2.25, 2.05, "Orange"), (2.25, 2.85, 1.55, "TintCap"), (2.85, 3.15, 1.2, "TintCap")):
+    for lo, hi, q, key in ((0, .6, 2.35, "Dark"), (.6, 1.8, 1.75, "Hull"), (1.8, 2.25, 2.05, "Orange")):
         g.put(key, (r < q) & (y > lo) & (y < hi))
     g.put("Dark", (r < 1.75) & (r > 1.5) & (y > .6) & (y < 1.8) & (np.floor(np.degrees(np.arctan2(g.X, g.Z)) / 30) % 3 == 0))
+    s = .15
+    lo, hi = (-2.1, 2.1, -2.1), (2.1, 3.3, 2.1)
+    h = m.cubes(s, lo, hi, part="GlowRing")
+    q = np.hypot(h.X, h.Z)
+    h.put("LitC", (q > 1.6) & (q < 1.95) & (h.Y < 2.4) & (h.Y > 2.25))
+    c = m.cubes(s, lo, hi, part="Cap")
+    x, y, z = c.X, c.Y, c.Z
+    r, a = np.hypot(x, z), np.degrees(np.arctan2(x, z))                  # the lens of the touch looks from -Z, a little from -X
+    for top, q, key in ((2.4, 1.6, "RedD"), (2.7, 1.6, "Red"), (2.85, 1.42, "Red"), (3.0, 1.2, "Red"), (3.15, .98, "Red")):
+        c.put(key, (r < q) & (y < top) & (y > top - .32))
+    up = c.top()
+    c.put("RedL", up & (r > 1.0) & (r < 1.45) & (a < -20) & (a > -150))
+    c.put("Sign", up & (r > .42) & (r < .72) & ~((np.abs(x) < .3) & (z > 0)))
+    c.put("Sign", up & (np.abs(x) < .15) & (z > .1) & (z < .85))
     return m
 
 

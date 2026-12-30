@@ -1000,6 +1000,61 @@ local SIGNS = { "SignRing", "SignRingBull", "SignRingCrab", "SignRingScorpion" }
 local function stride(zone: any): number
 	return if zone.Id > 12 then 1.9 else 1
 end
+-- Light between two points (2026-12-29, owner: "make small details like the string ... higher quality"): soft textured Beams that face the lens, as
+-- Flight/Shine draws them on the client, and a burst at both tips; before, a bare Neon bar and a thin zigzag. A row of `rows` is one Beam: its picture
+-- (UIAssetIds), its breadth in studs, its two colours, how see-through along its way, how fast it runs, how far it bows up, and From, To = its share of the way
+type Ray = { Tex: string, Wide: number, Color: Color3, Tip: Color3, Clear: { number }, Speed: number, Bow: number, From: number?, To: Vector3?, Thin: number? }
+local function lightBetween(m: Model, name: string, a: Vector3, b: Vector3, rows: { Ray }, flare: number, color: Color3): Part?
+	local ok, ids = pcall(function()
+		return require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UIAssetIds")) :: any
+	end)
+	if not ok then
+		return nil
+	end
+	local d = b - a
+	local hold = dp(m, name, Vector3.one * 0.2, CFrame.new((a + b) / 2), color, nil, nil, 1)
+	hold.CastShadow, hold.CanCollide, hold.CanQuery, hold.CanTouch = false, false, false, false
+	for _, r in rows do
+		local x = Instance.new("Beam")
+		local p, q = a + d * (r.From or 0), r.To or b
+		for i, at in { p, q } do
+			local way = (q - p) / 3 + Vector3.new(0, (if i == 1 then 1 else -1) * r.Bow, 0)
+			local n = Instance.new("Attachment")
+			n.Parent = hold
+			n.WorldCFrame = CFrame.lookAlong(at, way) * CFrame.Angles(0, math.pi / 2, 0) -- a Beam leaves along X
+			if i == 1 then
+				x.Attachment0, x.CurveSize0 = n, way.Magnitude
+			else
+				x.Attachment1, x.CurveSize1 = n, way.Magnitude
+			end
+		end
+		x.Texture, x.TextureMode, x.TextureLength, x.TextureSpeed = ids[r.Tex] or "", Enum.TextureMode.Stretch, 1, r.Speed
+		x.Width0, x.Width1, x.Segments, x.FaceCamera = r.Wide, r.Wide * (r.Thin or 1), 12, true
+		x.Color, x.LightEmission, x.LightInfluence = ColorSequence.new(r.Color, r.Tip), 1, 0
+		local keys: { NumberSequenceKeypoint } = {}
+		for i, c in r.Clear do
+			keys[i] = NumberSequenceKeypoint.new((i - 1) / (#r.Clear - 1), c)
+		end
+		x.Transparency = NumberSequence.new(keys)
+		x.Parent = hold
+	end
+	for _, at in { a, b } do
+		local tip = dp(m, name .. "Tip", Vector3.one * 0.2, CFrame.new(at), color, nil, nil, 1)
+		tip.CastShadow, tip.CanCollide, tip.CanQuery, tip.CanTouch = false, false, false, false
+		local bb = Instance.new("BillboardGui")
+		bb.Name, bb.Size, bb.LightInfluence, bb.MaxDistance = "Flare", UDim2.fromScale(flare, flare), 0, 1500
+		for i, tex in { "vfx_glow", "vfx_star4" } do
+			local img = Instance.new("ImageLabel")
+			img.Size, img.AnchorPoint, img.Position = UDim2.fromScale(1.2 - 0.3 * i, 1.2 - 0.3 * i), Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+			img.BackgroundTransparency, img.Image, img.ZIndex = 1, ids[tex] or "", i
+			img.ImageColor3, img.ImageTransparency = if i == 1 then color else color:Lerp(Color3.new(1, 1, 1), 0.7), if i == 1 then 0.25 else 0.1
+			img.Parent = bb
+		end
+		bb.Parent = tip
+	end
+	return hold
+end
+
 local function buildBeats(ctx: Ctx, zone: any, folder: Folder, rng: Random, s0: number): { number }
 	local CM = ctx.CorridorMath
 	local hw, hh = CM.HALF_WIDTH, CM.HALF_HEIGHT
@@ -1013,7 +1068,7 @@ local function buildBeats(ctx: Ctx, zone: any, folder: Folder, rng: Random, s0: 
 		local m = Util.Model("Beat", folder)
 		Util.Stream(m, Enum.ModelStreamingMode.PersistentPerPlayer)
 		local odd = i % 2 == 1
-		-- two `coil` meshes either side of the ceiling with an orb on top, and a blinking bolt arcing between them
+		-- two `coil` meshes either side of the ceiling with an orb on top, and a bolt arcing from orb to orb
 		local function teslaPair(coil: string, orb: Color3, bolt: Color3, glow: Color3)
 			for _, sx in { -1, 1 } do
 				local at = frame * CFrame.new(sx * (hw + 14), hh - 4, 0) -- 40 tall: 11..51 above the axis
@@ -1021,22 +1076,26 @@ local function buildBeats(ctx: Ctx, zone: any, folder: Folder, rng: Random, s0: 
 				dp(m, "Orb", Vector3.one * 6, at * CFrame.new(0, 22.5, 0), orb, NEON, BALL)
 			end
 			local arc = Util.Model("TeslaArc", m)
-			local pts: { Vector2 } = {}
-			for k, p in { { -76, 54 }, { -54, 63 }, { -33, 51 }, { -10, 65 }, { 12, 52 }, { 34, 64 }, { 55, 51 }, { 76, 54 } } do
-				pts[k] = Vector2.new(p[1], p[2] + (if k > 1 and k < 8 then rng:NextNumber(-2, 2) else 0))
+			local function orbAt(sx: number): Vector3
+				return (frame * CFrame.new(sx * (hw + 11), hh + 18.5, 0)).Position
 			end
-			zigzag(arc, frame, pts, 1.1, bolt, NEON)
-			local seed = rng:NextNumber()
-			for k, link in arc:GetChildren() do
-				local b = link :: BasePart
-				b.Transparency, b.CastShadow = 1, false
-				b:SetAttribute("FlashSeed", seed) -- the client blinks every link of this bolt together
-				game:GetService("CollectionService"):AddTag(b, "StormFlash")
-				if k == 4 then
-					local l = Instance.new("PointLight")
-					l.Color, l.Brightness, l.Range, l.Shadows, l.Enabled = glow, 5, 70, false, false
-					l.Parent = b
-				end
+			local function forkEnd(x: number): Vector3
+				return (frame * CFrame.new(x + rng:NextNumber(-8, 8), hh + 4 + rng:NextNumber(-6, 4), rng:NextNumber(-10, 10))).Position
+			end
+			local rich = orb:Lerp(glow, 0.3)
+			local hold = lightBetween(arc, "Arc", orbAt(-1), orbAt(1), {
+				{ Tex = "vfx_beam_long", Wide = 34, Color = rich, Tip = rich, Clear = { 0.75, 0.5, 0.45, 0.5, 0.75 }, Speed = 0.2, Bow = 9 },
+				{ Tex = "vfx_bolt_long", Wide = 24, Color = bolt, Tip = bolt, Clear = { 0, 0, 0 }, Speed = 1.5, Bow = 9 },
+				{ Tex = "vfx_bolt_long", Wide = 15, Color = bolt:Lerp(rich, 0.5), Tip = bolt:Lerp(rich, 0.5), Clear = { 0.1, 0.25, 0.1 }, Speed = -1.9, Bow = 5 },
+				{ Tex = "vfx_bolt_long", Wide = 11, Thin = 0.3, Color = bolt, Tip = rich, Clear = { 0.1, 0.3, 0.8 }, Speed = 1.7, Bow = 2, From = 0.32, To = forkEnd(-8) },
+				{ Tex = "vfx_bolt_long", Wide = 11, Thin = 0.3, Color = bolt, Tip = rich, Clear = { 0.1, 0.3, 0.8 }, Speed = 1.4, Bow = 2, From = 0.62, To = forkEnd(52) },
+			}, 30, rich)
+			if hold then
+				local l = Instance.new("PointLight")
+				l.Color, l.Brightness, l.Range, l.Shadows, l.Enabled = glow, 5, 70, false, false
+				l.Parent = hold
+				hold:SetAttribute("FlashSeed", rng:NextNumber()) -- the client blinks it (CorridorVFXClient hazardStep: its light, its Beams)
+				game:GetService("CollectionService"):AddTag(hold, "StormFlash")
 			end
 		end
 		-- a world-upright pair of `name` meshes (fitted radius r) at frame (±x, y, z), facing the corridor, leaning in
@@ -1168,7 +1227,7 @@ local function buildBeats(ctx: Ctx, zone: any, folder: Folder, rng: Random, s0: 
 				pair("ShellSpire", 24, hw + 22, -6, 0, 0.18)
 			end
 		elseif zone.Id == 16 then -- Day 18, First Light: a gold halo turning round the tunnel (odd), dawn shards leaning in with
-			-- one thin beam of light between their tips, 7 studs over the window (even)
+			-- a beam of light between their tips, 7 studs over the window (even)
 			if odd then
 				tunnelRing("HaloRing", RING_FIT.HaloRing, rng:NextNumber(0, math.pi), true)
 			else
@@ -1181,7 +1240,24 @@ local function buildBeats(ctx: Ctx, zone: any, folder: Folder, rng: Random, s0: 
 					end
 				end
 				if #tips == 2 then
-					dp(m, "Beam", Vector3.new(0.9, 0.9, (tips[2] - tips[1]).Magnitude), CFrame.lookAt((tips[1] + tips[2]) / 2, tips[2]), RGB(255, 246, 210), NEON)
+					local dawn, pale = RGB(255, 206, 120), RGB(255, 250, 232)
+					local hold = lightBetween(m, "Beam", tips[1], tips[2], {
+						{ Tex = "vfx_beam_long", Wide = 13, Color = dawn, Tip = dawn, Clear = { 0.35, 0.6, 0.68, 0.6, 0.35 }, Speed = 0.12, Bow = 0 },
+						{ Tex = "aura_ray", Wide = 4, Color = pale, Tip = pale, Clear = { 0, 0.12, 0.2, 0.12, 0 }, Speed = 0.35, Bow = 0 },
+						{ Tex = "aura_ribbon", Wide = 6, Color = RGB(255, 232, 178), Tip = RGB(255, 232, 178), Clear = { 0.15, 0.45, 0.5, 0.45, 0.15 }, Speed = 0.6, Bow = 0 },
+					}, 26, dawn)
+					if hold then -- sparks that drift down out of it
+						local across = tips[2] - tips[1]
+						local dust = dp(m, "BeamDust", Vector3.new(2, 2, across.Magnitude), CFrame.lookAt((tips[1] + tips[2]) / 2, tips[2]), pale, nil, nil, 1)
+						dust.CastShadow, dust.CanCollide, dust.CanQuery, dust.CanTouch = false, false, false, false
+						local ids = require(game:GetService("ReplicatedStorage").Shared.UI.UIAssetIds) :: any
+						local e = Instance.new("ParticleEmitter")
+						e.Texture, e.Color, e.LightEmission, e.LightInfluence = ids.vfx_star4 or "", ColorSequence.new(pale, dawn), 1, 0
+						e.Rate, e.Lifetime, e.Speed, e.Acceleration, e.SpreadAngle = 12, NumberRange.new(1.4, 2.6), NumberRange.new(0.5, 2.5), Vector3.new(0, -2, 0), Vector2.new(180, 180)
+						e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.3, 2.2), NumberSequenceKeypoint.new(1, 0) })
+						e.Shape, e.RotSpeed = Enum.ParticleEmitterShape.Box, NumberRange.new(-40, 40)
+						e.Parent = dust
+					end
 				end
 			end
 		else -- section 6, REF-097/099: a golden armillary ring turning round the tunnel every beat, marble ruin pairs

@@ -38,6 +38,8 @@ local UserInputService = game:GetService("UserInputService")
 local PetsConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("PetsConfig") :: ModuleScript) :: any
 local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme") :: ModuleScript) :: any
 local CutsceneArt = require((script.Parent :: Instance):WaitForChild("CutsceneArt", 10) :: ModuleScript) :: any
+local Shine = require(((script.Parent :: Instance).Parent :: Instance):WaitForChild("Flight"):WaitForChild("Shine") :: ModuleScript) :: any
+local RevealBolt = require((script.Parent :: Instance):WaitForChild("RevealBolt", 10) :: ModuleScript) :: any
 
 local M = {}
 
@@ -277,7 +279,7 @@ function M.New(set: CFrame, slots: { any }, places: { Vector3 }, calm: boolean, 
 		local sparks = emitter(core, UITheme.asset("vfx_spark") or UITheme.asset("vfx_ember"), { Color = color, Light = 1,
 			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 0) }),
 			Alpha = NumberSequence.new(0), Life = NumberRange.new(0.25, 0.5), Speed = NumberRange.new(6, 14), Drag = 3 })
-		-- the lightning: BOLTS zigzags of 3 beams each, out of the cloud's edge (attachments on one holder at the cloud)
+		-- the lightning: BOLTS small strokes out of the cloud's edge, on one holder at the cloud, so that they go where it goes
 		local holder = Instance.new("Part")
 		holder.Name = "Bolts"
 		holder.Transparency, holder.Size = 1, Vector3.new(0.2, 0.2, 0.2)
@@ -286,25 +288,7 @@ function M.New(set: CFrame, slots: { any }, places: { Vector3 }, calm: boolean, 
 		holder.Parent = model
 		local bolts = {}
 		for b = 1, BOLTS do
-			local atts: { Attachment } = {}
-			for k = 1, 4 do
-				local a = Instance.new("Attachment")
-				a.Parent = holder
-				atts[k] = a
-			end
-			local beams: { Beam } = {}
-			for k = 1, 3 do
-				local beam = Instance.new("Beam")
-				beam.Attachment0, beam.Attachment1 = atts[k], atts[k + 1]
-				beam.LightEmission, beam.LightInfluence = 0.4, 0 -- fully additive it is lost against a bright day
-				beam.FaceCamera = true
-				beam.Segments = 1
-				beam.Width0, beam.Width1 = (0.13 - 0.03 * k) * big, (0.1 - 0.03 * k) * big -- plain: vfx_bolt's line is a thirtieth of its strip
-				beam.Transparency = NumberSequence.new(1)
-				beam.Parent = holder
-				beams[k] = beam
-			end
-			bolts[b] = { atts = atts, beams = beams, cycle = -1, alpha = -1 }
+			bolts[b] = { s = RevealBolt.New(holder, { Links = 5, Forks = 1, Sheath = false }), cycle = -1 }
 		end
 		-- the hover ring on the ground under the cloud
 		local ring = Instance.new("Part")
@@ -351,10 +335,18 @@ function M.New(set: CFrame, slots: { any }, places: { Vector3 }, calm: boolean, 
 	bits = bits and bits:FindFirstChild("RevealWorlds")
 	bits = bits and bits:FindFirstChild("TierBits")
 	local function piece(name: string, size: number, color: Color3): any -- `size` studs at its longest
-		local src = if bits and name ~= "Cube" then bits:FindFirstChild(name) else nil
+		-- 2026-12-29: "Cube" = a small gold star with a light and a dark side (it was a blank glowing cube, and this picture stands still)
+		local star = name == "Cube"
+		local src: any = if star then (CutsceneArt.FilmCloud("Star")) elseif bits then bits:FindFirstChild(name) else nil
 		local p: BasePart = if src then src:Clone() else Instance.new("Part")
-		if not src then
+		if star and src then
+			p.Material, p.Color = Enum.Material.SmoothPlastic, WHITE:Lerp(color, 0.2)
+			size *= 1.5
+		elseif not src then
 			p.Size, p.Material, p.Color = Vector3.one, Enum.Material.Neon, color:Lerp(WHITE, 0.15)
+		elseif name == "Sun" then
+			p.Material, p.Color = Enum.Material.SmoothPlastic, Color3.fromRGB(255, 196, 96) -- (as Neon it burns out to a white ball)
+			size *= 0.85
 		end
 		still(p)
 		p.CastShadow, p.Transparency, p.LocalTransparencyModifier = false, 0, 1
@@ -615,7 +607,7 @@ function M.New(set: CFrame, slots: { any }, places: { Vector3 }, calm: boolean, 
 
 	-- the light out of an opening cloud: beams from its middle, turned to the camera every frame, so the puffs hide their
 	-- roots and they break out all round it
-	function C.Leak(i: number, n: number, reach: number, alpha: number)
+	function C.Leak(i: number, n: number, reach: number, alpha: number, shy: Vector3?)
 		local j = clouds[i]
 		if not j then
 			return
@@ -641,14 +633,16 @@ function M.New(set: CFrame, slots: { any }, places: { Vector3 }, calm: boolean, 
 				beam.Attachment0, beam.Attachment1 = root, tip
 				beam.LightEmission, beam.LightInfluence = 1, 0
 				beam.FaceCamera, beam.Segments = true, 1
-				beam.Width0 = 0.15
+				beam.Texture, beam.TextureMode, beam.TextureSpeed = UITheme.asset("vfx_beam_long") or "", Enum.TextureMode.Stretch, 0.1 -- soft on both sides
+				beam.Width0 = 0.14 * j.art.wide
 				beam.Enabled = false
 				beam.Parent = host
 				L.list[k] = { tip = tip, beam = beam, a = rnd(k * 7 + 3) * 2 * PI, w = math.tan(0.05 + 0.09 * rnd(k + 11)) }
 			end
+			L.halo = Shine.Halo(host, { Size = 1.3 * j.art.wide, Alpha = 0.7 }) -- the light stands in the window itself
 			j.leaks = L
 		end
-		L.n, L.reach, L.alpha = n, reach, alpha
+		L.n, L.reach, L.alpha, L.shy = n, reach, alpha, shy
 	end
 
 	-- the clear: the puffs fly apart from the middle and fade, smoke bursts, the silhouette goes (the pet is freed)
@@ -812,24 +806,11 @@ function M.New(set: CFrame, slots: { any }, places: { Vector3 }, calm: boolean, 
 			local a = -PI * 0.95 + rnd(cycle * 17 + k * 3.7 + j.phase) * PI * 1.9
 			local dx, dy = cos(a), -sin(a) -- the board's angle (its y points down)
 			local o = Vector3.new(dx * 0.42 * j.art.wide * s, mid + dy * 0.42 * j.art.tall * s, -0.45 * big * s)
-			local len = j.art.wide * (0.2 + 0.2 * g) * s
-			local side = Vector3.new(-dy, dx, 0)
-			for n, at in b.atts do
-				local f = (n - 1) / 3
-				local jig = if n == 1 or n == 4 then 0 else (rnd(cycle * 3.1 + n + k) - 0.5) * 0.5 * len
-				at.Position = o + Vector3.new(dx, dy, 0) * len * f + side * jig
-			end
-			for _, beam in b.beams do
-				beam.Color = ColorSequence.new(WHITE:Lerp(col, 0.35), col)
-			end
+			local len = j.art.wide * (0.3 + 0.25 * g) * s
+			b.s.Color(col)
+			b.s.At(o, o + Vector3.new(dx, dy, 0) * len + Vector3.new(-dy, dx, 0) * (rnd(cycle * 3.1 + k) - 0.5) * 0.8 * len, 0.075 * big)
 		end
-		if math.abs(alpha - b.alpha) > 0.03 then
-			b.alpha = alpha
-			local t = NumberSequence.new(1 - alpha)
-			for _, beam in b.beams do
-				beam.Transparency = t
-			end
-		end
+		b.s.Show(alpha)
 	end
 
 	function C.Step(dt: number)
@@ -1008,6 +989,9 @@ function M.New(set: CFrame, slots: { any }, places: { Vector3 }, calm: boolean, 
 			local L = j.leaks
 			if L and cam then
 				L.host.CFrame = cam.CFrame.Rotation + corePos
+				L.halo.Color(WHITE:Lerp(col, 0.6))
+				L.halo.Show(if j.popAt < 0 and L.n > 0 then L.alpha else 0)
+				local face = if L.shy then L.host.CFrame:PointToObjectSpace(L.shy) else nil -- no ray lies over a face that is behind it
 				for k, e in L.list do
 					local on = k <= L.n and L.alpha > 0.02 and j.popAt < 0
 					e.beam.Enabled = on
@@ -1015,9 +999,14 @@ function M.New(set: CFrame, slots: { any }, places: { Vector3 }, calm: boolean, 
 						local a = e.a + (if calm then 0 else sin(0.7 * clock + k) * 0.1)
 						local len = L.reach * (0.75 + (if calm then 0 else 0.25 * sin(9 * clock + 2 * k)))
 						e.tip.Position = Vector3.new(cos(a), sin(a), 0) * len
-						e.beam.Width1 = 2 * len * e.w
+						e.beam.Width1 = 3.6 * len * e.w
+						local bright = L.alpha
+						if face and face.Z < 1 then
+							local off = math.abs((a - math.atan2(face.Y, face.X) + PI) % (2 * PI) - PI)
+							bright *= smooth((off - 0.2) / 0.35)
+						end
 						e.beam.Color = ColorSequence.new(WHITE:Lerp(col, 0.6), col)
-						e.beam.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1 - 0.95 * L.alpha), NumberSequenceKeypoint.new(0.45, 1 - 0.6 * L.alpha), NumberSequenceKeypoint.new(1, 1) })
+						e.beam.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1 - 0.95 * bright), NumberSequenceKeypoint.new(0.4, 1 - 0.5 * bright), NumberSequenceKeypoint.new(1, 1) })
 					end
 				end
 			end

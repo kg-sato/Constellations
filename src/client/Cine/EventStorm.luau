@@ -13,6 +13,7 @@ local FlightFilm = require(script.Parent:WaitForChild("FlightFilm"))
 local Flight = script.Parent.Parent:WaitForChild("Flight")
 local FXKit = require(Flight:WaitForChild("FXKit"))
 local BodyPose = require(Flight:WaitForChild("BodyPose"))
+local Shine = require(Flight:WaitForChild("Shine"))
 
 local EventStorm = {}
 
@@ -31,7 +32,7 @@ local NEW = { Brightness = 0.8, OutdoorAmbient = RGB(94, 98, 158), Ambient = RGB
 local CALM = { Brightness = 0.3, OutdoorAmbient = RGB(62, 66, 112), Ambient = RGB(48, 50, 88) } -- the land round the shaft of light
 local BOLT, SUN, LAMP = RGB(170, 226, 255), RGB(255, 238, 200), RGB(255, 208, 130)
 local LEAVES = { RGB(122, 192, 70), RGB(158, 208, 82), RGB(240, 200, 78), RGB(244, 158, 70) }
-local STONES = { RGB(150, 152, 170), RGB(124, 128, 150), RGB(176, 176, 192) }
+local STONES = { RGB(142, 138, 172), RGB(112, 110, 148), RGB(168, 160, 188) }
 
 -- his poses, drawn with the lens on his right; the other set has left and right changed over
 local SET = {
@@ -69,7 +70,8 @@ end
 -- c = what EventFilm has measured (see there); nil = no room or no model: the sky comes without a film
 function EventStorm.Play(c)
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
-	local model = assets and assets:FindFirstChild("LampPost", true)
+	local sets = assets and assets:FindFirstChild("FilmSets")
+	local model = sets and sets:FindFirstChild("EventLamp") or assets and assets:FindFirstChild("LampPost", true) -- the one made for a lens this close, or the hub's own
 	if not (model and model:IsA("Model")) then
 		return nil
 	end
@@ -155,8 +157,12 @@ function EventStorm.Play(c)
 			end
 		else
 			local k = rnd:NextNumber(0.35, 0.8)
-			block(g, V(1, 0.8, 0.9) * k, STONES[i % 3 + 1], CFrame.identity)
-			block(g, V(0.6, 0.6, 0.7) * k, STONES[(i + 1) % 3 + 1], CF(0.4 * k, 0.16 * k, 0.2 * k))
+			local p = FlightFilm.Cloud(if i % 2 == 0 then "Lump1" else "Lump2", 0.62 * k * h, AWAY, STONES[i % 3 + 1])
+			if p then
+				own_(p, g, CFrame.identity)
+			else
+				block(g, V(1, 0.8, 0.9) * k, STONES[i % 3 + 1], CFrame.identity)
+			end
 		end
 		table.insert(things, g)
 	end
@@ -167,7 +173,12 @@ function EventStorm.Play(c)
 	for _, d in copy:GetDescendants() do
 		if d:IsA("BasePart") then
 			own_(d, lamp, pivot:ToObjectSpace(d.CFrame))
-			if d.Name == "LampPostGlow" then
+			if d.Name == "LampPostGlow" or d.Name == "EventLamp_GlowLamp" then
+				d.Color = LAMP
+			elseif d.Name == "EventLamp" then
+				d.Color = RGB(196, 200, 226) -- it stands in his light
+			end
+			if d.Name == "LampPostGlow" or d.Name == "EventLamp_GlowLamp" then
 				local light = Instance.new("PointLight")
 				light.Color, light.Range, light.Brightness, light.Shadows = LAMP, 12 * h, 1.1, false
 				light.Parent = d
@@ -298,39 +309,14 @@ function EventStorm.Play(c)
 			table.insert(shaft, b)
 		end
 	end
-	-- the lightning behind him, once, without a flicker: a crooked pillar of blocks out of the clouds, where the picture is free beside his feet
+	-- the lightning behind him, once, without a flicker: out of the clouds, where the picture is free beside his feet, and a burst of light where it strikes
 	local HITS = at(-24, -19.6, 0)
-	local bolt, halo = {}, nil
+	local bolt, burst, again = {}, nil, false
 	do
 		local ground = workspace:Raycast(HITS + U * 40, U * -90, c.Rays)
 		HITS = if ground then ground.Position else HITS
 		local side = U:Cross(at(3.2, 9.4, 0) - HITS).Unit
-		local function limb(a1, a2, w) -- from one corner of it to the next: { to the side, up }
-			local from, to = HITS + side * a1[1] + U * a1[2], HITS + side * a2[1] + U * a2[2]
-			for i, k in { 1, 2.3 } do -- the core and its glow
-				local q = holder("Bolt", V(w * k, (to - from).Magnitude + 0.7 * w * k, w * k), CFrame.lookAt((from + to) / 2, to) * ANG(rad(-90), rad(45), 0))
-				q.Material, q.Color, q.CastShadow = Enum.Material.Neon, if i == 1 then RGB(240, 250, 255) else RGB(70, 176, 255), false
-				table.insert(bolt, { P = q, Clear = if i == 1 then 0 else 0.7 })
-			end
-		end
-		local way = { { 0, -1 }, { 2.6, 4 }, { -1.4, 7 }, { 2.6, 12.5 }, { -0.4, 16 }, { 5, 23 }, { 1.4, 27.5 }, { 7.4, 37 }, { 3.4, 42 }, { 10.6, 54 }, { 6, 61 }, { 14, 77 }, { 9, 86 }, { 20, 112 } }
-		for i = 2, #way do
-			limb(way[i - 1], way[i], 0.36 + 0.07 * i)
-		end
-		for i, q in { { { -1.4, 7 }, { -4.6, 4.4 }, { -5, 0.6 } }, { { -0.4, 16 }, { -5.4, 13 }, { -5.2, 9.6 }, { -8, 7.4 } } } do
-			for n = 2, #q do
-				limb(q[n - 1], q[n], 0.5 - 0.08 * n)
-			end
-		end
-		local low, top = Instance.new("Attachment"), Instance.new("Attachment")
-		local p = holder("BoltGlow", V(0.2, 0.2, 0.2), CF(HITS))
-		top.Position = V(0, 90, 0)
-		low.Parent, top.Parent = p, p
-		halo = Instance.new("Beam")
-		halo.Attachment0, halo.Attachment1, halo.FaceCamera, halo.Segments, halo.Width0, halo.Width1 = low, top, true, 1, 20, 26
-		halo.Texture, halo.TextureMode, halo.LightEmission, halo.LightInfluence = T.beamSoft or "", Enum.TextureMode.Stretch, 1, 0
-		halo.Color, halo.Transparency, halo.Enabled = ColorSequence.new(RGB(90, 170, 255)), NumberSequence.new(0.5), false
-		halo.Parent = p
+		bolt[1] = Shine.Bolt(set, HITS - U * 0.5, HITS + side * 20 + U * 116, { Color = RGB(84, 180, 255), Width = 17, Forks = 3, Bow = 3, Glow = 1.4 }) -- so long that only its lowest third is in the picture: long, wide leaps
 	end
 	FlightFilm.GroundRing("StormDust", 3, true)
 	local function quake(p, radii, size, height, lens)
@@ -525,10 +511,19 @@ function EventStorm.Play(c)
 			blow(f, dt)
 			c.Put(hero(t))
 			FlightFilm.Lamp()
-			for _, p in bolt do
-				p.P.Transparency = if x < 0 then 1 else p.Clear + (1 - p.Clear) * math.clamp((x - 0.2) / 0.16, 0, 1)
+			if x > 0.1 and not again then
+				again = true
+				bolt[1].Again() -- it leaps once into another shape
 			end
-			halo.Enabled = x >= 0 and x < 0.3
+			if x >= 0 and not burst then -- (made only now: a film puts out every sign that is there as it begins, and a halo is one to it)
+				burst = Shine.Halo(holder("BoltGlow", V(0.2, 0.2, 0.2), CF(HITS + U * 2)), { Color = BOLT, Size = 26, Alpha = 0.85, Star = true })
+			end
+			for _, q in bolt do
+				q.Show(if x < 0 then (if t > SIDE then 0.03 else 0) else 1 - math.clamp((x - 0.2) / 0.16, 0, 1)) -- a breath of it from the cut on: a picture that was not on the screen yet comes up blurred, and the strike is over before it is sharp
+			end
+			if burst then
+				burst.Show(1 - math.clamp(x / 0.34, 0, 1))
+			end
 			for _, b in shaft do
 				b.Enabled = x > EYE and x < HOME
 			end

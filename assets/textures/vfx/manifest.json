@@ -181,7 +181,7 @@
  {
   "file": "vfx_cubes_fb.png",
   "name": "vfx_cubes_fb",
-  "use": "Flipbook 2x2 (512 px, 4 frames, one random frame per particle): a voxel cube from four angles, flat faces (top 1.0, left 0.78, right 0.56) with dark edges. Shaded: LightEmission 0. Gift box, gate, merge, Rare and Epic bursts."
+  "use": "Flipbook 2x2 (512 px, 4 frames, one random frame per particle): a voxel cube from four angles, flat faces (top 1.0, left 0.78, right 0.56) with dark edges. Shaded: LightEmission 0. Gift box, gate, merge, Rare and Epic bursts. Since 2026-12-29 a soft-edged block with a stud on every face, 1024. tools/art/vfx_blocks.py"
  },
  {
   "file": "vfx_ring_hd.png",
@@ -466,7 +466,7 @@
  {
   "file": "vfx_cubeglow_fb.png",
   "name": "vfx_cubeglow_fb",
-  "use": "Flipbook 2x2 (512 px, one frame a particle): a shaded cube in the halo of vfx_ember. Sparks of the reveal films. tools/art/reveal_sparks.py"
+  "use": "Flipbook 2x2 (512 px, one frame a particle): a shaded cube in the halo of vfx_ember. Sparks of the reveal films. Since 2026-12-29 a soft-edged block with a stud on every face, 1024. tools/art/vfx_blocks.py"
  },
  {
   "file": "vfx_cubestreak.png",
@@ -597,5 +597,15 @@
   "file": "mark_dawn_primordial.png",
   "name": "mark_dawn_primordial",
   "use": "Pets/TierAura: the dawn behind a creature of this rarity."
+ },
+ {
+  "file": "vfx_updraft.png",
+  "name": "vfx_updraft",
+  "use": "Strip 256 x 512, repeats along its length: arrows of small cubes in a soft light, wind between them. The way up over the launch pad. tools/art/vfx_updraft.py"
+ },
+ {
+  "file": "vfx_halo_ring.png",
+  "name": "vfx_halo_ring",
+  "use": "256: soft ring of light, middle line at 0.62 of the half. The glow round the gold rings of the sky (CorridorVFXClient). tools/art/vfx_halo_ring.py"
  }
 ]

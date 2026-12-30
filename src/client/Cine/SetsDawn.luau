@@ -39,6 +39,7 @@ local AIR = Sets.Section(16, { ClockTime = 12.5, Brightness = 1.7, Ambient = rgb
 local NIGHT = table.clone(AIR.Light)
 NIGHT.Brightness, NIGHT.AtmosphereDensity, NIGHT.Ambient, NIGHT.OutdoorAmbient, NIGHT.ColorShift_Top = 0, 0, rgb(176, 166, 224), rgb(176, 166, 224), Color3.new()
 local LATE = { 3, 2, 1, 0, 1, 2 } -- the six bands of the plain, from its far edge to behind the lens: how far each lies from the sun
+local COLD, EMBER, HOT = rgb(34, 16, 52), rgb(190, 44, 30), rgb(246, 104, 34) -- the cracks in the sleeping sun
 local TIPS = { "A0_3", "A1_3", "B0_3", "C0_2" } -- the bones of a wing that the rays reach for
 
 local function between(list, v) -- v = 0 to 3
@@ -70,6 +71,9 @@ local function build(w)
 	end
 	S.sun = w.Prop("DawnSun", CF(SUN), SIZE)
 	S.disc, S.crown = Sets.Parts(S.sun, "Disc")[1], Sets.Parts(S.sun, "Rays")[1]
+	S.crust = WingStage.Kit(w, "DawnCrust") -- its skin where he stands: stones with cracks, only seen close
+	WingStage.PutAll(S.crust, w.Space * CF(SUN.X, 0, FRONT), 1)
+	WingStage.Settle()
 	S.halo = w.Flow({ From = V(-1, 0, 0), To = V(1, 0, 0), W0 = 190, Speed = 0, Tile = 190, Alpha = 0.3, Tex = TX.glow })
 	for i = 1, 9 do -- long rays from behind the risen sun
 		local a = rad(40 * i + 8 * (i % 3))
@@ -104,6 +108,7 @@ return WingStage.New({
 		Each = function(e, u)
 			e.p.Transparency = 1 - (1 - (e.trans or 0)) * smooth(span(u, 0.25, 0.6))
 		end },
+	Bits = { rgb(226, 206, 222), rgb(232, 150, 176), rgb(232, 168, 62) }, -- pearl, rose and gold, as the plain
 	Shots = function(w, K, chest)
 		local function rise() -- the lens looks after him on his way up
 			local y = w.Me.Feet.Position.Y - w.Space.Y
@@ -141,7 +146,14 @@ return WingStage.New({
 		end
 		local v = morning(0)
 		local y = LOW + (HIGH - LOW) * smooth(span(T, K.answer + 0.1, K.answer + 1.4)) + 7 * smooth(span(T, K.up, K.hero + 1.4)) -- and a little on with him
-		S.sun:PivotTo(w.Space * CF(SUN + V(0, y, 0)))
+		local close = T >= K.touch and T < K.answer - 0.14
+		w.Show(S.crust.box, close)
+		S.sun:PivotTo(w.Space * CF(SUN + V(0, y, if close then -1.35 else 0))) -- close by, its skin lies before it
+		for i = 1, 7 do -- the fire runs into the cracks, from his hand outward
+			local hot = smooth(span(T, K.grab - 0.12 + 0.06 * i, K.grab + 0.1 + 0.07 * i))
+			local warm = if i <= 2 then 0.35 * smooth(span(T, K.touch, K.grab)) / i else 0
+			S.crust["GlowCrack" .. i].p.Color = COLD:Lerp(EMBER, math.max(warm, math.min(2 * hot, 1))):Lerp(HOT:Lerp(PALE, 0.85 / i ^ 0.8), math.max(2 * hot - 1, 0))
+		end
 		S.disc.Color = between(DISC, v)
 		S.crown.Transparency = 1 - smooth(span(v, 2, 3))
 		S.halo.Attachment0.Position, S.halo.Attachment1.Position = SUN + V(-95, y, -10), SUN + V(95, y, -10)
@@ -160,7 +172,6 @@ return WingStage.New({
 		end
 		w.Show(S.behind, T < K.cross)
 		Lighting.FilmSky.SkyboxOrientation = V(SKY, 0, 0) -- the painted sun of the section stands behind this one, not over it
-		local close = T >= K.touch and T < K.answer - 0.14
 		S.key.Parent.CFrame = me.Feet * (if close then CF(-3, 7, -8) elseif T < K.cross then CF(4, 6, -9) elseif T < K.touch then CF(4, 7, 10) else CF(5, 7, -10))
 		S.key.Color, S.key.Brightness = rgb(150, 170, 255):Lerp(rgb(255, 226, 190), math.min(v / 2, 1)), 0.4 + 0.15 * v
 	end,
@@ -180,7 +191,7 @@ return WingStage.New({
 		local wide = 7 * smooth(span(T, K.touch, K.touch + 0.3)) + 17 * smooth(span(T, K.grab, K.answer)) + 22 * smooth(span(T, K.answer, K.answer + 0.6))
 		S.pool.Enabled = T >= K.touch and T < K.answer + 1.1
 		if S.pool.Enabled then
-			S.pool.Attachment0.Position, S.pool.Attachment1.Position = w.spot + V(-wide / 2, 0, 0.12), w.spot + V(wide / 2, 0, 0.12)
+			S.pool.Attachment0.Position, S.pool.Attachment1.Position = w.spot + V(-wide / 2, 0, 0.15), w.spot + V(wide / 2, 0, 0.15)
 			S.pool.Width0, S.pool.Width1, S.pool.TextureLength = wide, wide, wide
 			S.pool.Transparency = NumberSequence.new(0.35 + 0.65 * math.floor(span(T, K.answer + 0.3, K.answer + 1) * 20 + 0.5) / 20)
 		end

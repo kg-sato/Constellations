@@ -5,6 +5,7 @@
 -- and the lava come onto his back and cool to black wings. It is also the film of a pair without one of its own (Scenes).
 local Flight = script.Parent.Parent:WaitForChild("Flight")
 local FXKit = require(Flight:WaitForChild("FXKit"))
+local Shine = require(Flight:WaitForChild("Shine"))
 local Sets = require(script.Parent:WaitForChild("Sets"))
 local WingStage = require(script.Parent:WaitForChild("WingStage"))
 
@@ -15,6 +16,8 @@ local rgb = Color3.fromRGB
 local UP, WHITE = Vector3.yAxis, Color3.new(1, 1, 1)
 local LAVA, YELLOW, COAL, ASH, OUT = rgb(255, 106, 20), rgb(255, 176, 52), rgb(58, 42, 54), rgb(170, 150, 156), rgb(60, 32, 44)
 local EMBER, BRIGHT = rgb(255, 58, 10), rgb(255, 104, 20) -- the same two for what glows: Neon makes them much yellower
+local EMBERS = rgb(255, 204, 186) -- laid over what glows while it is not yet at its hottest
+local BED, FLAME, HEART = rgb(100, 52, 26), rgb(166, 91, 46), rgb(170, 136, 96) -- the smith's fire, from its bed to the heart of a flame: Neon shows a deep red, orange and yellow
 
 WingStage.Poses({
 	-- one foot in the hook, one hand on the chain, the rest of him in the air
@@ -54,9 +57,10 @@ local function build(w)
 	end
 	w.Prop("ForgeAnvil", CF())
 	S.lava = Sets.Parts(S.hall, "Lava")
+	S.falls = Sets.Parts(S.hall, "GlowFall")
 	S.smith, S.arm, S.hammer, S.chain, S.ore = WingStage.Kit(w, "ForgeSmith"), WingStage.Kit(w, "ForgeArm"), WingStage.Kit(w, "ForgeHammer"), WingStage.Kit(w, "ForgeChain"), WingStage.Kit(w, "ForgeOre")
 	WingStage.PutAll(S.smith, w.Space * SMITH)
-	-- the lava runs down the feet of the arches and stands as fire behind the smith
+	-- streaks of light run down over the lava at the feet of the arches (ForgeHall's own); behind the smith it stands as fire
 	local function run(from, to, side, wide, tile, alpha)
 		local b = w.Flow({ From = from, To = to, Side = side, W0 = wide, Speed = 0.35, Tile = tile, Alpha = alpha, Fade = alpha + 0.1 })
 		b.Color = ColorSequence.new(LAVA, EMBER)
@@ -64,15 +68,28 @@ local function build(w)
 	end
 	for _, s in { -1, 1 } do
 		for _, z in { 45, -15, -45 } do
-			run(V(s * 49.6, 40, z), V(s * 49.6, -25, z), V(0, 0, 1), 7, 60, 0.15)
+			run(V(s * 44.8, 43, z), V(s * 44.8, 20, z), V(0, 0, 1), 3.6, 26, 0.5)
+			run(V(s * 43.5, 18, z), V(s * 43.5, -3, z), V(0, 0, 1), 5.6, 26, 0.5)
 		end
 	end
 	run(V(0, -26, -109.4), V(0, 58, -109.4), V(1, 0, 0), 62, 84, 0.3)
 	S.embers = w.Emitter(CF(0, -20, -10), V(84, 4, 130), { tex = TX.ember, rate = 26, life = NumberRange.new(4, 7), size = FXKit.seq({ 0.3, 0.45, 0 }, 0.3), alpha = FXKit.fade(0, 0.15, 0.7), color = FXKit.hot(LAVA), light = 1,
 		speed = NumberRange.new(4, 9), accel = V(0, 1.5, 0), dir = Enum.NormalId.Top, spread = Vector2.new(20, 20) })
-	S.fire, S.warm = w.Light(60), w.Light(16)
-	S.fire.Color, S.warm.Color = LAVA, YELLOW
+	S.fire, S.warm, S.heart = w.Light(60), w.Light(18), w.Light(26)
+	S.fire.Color, S.warm.Color, S.heart.Color = LAVA, rgb(255, 146, 50), rgb(255, 128, 40)
 	S.fire.Parent.CFrame = w.Space * CF(0, 22, -44)
+	-- the furnace in his chest: flames between its bed and its bars, embers that fly out, a light under his beard
+	S.heart.Parent.CFrame = w.Space * CF(0, 19, -54.5)
+	S.heartGlow = Shine.Halo(S.heart.Parent, { Color = LAVA, Size = 27, Alpha = 0.6 })
+	S.burns = {
+		w.Emitter(CF(0, 17, -58.7), V(10, 2, 0.4), { tex = TX.flame, book = "loop", rate = 10, life = NumberRange.new(0.45, 0.8), size = FXKit.seq({ 3, 4.4, 1.2 }, 0.25), alpha = FXKit.fade(0.2, 0.2, 0.55), color = FXKit.hot(LAVA), light = 0.6,
+			speed = NumberRange.new(4, 8), dir = Enum.NormalId.Top, spread = Vector2.new(6, 6) }),
+		w.Emitter(CF(0, 20, -56), V(10, 8, 1), { tex = TX.ember, rate = 9, life = NumberRange.new(0.8, 1.6), size = FXKit.seq({ 0.5, 0.35, 0 }, 0.3), alpha = FXKit.fade(0, 0.1, 0.6), color = FXKit.hot(LAVA), light = 1,
+			speed = NumberRange.new(5, 12), accel = V(0, 7, 0), drag = 1, dir = Enum.NormalId.Back, spread = Vector2.new(50, 50) }),
+	}
+	S.oreGlow = Shine.Halo(S.ore.GlowOre.p, { Color = LAVA, Size = 9, Alpha = 0.6 })
+	S.oreSparks = w.Emitter(CF(ORE + V(0, 1.6, 0)), V(2.2, 1, 2.2), { tex = TX.ember, rate = 16, life = NumberRange.new(0.5, 1.1), size = FXKit.seq({ 0.2, 0.14, 0 }, 0.3), alpha = FXKit.fade(0, 0.1, 0.6), color = FXKit.hot(LAVA), light = 1,
+		speed = NumberRange.new(1.5, 4), accel = V(0, 3, 0), dir = Enum.NormalId.Top, spread = Vector2.new(35, 35) })
 	return S
 end
 
@@ -154,7 +171,7 @@ return WingStage.New({
 		end })
 		sound(w.hit - 0.3, "WhooshLow", { Land = 0.3, Volume = 0.7 })
 		cue(w.hit, { Sfx = "HitMetal", Opts = { Volume = 1.4 }, Shake = { 1.3, 0.5 }, Do = function()
-			FX.Chunks({ At = at, N = 44, R = 4, Dir = V(0, 1, 0.25), Spread = 0.9, Speed = 74, Size = { 0.5, 1.8 }, Life = 1.3, G = 80, Near = 12, Colors = { EMBER, BRIGHT, COAL }, Glow = true, Cool = COAL })
+			FX.Chunks({ At = at, N = 44, R = 4, Dir = V(0, 1, 0.25), Spread = 0.9, Speed = 74, Size = { 0.5, 1.8 }, Life = 1.3, G = 80, Near = 12, Colors = { EMBER, BRIGHT, COAL }, Glow = true, Cool = COAL, Clear = w.Me.Feet.Position + UP * 5 })
 			FX.Ring({ At = w.P(ORE.X, 0.3, ORE.Z), R0 = 6, R1 = 44, Sec = 0.6, H = 7, Color = LAVA })
 			w.Flash(LAVA, 0.12)
 		end })
@@ -165,11 +182,20 @@ return WingStage.New({
 		local awake = smooth(span(T, K.answer - 0.04, K.answer + 0.2))
 		local heat = 0.62 + 0.38 * smooth(span(T, K.answer, K.answer + 0.7))
 		Sets.Paint(S.lava, WHITE:Lerp(OUT, 1 - heat))
+		Sets.Paint(S.falls, EMBERS:Lerp(WHITE, 2 * heat - 1)) -- cooler lava is redder, not greyer
 		for _, b in S.flows do
 			b.Brightness = heat
 		end
 		S.smith.GlowEye.p.Color = OUT:Lerp(BRIGHT, awake)
-		S.smith.GlowFire.p.Color = OUT:Lerp(EMBER, 0.3 + 0.7 * awake)
+		local burn = 1 - 0.1 * (math.sin(T * 13) * math.sin(T * 7.3) + 1) -- the fire is never quite still
+		S.smith.GlowBed.p.Color = OUT:Lerp(BED, 0.2 + 0.8 * awake * burn)
+		S.smith.GlowFire.p.Color = OUT:Lerp(FLAME, 0.15 + 0.85 * awake * burn)
+		S.smith.GlowCore.p.Color = OUT:Lerp(HEART, 0.12 + 0.88 * awake * (2 * burn - 1))
+		S.heart.Brightness = 2.4 * awake * burn
+		S.heartGlow.Show(0.8 * awake * burn)
+		for _, e in S.burns do
+			e.Enabled = awake > 0.5
+		end
 		S.hammer.GlowGem.p.Color = OUT:Lerp(EMBER, 0.4 + 0.6 * awake)
 		S.fire.Brightness = 0.2 + 0.25 * awake
 		strike(w, T)
@@ -181,10 +207,13 @@ return WingStage.New({
 		-- the ore: it glows brighter where he touches it, and the hammer makes sparks of it
 		local hot = math.max(0, 1 - math.abs(T - K.grab - 0.1) / 0.4)
 		w.Show(S.ore.box, T < w.hit)
-		S.ore.GlowOre.p.Color = EMBER:Lerp(BRIGHT, hot)
+		local ember = 0.78 + 0.06 * math.sin(T * 5)
+		S.ore.GlowOre.p.Color = EMBERS:Lerp(WHITE, math.max(ember - 0.3, hot))
+		S.oreGlow.Show(0.7 * ember + 0.45 * hot)
+		S.oreSparks.Enabled = T < w.hit
 		WingStage.PutAll(S.ore, w.Space * CF(ORE) * ANG(0, 0.3, 0), 0.95)
 		S.warm.Parent.CFrame = w.Space * CF(ORE + V(0, 3.4, 1.2))
-		S.warm.Brightness = if T < w.hit then 0.5 + hot else 0
+		S.warm.Brightness = if T < w.hit then ember + 1.1 * hot else 0
 		WingStage.Settle()
 	end,
 })

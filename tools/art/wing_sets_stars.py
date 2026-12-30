@@ -68,6 +68,27 @@ def StarsDust():
     return m
 
 
+T.paint("starstone", (92, 74, 196), (196, 184, 255))
+T.paint("starfoot", (40, 34, 104), (84, 72, 170))
+
+
+@T.model
+def StarsStone():
+    """a flat star to step on, 1 from its middle to its tips, 0, 0, 0 = the middle of its top: a plate with a rim (GlowRim) and a star of light laid into it (GlowHeart),
+    rough stone under it"""
+    m = T.Set("StarsStone", grow=1.6)
+
+    def star(far, near, deep, r):
+        p = [((far if i % 2 == 0 else near) * np.sin(np.pi * i / 5), (far if i % 2 == 0 else near) * np.cos(np.pi * i / 5)) for i in range(10)]
+        return S.plate(S.rounded(p, [.10 * far if i % 2 == 0 else .05 for i in range(10)], 2), deep, r)
+    m.add(star(1.0, .60, .16, .05), "glow", part="GlowRim", at=(0, -.12, 0), rot=(90, 0, 0))
+    m.add(star(.88, .52, .16, .06), "starstone", at=(0, -.08, 0), rot=(90, 0, 0))
+    m.add(star(.46, .25, .10, .03), "glow", part="GlowHeart", at=(0, -.03, 0), rot=(90, 0, 0))
+    for far, y, i in ((.62, -.27, 0), (.42, -.44, 1), (.22, -.62, 0)):     # three steps that get smaller
+        m.add(star(far, far * .66, .2, .05), "starfoot", at=(0, y, 0), rot=(90, 36 * i, 0))
+    return m
+
+
 # the stars and the small one with a face: film_figures.py
 FF.into(T.MODELS, "StarsStar", "StarsStarDim", "StarsGuide")
 

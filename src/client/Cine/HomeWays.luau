@@ -18,6 +18,7 @@ local FlightFilm = require(script.Parent:WaitForChild("FlightFilm"))
 local Flight = script.Parent.Parent:WaitForChild("Flight")
 local BodyPose = require(Flight:WaitForChild("BodyPose"))
 local FXKit = require(Flight:WaitForChild("FXKit"))
+local BlockFx = require(script.Parent.Parent:WaitForChild("Pets"):WaitForChild("BlockFx"))
 local UITheme = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme"))
 
 local HomeWays = {}
@@ -66,6 +67,14 @@ local function block(size, color)
 	p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
 	p.Material, p.TopSurface, p.BottomSurface = Enum.Material.SmoothPlastic, Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
 	p.Size, p.Color = size, color
+	p.Parent = FlightFilm.Room()
+	return p
+end
+-- a piece of torn-up lawn (tools/art/landing_set.py), `size` times its own size; a plain block until the models are in
+local function turf(name, size, color)
+	local q = BlockFx.Piece(name)
+	local p = if q then mine(q[""].p) else block(V(1, 0.8, 1), color)
+	p.Size *= size
 	p.Parent = FlightFilm.Room()
 	return p
 end
@@ -148,16 +157,19 @@ HomeWays[2] = function(c)
 	-- the cloud of the next version, tiny, under the lawn: a mesh shown for the first time comes a quarter of a second late
 	mine(FlightFilm.Cloud("Puff1", 0.05, CFrame.new(h(0, -40, 0)), FLUFF))
 
-	-- two furrows, and the turf out of them
+	-- two short furrows as wide as his shoes, piece behind piece, and the turf out of them
 	local furrows, clods = {}, {}
-	for i = 1, 2 do
-		furrows[i] = block(V(0.1, 0.1, 0.1), EARTH)
+	local PIECE, LONG = 3, 4 -- studs of one piece; how many lie behind each heel
+	for i = 1, 2 * LONG do
+		local p = turf("LandTrack", V(1, 1, 0.8), EARTH)
+		p.Transparency = 1
+		furrows[i] = { Part = p, Size = p.Size, Row = if i > LONG then 1 else -1, Back = (i - 1) % LONG }
 	end
 	for i = 1, if FXKit.DeviceScale < 1 then 12 else 24 do
 		local side = if i % 2 == 0 then 1 else -1
-		local s = (0.35 + 0.5 * math.random()) * (1.7 - 0.7 * i / 24) -- the first ones fly far from the lens
+		local s = (0.34 + 0.42 * math.random()) * (1.5 - 0.95 * i / 24) * (if i % 4 == 0 then 0.5 else 1) -- the first ones fly far from the lens, the last ones, right before it, are crumbs
 		local at = DIG + 0.04 + (K - DIG - 0.34) * (i - 1) / 24 * (if FXKit.DeviceScale < 1 then 2 else 1)
-		clods[i] = { Part = block(V(s, s * 0.8, s), if i % 3 == 0 then EARTH else GRASS:Lerp(EARTH, 0.25 * math.random())), At = at, Size = s,
+		clods[i] = { Part = turf("LandClod" .. i % 3 + 1, s, if i % 3 == 0 then EARTH else GRASS), At = at, Size = s,
 			From = h(along(at) + 1.6, 0.1, side * 0.6), To = X * (6 + 22 * math.random() * (K - at)) + (h(0, 0, 1) - h(0, 0, 0)) * side * (7 + 7 * math.random()) + V(0, 13 + 12 * math.random()),
 			Spin = V(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 24 }
 		clods[i].Part.CFrame = CFrame.new(h(0, -20, 0))
@@ -175,8 +187,8 @@ HomeWays[2] = function(c)
 		return { n = n, spec = spec }
 	end
 	FlightFilm.Fx("Turf", FXKit.layers(
-		thrown(T.petal, 6, { 0.62, 0.56, 0.36 }, FXKit.cs(RGB(126, 208, 96), RGB(172, 228, 124))),
-		thrown(T.cubes, 6, { 0.62, 0.54, 0.3 }, FXKit.cs(EARTH, RGB(160, 116, 80)), { book = "pick", grid = 2 }),
+		thrown(T.cubes, 4, { 0.3, 0.26, 0.16 }, FXKit.cs(RGB(96, 186, 72), RGB(128, 208, 96)), { book = "pick", grid = 2 }),
+		thrown(T.cubes, 7, { 0.34, 0.28, 0.16 }, FXKit.cs(EARTH, RGB(160, 116, 80)), { book = "pick", grid = 2 }),
 		thrown(T.smoke or T.dust, 1, { 1.2, 2.6, 3.6 }, FXKit.cs(RGB(244, 232, 208)), { book = if T.smoke then "once" else nil, alpha = FXKit.fade(0.7, 0.1, 0.35), speed = NumberRange.new(2, 6), accel = V(0, 2) })))
 		.part.Size = V(2.4, 0.4, 0.6)
 
@@ -269,12 +281,16 @@ HomeWays[2] = function(c)
 			end
 			local gone = smooth((x - 0.35) / 0.55) -- the grass closes over it again
 			local from, to = -SKID + 1.4, along(t) + 1.5
-			for i, p in furrows do
-				local long = to - from
-				p.Transparency = if long > 0.2 and gone < 1 and not f.Skipped then 0 else 1
-				if p.Transparency == 0 then
-					p.Size = V(long, 0.14, 0.62 * (1 - gone))
-					p.CFrame = CFrame.lookAlong(h((from + to) / 2, 0.02, if i == 1 then -0.6 else 0.6), c.home.LookVector)
+			for _, q in furrows do
+				local cell = math.floor(to / PIECE) - q.Back
+				local age = to / PIECE - cell -- below 1: his heel is still in it
+				local k = (1 - smooth((age - 1.4) / (LONG - 1.4))) * (1 - gone)
+				local on = t >= DIG and cell * PIECE >= from - PIECE and k > 0.28 and not f.Skipped -- (narrower it is a string on the grass)
+				q.Part.Transparency = if on then 0 else 1
+				if on then
+					local long = math.clamp(age, 0.04, 1) * math.min(1.5 * k, 1)
+					q.Part.Size = q.Size * V(long, 0.4 + 0.6 * k, k)
+					q.Part.CFrame = CFrame.lookAlong(h((cell + long / 2) * PIECE, 0.1 * k, 0.72 * q.Row), c.home.LookVector * (if cell % 2 == 0 then 1 else -1))
 				end
 			end
 			for _, q in clods do
@@ -499,8 +515,9 @@ HomeWays[4] = function(c)
 	local film, stage, hopAt = nil, 0, 0
 	local order, top, home = nil, nil, false -- all but the smallest, by size; the smallest; it is in its place
 	local mix = {}
-	local shadow = block(V(0.05, 1, 1), Color3.new(0, 0, 0))
-	shadow.Shape = Enum.PartType.Cylinder
+	local shadow, dot = block(V(1, 0.05, 1), Color3.new(0, 0, 0)), Instance.new("Decal") -- soft at its edge, as the pets' own
+	dot.Texture, dot.Color3, dot.Face, dot.Parent = FXKit.T.glow or "", Color3.new(0, 0, 0), Enum.NormalId.Top, shadow
+	shadow.Transparency = 1
 	local wings, dark = wingShadow(h(0, -40, 0))
 	shine(h(-1, 5.5, 8))
 
@@ -665,10 +682,11 @@ HomeWays[4] = function(c)
 			State.CineWings = if f.Skipped or x > OFF + 0.4 then nil elseif x > 0.05 and x < OFF + 0.1 then "ride" else "flare"
 			local d = math.max((4.6 + 4 * math.clamp(t / K, 0, 1) ^ 2) * (1 - smooth(x / 0.12)), 0.05)
 			local off = f.Skipped or x > 0.12
-			shadow.Size, wings.Size = V(0.05, 0.26 * d, 0.26 * d), V(1.3 * d, 0.05, 2 * d) -- drawn out along the lens' look, which is flat
-			shadow.Transparency = if off then 1 else 0.6 - 0.25 * smooth(t / K)
-			dark.Transparency = 1 - (1 - shadow.Transparency) * smooth((t - 0.15) / 0.4) -- the wings come out of the dot: their picture is a little late
-			shadow.CFrame = CFrame.new(h(0, 0.09, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+			shadow.Size, wings.Size = V(0.5 * d, 0.05, 0.5 * d), V(1.3 * d, 0.05, 2 * d) -- drawn out along the lens' look, which is flat
+			local see = if off then 0 else 0.4 + 0.25 * smooth(t / K)
+			dot.Transparency = 1 - math.min(1.3 * see, 1)
+			dark.Transparency = 1 - see * smooth((t - 0.15) / 0.4) -- the wings come out of the dot: their picture is a little late
+			shadow.CFrame = CFrame.new(h(0, 0.09, 0))
 			wings.CFrame = CFrame.lookAlong(h(0, 0.06, 0), h(0, 0, -1) - h(0, 0, 0))
 			local blast = 46 * smooth(x / 0.06) * math.exp(-5 * math.max(x, 0)) -- his landing presses them down
 			for _, q in blades do

@@ -14,7 +14,7 @@ import numpy as np  # noqa: E402
 import film_kit as F  # noqa: E402
 import setkit as T  # noqa: E402
 
-K = T.K
+S, K = T.S, T.K
 F.section(14)
 POND = (0.0, 14.5, 17.5, 11.0)                                           # its middle (x, z) and its half axes
 
@@ -75,8 +75,9 @@ def GroveShroom():
     x, y, z = np.abs(g.X), g.Y, np.abs(g.Z)
     sq = lambda k: (np.maximum(x, z) < k) & (x + z < 1.6 * k)            # noqa: E731
     g.put("Stem", (y < 4.5) & sq(1.5) | (y < 1) & sq(2) | (y < 0) & sq(2.5))
+    g.put("StemG", (y > 3) & (y < 4.5) & sq(1.5))                        # the light of the gills on it
     g.put("Shelf", (y > 2.5) & (y < 3) & sq(2))
-    g.put("GlowGills", (y > 4) & (y < 4.5) & sq(3.5) & ~sq(1.5))
+    gills(m, (0, 4.4, 0), 1.5, 3.5, 1, .32, 4)
     for lo, hi, k in ((4.5, 5.5, 4.5), (5.5, 6, 4), (6, 6.5, 3)):
         g.put("TintCap", (y > lo) & (y < hi) & sq(k))
     for cx, cz, k in ((-1.5, 1, 1), (1, -1.5, .5), (1.5, 1.5, .5), (3.5, 0, .5), (-3.5, -1, .5), (0, 3.5, .5), (-.5, -3.5, .5)):
@@ -87,28 +88,113 @@ def GroveShroom():
     return m
 
 
+for name, c in (("PetalD", (226, 98, 58)), ("PetalE", (240, 134, 56)), ("PetalM", (252, 172, 74)), ("PetalL", (255, 208, 112)), ("PetalT", (255, 238, 184)), ("BackD", (128, 172, 74)), ("BackL", (236, 206, 116)), ("Heart", (214, 150, 48)),
+                ("HeartL", (248, 206, 92)), ("Thread", (255, 226, 150)), ("Stalk", (112, 158, 74)), ("StalkL", (164, 206, 96)), ("StemG", (255, 246, 186)), ("Blade", (86, 176, 70)), ("BladeL", (158, 226, 96))):
+    F.tone(name, c)
+
+
 @T.model
 def GroveFlower():
-    """what a blossom is made of, in units of a petal that is 14 long: the petal stands on 0 along +y, the side it shows when it is open looks to -z; the green foot
-    and the heart sit on 0 and look along +y. The film sets six petals round them"""
-    m = F.Set("GroveFlower", loose=True)
-    g = m.cubes(1, (-7, 0, -2), (7, 14, 2))
-    q = (g.X / 6.2) ** 2 + (np.abs(g.Y - 7.6) / 6.8) ** 2.4
-    plate = np.where(g.Y < 7, np.abs(g.X) < 2.4 + .56 * g.Y, q < 1) & (np.abs(g.X) < 6)
-    g.put("TintPetal", plate & (g.Z > 0) & (g.Z < 1))
-    inner = (np.abs(g.X) < 4.2 - .3 * np.maximum(g.Y - 9, 0)) & (g.Y > 1) & (g.Y < 12)
-    g.put("TintPetal", plate & inner & (g.Z > -1) & (g.Z < 0))           # a second plate and a rib on it, none of it sunk in: a pit would lie in brown shade
-    g.put("TintPetal", (np.abs(g.X) < 1) & (g.Y < 10) & (g.Z < -1))
-    g.put("TintPetal", inner & (np.abs(g.X) < 2.2) & (g.Y < 11) & (g.Z > 1))
+    """what a blossom is made of, in units of a petal that is 14 long: the petal stands on 0 along +y, the side it shows when it is open looks to -z: orange at its
+    foot, pale at its tip, with a rib, veins and an edge that curls back in steps; the green foot and the heart with its stamens sit on 0 and look along +y. The film
+    sets six petals round them"""
+    m = F.Set("GroveFlower", loose=True, grow=1.2)
+    s = .5
+    g = m.cubes(s, (-7, 0, -2), (7, 14.5, 3), "Petal")
+    x, y, col = np.abs(g.X), g.Y, np.floor(np.abs(g.X))
+    row = np.floor(y)
+    wide = np.where(y < 7, 3 + .43 * row, 6.2 * np.sqrt(np.clip(1 - (np.maximum(row - 7, 0) / 7.6) ** 2.6, 0, 1)))
+    back = s * ((x > wide - 1.1).astype(int) + (y > 12.4) + (y > 13.4))      # how far a place lies back: its edge and its tip curl away in steps
+    on = (x < wide) & (g.Z > back - .5) & (g.Z < back + .5)
+    d = y + .55 * col + 1.5 * (K.hash3(col.astype(int), np.where(g.X > 0, 1, 0), 0, 5) - .5)
+    tones = ("PetalD", "PetalE", "PetalM", "PetalL", "PetalT")
+    ends = (0, 3.6, 6.4, 9.6, 12.8, 99)
+    for i, key in enumerate(tones):
+        g.put(key, on & (d >= ends[i]) & (d < ends[i + 1]))
+        g.put(tones[max(i - 1, 0)], on & (d >= ends[i]) & (d < ends[i + 1]) & (x > wide - .6) & (y > 3))      # its rim a tone darker
+    for i in range(1, 5):                                                # veins: they climb outward in steps
+        for y0, key in ((2.4 + 1.5 * i, "PetalE"), (5.6 + 1.5 * i, "PetalM")):
+            g.put(key, on & (x > i) & (x < i + .5) & (y > y0) & (y < y0 + 2) & (x < wide - 1.1))
+    rib = (x < np.where(y < 4.5, 1.5, np.where(y < 8.5, 1, .5))) & (g.Z < 0) & (g.Z > -1)      # the rib, in three steps
+    for y0, y1, key in ((0, 3, "PetalD"), (3, 6, "PetalE"), (6, 9, "PetalM"), (9, 12, "PetalL")):
+        g.put(key, rib & (y > y0) & (y < y1))
+    skin = on & ~np.roll(on, -1, 2)                                      # what a bud shows: green at its foot
+    g.put("BackL", skin)
+    g.put("BackD", skin & (y < 5 + 2 * (col % 2) + 4 * (col < 1)))
     f = m.cubes(1, (-7, -5, -7), (7, 1, 7))
     x, z = np.abs(f.X), np.abs(f.Z)
     sq = lambda k: (np.maximum(x, z) < k) & (x + z < 1.5 * k)            # noqa: E731
     for lo, hi, k in ((-1, 1, 5), (-3, -1, 4), (-5, -3, 3)):
         f.put("TintFoot", (f.Y > lo) & (f.Y < hi) & sq(k))
-    h = m.cubes(1, (-5, 0, -5), (5, 3, 5))
+    h = m.cubes(s, (-6, 0, -6), (6, 7, 6), "Heart")
     x, z = np.abs(h.X), np.abs(h.Z)
-    for lo, hi, k in ((0, 2, 4), (2, 3, 2)):
-        h.put("TintHeart", (h.Y > lo) & (h.Y < hi) & sq(k))
+    seed = K.hash3(np.floor(h.X / 1).astype(int), np.floor(h.Z / 1).astype(int), 0, 6)
+    for lo, hi, k in ((0, 1.5, 3.5), (1.5, 2.5, 2.5), (2.5, 3, 1.5)):
+        dome = (h.Y > lo) & (h.Y < hi) & (np.maximum(x, z) < k) & (x + z < 1.5 * k)
+        h.put("Heart", dome)
+        h.put("HeartL", dome & (seed > .55))
+    for i in range(9):                                                   # the stamens: threads that lean out, a grain of light on each
+        a, out, high = math.tau * i / 9 + .3 * (i % 2), (3.4, 2.4, 4)[i % 3], (5.2, 6.2, 4.4)[i % 3]
+        c, e = math.sin(a), math.cos(a)
+        h.put("Thread", h.cap((c * 1.4, 1.5, e * 1.4), (c * out, high, e * out), .36), None)
+        tip = h.box((c * out - .5, high - .5, e * out - .5), (c * out + .5, high + .6, e * out + .5))
+        h.put("GlowGrain", tip)
+    return m
+
+
+@T.model
+def GroveStalk():
+    """the stalk of the small bud, 3.3 high and bent, thinner toward its head; two leaves folded along their middle vein"""
+    m = F.Set("GroveStalk", grow=1.4)
+    s = .11
+    g = m.cubes(s, (-1.7, 0, -.8), (1.7, 3.4, .8))
+    way = [np.array(p) for p in ((-.34, 0, .1), (-.2, .55, .06), (.02, 1.2, 0), (.12, 1.9, -.04), (.08, 2.6, -.02), (0, 3.3, 0))]
+    thick = (.27, .2, .17, .15, .13, .12)
+    for i, (a, b) in enumerate(zip(way, way[1:])):
+        g.put("Stalk", g.cap(a, b, thick[i], thick[i + 1]))
+    g.put("StalkL", g.has("Stalk") & (g.X - np.interp(g.Y, [p[1] for p in way], [p[0] for p in way]) < -.04))
+    g.put("Moss", (np.hypot(g.X + .34, g.Z - .1) < .55 - .9 * g.Y))      # where it comes out of the moss
+    for side, y0, long, key, light in ((1, 1.15, 1.25, "Blade", "BladeL"), (-1, 1.75, 1.05, "Blade", "BladeL")):
+        x0 = np.interp(y0, [p[1] for p in way], [p[0] for p in way])
+        u = side * (g.X - x0) / long
+        half = .4 * np.sin(np.clip(u, 0, 1) ** .7 * math.pi) + .06
+        rise = np.floor((y0 + long * (.6 * u - .46 * u ** 2.2)) / s) * s + s * np.floor(np.abs(g.Z) / s / 1.6)      # its two halves stand up from the vein
+        on = (u > 0) & (u < 1) & (np.abs(g.Z) < half) & (g.Y > rise) & (g.Y < rise + 1.5 * s)
+        g.put(key, on)
+        g.put(light, on & (np.abs(g.Z) < s))
+    return m
+
+
+def gills(m, at, r0, r1, deep, wide, n):
+    """the underside of a cap: plates that run from the stem to the rim, hanging lowest at the stem, bright there and darker outward; behind them a dark ground.
+    at = the middle of the cap's underside, r0 and r1 = half the stem and half the cap, n = plates a side"""
+    at = np.array(at, float)
+
+    def add(rings, way, tone):
+        q = S.loft(rings, 30)
+        m.add(q if S._volume(q) > 0 else S.Solid(q.v, [k[::-1] for k in q.f], 30), "glow", part="GlowGills", up=tuple(way), tone=tone)
+    for turn in range(4):
+        out, side = np.array(((0, 0, 1), (1, 0, 0), (0, 0, -1), (-1, 0, 0))[turn], float), np.array(((1, 0, 0), (0, 0, -1), (-1, 0, 0), (0, 0, 1))[turn], float)
+        add([[at + out * r + side * w * r - (0, h, 0) for w, h in ((-1, 0), (1, 0), (1, .16 * deep), (-1, .16 * deep))] for r in (r0 * .8, r1)], out, ((150,) * 3, (52,) * 3))
+        ways = [(out, side * (-1 + (2 * i + 1) / n) * r0, side * (-1 + (2 * i + 1) / n) * (r1 - wide)) for i in range(n)]
+        ways.append(((out + side) / math.sqrt(2), side * 0, side * 0))
+        for i, (way, a, b) in enumerate(ways):
+            far = r1 * (1.28 if i == n else .97)
+            across = np.cross(way, (0, 1.0, 0)) * wide / 2
+            add([[at + way * r + c + across * w - (0, h, 0) for w, h in ((-1, .1 * deep), (1, .1 * deep), (1, d), (-1, d))] for r, c, d in ((r0 * .9, a, deep), (far, b, deep * .3))], way, ((255,) * 3, (84,) * 3))
+
+
+@T.model
+def GroveGills():
+    """the same for the large mushrooms of section 14's wall, whose own light is one flat square: this closes round it. In that wall's own frame; its places are those
+    of TrunkWall in section_walls.py, whose x runs the other way"""
+    m = F.Set("GroveGills", loose=True)
+    for x, d, z, r, h in ((-105, 50, 122.5, 17.5, 30), (-15, 60, 87.5, 12.5, 20), (32.5, 57.5, 175, 15, 25), (110, 50, 132.5, 12.5, 20), (-42.5, 62.5, 15, 20, 35), (62.5, 67.5, 15, 10, 15)):
+        gills(m, (-x, z + h - 150 - 1.9, 40 - d), 5, r - 3.4, 4.6, 1.5, 4)
+        for s in (-1, 1):                                                # the sides of that square
+            for size, at in (((.8, 2.2, 2 * r - 7), (s * (r - 3.8), 0, 0)), ((2 * r - 7, 2.2, .8), (0, 0, s * (r - 3.8)))):
+                w, k, l = np.array(size) / 2
+                m.add(S.loft([[(w, y, l), (w, y, -l), (-w, y, -l), (-w, y, l)] for y in (-k, k)], 30), "glow", at=(-x + at[0], z + h - 150 - 1, 40 - d + at[2]), part="GlowGills", tone=((60,) * 3, (60,) * 3))
     return m
 
 

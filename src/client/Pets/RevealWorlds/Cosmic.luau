@@ -67,7 +67,10 @@ function World.Prepare(env: any)
 	r.pool, r.poolOn = set:Picture("Galaxy", Vector2.new(60, 60), 1.3) -- a small one under the pet's feet
 	r.ring = set:Piece("PlanetRing", { Far = true, Scale = 1 })
 	r.blue = set:Piece("PlanetBlue", { Far = true, Scale = 1 })
-	r.near = set:Piece("PlanetBlue", { Scale = 0.42, Color = Color3.fromRGB(255, 190, 220) })
+	r.near = set:Piece("PlanetBlue", { Scale = 0.24 }) -- (small enough to be seen whole, in its own land and sea: larger and tinted it was one dark blue wall)
+	if r.near.Part then
+		Kit.Shine.Halo(r.near.Part, { Color = ICE, Size = 34, Alpha = 0.55 }) -- its air
+	end
 	r.toys = {
 		{ p = set:Piece("PlanetBlue", { Scale = 0.022 }), r = 0, ph = 0, y = 0 },
 		{ p = set:Piece("PlanetRing", { Scale = 0.02 }), r = 3.3, ph = 1.2, y = 0.5 },
@@ -379,7 +382,7 @@ function World.Step(env: any, film: any, dt: number)
 		-- the planets
 		local late = if gone then Kit.out(w, AT.nova + 0.3, SNAP + 1.2, 2) else 1
 		set:Size(r.ring, (if gone then 4.6 else 4.8) * left * math.max(late, 0.02))
-		set:Put(r.ring, (if stage then stage * CFrame.new(-540, 210, -900) else CFrame.new(drawn(if gone then V(-520, 250, -900) else V(-330, 96, -640)))) * CFrame.Angles(0.34, 0, 0.3) * CFrame.Angles(0, w * 0.12, 0))
+		set:Put(r.ring, (if stage then stage * CFrame.new(-540, 210, -900) * CFrame.Angles(0.5, 0, 0) else CFrame.new(drawn(if gone then V(-520, 250, -900) else V(-330, 96, -640)))) * CFrame.Angles(0.34, 0, 0.3) * CFrame.Angles(0, w * 0.12, 0))
 		set:Size(r.blue, 3.2 * left * math.max(late, 0.02))
 		set:Put(r.blue, (if stage then stage * CFrame.new(600, 150, -900) else CFrame.new(drawn(if gone then V(560, 170, -840) else V(470, 230, -980)))) * CFrame.Angles(0.2, w * 0.1, 0))
 	end

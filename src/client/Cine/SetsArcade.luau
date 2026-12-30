@@ -5,6 +5,7 @@
 -- to turn. Plates of six sides fly out of it and click onto his back, four rows of them; one beat, and he hangs before the gate.
 local Flight = script.Parent.Parent:WaitForChild("Flight")
 local FXKit = require(Flight:WaitForChild("FXKit"))
+local Shine = require(Flight:WaitForChild("Shine"))
 local Sets = require(script.Parent:WaitForChild("Sets"))
 local WingStage = require(script.Parent:WaitForChild("WingStage"))
 
@@ -49,7 +50,12 @@ local ASLEEP = rgb(150, 142, 196) -- what the plates of a dark house keep of the
 
 local function Build(w)
 	local S = { town = {}, plates = {} }
-	w.Sea(-42, 3, rgb(132, 104, 214), 1, V(0, 0, -40), 1)
+	-- far below: streets with their lamps, a few clouds over them
+	local streets = w.Prop("ArcadeStreets", CF(0, -62, 0))
+	table.insert(S.town, { { { streets:FindFirstChild("ArcadeStreets", true) }, ASLEEP, WHITE }, { Sets.Parts(streets, "GlowRoadA"), rgb(20, 130, 110), MINT }, { Sets.Parts(streets, "GlowRoadB"), rgb(150, 84, 60), GOLD }, far = 40, step = -1 })
+	for i, q in { V(-25, -36, 14), V(24, -40, 2), V(-34, -38, -52), V(40, -36, 40) } do
+		w.Cloud(if i % 2 == 0 then "Wad1" else "Wad2", CF(q) * ANG(0, i, 0), 2.2, rgb(150, 122, 222))
+	end
 	for _, h in TOWN do
 		local m = w.Prop("Arcade" .. h[1], CF(h[2], h[4], h[3]) * ANG(0, rad(h[5]), 0))
 		local house = { far = (V(h[2], 0, h[3]) - PRIZE * V(1, 0, 1)).Magnitude, step = -1 }
@@ -80,7 +86,16 @@ local function Build(w)
 	end
 	local deck = w.Prop("ArcadePlaza", CF(0, 1.6, -26) * ANG(0, rad(30), 0))
 	Sets.Paint(Sets.Parts(deck, "GlowJoint"), MINT)
-	Sets.Paint(Sets.Parts(deck, "GlowPost"), PINK)
+	for i = 0, 5 do -- the light of its six lamps on the floor and round them; the front ones light what is near
+		local a = rad(60 * i + 30)
+		local at = V(30.9 * math.sin(a), 0, -26 + 30.9 * math.cos(a))
+		local pool = WingStage.Pool(w, at + V(0, 0.06, 0), 13, PINK)
+		Shine.Halo(pool.Parent, { Color = PINK, Size = 7, Alpha = 0.55, Offset = V(0, 2.4, 0) })
+		if at.Z > -20 then
+			local l = w.Light(14)
+			l.Color, l.Brightness, l.Parent.Position = PINK, 1.6, w.P(at.X, 4.4, at.Z)
+		end
+	end
 	-- the gate: a ring that turns, and a smaller one in it that turns the other way
 	S.rings = {}
 	for i, s in { 9, 4.6 } do
@@ -93,8 +108,10 @@ local function Build(w)
 		k.GlowRing.p.Color, k.TintPane.p.Color = ring, pane
 		return k
 	end
-	S.prize = hexagon(rgb(190, 255, 226), rgb(90, 245, 160))
-	S.prize.TintPane.p.Material, S.prize.TintPane.p.Transparency = Enum.Material.Neon, 0
+	S.prize = hexagon(rgb(190, 255, 226), WHITE)
+	S.prize.TintPane.p.Transparency = 1 -- its pane is a model of its own: seven hexagons, brightest in the middle
+	S.pane = WingStage.Kit(w, "ArcadePrize")
+	S.halo = Shine.Halo(S.pane.GlowA.p, { Color = MINT, Size = 9, Alpha = 0.4 })
 	for i = 1, 8 do
 		S.plates[i] = hexagon(if i % 4 < 2 then MINT else CYAN, rgb(120, 96, 240))
 	end
@@ -143,8 +160,8 @@ return WingStage.New({
 		pose(K.grab + 0.26, "cybYes", 0.16)
 		cue(K.grab, { Shake = { 0.4, 0.2 }, Do = function()
 			w.FX.Burst("ArcadeGrab", function()
-				return FXKit.layers(R.twinkles(14), Sets.Core(4, 0.4))
-			end, CF(w.P(PRIZE.X, PRIZE.Y, PRIZE.Z)), MINT, 1)
+				return FXKit.layers(R.twinkles(14), Sets.Core(4, 0.4), R.ring(2, 9, 0.45))
+			end, CF(w.P(PRIZE.X, PRIZE.Y - 1.6, PRIZE.Z)), MINT, 1) -- where his fist meets it
 		end })
 		cue(K.answer, { Do = function()
 			Sets.Look({ Light = AIR.Light }, 1.1)
@@ -194,8 +211,21 @@ return WingStage.New({
 		local at = PRIZE + UP * (0.25 * math.sin(T * 3) + (if hit > 0 then 2.4 * math.sin(math.min(hit * 9, math.pi)) * math.exp(-2 * hit) else 0))
 		local home = smooth(span(T, K.grow - 0.3, K.grow + 0.15))
 		w.Show(S.prize.box, home < 1)
-		WingStage.PutAll(S.prize, w.Space * CF(at:Lerp(V(0, 4.4, -17.5), home)) * ANG(0, if hit > 0 then 2 * math.pi * smooth(hit / 0.5) else 0, 0), 0.6)
-		S.key.Brightness = 0.7 * (1 - home)
+		w.Show(S.pane.box, home < 1)
+		local stand = w.Space * CF(at:Lerp(V(0, 4.4, -17.5), home)) * ANG(0, if hit > 0 then 2 * math.pi * smooth(hit / 0.5) else 0, 0)
+		WingStage.PutAll(S.prize, stand, 0.6)
+		WingStage.PutAll(S.pane, stand, 0.6)
+		local function knock(late) -- the knock runs through its hexagons from the middle to the rim
+			local t = hit - late
+			return if t > 0 then math.exp(-5 * t) else 0
+		end
+		local calm = 0.74 + 0.06 * math.sin(T * 4)
+		S.pane.GlowA.p.Color = rgb(120, 214, 190):Lerp(WHITE, calm + (1 - calm) * knock(0))
+		S.pane.GlowB.p.Color = rgb(96, 190, 176):Lerp(WHITE, 0.7 * calm + (1 - 0.7 * calm) * knock(0.1))
+		S.prize.GlowRing.p.Color = MINT:Lerp(WHITE, 0.35 + 0.65 * knock(0.2))
+		S.halo.Show(0.8 * calm + 0.4 * knock(0.05))
+		S.halo.Size(9 + 5 * knock(0.05))
+		S.key.Brightness = (0.7 + 0.7 * knock(0)) * (1 - home) -- more, and his face is a white patch
 		-- the plates: two a row, out of the gate onto the place where the row begins
 		for i, p in S.plates do
 			local row, side = (i - 1) // 2, if i % 2 == 0 then 1 else -1

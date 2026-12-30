@@ -56,18 +56,20 @@ local function flower(w, long)
 	for i = 1, 6 do
 		out[i] = if i == 1 then first else WingStage.Kit(w, "GroveFlower")
 		if i > 1 then
-			out[i].TintFoot.p:Destroy()
-			out[i].TintHeart.p:Destroy()
+			for _, key in { "TintFoot", "Heart", "GlowGrain" } do
+				out[i][key].p:Destroy()
+			end
 		end
 	end
 	function out.Set(at, open, lit)
 		for i, petal in ipairs(out) do
-			WingStage.Put(petal.TintPetal, at * ANG(0, i * math.pi / 3, 0) * CF(0, 0.03 * long * (i % 2), 0.28 * long) * ANG(rad(-17 + 97 * open), 0, 0), k)
-			petal.TintPetal.p.Color = rgb(186, 226, 150):Lerp(if i % 2 == 0 then rgb(255, 208, 128) else rgb(255, 186, 98), lit)
+			WingStage.Put(petal.Petal, at * ANG(0, i * math.pi / 3, 0) * CF(0, 0.03 * long * (i % 2), 0.28 * long) * ANG(rad(-17 + 97 * open), 0, 0), k)
+			petal.Petal.p.Color = rgb(196, 226, 176):Lerp(if i % 2 == 0 then rgb(255, 250, 240) else rgb(244, 222, 206), lit) -- its tones are painted; every second one lies a little deeper
 		end
-		WingStage.Put(first.TintFoot, at, k)
-		WingStage.Put(first.TintHeart, at, k)
-		first.TintFoot.p.Color, first.TintHeart.p.Color = LEAF, rgb(120, 130, 60):Lerp(rgb(255, 236, 150), lit)
+		for _, key in { "TintFoot", "Heart", "GlowGrain" } do
+			WingStage.Put(first[key], at, k)
+		end
+		first.TintFoot.p.Color, first.Heart.p.Color, first.GlowGrain.p.Color = LEAF, rgb(150, 170, 130):Lerp(Color3.new(1, 1, 1), lit), rgb(120, 130, 60):Lerp(rgb(255, 190, 70), lit)
 	end
 	return out
 end
@@ -78,13 +80,16 @@ local function Build(w)
 	w.Prop("GroveBough", CF(0, 25, 34))
 	local water = Sets.Parts(w.Prop("GroveWater", CF()), "TintWater")[1]
 	water.Material, water.Color, water.Transparency = Enum.Material.SmoothPlastic, rgb(120, 216, 206), 0.35
-	S.behind, S.walls = {}, {}
+	S.behind, S.walls, S.gills = {}, {}, {}
 	for i, q in WALLS do
 		local at = CF(0, FOOT + 150 * q[3], 0) * ANG(0, -rad(q[1]), 0) * CF(0, 0, -q[2]) * ANG(0, math.pi, 0)
 		local m = w.Prop("TrunkWall", at, q[3])
 		S.walls[i] = m:FindFirstChild("TrunkWallGlow", true) -- its lanterns and what glows under its mushrooms
+		local under = w.Prop("GroveGills", at, q[3]) -- plates under its large mushrooms, whose own light is one flat square
+		S.gills[i] = Sets.Parts(under, "GlowGills")[1]
 		if i > 3 then
 			table.insert(S.behind, m)
+			table.insert(S.behind, under)
 		end
 		if i == 1 then
 			local v = w.Prop("GroveVeins", at, q[3])
@@ -105,9 +110,7 @@ local function Build(w)
 		p.Material, p.Color, p.Size, p.CFrame, p.Parent = Enum.Material.SmoothPlastic, color, size, w.Space * CF(at), w.Folder
 	end
 	block(V(7, 7, 26), BLOSSOM - V(0, 2, 13), rgb(120, 150, 84)) -- holds the great one to the trunk
-	block(V(0.32, BUD.Y, 0.32), BUD * V(1, 0.5, 1), rgb(120, 160, 84)) -- and the stalk of the bud, with two leaves
-	block(V(0.9, 0.2, 0.5), BUD * V(1, 0.4, 1) + V(0.6, 0, 0), LEAF)
-	block(V(0.9, 0.2, 0.5), BUD * V(1, 0.6, 1) - V(0.6, 0, 0), LEAF)
+	w.Prop("GroveStalk", CF(BUD * V(1, 0, 1)) * ANG(0, math.pi, 0)) -- and the stalk of the bud, with two leaves
 	for i, q in { { V(-22, 66, -28), V(-7, 0, -9), 7 }, { V(30, 60, -10), V(17, 0, -4), 6 } } do -- moonlight through the leaves
 		w.Flow({ From = q[1], To = q[2], W0 = q[3], W1 = q[3] * 2.4, Tex = TX.godray or TX.beamSoft, Tile = 90, Speed = 0.02 * i, Alpha = 0.78, Fade = 0.95 }).Color = ColorSequence.new(rgb(170, 230, 200))
 	end
@@ -194,6 +197,7 @@ return WingStage.New({
 		for _, v in S.walls do
 			v.Color = rgb(126, 150, 96):Lerp(rgb(236, 236, 130), smooth(wake / 0.8))
 		end
+		Sets.Paint(S.gills, rgb(150, 178, 104):Lerp(rgb(255, 240, 140), smooth(wake / 0.8)))
 		-- the bud nods under his finger and opens; then the great one does the same
 		local tip = smooth(span(T, K.grab, K.grab + 0.35))
 		S.bud.Set(w.Space * CF(BUD) * ANG(0.14 * swing(T - K.grab), 0, 0), 0.7 * tip, tip)

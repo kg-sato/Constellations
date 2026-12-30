@@ -21,7 +21,6 @@ local R, TX = FXKit.recipe, FXKit.T
 local V, CF, ANG, rad, PI = Vector3.new, CFrame.new, CFrame.Angles, math.rad, math.pi
 local smooth, span = Sets.Smooth, Sets.Span
 local WHITE, CLOUD, LAMP = Color3.new(1, 1, 1), Color3.fromRGB(246, 243, 253), Color3.fromRGB(255, 236, 208)
-local SPANS = 6 -- the beams of one of the set's ribbons, end to end
 local GONE = CF(0, -900, 0)
 
 ------------------------------------------------------------------------------------------------------------ what both need
@@ -85,7 +84,12 @@ local function pack(w, kit, K)
 	for _, b in S.cloth do
 		b.Color, b.Enabled = ColorSequence.new(skin[2]:Lerp(WHITE, 0.08)), true
 	end
-	for _, list in { S.shafts, S.leaks, { S.seam } } do
+	kit.pleats(w)
+	for i = 1, S.spans do
+		local b = S.strands[1].beams[i]
+		b.TextureMode, b.TextureLength = Enum.TextureMode.Stretch, 1
+	end
+	for _, list in { S.shafts, S.leaks, S.seam } do
 		for _, b in list do
 			b.Color, b.Enabled = ColorSequence.new(WHITE:Lerp(w.rare, 0.3), w.rare), false
 		end
@@ -231,7 +235,7 @@ end
 -- lays ribbon j of the set as cloth through at(s), s = 0..1: wide = its width, flat = the way its width lies at the start, turn(s) = its
 -- twist, arm = how far its curves bulge (a third of a chord; 0.39 for quarters of a circle). wide may be a function of s, too
 local function lay(w, j, at, wide, flat, turn, arm)
-	local r, now, width = w.Set.strands[j], at(0), wide
+	local r, now, width, SPANS = w.Set.strands[j], at(0), wide, w.Set.spans
 	local before = now
 	for i = 0, SPANS do
 		local after = if i < SPANS then at((i + 1) / SPANS) else now * 2 - before
@@ -340,6 +344,7 @@ local function clean(w)
 		end
 		table.clear(list)
 	end
+	w.kit.pleats(w)
 	for _, m in w.mine do
 		m:Destroy()
 	end
@@ -348,7 +353,7 @@ local function clean(w)
 	for _, c in S.chutes do
 		c.on = nil
 	end
-	for _, list in { S.shafts, S.leaks, { S.seam } } do
+	for _, list in { S.shafts, S.leaks, S.seam } do
 		for _, b in list do
 			b.Enabled = false
 		end
@@ -542,6 +547,7 @@ end
 function Run.Film(w, kit)
 	pack(w, kit, K2)
 	local K, S, me, FX, st = w.K, w.Set, w.Me, w.FX, w.St
+	Sets.Paint(S.band, w.skin[2]:Lerp(Color3.fromRGB(150, 84, 20), 0.3)) -- the ribbon he pulls off lies on it before the lens: a shade deeper than that
 	w.hold, w.r0, w.feet, w.seen, w.seenAt, w.hangs = K.burst - 0.22, nil, {}, nil, nil, nil
 	w.lain = runaway(w, K.down + 0.36) -- how it lies when it has fallen
 	spawn(w)
@@ -910,7 +916,7 @@ end
 
 -- the ribbons end in his hands and round his chest: when he stands as he will be seen
 function Run.Late(w, film)
-	local K, me, T, now, g = w.K, w.Me, film.T, film.Real, w.tug
+	local K, S, me, T, now, g = w.K, w.Set, w.Me, film.T, film.Real, w.tug
 	local back = w.Space:Inverse()
 	local box = w.box
 	if not box then
@@ -943,19 +949,26 @@ function Run.Late(w, film)
 				return 6.4 - 4 * s
 			end, box:VectorToWorldSpace(V(1, 0, 0)), nil)
 		else -- up out of the band on the wall into his fists, and what he has pulled off already flies out behind them
-			local from, mid = box * V(-2.5, 33, 28), (hand + fist) / 2
+			local up = V(0, 0.7 * g.jerk, 0) -- each pull takes it a bit further off the band
+			local way = { box * V(-2.5, 25, 26.4), lid * V(-2.5, -4.4, 28.5), lid * (V(-2.5, 1.6, 28.4) + up), lid * (V(-2.5, 7.4, 28.7) + up), fist, hand }
 			local long = 5 + 26 * g.far + 4 * g.jerk
-			local tail = blown(mid, box:VectorToWorldSpace(V(-1, -0.34 + 0.4 * g.jerk, 0.5)) * long, now, 1.6)
+			local tail = blown(hand, box:VectorToWorldSpace(V(-1, -0.34 + 0.4 * g.jerk, 0.5)) * long, now, 1.6)
+			local wide = { 4.4, 4.4, 4, 2, 0.8, 0.8, 2.4, 3.6, 4 } -- broad on the band, gathered in his fists, broad again where it flies
 			lay(w, 1, function(s)
-				return if s <= 1 / 3 then from:Lerp(mid, s * 3) + wind * (0.8 * math.sin(PI * s * 3)) else tail((s - 1 / 3) * 1.5)
-			end, function(s) -- broad where it leaves the band, gathered in his fists, broad again where it flies
-				return 1.2 + 4.4 * math.max(0, 1 - 3.4 * s) + 3 * smooth(span(s, 0.45, 0.8))
+				local i = math.round(s * S.spans)
+				return if i <= 5 then way[i + 1] else tail((i - 5) / 3)
+			end, function(s)
+				return wide[math.round(s * S.spans) + 1]
 			end, box:VectorToWorldSpace(V(1, 0, 0)), function(s)
-				return math.max(0, s - 1 / 3) * 2.2 * math.sin(4 * s - 6 * now)
+				return math.max(0, s - 5 / 8) * 2.6 * math.sin(4 * s - 6 * now)
 			end)
+			w.kit.pleats(w, 2, S.strands[1].ends[5].CFrame)
+			w.kit.pleats(w, 1, S.strands[1].ends[6].CFrame)
 		end
 		return
 	end
+	w.kit.pleats(w, 1)
+	w.kit.pleats(w, 2)
 	-- round him: twelve quarters of a turn from his hips to his shoulders, wide loops in the air, tight when he lands
 	local chest = back * me.Torso.CFrame
 	local off = span(T, w.named0, w.free)
@@ -1011,6 +1024,23 @@ local OVER, PAST = V(8, 23, 17), V(3.4, -4, -6) -- the lens and its aim at the e
 -- the bunch, from the middle of the box: at both sides of him, behind him, over him. They go in the order of BANG, three stay
 local BUNCH = { V(-10, 84, 0), V(-4.5, 88.5, -6), V(5.5, 87.5, -6), V(11, 83.5, -1), V(-8.5, 75.5, -7), V(8.5, 75, -7), V(0.5, 79, -9), V(-7.5, 94.5, 2), V(1.5, 97, -2), V(9, 94, 2), V(-13, 92.5, 7), V(14, 92, 7), V(-3, 104.5, -3), V(5.5, 105, -3), V(1, 111, 1) }
 local BANG = { 4, 11, 5, 12, 1, 6, 10, 2, 7, 8, 3, 9 }
+-- the cords of these swing out to the side on their way down: straight ones ran through the balloons under them (reckoned out beforehand)
+local ROUND = { [2] = V(1.9, 0, 0.5), [3] = V(-2, 0, 3.5), [8] = V(7.1, 0, 7.1), [10] = V(-3, 0, 5.2), [13] = V(-2.8, 0, 2.8), [14] = V(3.5, 0, 2), [15] = V(-1.6, 0, 5.8) }
+-- a shine in three steps, each let into the face of the blocks it lies on: size, place
+local SHINE = { { V(1, 2, 0.3), V(-1.5, 2, 3.95), 0.8 }, { V(1, 1, 0.3), V(-1.5, 3.5, 2.95), 0.9 }, { V(1, 1, 0.3), V(-2.5, 2.5, 2.95), 0.6 } }
+local TIE = V(0, 56, 0) -- where all cords are tied, over the lid
+
+-- a cord from its balloon's knot to TIE, both in the bunch's space: it leaves the knot downwards, and the bow takes the rest
+local function cord(b, knot)
+	local long = (knot - TIE).Magnitude
+	local out, into = V(0, -0.33 * long, 0) + b.round, V(0, -0.3 * long, 0) - 0.6 * b.round
+	if b.round == Vector3.zero then -- nothing in its way: hardly a bend
+		out, into = out:Lerp((TIE - knot) / 3, 0.65), into:Lerp((TIE - knot) / 3, 0.65)
+	end
+	local a, z = b.cord.Attachment0, b.cord.Attachment1
+	a.CFrame, z.CFrame = CFrame.lookAlong(knot, out, V(1, 0, 0)) * ANG(0, PI / 2, 0), CFrame.lookAlong(TIE, into, V(1, 0, 0)) * ANG(0, PI / 2, 0)
+	b.cord.CurveSize0, b.cord.CurveSize1 = out.Magnitude, into.Magnitude
+end
 
 local HANG = { Waist = deg(4), Neck = deg(8), LArm = deg(172, 0, 4), RArm = deg(172, 0, -4), LElbow = deg(6), RElbow = deg(6), LLeg = deg(-6, 0, -8), RLeg = deg(6, 0, 8), LKnee = deg(-16), RKnee = deg(-26) }
 local TUMBLES = { Root = deg(-20), Waist = deg(-24), LArm = deg(120, 0, -60), RArm = deg(150, 0, 48), LElbow = deg(30), RElbow = deg(14), LLeg = deg(70, 0, -20), RLeg = deg(10, 0, 26), LKnee = deg(-80), RKnee = deg(-40) }
@@ -1123,6 +1153,10 @@ function Float.Film(w, kit)
 
 	-- the balloons: a body, a shine, a knot and a string each, moved all at once
 	w.parts, w.cfs, w.bunch = {}, {}, {}
+	w.cords = mine(w, Instance.new("Part")) -- (they hang in the bunch's space)
+	w.cords.Name, w.cords.Size, w.cords.Transparency, w.cords.Anchored, w.cords.CanCollide, w.cords.CanQuery, w.cords.CanTouch, w.cords.CastShadow = "Cords", V(1, 1, 1), 1, true, false, false, false, false
+	w.cords.CFrame, w.cords.Parent = w.Space * GONE, w.Folder
+	table.insert(w.parts, w.cords)
 	local colors = { w.skin[1], w.skin[2], w.rare, Color3.fromRGB(255, 122, 178), Color3.fromRGB(96, 196, 255), Color3.fromRGB(250, 246, 255) }
 	for i, at in BUNCH do
 		local color, b = colors[(i * 2 + i // 4) % #colors + 1], { at = at, first = #w.parts }
@@ -1130,17 +1164,25 @@ function Float.Film(w, kit)
 		local ball = Sets.Parts(mine(w, w.Prop("GiftBalloon", GONE)))[1]
 		ball.Color, ball.CastShadow = color, false
 		table.insert(w.parts, ball)
-		for _, e in { { V(2, 3, 1), color:Lerp(WHITE, 0.75) }, { V(2, 1.3, 2), color:Lerp(Color3.new(), 0.15) } } do
+		local quarter = ANG(0, -math.round((0.3 * i + 0.35) / (PI / 2)) * PI / 2, 0) -- the shine on that of its four sides which looks at the lens
+		b.shine = {}
+		for k, e in SHINE do
+			b.shine[k] = quarter * CF(e[2])
+		end
+		for _, e in { { SHINE[1][1], color:Lerp(WHITE, SHINE[1][3]), quarter }, { SHINE[2][1], color:Lerp(WHITE, SHINE[2][3]) }, { SHINE[3][1], color:Lerp(WHITE, SHINE[3][3]) }, { V(2, 1.3, 2), color:Lerp(Color3.new(), 0.15) } } do
 			local q = mine(w, Instance.new("Part"))
 			q.Name, q.Anchored, q.CanCollide, q.CanQuery, q.CanTouch, q.CastShadow = "Bit", true, false, false, false, false
 			q.Material, q.Color, q.Size, q.CFrame, q.Parent = Enum.Material.SmoothPlastic, e[2], e[1], w.Space * GONE, w.Folder
 			table.insert(w.parts, q)
 		end
-		local cord = mine(w, Instance.new("Part"))
-		cord.Name, cord.Anchored, cord.CanCollide, cord.CanQuery, cord.CanTouch, cord.CastShadow = "Cord", true, false, false, false, false
-		cord.Material, cord.Color = Enum.Material.SmoothPlastic, Color3.fromRGB(240, 232, 250)
-		cord.Size, cord.CFrame, cord.Parent = V(0.16, (at - V(0, 5.6, 0) - V(0, 56, 0)).Magnitude, 0.16), w.Space * GONE, w.Folder
-		table.insert(w.parts, cord)
+		b.round, b.cord = ROUND[i] or V(0, 0, 0), Instance.new("Beam")
+		for k = 0, 1 do
+			local a = Instance.new("Attachment")
+			a.Parent = w.cords
+			b.cord["Attachment" .. k] = a
+		end
+		b.cord.Width0, b.cord.Width1, b.cord.FaceCamera, b.cord.Segments, b.cord.LightInfluence = 0.2, 0.13, true, 14, 0
+		b.cord.Color, b.cord.Transparency, b.cord.Parent = ColorSequence.new(color:Lerp(WHITE, 0.55), Color3.fromRGB(214, 200, 236)), NumberSequence.new(0), w.cords
 		w.bunch[i] = b
 	end
 	-- clouds it sinks past, clear of its way and of the lid's: they rush up at both sides of the lens and behind him
@@ -1302,20 +1344,23 @@ function Float.Step(w, film, dt)
 	put(w, w.box, if T >= K.slam then GONE else WAY3 * lid)
 	local bunch = lid * CF(0, -36, 0)
 	w.under = WAY3 * bunch -- where the box is, or would be, under its lid: the ribbons go with that
+	w.cfs[1] = if T >= K.slam then w.Space * GONE else world * bunch
 	for i, b in w.bunch do
 		local n = b.first
 		if b.gone or T >= K.slam then
-			for k = 1, 4 do
+			b.cord.Enabled = false
+			for k = 1, 5 do
 				w.cfs[n + k] = w.Space * GONE
 			end
 		else
 			local a = 1.7 * now + 2.1 * i
 			b.cf = bunch * CF(b.at + V(0.5 * math.sin(a), 0.4 * math.sin(1.3 * a) - 1.4 * g.jerk, 0.5 * math.cos(0.9 * a))) * ANG(0.06 * math.sin(a), 0.3 * i, 0.08 * math.cos(1.1 * a))
-			local knot, tie = b.cf * V(0, -5.7, 0), bunch * V(0, 56, 0)
 			w.cfs[n + 1] = world * b.cf
-			w.cfs[n + 2] = world * CF(b.cf.Position + V(-2.3, 2.5, 3.9))
-			w.cfs[n + 3] = world * CF(knot)
-			w.cfs[n + 4] = world * CFrame.lookAt((knot + tie) / 2, tie) * ANG(PI / 2, 0, 0)
+			for k, at in b.shine do
+				w.cfs[n + 1 + k] = world * b.cf * at
+			end
+			w.cfs[n + 5] = world * b.cf * CF(0, -5.7, 0)
+			cord(b, bunch:PointToObjectSpace(b.cf * V(0, -6.2, 0)))
 		end
 	end
 	workspace:BulkMoveTo(w.parts, w.cfs, Enum.BulkMoveMode.FireCFrameChanged)
@@ -1445,21 +1490,27 @@ function Float.Late(w, film)
 	local on = T < K.burst + 0.5
 	ribbons(w, { on, on, on, false })
 	if not on then
-		return
+		return w.kit.pleats(w)
 	end
 	local set = w.Space:Inverse()
 	local base = w.under
 	local up = V(0, 1, 0)
 	local held = T >= K.grab - 0.06 and T < K.burst
 	local hand, fist = set * me.Hand.Position, set * (me.Model:FindFirstChild("LeftHand") or me.Model:FindFirstChild("Left Arm") or me.Hand).Position
-	local mid = if held then (hand + fist) / 2 else base * (GRIP + V(0.8 * math.sin(3 * now), 0, 0))
+	if not held then
+		local mid = base * (GRIP + V(0.8 * math.sin(3 * now), 0, 0))
+		hand, fist = mid + V(0, 0.8, 0), mid - V(0, 0.8, 0)
+	end
 	local from, top = base * V(0, 50, 3), base * V(0, 94, 0)
-	lay(w, 1, function(s) -- from the bow through his fists into the bunch
-		local p = if s < 0.5 then from:Lerp(mid, s * 2) else mid:Lerp(top, s * 2 - 1)
-		return p + base:VectorToWorldSpace(V((0.5 + 0.8 * g.jerk) * math.sin(9 * s - 9 * now), 0, 0)) * math.sin(PI * s)
+	lay(w, 1, function(s) -- from the bow through the one fist and the other into the bunch
+		local p = if s < 0.375 then from:Lerp(fist, s / 0.375) elseif s > 0.625 then hand:Lerp(top, (s - 0.625) / 0.375) else fist:Lerp(hand, (s - 0.375) / 0.25)
+		return p + base:VectorToWorldSpace(V((0.5 + 0.8 * g.jerk) * math.sin(9 * s - 9 * now), 0, 0)) * math.sin(PI * math.max(math.abs(2 * s - 1) - 0.25, 0) / 0.75)
 	end, function(s)
-		return 1.2 + 3.6 * math.abs(2 * s - 1) ^ 1.5
+		return (if held then 0.95 else 1.2) + 3.8 * math.max((math.abs(2 * s - 1) - 0.25) / 0.75, 0) ^ 1.2
 	end, base:VectorToWorldSpace(V(1, 0, 0)), nil)
+	for h = 1, 2 do
+		w.kit.pleats(w, h, if held then w.Set.strands[1].ends[if h == 1 then 6 else 4].CFrame else nil)
+	end
 	for j = 2, 3 do -- two more stream up from the lid the faster it sinks
 		local side = if j == 2 then -1 else 1
 		local a, over = base * V(3.4 * side, 46.6, 6.2), base * V(15 * side, 45.2, 27.8) -- over the edge between the bow's loops

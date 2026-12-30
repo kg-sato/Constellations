@@ -166,6 +166,123 @@
     }
    },
    "tris": 7936
+  },
+  "DawnCrust": {
+   "parts": {
+    "DawnCrust": {
+     "tris": 5596,
+     "centre": [
+      -2.4,
+      5.6,
+      -0.64
+     ],
+     "size": [
+      20.8,
+      14.4,
+      1.92
+     ],
+     "glow": false
+    },
+    "DawnCrust_GlowCrack7": {
+     "tris": 326,
+     "centre": [
+      -8.96,
+      5.6,
+      -0.48
+     ],
+     "size": [
+      7.68,
+      14.4,
+      0.32
+     ],
+     "glow": true
+    },
+    "DawnCrust_GlowCrack6": {
+     "tris": 154,
+     "centre": [
+      -5.44,
+      5.6,
+      -0.48
+     ],
+     "size": [
+      8.96,
+      14.4,
+      0.32
+     ],
+     "glow": true
+    },
+    "DawnCrust_GlowCrack5": {
+     "tris": 348,
+     "centre": [
+      0.0,
+      5.6,
+      -0.48
+     ],
+     "size": [
+      16.0,
+      14.4,
+      0.32
+     ],
+     "glow": true
+    },
+    "DawnCrust_GlowCrack4": {
+     "tris": 240,
+     "centre": [
+      0.96,
+      4.8,
+      -0.48
+     ],
+     "size": [
+      14.08,
+      12.8,
+      0.32
+     ],
+     "glow": true
+    },
+    "DawnCrust_GlowCrack3": {
+     "tris": 134,
+     "centre": [
+      1.12,
+      3.84,
+      -0.32
+     ],
+     "size": [
+      10.56,
+      10.24,
+      0.0
+     ],
+     "glow": true
+    },
+    "DawnCrust_GlowCrack2": {
+     "tris": 84,
+     "centre": [
+      1.12,
+      3.52,
+      -0.32
+     ],
+     "size": [
+      6.72,
+      7.68,
+      0.0
+     ],
+     "glow": true
+    },
+    "DawnCrust_GlowCrack1": {
+     "tris": 30,
+     "centre": [
+      0.96,
+      3.84,
+      -0.32
+     ],
+     "size": [
+      3.84,
+      3.84,
+      0.0
+     ],
+     "glow": true
+    }
+   },
+   "tris": 6912
   }
  }
 }

@@ -5,6 +5,7 @@
 -- by line the drawing lights up in gold. A likeness of it comes down onto his back and fills with galaxy: his wings.
 local Lighting = game:GetService("Lighting")
 local FXKit = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("FXKit"))
+local Shine = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("Shine"))
 local Sets = require(script.Parent:WaitForChild("Sets"))
 local WingStage = require(script.Parent:WaitForChild("WingStage"))
 
@@ -12,7 +13,7 @@ local TX, R = FXKit.T, FXKit.recipe
 local V, CF, ANG, rad, rgb = Vector3.new, CFrame.new, CFrame.Angles, math.rad, Color3.fromRGB
 local smooth, span = Sets.Smooth, Sets.Span
 local WHITE, UP = Color3.new(1, 1, 1), Vector3.yAxis
-local GOLD, LIT, SOFT, OUT = rgb(255, 176, 60), rgb(255, 226, 150), rgb(196, 160, 255), rgb(104, 92, 196)
+local GOLD, LIT, SOFT = rgb(255, 176, 60), rgb(255, 226, 150), rgb(196, 160, 255)
 local CORE = rgb(226, 164, 92) -- the lines: neon shows it half as bright again, a pale gold and no lemon
 local AIR = Sets.Section(6, { ClockTime = 14.6, Brightness = 1.6, Ambient = rgb(148, 104, 206), OutdoorAmbient = rgb(156, 112, 216) }) -- the light of section 6 with a sun, so more violet in the shadows
 local ABOUT, AWAY = ANG(0, math.pi, 0), CF(0, -600, 0)
@@ -87,7 +88,7 @@ local function build(w)
 	local function bar()
 		local p = Instance.new("Part")
 		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow, p.Shape = true, false, false, false, false, Enum.PartType.Cylinder
-		p.Material, p.Color, p.Size, p.CFrame, p.Name, p.Parent = Enum.Material.Neon, OUT, Vector3.one, w.Space * AWAY, "Line", w.Folder
+		p.Material, p.Color, p.Size, p.CFrame, p.Name, p.Parent = Enum.Material.Neon, CORE, Vector3.one, w.Space * AWAY, "Line", w.Folder
 		return p
 	end
 	-- the drawing twice: the great one in the sky, and the likeness that comes down to him. Its stars: the heart, one wing, the other wing
@@ -107,22 +108,34 @@ local function build(w)
 				return if j % N == 1 then 1 else (j - 1) % N + 1 + side * (N - 1)
 			end
 			local glow = w.Flow({ From = V(-1, 0, 0), To = V(1, 0, 0), W0 = 5, Speed = 0, Tile = 400, Alpha = 0.45, Tex = TX.beamSoft })
-			glow.Color, glow.Enabled = ColorSequence.new(GOLD), false
-			table.insert(S.line, { a = at(i), b = at(i + 1), n = i, sky = bar(), own = bar(), glow = glow })
+			-- before it is lit there is only star dust along it; the likeness has a glow of its own
+			local dust = w.Flow({ From = V(-1, 0, 0), To = V(1, 0, 0), W0 = 2, Speed = 0.05, Tile = 2, Alpha = 0.2, Tex = TX.star4 })
+			local own = w.Flow({ From = V(-1, 0, 0), To = V(1, 0, 0), W0 = 2, Speed = 0, Tile = 400, Alpha = 0.3, Tex = TX.beamSoft })
+			glow.Color, glow.Enabled, dust.Color, own.Color, own.Enabled = ColorSequence.new(GOLD), false, ColorSequence.new(SOFT), ColorSequence.new(GOLD), false
+			local l = { a = at(i), b = at(i + 1), n = i, sky = bar(), own = bar(), glow = glow, dust = dust, ownGlow = own }
+			l.sky.Transparency = 1
+			table.insert(S.line, l)
 		end
 	end
 	S.stones = {}
-	for i, q in STONES do
-		S.stones[i] = { dim = star("StarsStarDim"), lit = star("StarsStar") }
-		S.stones[i].dim.Material = Enum.Material.Neon
-		for _, p in S.stones[i] do
-			p.Size, p.CFrame = S.unit * q[3], w.Space * CF(q[1], -0.44 * q[3], q[2]) * ANG(0, i * 0.7, 0) * ANG(math.pi / 2, 0, 0)
+	for i, q in STONES do -- they lean to the lens a little, so that one sees that they are stars
+		local m = w.Prop("StarsStone", CF(q[1], -0.05, q[2]) * ANG(rad(11), 0, 0) * ANG(0, i * 0.7, 0), 1.2 * q[3])
+		local s = { rim = Sets.Parts(m, "GlowRim"), heart = Sets.Parts(m, "GlowHeart"), top = {}, wide = 2.6 * q[3] }
+		for _, p in Sets.Parts(m) do
+			if not p.Name:find("Glow", 1, true) then
+				table.insert(s.top, p)
+			end
 		end
+		-- its glow lies flat under it: one that turns to the lens would cut through his legs
+		s.halo = w.Flow({ From = V(q[1] - s.wide, -0.5, q[2]), To = V(q[1] + s.wide, -0.5, q[2]), Side = Vector3.zAxis, W0 = 2 * s.wide, Speed = 0, Tile = 2 * s.wide, Tex = TX.glow })
+		S.stones[i] = s
 	end
 	S.spark = star("StarsStar") -- what runs along the other wing while the small star runs along the first
 	S.spark.Size = S.unit * 2.6
 	S.guide = w.Prop("StarsGuide", AWAY)
 	S.eyes, S.shut = Sets.Parts(S.guide, "Eyes")[1], Sets.Parts(S.guide, "Shut")[1]
+	S.shine = Shine.Halo(S.eyes, { Color = GOLD, Size = 3, Alpha = 0.6 })
+	S.trail = w.Emitter(CF(), V(1, 1, 1), { tex = TX.twinkle, book = "loop", rate = 80, life = NumberRange.new(0.5, 1), size = FXKit.seq({ 1.3, 0.9, 0 }, 0.4), alpha = FXKit.fade(0, 0.05, 0.6), speed = NumberRange.new(0.3, 2), color = FXKit.cs(WHITE, LIT, GOLD) }) -- what the likeness loses on its way down
 	S.tail = w.Emitter(CF(), V(1, 1, 1), { tex = TX.twinkle, book = "loop", rate = 40, life = NumberRange.new(0.5, 0.9), size = FXKit.seq({ 1.6, 1.1, 0 }, 0.4), alpha = FXKit.fade(0, 0.05, 0.6), speed = NumberRange.new(0.5, 3), color = FXKit.cs(WHITE, LIT, GOLD) })
 	-- the ravine, the section's own crags on both sides of the drawing and behind the lens, a planet, coloured mist far behind the drawing
 	w.Prop("StarsLand", CF())
@@ -160,6 +173,8 @@ local function hang(w, root, k)
 		line(w, l.sky, at[l.a], at[l.b], 0.065 * k)
 		l.glow.Attachment0.Position, l.glow.Attachment1.Position = at[l.a], at[l.b]
 		l.glow.Width0, l.glow.Width1 = 0.6 * k, 0.6 * k
+		l.dust.Attachment0.Position, l.dust.Attachment1.Position = at[l.a], at[l.b]
+		l.dust.Width0, l.dust.Width1, l.dust.TextureLength = 0.17 * k, 0.17 * k, 0.17 * k
 	end
 	settle()
 	w.at = at
@@ -196,6 +211,13 @@ return WingStage.New({
 	end,
 	Cues = function(w, K, cue, sound, pose)
 		pose(K.land * 0.4, "starsWake", 0.3)
+		for i, q in STONES do -- the star he steps on throws a ring
+			if i ~= 8 then
+				cue(if i == 1 then K.land elseif i == #STONES then K.touch elseif i == 7 then K.answer + 0.38 else K.cross + 0.3 * (i - 1), { Do = function()
+					w.FX.Ring({ At = w.P(q[1], 0.1, q[2]), R0 = q[3], R1 = 3.6 * q[3], Sec = 0.55, H = 0.5, Color = GOLD })
+				end })
+			end
+		end
 		for i = 2, #STONES - 2 do
 			sound(K.cross + 0.3 * (i - 1), "StarPing", { Pitch = 0.7 + 0.12 * i, Volume = 0.35 })
 		end
@@ -221,7 +243,15 @@ return WingStage.New({
 		for i, q in S.stones do
 			local t = if i <= 7 then K.cross + 0.3 * (i - 1) - 0.04 elseif i == #STONES then K.touch else -99 -- each is lit while he stands on it
 			local on = T >= t and T < t + (if i == #STONES then K.answer - K.touch else 0.6) or i == 7 and T >= K.answer + 0.36
-			q.lit.Transparency, q.dim.Transparency = if on then 0 else 1, if on then 1 else 0
+			local flash = if on then math.max(0, 1 - (T - math.max(t, 0)) / 0.3) else 0
+			local lit = if on then 1 elseif T >= t + 0.6 and t > 0 then 0.45 * (1 - smooth(span(T, t + 0.6, t + 1.1))) else 0
+			if lit ~= q.was or flash > 0 then
+				q.was = lit
+				Sets.Paint(q.rim, rgb(84, 70, 214):Lerp(rgb(214, 122, 30), lit))
+				Sets.Paint(q.heart, rgb(112, 98, 222):Lerp(rgb(236, 176, 84), lit))
+				Sets.Paint(q.top, WHITE:Lerp(rgb(255, 214, 150), lit))
+				q.halo.Color, q.halo.Transparency = ColorSequence.new(rgb(130, 90, 255):Lerp(GOLD, lit)), NumberSequence.new(0.65 - 0.35 * lit - 0.3 * flash)
+			end
 		end
 		w.Show(S.behind, T >= K.touch and T < K.answer)
 		local last = T >= K.up - 0.05
@@ -240,8 +270,8 @@ return WingStage.New({
 		for _, l in S.line do
 			local on = w.along >= l.n
 			if on ~= l.on then
-				l.on, l.glow.Enabled = on, on
-				l.sky.Color = if on then CORE else OUT
+				l.on, l.glow.Enabled, l.dust.Enabled = on, on, not on
+				l.sky.Transparency = if on then 0 else 1
 			end
 		end
 	end,
@@ -258,7 +288,10 @@ return WingStage.New({
 			local near = smooth(span(T, K.grab - 0.4, K.grab)) - 0.45 * smooth(span(T, K.grab, K.grab + 0.2)) -- it comes up to him, bumps his nose, and laughs at us
 			at = (if T < K.touch then w.P(0, 5.2, -0.6) else head + V(0, -0.05, 0) + ahead.Unit * (2.9 - 1.75 * near)) + UP * 0.12 * math.sin(T * 7)
 			laughs = T > K.grab + 0.1
-			look = head:Lerp(workspace.CurrentCamera.CFrame.Position, smooth(span(T, K.grab + 0.08, K.grab + 0.3)))
+			if T >= K.touch then -- turned half to us from the first, so that we see its face too; then all of it
+				local lens = (workspace.CurrentCamera.CFrame.Position - at).Unit
+				look = at + (head - at).Unit:Lerp(lens, 0.62 + 0.38 * smooth(span(T, K.grab + 0.08, K.grab + 0.3))) * 5
+			end
 		elseif w.along < N then
 			local i = math.floor(math.max(w.along, 0)) + 1
 			local u = smooth(span(T, K.answer - 0.1, K.answer + 0.2))
@@ -277,6 +310,7 @@ return WingStage.New({
 			S.guide:ScaleTo(size)
 		end
 		S.guide:PivotTo(CFrame.lookAt(at, look))
+		S.shine.Size(3.4 * size)
 		S.eyes.Transparency, S.shut.Transparency = if laughs then 1 else 0, if laughs then 0 else 1
 		S.tail.Parent.CFrame, S.tail.Enabled = CF(at), not w.Calm and T >= K.answer and T < K.grow + 0.5 -- near the lens it would hide him
 
@@ -290,22 +324,42 @@ return WingStage.New({
 				local u = smooth(span(T, K.grow - 0.1, K.grow + 0.8))
 				local rest = s[4] and Sets.OnBone(w.new.Model, (if q.side > 0 then "WingR_" else "WingL_") .. s[4], V(q.side * s[5].X, s[5].Y, s[5].Z - 0.3), 1) or back * place(q, 1)
 				where[i] = w.at[i]:Lerp(space:PointToObjectSpace(rest), u)
+				if own then
+					q.lit.Transparency = smooth(span(T, K.grow - 0.1, K.grow + 0.12))
+					q.dim.Transparency = 1 - q.lit.Transparency
+				end
 				q.own.Size = S.unit * ((if s[6] then 0.14 else 0.22) * (SKY_K + (1 - SKY_K) * u))
 				put(q.own, if own then space * CF(where[i]) * ANG(0, 0, 4 * (1 - u)) else space * AWAY)
 			end
+			-- the light itself comes down: what it leaves in the sky is star dust again, so that no line is seen twice
+			local gone, high = if own then smooth(span(T, K.grow - 0.1, K.grow + 0.12)) else 0, 1 - smooth(span(T, K.grow - 0.1, K.grow + 0.8))
 			for _, l in S.line do
-				l.own.Color = rgb(240, 150, 76) -- thin before the dark a paler gold turns green
+				l.sky.Transparency, l.glow.Transparency, l.dust.Enabled = gone, NumberSequence.new(0.45 + 0.55 * gone), gone > 0.5
+				l.ownGlow.Enabled = own
 				if own then
-					line(w, l.own, where[l.a], where[l.b], 0.1 + 0.7 * (1 - smooth(span(T, K.grow, K.grow + 0.8))))
+					line(w, l.own, where[l.a], where[l.b], 0.12 + 0.69 * high)
+					l.ownGlow.Attachment0.Position, l.ownGlow.Attachment1.Position = where[l.a], where[l.b]
+					l.ownGlow.Width0, l.ownGlow.Width1 = 1.2 + 6.3 * high, 1.2 + 6.3 * high
 				else
 					put(l.own, space * AWAY)
 				end
+			end
+			S.trail.Enabled = own and high > 0.04 and not w.Calm
+			if own then
+				local heart, wide = where[1], 1
+				for _, p in where do
+					wide = math.max(wide, (p - heart).Magnitude)
+				end
+				S.trail.Parent.CFrame, S.trail.Parent.Size = space * CF(heart), V(1.7 * wide, wide, 1)
 			end
 		end
 		settle()
 
 		S.key.Parent.CFrame = me.Feet * (if close then CF(-6, 7, -7) elseif T < K.touch then CF(4, 7, 9) else CF(4, 8, -10))
 		S.key.Brightness = if close then 1.2 else 0.9
-		S.gold.Parent.Position, S.gold.Brightness = at + V(0, 0.4, 0), if T < K.answer then 1.1 else 0.8
+		S.gold.Parent.Position, S.gold.Brightness = at + (workspace.CurrentCamera.CFrame.Position - at).Unit * 1.4 * size + V(0, 0.4, 0), if T < K.answer then 1.1 else 0.8
+	end,
+	Clean = function(w)
+		w.Set.trail.Enabled, w.Set.tail.Enabled = false, false
 	end,
 })

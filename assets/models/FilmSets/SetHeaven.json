@@ -83,7 +83,7 @@
   "HeavenHalo": {
    "parts": {
     "HeavenHalo": {
-     "tris": 1104,
+     "tris": 1584,
      "centre": [
       0.0,
       0.0,
@@ -96,8 +96,8 @@
      ],
      "glow": false
     },
-    "HeavenHalo_GlowRim": {
-     "tris": 288,
+    "HeavenHalo_GlowMid": {
+     "tris": 412,
      "centre": [
       0.0,
       0.0,
@@ -109,9 +109,37 @@
       0.8
      ],
      "glow": true
+    },
+    "HeavenHalo_GlowRim": {
+     "tris": 356,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      8.0,
+      8.0,
+      0.4
+     ],
+     "glow": true
+    },
+    "HeavenHalo_GlowDeep": {
+     "tris": 448,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      9.2,
+      9.2,
+      0.8
+     ],
+     "glow": true
     }
    },
-   "tris": 1392
+   "tris": 2800
   },
   "HeavenPerch": {
    "parts": {

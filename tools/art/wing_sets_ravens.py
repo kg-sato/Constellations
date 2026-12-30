@@ -16,6 +16,11 @@ import setkit as T  # noqa: E402
 S, K = T.S, T.K
 F.section(10)
 T.paint("mist", (255, 222, 255), (150, 104, 226))
+T.paint("quill", (150, 104, 206), (246, 226, 255))                       # the feather
+T.paint("barb0", (52, 38, 96), (112, 76, 178))
+T.paint("barb1", (68, 48, 118), (136, 94, 206))
+T.paint("barbtip", (112, 76, 178), (184, 136, 246))
+T.paint("down", (132, 104, 186), (206, 176, 244))
 
 
 ARCH_W, ARCH_N = 11, 6                                                   # one bay of the cloister, how many
@@ -160,16 +165,81 @@ def RavensSky():
     return m
 
 
+VOID = ((172, 110, 230), (148, 94, 210), (126, 80, 190), (108, 70, 170), (94, 62, 154), (82, 56, 140))      # the sun from its rim to its middle
+for i, c in enumerate(VOID):
+    F.tone("Void%d" % i, c)
+
+
 @T.model
 def RavensSun():
-    """the black sun: a disc with a radius of 10 out of stairs of cubes and, as a part of its own, the ring that burns round it, tongues of flame on it"""
-    m = F.Set("RavensSun", loose=True)
+    """the black sun, a radius of 10: a bowl out of stairs of cubes, darker with every step toward its middle. Round it the ring that burns, and tongues of
+    flame of every length that all lean one way, in two parts that the film lets breathe by turns"""
+    m = F.Set("RavensSun", loose=True, grow=1.3)
     s = .3125
-    g = m.cubes(s, (-12, -12, -2 * s), (12, 12, 2 * s))
-    q, a = np.hypot(g.X, g.Y), np.arctan2(g.Y, g.X) / math.tau + .5
-    tongue = K.hash3(np.floor(a * 96).astype(int), 0, 0, 4)
-    g.put("TintDisc", (np.hypot(np.floor(g.X / .625) + .5, np.floor(g.Y / .625) + .5) * .625 < 10) & (np.abs(g.Z) < s))
-    g.put("GlowRing", (q > 9.7) & (q < 10.5 + 1.3 * np.clip(tongue - .55, 0, 1)))
+    g = m.cubes(s, (-11, -11, -8 * s), (11, 11, 3 * s), "Disc")
+    q = np.hypot(np.floor(g.X / .625) + .5, np.floor(g.Y / .625) + .5) * .625
+    wave = q + 1.5 * (K.noise(g.X / 2.4, g.Y / 2.4, .5, 4) - .5)
+    for i, far in enumerate((99, 8.7, 7.1, 5.4, 3.7, 2)):
+        g.put("Void%d" % i, (q < 10) & (wave < far))
+        g.cut((wave < far) & (g.Z > (2 - i) * s))
+    g.cut(g.Z < -6 * s)
+    f = m.cubes(s, (-16, -16, -2 * s), (16, 16, 2 * s))
+    q, a = np.hypot(f.X, f.Y), np.arctan2(f.Y, f.X) / math.tau + .5
+    ring = (q > 9.6) & (q < 10.35) & (np.abs(f.Z) < 2 * s)
+    r = np.random.default_rng(10)
+    ends = np.cumsum(r.uniform(.6, 1.5, 38))
+    ends /= ends[-1]
+    for i in range(38):                                                  # each flame: wide where it leaves the ring, bent, a point at its end
+        lo, hi = (ends[i - 1] if i else 0), ends[i]
+        far = 1.6 + 4.6 * r.uniform() ** 1.6 * (hi - lo) * 38
+        u = (q - 10) / min(far, 5.4)
+        at = (a - (lo + hi) / 2 - .02 * np.clip(u, 0, 1) ** 1.6 + .5) % 1 - .5
+        on = (u > 0) & (u < 1) & (np.abs(at) < .62 * (hi - lo) * np.clip(1 - u, 0, 1) ** .8) & (np.abs(f.Z) < s) & ~ring
+        f.put("GlowFlame%s" % "AB"[i % 2], on)
+        f.heat(on, 1 - .5 * np.clip(u, 0, 1))
+    f.put("GlowRing", ring)
+    f.heat(ring, 1)
+    return m
+
+
+def solid8(a, b, w, d):
+    """a plain block from a to b, w wide and d deep at its two ends: 12 triangles"""
+    a, b = np.array(a, float), np.array(b, float)
+    y = (b - a) / np.linalg.norm(b - a)
+    x = np.cross(y, (0, 0, 1.0))
+    x /= np.linalg.norm(x)
+    z = np.cross(x, y)
+    return S.loft([[p + x * sx * w[i] / 2 + z * sz * d[i] / 2 for sx, sz in ((1, 1), (1, -1), (-1, -1), (-1, 1))] for i, p in enumerate((a, b))], 30)
+
+
+@T.model
+def RavensFeather():
+    """a raven's feather, 3.1 long, the end of its quill at 0, its tip toward +y: a bent quill that grows thin, barbs that lie over each other like tiles, dark at
+    the quill and violet at their ends; GlowEdge = the light on their edges"""
+    m = T.Set("RavensFeather", grow=1.2, least=0)
+    way = lambda t: S.bezier(((0, 0, 0), (-.08, .9, 0), (.1, 2, 0), (.62, 3.05, 0)), t)      # noqa: E731
+    out = lambda s: s if S._volume(s) > 0 else S.Solid(s.v, [k[::-1] for k in s.f], s.soft)      # noqa: E731
+    ts = np.linspace(0, .97, 9)
+    m.add(S.tube([way(t) for t in ts], np.interp(ts, (0, .12, .97), (.045, .1, .02)), n=6, soft=50), "quill")
+    for s in (-1, 1):
+        for i in range(10):
+            t = .27 + .073 * i
+            p, d = way(t), way(min(t + .02, 1)) - way(t - .02)
+            d /= np.linalg.norm(d)
+            side = np.array((d[1], -d[0], 0)) * s
+            L = (.5, .74, .9, .98, 1, .97, .9, .8, .66, .5)[i] * (.92 if s > 0 else 1.08)
+            tip = d * math.cos(math.radians(42 - 2.4 * i)) + side * math.sin(math.radians(42 - 2.4 * i))
+            z = .035 * (1 if i % 2 else -1)
+            a, b = p + (0, 0, z), p + tip * L + (0, 0, z)
+            m.add(out(solid8(a, a + (b - a) * .72, (.2, .38), (.1, .09))), "barb%d" % (i % 2), up=tuple(tip))
+            m.add(out(solid8(a + (b - a) * .71, b, (.38, .1), (.09, .05))), "barbtip", up=tuple(tip))
+            n = np.array((tip[1], -tip[0], 0)) * s                       # its lower, free edge
+            m.add(out(solid8(a + (b - a) * .4 + n * .165, a + (b - a) * .74 + n * .2, (.03, .055), (.12, .12))), "glow", part="GlowEdge")
+            m.add(out(solid8(a + (b - a) * .74 + n * .2, b + n * .05, (.055, .03), (.12, .08))), "glow", part="GlowEdge")
+        for i in range(3):                                               # the down at its foot
+            p = way(.17 + .04 * i)
+            m.add(out(solid8(p, p + (s * (.3 + .06 * i), .16 + .05 * i, 0), (.12, .04), (.08, .04))), "down")
+    m.add(out(solid8(way(.92), way(.92) + (.2, .42, 0), (.3, .06), (.09, .05))), "barbtip", up=(.4, 1, 0))
     return m
 
 

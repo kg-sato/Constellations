@@ -137,38 +137,38 @@
   "GiftChute": {
    "parts": {
     "GiftChute": {
-     "tris": 10,
+     "tris": 22,
      "centre": [
       -0.0,
-      58.0,
+      59.0,
       0.0
      ],
      "size": [
       8.0,
-      4.0,
+      2.0,
       8.0
      ],
      "glow": false
     },
     "GiftChute_TintRib": {
-     "tris": 680,
+     "tris": 1414,
      "centre": [
       -0.0,
-      27.8506,
+      28.9276,
       0.0
      ],
      "size": [
       48.0,
-      56.299,
+      58.145,
       48.0
      ],
      "glow": false
     },
     "GiftChute_TintWrap": {
-     "tris": 496,
+     "tris": 1278,
      "centre": [
       -0.0,
-      42.0,
+      44.0,
       0.0
      ],
      "size": [
@@ -179,7 +179,7 @@
      "glow": false
     }
    },
-   "tris": 1186
+   "tris": 2714
   },
   "GiftIsle": {
    "parts": {

@@ -2,7 +2,7 @@
 -- Hub (S3): workspace.HubIsland (Model, Persistent).
 -- Flush 1 (core): Classic Stud Floor, floating-island underside + hanging rocks, rim + posts, invisible EdgeGuard,
 -- SpawnLocation, runway, clouds under the edges. Flush 2 (stations):
--- LaunchPad (+ holo chevrons rising to CorridorMath.ORIGIN), WingShop and DailyChest, all three sculpted props from
+-- LaunchPad (+ arrows and hoops of cloud rising to CorridorMath.ORIGIN), WingShop and DailyChest, all three sculpted props from
 -- ReplicatedStorage.Assets.Props. Every layout coordinate comes from WorldConfig.Hub and WorldConfig.Plots.
 -- Day 17 (owner: "Fully go into the roman temple theme for the hub if you already decided for the front"): Gate_1 at the
 -- launch edge is a Roman temple front (Corridor.luau), so the whole hub follows it: a warm marble floor, marble walks,
@@ -97,19 +97,6 @@ local function prop(ctx: Ctx, name: string, cf: CFrame, parent: Instance, o: { T
 	return m
 end
 Hub.Prop = prop
-
--- V-shaped arrow pointing along cf.LookVector (local -Z). The two arms sit `lift` apart in local Y so their top and
--- bottom faces never share a plane where they cross at the tip.
-local function chevron(parent: Instance, cf: CFrame, len: number, width: number, thick: number, color: Color3, material: Enum.Material?, transparency: number?, lift: number)
-	local th = math.rad(35)
-	for i, side in { -1, 1 } do
-		Part({
-			Name = "Chevron", Size = Vector3.new(width, thick, len),
-			CFrame = cf * CFrame.new(side * 0.5 * len * math.sin(th), (i - 1) * lift, 0) * CFrame.Angles(0, side * th, 0),
-			Color = color, Material = material, Transparency = transparency, Parent = parent,
-		})
-	end
-end
 
 -- Day 19 (second pass): the footprint every station's stand keeps to, in its WorldConfig.StationCFrame frame (the layout
 -- checker reads this line): 11 to each side of the station point, 1.5 in front of it, 9.5 behind
@@ -446,7 +433,7 @@ local function buildCore(ctx: Ctx): Model
 	return model
 end
 
--- LaunchPad: the sculpted pad (see below), holo chevrons, rails and boost rings rising along the corridor line, and a
+-- LaunchPad: the sculpted pad (see below), a ribbon of arrows and hoops of cloud rising along the corridor line, and a
 -- spark emitter. Parts with the PadGlow attribute and the PadSparks emitter belong to FlightClient: it tints them with
 -- the power slider (cyan -> gold -> magenta) and runs the sparks while the player aims. No prompt: FlightClient uses
 -- the distance (CONTRACTS 11b).
@@ -485,27 +472,46 @@ local function buildLaunchPad(ctx: Ctx): Model
 			end
 		end
 	end
-	for _, s in { -10, -4, 2 } do
-		chevron(m, CM.frameAt(s, 0, -3), 6, 0.7, 0.25, C.Holo, Enum.Material.Neon, 0.65, 0.06) -- Day 19: 0.35 -> 0.65, half the glow
+	-- The way up (owner, 2026-12-29: "make small details ... higher quality"; until then it was drawn in thin neon bars): arrows of small cubes that run up
+	-- a ribbon of wind (vfx_updraft), and round the flight line, just past the launch torii (Gate_1 at s = 0), three hoops of block cloud (tools/art/hub_hoop.py) with
+	-- a light in them. FlightClient turns the hoops while the player aims, Flight/HubAmbience slowly while nobody does; Cine/TakeoffFilm fades all of it by these names.
+	local ok, ids = pcall(function()
+		return require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UIAssetIds")) :: any
+	end)
+	local hold = Part({ Name = "Updraft", Size = Vector3.one, CFrame = CM.frameAt(0, 0, 0), Color = C.White, Transparency = 1, Parent = m })
+	local function at(k: number, drop: number): Attachment
+		local a = Instance.new("Attachment")
+		a.Parent = hold
+		a.WorldCFrame = CM.frameAt(k, 0, drop) * CFrame.Angles(0, math.rad(90), 0) * CFrame.Angles(math.rad(90), 0, 0) -- a beam leaves along X, its breadth lies along Y
+		return a
 	end
-	for _, side in { -1, 1 } do
-		Part({ Name = "HoloRail", Size = Vector3.new(0.35, 0.35, 16), CFrame = CM.frameAt(-4, side * 4.6, -3.4), Color = C.Holo, Material = Enum.Material.Neon, Transparency = 0.65, Parent = m })
-	end
-	-- holo boost rings around the flight line just past the launch torii (Gate_1 at s = 0)
-	for i, s in { 9, 19, 29 } do
-		local ring = Util.Model("BoostRing", m)
-		Util.Arc(ring, CM.frameAt(s, 0, 0) * CFrame.Angles(0, 0, math.rad(11.25 * i)), 6.5, 6.5, 0, 2 * math.pi, 16, 0.45, 0.45, C.Holo, Enum.Material.Neon)
-		for _, p in ring:GetChildren() do
-			(p :: BasePart).Transparency = 0.6
+	local way = Instance.new("Beam")
+	way.Name = "Way"
+	way.Texture = if ok and ids and ids.vfx_updraft then ids.vfx_updraft else ""
+	way.TextureMode, way.TextureLength, way.TextureSpeed = Enum.TextureMode.Wrap, 13, 0.55
+	way.Color = ColorSequence.new(C.Holo, C.Holo:Lerp(Color3.new(1, 1, 1), 0.6))
+	way.LightEmission, way.LightInfluence, way.Brightness = 0.12, 0, 1.3
+	way.Width0, way.Width1, way.Segments = 7, 9, 8
+	way.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.16, 0.05), NumberSequenceKeypoint.new(0.7, 0.15), NumberSequenceKeypoint.new(1, 1) })
+	way.Attachment0, way.Attachment1 = at(-13, -3.2), at(34, -2.2)
+	way.Parent = hold
+	for i, k in { 9, 19, 29 } do
+		local frame = CM.frameAt(k, 0, 0) * CFrame.Angles(0, 0, math.rad(47 * i))
+		local ring = prop(ctx, "CloudHoop", frame, m, { Name = "BoostRing" })
+		if ring then
+			local light = Part({ Name = "Light", Size = Vector3.new(21.6, 21.6, 0.05), CFrame = frame, Color = C.White, Transparency = 1, Parent = ring })
+			for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+				local d = Instance.new("Decal")
+				d.Texture, d.Face, d.Transparency = if ok and ids and ids.vfx_halo_ring then ids.vfx_halo_ring else "", face, 0.25
+				d.Color3 = C.Holo:Lerp(Color3.new(1, 1, 1), 0.25)
+				d.Parent = light
+			end
 		end
 	end
 	-- rising sparks over the pad (off until FlightClient turns them on)
 	local emitPart = Part({ Name = "SparkEmitter", Size = Vector3.new(14, 0.2, 14), CFrame = CFrame.new(pos.X, top + 1.7, pos.Z), Color = C.Holo, Transparency = 1, Parent = m })
 	local pe = Instance.new("ParticleEmitter")
 	pe.Name = "PadSparks"
-	local ok, ids = pcall(function()
-		return require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UIAssetIds")) :: any
-	end)
 	pe.Texture = if ok and ids and ids.vfx_spark then ids.vfx_spark else "rbxasset://textures/particles/sparkles_main.dds"
 	pe.Color = ColorSequence.new(C.Holo)
 	pe.LightEmission = 1

@@ -737,9 +737,10 @@ function PetsScreen.Build(body, args, api)
 			end
 		end
 		if el.Labels[2] then
-			el.Labels[2].Text = if pet.Serial then "Limited" else "Odds"
+			el.Labels[2].Text = if pet.Serial then "Limited" elseif def and def.Exclusive then "Earns" else "Odds"
 		end
 		el.Stats[2].Text = if pet.Serial then "No. " .. LuckMath.WholeOneIn(pet.Serial) .. (if pet.Serial <= STOCK then " of " .. LuckMath.WholeOneIn(STOCK) else "")
+			elseif def and def.Exclusive then string.format("%d%% of best", math.round(100 * (def.Earn or 1))) -- one that is only sold has no odds
 			elseif shownIn then "1 in " .. LuckMath.FormatOneIn(shownIn)
 			else "-"
 		el.Stats[3].Text = string.upper(st) .. " " .. tostring(size) .. "x"

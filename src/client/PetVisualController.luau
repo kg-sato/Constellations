@@ -42,6 +42,7 @@ local PetMenuLife = require(PetsDir:WaitForChild("PetMenuLife", 10) :: ModuleScr
 local PetPenLife = require(PetsDir:WaitForChild("PetPenLife", 10) :: ModuleScript)
 local PetEyes = require(PetsDir:WaitForChild("PetEyes", 10) :: ModuleScript)
 local WorldConfig = require(Config:WaitForChild("WorldConfig", 10) :: ModuleScript)
+local FXKit = require((script.Parent :: Instance):WaitForChild("Flight", 10):WaitForChild("FXKit", 10) :: ModuleScript) :: any
 
 -- moving: index -> hinge (pivot space), the part's offset from that hinge, kind and side (v3 voxel pets carry WingL /
 -- WingR / Tail as their own parts; poseRig flutters the wings in short bursts and sways the tail)
@@ -121,6 +122,7 @@ type Display = {
 type Pop = { model: Model, final: number, t: number, rarity: string, vfx: boolean, rig: Rig?, base: CFrame, phase: number, hold: number?, view: Vector3?, dur: number, swoop: boolean, grow: boolean, ridden: boolean,
 	-- Day 9: a pet that stands on the ground (opts.Walk): the studs it has walked, whether it walks now, its shadow blob
 	walk: boolean, dist: number, was: number, moving: boolean, blob: BasePart?, groundY: number,
+	shade: Decal?, wide: number?, drawn: number?, unseen: boolean?, -- the blob's soft picture, its width in studs, how much of it shows; SetRevealAir: none at all
 	-- Day 10: a walk the pet does by itself (RevealWalkTo), the point its head follows
 	go: { from: Vector3, to: Vector3, t: number, dur: number, d: number, face: Vector3?, keep: boolean }?, look: Vector3?, yaw: number, turn: boolean? }
 type Preview = { vf: ViewportFrame, cam: Camera, centre: Vector3, dist: number, yaw: number, stop: () -> (),
@@ -1288,18 +1290,18 @@ function M.SpawnAerialPet(rp: any, cf: CFrame, delay: number?, opts: { Hold: num
 		a.fast = true
 		p.yaw = yawOf(cf.LookVector)
 		local _, ext = model:GetBoundingBox()
-		local d = 0.8 * math.max(ext.X, ext.Z)
-		local blob = Instance.new("Part")
+		-- 2026-12-29: a soft picture that fades out at its edge, as wide as the body and not as its wings (it was a hard disc, "like a rug")
+		local d = math.min(1.15 * math.max(ext.X, ext.Z), 1.7 * math.min(ext.X, ext.Z))
+		local blob, shade = Instance.new("Part"), Instance.new("Decal")
 		blob.Name = "Blob"
-		blob.Shape = Enum.PartType.Cylinder
 		blob.Anchored, blob.CanCollide, blob.CanQuery, blob.CanTouch, blob.CastShadow = true, false, false, false, false
-		blob.Material = Enum.Material.SmoothPlastic
-		blob.Color = Color3.new(0, 0, 0)
-		blob.Transparency = 0.6
-		blob.Size = Vector3.new(0.05, d, d)
+		blob.Transparency = 1
+		blob.Size = Vector3.new(d, 0.05, d)
+		shade.Texture, shade.Color3, shade.Face, shade.Transparency = FXKit.T.glow or "", Color3.new(0, 0, 0), Enum.NormalId.Top, 1
+		shade.Parent = blob
 		blob.Parent = revealFolder
 		table.insert(revealModels, blob :: any) -- cleared with the pets
-		p.blob = blob
+		p.blob, p.shade, p.wide = blob, shade, d
 		p.groundY = if opts and opts.GroundY then opts.GroundY else cf.Position.Y
 	end
 	if swoop then
@@ -1388,15 +1390,12 @@ function M.SetRevealPose(model: Model, pose: string, seconds: number?, leanDeg: 
 end
 
 -- 2026-12-20 (the storm clouds' wild sky pets, WakeReveal): a walking reveal pet up in the air (its fly, float or
--- gallop gait, no shadow blob under it) or back on the ground
-function M.SetRevealAir(model: Model, on: boolean)
+-- gallop gait, no shadow blob under it) or back on the ground. shade = true: it comes down onto its own ground, its shadow comes with it
+function M.SetRevealAir(model: Model, on: boolean, shade: boolean?)
 	local p = popOf(model)
 	if p and p.rig then
 		p.rig.gait.air = if on then 1 else 0
-		local blob = p.blob
-		if blob then
-			blob.Transparency = if on then 1 else 0.6
-		end
+		p.unseen = on and not shade
 	end
 end
 
@@ -1522,11 +1521,18 @@ local function stepPops(dt: number, now: number)
 				elseif p.walk then
 					local off = stepGround(p, p.rig, dt, now, reduced)
 					poseRig(p.rig, p.base, off)
-					local blob = p.blob
-					if blob then
+					local blob, shade = p.blob, p.shade
+					if blob and shade then
 						local at = p.base.Position
+						local k = if p.unseen then 0 else math.clamp(1 - (at.Y + off.Position.Y - p.groundY) / 14, 0, 1) -- the higher, the smaller and lighter
+						local see = math.floor(20 * k + 0.5) / 20 -- (in steps: a property set only when it changes)
+						if p.drawn ~= see then
+							p.drawn, shade.Transparency = see, 1 - 0.72 * see
+							local d = (p.wide or 4) * (0.5 + 0.5 * see)
+							blob.Size = Vector3.new(d, 0.05, d)
+						end
 						table.insert(moveParts, blob)
-						table.insert(moveCFs, CFrame.new(at.X, p.groundY + 0.06 + 0.004 * p.phase, at.Z) * CFrame.Angles(0, 0, math.rad(90)))
+						table.insert(moveCFs, CFrame.new(at.X, p.groundY + 0.06 + 0.004 * p.phase, at.Z))
 					end
 				else
 					local bob = math.sin(now * 2 + p.phase) * 0.18

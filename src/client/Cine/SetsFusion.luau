@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 local PetsConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("PetsConfig"))
 local FXKit = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("FXKit"))
 local BodyPose = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("BodyPose"))
+local Shine = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("Shine"))
 local QteUI = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("QteUI"))
 local Sets = require(script.Parent:WaitForChild("Sets"))
 
@@ -33,7 +34,7 @@ local STAND, STRIKE = V(0, 0, 9), V(-3, 0, 22.5) -- his place, and the one for t
 local GATHER = { Waist = V(-10), Neck = V(18), LArm = V(-24, 0, -40), RArm = V(-24, 0, 40), LElbow = V(108), RElbow = V(108), LLeg = V(40, 0, -20), RLeg = V(34, 0, 20), LKnee = V(-72), RKnee = V(-66) }
 -- and how he lets it go: arms and legs fly apart as the three become one
 local STAR = { Waist = V(10), Neck = V(18), LArm = V(8, 0, -128), RArm = V(8, 0, 128), LElbow = V(6), RElbow = V(6), LLeg = V(-4, 0, -44), RLeg = V(10, 0, 36), LKnee = V(-6), RKnee = V(-28) }
-local GEMS = { V(0, 7, -25), V(21, 7, 12), V(-21, 7, 12) }
+local GEMS = { V(0, 9.5, -23), V(19.9, 9.5, 11.5), V(-19.9, 9.5, 11.5) } -- the crystals in the shrines before the three winged stones
 -- the end: where he meets the new pet's nose and where he sits before that, on the dais towards the lens; how high that nose is then,
 -- how much higher it takes him, and how far the pet bows at the most, degrees
 local HUG, SEAT, NOSE, RISE, BOW = 12, V(0, 0, 16), 3.7, 1.6, 52
@@ -128,8 +129,19 @@ function Fusion.Build(w)
 		S.land[i] = { w.Prop(c[1], round(c[2], c[3], c[4])), r = c[5] }
 	end
 	local dais = w.Prop("FusionDais", CF() * CFrame.Angles(0, math.pi, 0)) -- the open side of its three winged stones to the camera
-	for i = 1, 3 do
-		S.gems[i] = Sets.Parts(dais, "Glow" .. i)
+	S.shrine, S.halo, S.glint = {}, {}, {}
+	for i, at in GEMS do
+		local foot = V(at.X, 3, at.Z) * V(24 / 23, 1, 24 / 23)
+		local m = w.Prop("FusionLamp", CFrame.lookAt(foot, V(0, 3, 0)))
+		S.gems[i] = Sets.Parts(m, "Glow")
+		for _, p in Sets.Parts(m) do
+			if not table.find(S.gems[i], p) then
+				table.insert(S.shrine, p)
+			end
+		end
+		S.halo[i] = Shine.Halo(S.gems[i][1], { Size = 14, Alpha = 0.5, Offset = w.Space:VectorToWorldSpace(-at * V(1, 0, 1)).Unit * 1.6 }) -- its glow, and what of it lies on the stone round it
+		S.glint[i] = w.Light(16)
+		S.glint[i].Parent.Position = w.Space * (at * V(0.8, 1, 0.8))
 	end
 	S.ring = Sets.Parts(dais, "GlowR")
 	S.pale, S.shaded = dais:FindFirstChild("FusionDais"), Sets.Parts(w.Prop("FusionDaisDusk", CF() * CFrame.Angles(0, math.pi, 0)))[1]
@@ -621,11 +633,16 @@ local function sky(w, T, dt)
 	if dusk ~= w.dusk then
 		w.dusk = dusk
 		S.pale.CFrame, S.shaded.CFrame = S.floorAt - V(0, if dusk then 4000 else 0, 0), S.floorAt - V(0, if dusk then 0 else 4000, 0)
+		Sets.Paint(S.shrine, if dusk then Color3.new(0.6, 0.56, 0.64) else WHITE)
 	end
 	for i, g in S.gems do
+		local color, there = Color3.fromRGB(172, 160, 248):Lerp(w.hot, w.lit[i]), T < K.burst
 		for _, p in g do
-			p.Color, p.Transparency = Color3.fromRGB(172, 160, 248):Lerp(w.hot, w.lit[i]):Lerp(WHITE, w.flash * 0.6), if T < K.burst then 0 else 1
+			p.Color, p.Transparency = color:Lerp(WHITE, 0.6 * w.flash), if there then 0 else 1
 		end
+		S.halo[i].Color(color)
+		S.halo[i].Show(if there then 0.4 + 0.6 * w.lit[i] else 0)
+		S.glint[i].Color, S.glint[i].Brightness = color, if there then 0.8 + 1.4 * w.lit[i] else 0
 	end
 	Sets.Paint(S.ring, Color3.fromRGB(70, 60, 110):Lerp(w.hot, (w.lit[1] + w.lit[2] + w.lit[3]) / 3):Lerp(GOLD, gold))
 end

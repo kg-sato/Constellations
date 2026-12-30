@@ -16,6 +16,13 @@ import setkit as T  # noqa: E402
 
 K = T.K
 F.section(9)
+for n, c in dict(PrizeC=(172, 172, 172), PrizeM=(118, 172, 140), PrizeE=(76, 150, 116), OuterC=(130, 172, 148), OuterM=(86, 156, 122), OuterE=(52, 112, 98), LampC=(172, 138, 152), LampM=(168, 84, 126)).items():                          # what glows: from its core to its edge
+    F.tone(n, [tuple(v * k for v in c) for k in (.80, .86, .95, 1)])
+F.tone("Joint", (34, 112, 122))
+F.tone("RoofA", (104, 88, 164))                                          # the town far below, darker the deeper
+F.tone("RoofB", (82, 72, 140))
+F.tone("RoofC", (130, 104, 184))
+F.tone("Road", (40, 32, 84))
 
 
 def six(a, b):
@@ -77,6 +84,26 @@ def ArcadeHex():
     return m
 
 
+@T.model
+def ArcadePrize():
+    """the pane of the prize (it stands in the frame of an ArcadeHex, in its measures): seven hexagons with dark joints, each brighter to its middle, the one in the middle
+    (GlowA) most of all; the six round it are GlowB, so that a knock can run outward through them"""
+    m = F.Set("ArcadePrize", loose=True)
+    lo, hi = (-2.6, -2.8, -.4), (2.6, 2.8, .4)
+    g = m.cubes(.2, lo, hi)
+    x, y, z = g.X, g.Y, np.abs(g.Z)
+    pane = six(x, y) < 2.45
+    g.put("Joint", pane & (z < .2))
+    for part, at in (("GlowA", [(0, 0)]), ("GlowB", [(1.633 * math.cos(math.radians(60 * i)), 1.633 * math.sin(math.radians(60 * i))) for i in range(6)])):
+        q = np.min([six(x - a, y - b) for a, b in at], 0)
+        on = pane & (q < .72)
+        g.cut(on)
+        h = m.cubes(.2, lo, hi, part=part)
+        for key, k, high in (("E", .72, .2), ("M", .56, .4), ("C", .32, .4)):
+            h.put(("Prize" if part == "GlowA" else "Outer") + key, on & (q < k) & (z < high))
+    return m
+
+
 # ------------------------------------------------------------------------------------------------ the deck before the gate
 
 @T.model
@@ -103,11 +130,49 @@ def ArcadePlaza():
         a = np.maximum(np.abs(x - 30.9 * math.sin(t)), np.abs(z - 30.9 * math.cos(t)))
         g.put("SlateD", (a < 2) & (y > -2) & (y < 1))
         g.put("Plate", (a < 2.6) & (y > -1) & (y < 0))
-        g.put("GlowPost", (a < 1.2) & (y > 1) & (y < 2.6))
+    # the lamps on them: a foot, four corner posts and a cap, in it a light that is nearly white in its middle (GlowPost)
+    lo, hi = (-34, 0, -36), (34, 5, 36)
+    g, h = m.cubes(.5, lo, hi, at=(0, -.6, 0)), m.cubes(.5, lo, hi, part="GlowPost", at=(0, -.6, 0))
+    for i in range(6):
+        t = math.radians(60 * i)
+        u, v, y = np.abs(g.X - round(61.8 * math.sin(t)) / 2), np.abs(g.Z - round(61.8 * math.cos(t)) / 2), g.Y
+        a = np.maximum(u, v)
+        g.put("Deck", (a < 1.5) & (y > 1) & (y < 1.5))
+        g.put("SlateD", (np.minimum(u, v) > 1) & (a < 1.5) & (y > 1.5) & (y < 3))
+        g.put("Plate", (a < 1.5) & (y > 3) & (y < 3.5))
+        g.put("PlateD", (a < 1) & (y > 3.5) & (y < 4))
+        h.put("LampM", (a < 1) & (y > 1.5) & (y < 3))
+        h.put("LampC", (a < 1) & (y > 2) & (y < 2.5))
     return m
 
 
 # ------------------------------------------------------------------------------------------------ the town
+
+@T.model
+def ArcadeStreets():
+    """the streets far below the level: roofs in steps, between them dark roads with rows of lamps (GlowRoadA the long ones, GlowRoadB the cross ones and some windows). Its 0 is
+    the road; the roofs at its rim rise as high as the feet of the walls that stand round the town"""
+    s, wide = 4, 24
+    m = F.Set("ArcadeStreets", grow=1)
+    g = m.cubes(s, (-96, -4, -172), (96, 28, 156))
+    x, y, z = g.X, g.Y, g.Z
+    i, k = np.floor(x / wide).astype(int), np.floor((z + 12) / wide).astype(int)
+    u, v = x % wide, (z + 12) % wide
+    dice = K.hash3(i, 0, k, 9)
+    rim = (np.abs(x) > 72) | (z > 132) | (z < -148)
+    high = s * (1 + np.floor(dice * 3) + 3 * rim)
+    house = (u > s) & (u < wide - s) & (v > s) & (v < wide - s)
+    g.put("Road", y < 0)
+    for n, key in enumerate(("RoofB", "RoofA", "RoofC")):
+        g.put(key, house & (y > 0) & (y < high) & (np.floor(dice * 3) == n))
+        g.put(key, (u > 2 * s) & (u < wide - 2 * s) & (v > 2 * s) & (v < wide - 2 * s) & (y > 0) & (y < high + s) & (np.floor(dice * 3) == n) & (K.hash3(i, 1, k, 4) > .35))      # a second step
+    lamp = (y > 0) & (y < s) & ~rim
+    odd = (np.floor(x / s).astype(int) + np.floor(z / s).astype(int)) % 3 == 0
+    g.put("GlowRoadA", lamp & (u < s) & (v > s) & odd)
+    g.put("GlowRoadB", lamp & (v < s) & (u > s) & odd)
+    g.put("GlowRoadB", house & (y > s) & (y < 2 * s) & (y < high) & (K.hash3(np.floor(x / s).astype(int), 2, np.floor(z / s).astype(int), 7) > .9))
+    return m
+
 
 def hull(m, y0, w, h, d, tones, seed, floor=12, seams=True):
     """a block of the mothership's hull in cubes of two: courses of plates, a buttress at every corner, a ledge over every floor (every second one is wide),

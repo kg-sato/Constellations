@@ -195,13 +195,15 @@ local function fadeHolo(k)
 		local hub = workspace:FindFirstChild("HubIsland")
 		local pad = hub and hub:FindFirstChild("LaunchPad")
 		for _, d in pad and pad:GetDescendants() or {} do
-			if d:IsA("BasePart") and (d.Name == "HoloRail" or d.Name == "Chevron" or d.Parent.Name == "BoostRing") then
+			if d.Name == "Way" or d.Parent.Name == "BoostRing" or d.Parent.Parent.Name == "BoostRing" then
 				table.insert(holo, d)
 			end
 		end
 	end
 	for _, p in holo do
-		if p.LocalTransparencyModifier ~= k then
+		if p.Name == "Way" then
+			p.Enabled = k < 0.5
+		elseif p.LocalTransparencyModifier ~= k then
 			p.LocalTransparencyModifier = k
 		end
 	end

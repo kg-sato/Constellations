@@ -7,6 +7,7 @@
 local Lighting = game:GetService("Lighting")
 local Flight = script.Parent.Parent:WaitForChild("Flight")
 local FXKit = require(Flight:WaitForChild("FXKit"))
+local Shine = require(Flight:WaitForChild("Shine"))
 local Sets = require(script.Parent:WaitForChild("Sets"))
 local WingStage = require(script.Parent:WaitForChild("WingStage"))
 
@@ -15,7 +16,8 @@ local V, CF, ANG, rad, sin, cos = Vector3.new, CFrame.new, CFrame.Angles, math.r
 local smooth, span = Sets.Smooth, Sets.Span
 local rgb = Color3.fromRGB
 local WHITE, UP, ZERO = Color3.new(1, 1, 1), Vector3.yAxis, Vector3.zero
-local MIST, DUSK, INK, BLACK, MAGENTA, RING = rgb(206, 168, 244), rgb(214, 172, 226), rgb(30, 24, 46), rgb(6, 4, 12), rgb(240, 96, 255), rgb(255, 104, 226)
+local MIST, DUSK, INK, BLACK, MAGENTA, RING = rgb(206, 168, 244), rgb(214, 172, 226), rgb(30, 24, 46), rgb(6, 4, 12), rgb(240, 96, 255), rgb(255, 150, 236)
+local EMBER, FLAMES = rgb(64, 30, 112), { FlameA = rgb(255, 104, 226), FlameB = rgb(236, 96, 255) } -- the rim of the sun while it sleeps; its tongues of fire
 
 WingStage.Poses({
 	ravStepA = { Waist = { -6, 6 }, Neck = { 6, -14 }, LArm = { 8, 0, -30 }, RArm = { 22, 0, 26 }, LElbow = { 44 }, RElbow = { 50 }, LLeg = { 30, 0, -4 }, RLeg = { -20, 0, 4 }, LKnee = { -20 }, RKnee = { -24 } },
@@ -175,27 +177,17 @@ local function Build(w)
 	end
 	S.thief = raven(w.Prop("RavensThief", CF(0, -400, 0)), V(0.34, 0.2, -0.05), V(0, 0.1, -0.62))
 
-	local sun = w.Prop("RavensSun", CF(SUN), BIG)
-	Sets.Paint(Sets.Parts(sun, "TintDisc"), rgb(104, 70, 146)) -- not quite black: a black suit was lost before it
-	S.ring = Sets.Parts(sun, "GlowRing")[1]
-	S.ringAt = S.ring.CFrame
-	S.halo = w.Flow({ From = SUN - V(64, 0, 2), To = SUN + V(64, 0, -2), Side = UP, W0 = 128, Speed = 0, Tile = 128, Alpha = 1, Tex = TX.glow })
-	S.halo.Color = ColorSequence.new(rgb(255, 150, 240))
+	S.sun = WingStage.Kit(w, "RavensSun") -- its middle is not quite black: a black suit was lost before it
+	for key, c in FLAMES do
+		S.sun["Glow" .. key].p.Color = c
+	end
+	WingStage.Put(S.sun.Disc, w.Space * CF(SUN), BIG)
+	S.halo = w.Flow({ From = SUN - V(112, 0, 8), To = SUN + V(112, 0, -8), Side = UP, W0 = 224, Speed = 0, Tile = 224, Alpha = 1, Tex = TX.glow }) -- its fire colours the sky far round it
+	S.halo.Color = ColorSequence.new(rgb(255, 104, 226))
 
-	S.feather = { box = {} } -- a quill that shines, and five pairs of black barbs
-	local function part(size, cf, color)
-		local p = Instance.new("Part")
-		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
-		p.Material, p.Color, p.Size, p.Parent = if color == MAGENTA then Enum.Material.Neon else Enum.Material.SmoothPlastic, color, size, w.Folder
-		table.insert(S.feather.box, p)
-		table.insert(S.feather, { p, cf })
-	end
-	part(V(0.13, 2.9, 0.13), CF(0, 1.45, 0), MAGENTA)
-	for i = 0, 4 do
-		for s = -1, 1, 2 do
-			part(V(0.4, 0.95 - 0.11 * i, 0.1), CF(0.26 * s, 1.05 + 0.4 * i, 0) * ANG(0, 0, rad(-26 * s)), if i % 2 == 0 then INK else rgb(58, 42, 92))
-		end
-	end
+	S.feather = WingStage.Kit(w, "RavensFeather")
+	S.feather.GlowEdge.p.Color = rgb(172, 84, 255)
+	Shine.Halo(S.feather[""].p, { Color = rgb(196, 110, 255), Size = 5, Alpha = 0.32 })
 	S.key = w.Light(16)
 	S.key.Color = MAGENTA
 	return S
@@ -301,22 +293,30 @@ return WingStage.New({
 		flush()
 		-- the sun
 		local on = smooth(span(T, K.answer, K.answer + 1.1))
-		S.ring.Color = INK:Lerp(RING, on)
-		S.ring.CFrame = S.ringAt * ANG(0, 0, 0.12 * T)
-		S.halo.Transparency = NumberSequence.new(1 - 0.6 * on)
+		local turned = w.Space * CF(SUN) * ANG(0, 0, 0.12 * T)
+		S.sun.GlowRing.p.Color = EMBER:Lerp(RING, on)
+		WingStage.Put(S.sun.GlowRing, turned, BIG)
+		for key, s in { GlowFlameA = 1, GlowFlameB = -1 } do -- they shoot out from behind it, then one half breathes in while the other breathes out
+			S.sun[key].p.Transparency = if on > 0 then 0 else 1
+			WingStage.Put(S.sun[key], turned * CF(0, 0, -0.1 - 9 * (1 - on)), BIG * (0.66 + 0.34 * on + on * s * (0.022 * sin(T * 5.3) + 0.014 * sin(T * 11))))
+		end
+		WingStage.Settle()
+		S.halo.Transparency = NumberSequence.new(1 - 0.62 * on)
 		S.sky.Color = WHITE:Lerp(DUSK, on)
 	end,
 	Late = function(w, T, K) -- the feather: in the beak; in his hand; it goes into his wings
 		local S, me = w.Set, w.Me
-		local cf = CF(S.thief.beak - UP * 2.5) * w.Space.Rotation * ANG(0, rad(-30), rad(8))
+		local fist, beak = me.Hand.CFrame * V(0, if me.Hand.Name == "Right Arm" then -1 else -0.2, 0), S.thief.beak
+		local way = if T < K.touch then UP else (beak - fist).Unit -- the bird holds it out quill first: that end lies in his hand
+		local side = way:Cross(-w.Space.LookVector).Unit
+		local cf = CFrame.fromMatrix(if T < K.touch then beak - UP * 1.7 else beak - way * math.min((beak - fist).Magnitude + 0.15, 2.5), side, way, side:Cross(way))
 		if T >= K.grab then
 			local u = smooth(span(T, K.grab, K.grab + 0.12))
-			cf = cf:Lerp(CF(me.Hand.CFrame * V(0, if me.Hand.Name == "Right Arm" then -1 else -0.2, 0)) * me.Torso.CFrame.Rotation * ANG(0, 0, rad(-10)) * CF(0, -0.35, 0), u)
+			cf = cf:Lerp(CF(fist) * me.Torso.CFrame.Rotation * ANG(0, 0, rad(-10)) * CF(0, -0.2, 0), u)
 		end
 		w.Show(S.feather.box, T < K.grow + 0.3)
-		for _, e in ipairs(S.feather) do
-			e[1].CFrame = cf * e[2]
-		end
+		WingStage.PutAll(S.feather, cf, 1)
+		WingStage.Settle()
 		S.key.Parent.CFrame, S.key.Brightness = cf * CF(0, 1.5, -1), if T >= K.touch and T < K.grow + 0.3 then 0.8 else 0
 	end,
 	Clean = function(w)

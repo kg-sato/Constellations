@@ -290,8 +290,16 @@ def HubGiftStand():
         w.cyl(0.6, 0.6, at=(3.95, 6.2, 5.0), rot=(0, 90, 0), pal="pinkD", sides=8, bev=0.1)
         for k, (ang, L) in enumerate(((62, 3.0), (36, 2.55), (10, 2.0))):
             feather(w, (3.9, 5.0), ang, L, 1.15, 0.5, "white", 6.05 + 0.08 * k, yaw=18)
-    # light spilling from the gap under the lid
-    p.g.prism([(2.0, 6.4), (7.6, 6.4), (7.6, 6.8), (2.0, 7.75)], 6.6, axis="x", pal="white")
+    # 2026-12-29 (owner: "make small details ... higher quality"): the light under the lid was a bare slab as high as the gap. Now it lies just
+    # over the rim, and what is in the present looks out of it: stars, coins and small presents (Flight/HubAmbience lets rays of light rise)
+    p.g.prism([(2.0, 6.4), (7.6, 6.4), (7.6, 6.62), (2.0, 6.66)], 6.6, axis="x", pal="white")
+    for x, y, z, r, yaw, tilt in ((-2.3, 2.5, 6.95, 0.52, 18, 14), (0.35, 2.35, 7.1, 0.62, -10, -8), (2.5, 2.7, 6.9, 0.48, -24, 12)):
+        with p.pet.at((x, y, z), (tilt, yaw, yaw)):
+            p.m.prism(S.star_pts(5, r, r * 0.45), 0.22, at=(0, 0, 0), pal="gold", axis="y")
+    for x, y, z, yaw, pal, rib in ((-1.0, 3.3, 6.35, 24, "mint", "white"), (1.45, 3.45, 6.3, -16, "lilac", "sun"), (-2.75, 4.6, 6.2, -30, "sky", "white"), (2.8, 5.0, 6.2, 20, "sun", "pinkD")):
+        present(p, x, y, z, 0.95, 0.95, 0.72, pal, rib, yaw=yaw, bow=False)
+    for x, y, z, yaw in ((-1.75, 2.2, 6.72, 30), (1.3, 2.15, 6.74, -35), (-3.0, 3.4, 6.7, 60), (3.1, 3.7, 6.7, -50)):
+        p.m.cyl(0.34, 0.12, at=(x, y, z), rot=(62, 0, yaw), pal="gold", sides=10)
     lid(p)
     # deck clutter, all under z 3.2: a pyramid of three presents left, two presents and a gold star right
     n0 = len(p.m.verts)
@@ -416,7 +424,7 @@ def HubSkyTree():
         c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
         p.m.spike((1.25 * c, TY + 1.25 * s, 1.55), (r * c, TY + r * s, 0.6), 1.25, 0.95, pal="bark" if a % 2 else "barkD")
     # the glowing vine: a spiral of glow studs from the hand rune to the crown (the arrive scene lights it bottom up)
-    for k in range(22):
+    for k in range(4, 22): # (its first turn ran right across the rune and made a stop sign of it)
         z = 3.0 + 6.4 * k / 21
         u, (z0, r0, x0), (z1, r1, x1) = next(((z - a[0]) / (b[0] - a[0]), a, b) for a, b in zip(TRUNK, TRUNK[1:]) if a[0] <= z <= b[0])
         r, x = r0 + (r1 - r0) * u, x0 + (x1 - x0) * u
@@ -424,9 +432,14 @@ def HubSkyTree():
         with p.pet.at((x + r * math.cos(math.radians(th)), TY + r * math.sin(math.radians(th)), z), (0, 0, th)), \
                 p.pet.at(rot=(math.degrees(math.atan2(6.4 / 21, arc)), 0, 0)):
             p.g.blk((0.26, 1.08 * math.hypot(6.4 / 21, arc), 0.26), (0, 0, 0), pal="white")
+        if k % 3 == 1: # a leaf of gold out of every third
+            with p.pet.at((x + (r + 0.2) * math.cos(math.radians(th)), TY + (r + 0.2) * math.sin(math.radians(th)), z + 0.26), (0, 0, th)):
+                p.m.blk((0.16, 0.34, 0.5), (0, 0, 0), rot=(24, 0, 0), pal="gold")
     # hand rune on the trunk's front face (1.29 in front of the centre line at z 3), both rings sunk into the bark
     p.g.ring(0.42, 0.7, 0.14, at=(0.14, TY - 1.33, 3.0), rot=(90, 0, 0), pal="white", sides=10)
     p.m.ring(0.66, 0.86, 0.12, at=(0.14, TY - 1.31, 3.0), rot=(90, 0, 0), pal="gold", sides=10)
+    # and in it an arrow that points up: here a player grows
+    p.g.prism([(0, 0.34), (0.3, 0.02), (0.12, 0.02), (0.12, -0.28), (-0.12, -0.28), (-0.12, 0.02), (-0.3, 0.02)], 0.14, at=(0.14, TY - 1.36, 3.0), pal="white", axis="y")
     # the crown (Training): straight up out of the trunk top, cyan feathers, the biggest fruit lamp
     seg(p.m, CROWN[0], CROWN[1], 0.84, 0.6, 0.85, "bark", TY)
     fan(p, p.m, CROWN[1], 90, (-75, -50, -25, 0, 25, 50, 75), 2.7, ("wingC", "sky"), TY + 0.032)

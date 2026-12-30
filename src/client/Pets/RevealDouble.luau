@@ -85,22 +85,32 @@ local FACES: { [string]: { [string]: number } } = {
 
 -- the marks: what each shape is made of (across, up, wide, high, colour; in blocks of 0.13 studs), and for each shape of a mark its
 -- place round the head (across, up, toward the lens; studs), its size and its lean, `t` seconds after it began
-local PINK, SKY, SUN, PALE = Color3.fromRGB(255, 92, 128), Color3.fromRGB(24, 104, 214), Color3.fromRGB(255, 214, 74), Color3.fromRGB(255, 244, 248)
+local PINK, SUN, PALE = Color3.fromRGB(255, 92, 128), Color3.fromRGB(255, 214, 74), Color3.fromRGB(255, 244, 248)
 local HEART = { { -2, 2.5, 2, 1, PINK }, { 2, 2.5, 2, 1, PINK }, { 0, 1, 7, 2, PINK }, { 0, -0.5, 5, 1, PINK }, { 0, -1.5, 3, 1, PINK }, { 0, -2.5, 1, 1, PINK }, { -2, 1.5, 1.1, 1.1, PALE } }
 local STAR = { { 0, 0, 5.4, 1.6, SUN }, { 0, 0, 1.6, 5.4, SUN }, { 0, 0, 3.2, 3.2, SUN } }
-local DROP = { { 0, -0.2, 4.2, 2.2, SKY }, { 0, -1.7, 2.8, 1, SKY }, { 0, 1.3, 2.8, 1, SKY }, { 0, 2.3, 1.3, 1.1, SKY }, { -1.1, -0.1, 0.9, 1.4, PALE } }
-local LINE = { { 0, 0.6, 1.4, 3.4, SUN }, { 0, -1.8, 0.9, 1.5, SUN } }
+-- the strokes of fright and the drop of sweat are drawn (2026-12-29: of bare glowing blocks they were a yellow bar and a blue cross): round
+-- shapes in a dark edge, light above and deep below, with a glint. A shape: across, up, wide, high (studs), its turn in degrees, how round, its two tones
+local INK = Color3.fromRGB(38, 24, 66)
+local LIGHT, DEEP = Color3.fromRGB(255, 246, 168), Color3.fromRGB(255, 158, 26)
+local ICE, BLUE = Color3.fromRGB(176, 238, 255), Color3.fromRGB(34, 124, 236)
+local LINE = { { 0, 0.1, 0.2, 0.5, 0, 1, LIGHT, DEEP }, { 0, -0.29, 0.15, 0.15, 0, 1, LIGHT, DEEP } }
+local LINE_GLINT = { { -0.035, 0.19, 0.05, 0.2, 0, 1, PALE, PALE } }
+local DROP = { { 0, 0.127, 0.18, 0.18, 45, 0.16, ICE, BLUE }, { 0, 0, 0.36, 0.36, 0, 1, ICE, BLUE } } -- a circle, and a square on its corner for the point
+local DROP_GLINT = { { -0.085, 0.03, 0.07, 0.13, 18, 1, PALE, PALE }, { 0.07, -0.09, 0.09, 0.05, -35, 1, ICE, ICE } }
+local EDGE = 0.045 -- studs of the dark edge
+local FIELD = 6 -- studs across of the unseen board they are drawn on
 local function inOut(t: number, life: number): number -- there in a blink, gone in one
 	return math.clamp(math.min(t / 0.09, (life - t) / 0.12), 0, 1)
 end
 local MARKS: { [string]: any } = {
-	shock = { Life = 0.6, Glow = true, Shape = LINE, N = 3, At = function(t: number, i: number)
+	shock = { Life = 0.6, Drawn = LINE, Glint = LINE_GLINT, N = 3, At = function(t: number, i: number, clear: number)
 		local a = (i - 2) * 0.72
-		local r = 0.95 + 0.45 * (1 - (1 - math.min(t / 0.16, 1)) ^ 3)
-		return math.sin(a) * r, 0.1 + math.cos(a) * r, 0.2, inOut(t, 0.6), -a
+		local pop = math.min(t / 0.16, 1)
+		local r = clear + 0.12 + 0.45 * (1 - (1 - pop) ^ 3)
+		return math.sin(a) * r, 0.1 + math.cos(a) * r, 0, inOut(t, 0.6) * (1 + 0.3 * math.sin(math.pi * pop)), -a
 	end },
-	sweat = { Life = 0.8, Glow = true, Shape = DROP, N = 1, At = function(t: number, _i: number)
-		return 0.74 + 0.1 * t, 0.24 - 0.8 * t * t, 0.5, 0.75 * inOut(t, 0.8), -0.12 -- beside the temple
+	sweat = { Life = 0.8, Drawn = DROP, Glint = DROP_GLINT, N = 1, At = function(t: number, _i: number)
+		return 0.74 + 0.06 * t, 0.3 - 0.8 * t * t, 0, inOut(t, 0.8), -0.1 -- runs down beside the temple
 	end },
 	hearts = { Life = 1.7, Shape = HEART, N = 3, At = function(t: number, i: number)
 		local s = t - 0.25 * (i - 1)
@@ -276,9 +286,57 @@ function M.New(space: CFrame, folder: Instance, calm: boolean): any
 	end
 
 	local marks: { any } = {}
+	local clear = 0.85 -- how far his hair or hat stands up over the middle of his head: the strokes pop up beyond it
+	for _, x in model:GetChildren() do
+		local h = x:IsA("Accessory") and x:FindFirstChild("Handle")
+		if head and h and h:IsA("BasePart") then
+			local up = head.CFrame:PointToObjectSpace(h.Position)
+			if math.abs(up.X) < 1 and up.Y > 0 then
+				clear = math.clamp(up.Y + h.Size.Y / 2, clear, 1.5)
+			end
+		end
+	end
+	-- one mark as a picture: every shape first a little larger in ink, then in its tones, then the glints
+	local function drawn(def: any, where: () -> Vector3): any
+		local p = Instance.new("Part")
+		p.Name, p.Transparency, p.Size = "Mark", 1, V(0.1, 0.1, 0.1)
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		p.Position, p.Parent = where(), folder
+		local g = Instance.new("BillboardGui")
+		g.Size, g.LightInfluence, g.StudsOffset, g.Adornee = UDim2.fromScale(FIELD, FIELD), 0, V(0, 0, 1.2), p -- (before his hair)
+		g.Parent = p
+		local items: { Frame } = {}
+		for i = 1, def.N do
+			local item = Instance.new("Frame")
+			item.BackgroundTransparency, item.AnchorPoint, item.Visible, item.Parent = 1, Vector2.new(0.5, 0.5), false, g
+			for z, set in { def.Drawn, def.Drawn, def.Glint } do
+				for _, s in set do
+					local more = if z == 1 then 2 * EDGE else 0
+					local f = Instance.new("Frame")
+					f.AnchorPoint, f.Position, f.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5 + s[1], 0.5 - s[2]), UDim2.fromScale(s[3] + more, s[4] + more) -- (the item is one stud wide)
+					f.BorderSizePixel, f.Rotation, f.ZIndex, f.BackgroundColor3 = 0, s[5], z, if z == 1 then INK else PALE
+					local round = Instance.new("UICorner")
+					round.CornerRadius, round.Parent = UDim.new(if s[6] == 1 then 0.5 else s[6], 0), f
+					if z == 2 then
+						local tone = Instance.new("UIGradient")
+						tone.Color, tone.Rotation, tone.Parent = ColorSequence.new(s[7], s[8]), 90 - s[5], f
+					elseif z == 3 then
+						f.BackgroundColor3 = s[7]
+					end
+					f.Parent = item
+				end
+			end
+			items[i] = item
+		end
+		return { Def = def, T = 0, Board = p, Items = items, Where = where }
+	end
 	function D.Mark(kind: string, where: (() -> Vector3)?)
 		local def = MARKS[kind]
 		if not def then
+			return
+		end
+		if def.Drawn then
+			table.insert(marks, drawn(def, where or D.HeadAt))
 			return
 		end
 		local parts: { { BasePart } } = {}
@@ -288,7 +346,7 @@ function M.New(space: CFrame, folder: Instance, calm: boolean): any
 				local p = Instance.new("Part")
 				p.Name = "Mark"
 				p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
-				p.Material, p.Color = if def.Glow then Enum.Material.Neon else Enum.Material.SmoothPlastic, b[5] -- Glow: its own colour in any light
+				p.Material, p.Color = Enum.Material.SmoothPlastic, b[5]
 				p.Transparency = 1
 				p.Parent = folder
 				table.insert(parts[i], p)
@@ -302,7 +360,18 @@ function M.New(space: CFrame, folder: Instance, calm: boolean): any
 			local m = marks[n]
 			m.T += dt
 			local over = m.T >= m.Def.Life
-			for i, blocks in m.Parts do
+			if m.Board then
+				m.Board.Position = m.Where()
+				for i, item in m.Items do
+					local x, y, _, k, lean = m.Def.At(m.T, i, clear)
+					item.Visible = k > 0.02
+					item.Position, item.Size, item.Rotation = UDim2.fromScale(0.5 + x / FIELD, 0.5 - y / FIELD), UDim2.fromScale(k / FIELD, k / FIELD), -math.deg(lean)
+				end
+				if over then
+					m.Board:Destroy()
+				end
+			end
+			for i, blocks in m.Parts or {} do
 				local x, y, z, k, lean = m.Def.At(m.T, i)
 				local face = CFrame.new(m.Where()) * cam * CFrame.new(x, y, z) * CFrame.Angles(0, 0, lean)
 				for j, p in blocks do

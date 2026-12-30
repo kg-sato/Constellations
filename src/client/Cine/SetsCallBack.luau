@@ -20,6 +20,7 @@ local PetsConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild
 local Client = script.Parent.Parent
 local BodyPose = require(Client:WaitForChild("Flight"):WaitForChild("BodyPose"))
 local FXKit = require(Client:WaitForChild("Flight"):WaitForChild("FXKit"))
+local Shine = require(Client:WaitForChild("Flight"):WaitForChild("Shine"))
 local BlockFx = require(Client:WaitForChild("Pets"):WaitForChild("BlockFx"))
 local Sets = require(script.Parent:WaitForChild("Sets"))
 
@@ -29,10 +30,10 @@ local V, CF, ANG, rad, PI = Vector3.new, CFrame.new, CFrame.Angles, math.rad, ma
 local smooth, span = Sets.Smooth, Sets.Span
 local WHITE, CLOUD, SHADE = Color3.new(1, 1, 1), Color3.fromRGB(248, 244, 255), Color3.fromRGB(206, 190, 246)
 local UNLIT, LIT = Color3.fromRGB(122, 84, 58), Color3.fromRGB(255, 206, 96) -- a lantern asleep and alight
-local GLOW, HAZY = Color3.fromRGB(255, 226, 236), Color3.fromRGB(176, 192, 238) -- a bank of cloud the sun lights from below, an isle far off
+local GLOW, HAZY, MEADOW = Color3.fromRGB(255, 226, 236), Color3.fromRGB(196, 204, 242), Color3.fromRGB(192, 222, 214) -- a bank of cloud the sun lights from below; an isle far off, its rock and its green in the haze
 local SUN = V(300, 95, 300) -- the low sun of gold blocks, beside the Bell Tree
 -- the light of section 1, later in the afternoon; the horizon goes rose
-local AIR = Sets.Section(1, { ClockTime = 16.5, AtmosphereDensity = 0.2, AtmosphereColor = Color3.fromRGB(255, 214, 224), AtmosphereDecay = Color3.fromRGB(255, 176, 196) }) -- thinner air than the section's: the court stood pale in it
+local AIR = Sets.Section(1, { ClockTime = 16.5, Brightness = 1.55, Ambient = Color3.fromRGB(138, 140, 158), OutdoorAmbient = Color3.fromRGB(186, 186, 204), AtmosphereDensity = 0.2, AtmosphereColor = Color3.fromRGB(255, 214, 224), AtmosphereDecay = Color3.fromRGB(255, 176, 196) }) -- thinner air than the section's: the court stood pale in it
 -- the side isles: model, where, turned by degrees, scale; and the plain ones far off (tools/art/home_set.py shows the same rows)
 local SIDES = { { "HomeSideA", 64, -10, -132, -60, 1.3 }, { "HomeSideC", 94, 8, -92, -80, 1.7 }, { "HomeSideB", 60, -16, -56, 200, 1.1 }, { "HomeSideA", 102, 0, -24, -90, 1.8 }, { "HomeSideC", 70, 6, 16, -120, 1.2 },
 	{ "HomeSideB", -62, 14, 88, 150, 1.5 }, { "HomeSideC", 66, 10, 98, 190, 1.4 }, { "HomeSideA", -50, 2, -216, 20, 1.5 }, { "HomeSideB", 46, -10, -224, 0, 1.3 }, { "HomeSideC", 86, -6, -186, -30, 1.2 },
@@ -100,7 +101,9 @@ function CallBack.Build(w)
 		end
 	end
 	for _, h in HAZE do
-		Sets.Paint(Sets.Parts(w.Prop("HomeHaze", CF(h[1], h[2], h[3]) * ANG(0, rad(h[4]), 0), h[5]), "Tint"), HAZY)
+		local isle = w.Prop("HomeHaze", CF(h[1], h[2], h[3]) * ANG(0, rad(h[4]), 0), h[5])
+		Sets.Paint(Sets.Parts(isle, "TintHaze"), HAZY)
+		Sets.Paint(Sets.Parts(isle, "TintTop"), MEADOW)
 	end
 	-- the washing on its line, and the birds on the beam
 	local hinge = w.Space * CFrame.lookAt(LINE[1], LINE[2])
@@ -114,7 +117,13 @@ function CallBack.Build(w)
 		end
 		S.birds[i] = b
 	end
-	Sets.Paint(Sets.Parts(w.Prop("HomeSun", CFrame.lookAt(SUN, V(0, 20, 0))), "Glow"), Color3.fromRGB(255, 214, 96))
+	local sun = w.Prop("HomeSun", CFrame.lookAt(SUN, V(0, 20, 0)))
+	for key, c in { GlowRim = Color3.fromRGB(255, 184, 84), GlowSun = Color3.fromRGB(255, 212, 112), GlowCore = Color3.fromRGB(255, 240, 186) } do
+		Sets.Paint(Sets.Parts(sun, key), c)
+	end
+	local core = Sets.Parts(sun, "GlowCore")[1]
+	Shine.Halo(core, { Color = Color3.fromRGB(255, 196, 110), Size = 190, Alpha = 0.75, Offset = w.Space:VectorToWorldSpace(SUN).Unit * 12 }) -- its glow on the haze and the clouds round it
+	Shine.Halo(core, { Color = Color3.fromRGB(255, 226, 160), Size = 100, Alpha = 0.7, Offset = w.Space:VectorToWorldSpace(SUN).Unit * -8 })
 	S.treeLamps = Sets.Parts(w.Prop("HomeTree", CF()), "GlowLamps")
 	local row = w.Prop("HomeLamps", CF())
 	for i, z in LAMPS do
@@ -235,7 +244,7 @@ function CallBack.Film(w)
 		if lift > 0.2 then
 			local k = (long + 1.6) / 21 -- W14 is flat over 35 x 21 of its 43 x 41 studs
 			w.Set.step.Size = w.Set.stepSize * V((2 * mid.half + 2) / 35, 1.5, k)
-			w.Set.step.CFrame = w.Space * CF(0, lift + 0.3 - 29, mid.sits.Z - mid.front - 0.8 + 10.9 * k) * ANG(0, PI, 0)
+			w.stepAt = w.Space * CF(0, lift + 0.3 - 29, mid.sits.Z - mid.front - 0.8 + 10.9 * k) * ANG(0, PI, 0) -- it comes with the last picture: before that it lay on the court like a slab
 		end
 	end
 	-- before: those he has stand behind him, out of the way of the call and of what comes
@@ -340,7 +349,7 @@ function CallBack.Film(w)
 	local off, mark = lead.half + math.max(16.5, 1.4 * (lead.tall + 5)), math.max(4.6, 0.5 * (lead.tall + 5))
 	shot(K.see, { Cam = { V(-off, 3.6, 1), V(0.8 - off, 3.4, -1.5) }, Look = { V(-1, mark, -15), V(0, mark, 0) }, Mm = 25, Hand = 0.25, Ease = "InOut" })
 	-- 5: all of them, clear of the title above and the edge below, on every screen
-	local mm, eye, far, aim = 34, 6.5, 0, 0
+	local mm, eye, far, aim = 34, 8.6, 0, 0 -- (lower, the stair before them cut off their feet)
 	local view = workspace.CurrentCamera.ViewportSize
 	local across = view.X / math.max(view.Y, 1)
 	for _, p in w.pets do
@@ -357,7 +366,7 @@ function CallBack.Film(w)
 	if last then -- two names stand half the title's width apart: as far as their pets, but never too small to read
 		wide = math.clamp(2 * (last.sits.X - lead.sits.X) / (-far * 24 / mm * across), math.min(0.9, 1.33 / across), 0.9)
 	end
-	shot(K.sit, { Cam = { SEAT + V(-0.3 * far, eye - 1.5, -0.9 * far), SEAT + V(-0.1 * far, eye, -far), SEAT + V(0.04 * far, eye + 0.3, -1.02 * far) }, Look = { SEAT + V(0, aim - 1, 0), SEAT + V(0, aim, 0) }, Mm = mm, Ease = "Out", Hand = 0.12 })
+	shot(K.sit, { Cam = { SEAT + V(-0.3 * far, eye - 0.8, -0.9 * far), SEAT + V(-0.1 * far, eye, -far), SEAT + V(0.04 * far, eye + 0.3, -1.02 * far) }, Look = { SEAT + V(0, aim - 1, 0), SEAT + V(0, aim, 0) }, Mm = mm, Ease = "Out", Hand = 0.12 })
 	local track = { { -99, "stand", 0.01 } }
 	for _, p in { { K.fill, "cbFill", 0.4 }, { K.call - 0.22, "cbCall", 0.2 }, { K.see + 0.1, "cbWide", 0.3 }, { K.hit, "cbOver", 0.14 }, { K.sit, "cbSit", 0.01 } } do
 		if p[1] >= 0 then
@@ -539,6 +548,7 @@ function CallBack.Step(w, film, dt)
 	end
 	if T >= K.sit and not w.sat then
 		w.sat = true
+		S.step.CFrame = w.stepAt or w.Space * GONE
 		w.fx.Cut(true)
 		for j = 1, if w.Calm then 6 else 18 do
 			local a = PI * (j / 18 * 1.3 - 0.15)

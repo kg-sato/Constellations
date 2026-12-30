@@ -265,7 +265,7 @@ function PotionFilm.Play(o)
 	-- the clouds over him: they draw together after the first hiccup, and the third blows them to both sides
 	local clouds, sky = {}, Instance.new("Model")
 	sky.Name, sky.Parent = "PotionClouds", kit
-	for i, c in if calm then {} else { { "W05", 0.85, -13, 36, -20 }, { "W07", 0.85, 13, 37, -21 }, { "W11", 0.9, -2, 43, -35 }, { "Puff1", 0.9, 1, 30, -9 }, { "W09", 0.8, -27, 34, -28 }, { "W10", 0.8, 27, 35, -27 },
+	for i, c in if calm then {} else { { "T05", 0.85, -13, 36, -20 }, { "T07", 0.85, 13, 37, -21 }, { "T11", 0.9, -2, 43, -35 }, { "Puff1", 0.9, 1, 30, -9 }, { "T09", 0.8, -27, 34, -28 }, { "T10", 0.8, 27, 35, -27 },
 		{ "Puff2", 1, -13, 29, 1 }, { "Puff2", 1, 14, 30, 2 } } do
 		local p = FlightFilm.Cloud(c[1], c[2], AWAY, WHITE)
 		if p then
@@ -306,9 +306,59 @@ function PotionFilm.Play(o)
 		return h
 	end
 	local belly, sheen = gild(char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso")), gild(char)
+	sheen.OutlineColor = RGB(255, 246, 204)
+	local cheek = gild(head) -- his face is a picture on his skin: that much gold over it
+	cheek.FillColor = RGB(240, 178, 52)
+	local sparkle = post:Clone() -- glints that run over him
+	sparkle:ClearAllChildren()
+	sparkle.Name, sparkle.Size, sparkle.Parent = "PotionGlints", V(3.4, 5, 2) * k, kit
+	local glints = FXKit.emitter(sparkle, { tex = FXKit.T.star4 or "", life = NumberRange.new(0.25, 0.5), size = FXKit.seq({ 0, 1.1, 0 }, 0.4), alpha = FXKit.fade(0, 0.1, 0.6), color = FXKit.cs(RGB(255, 252, 226)), speed = NumberRange.new(0), spin = NumberRange.new(-60, 60), zoff = 1.5,
+		shape = Enum.ParticleEmitterShape.Box, rate = 13 * FXKit.DeviceScale })
 	local haze = gild(sky) -- from the grass one sees only the clouds' dark blue undersides: it lifts them
 	local function gold(h, much)
 		h.Enabled, h.FillTransparency = much > 0.01, 1 - much
+	end
+	-- a colour laid over him is flat and pale: while the gold is on him he IS gold, all that he wears too, in metal that takes light and shade. His face stays drawn on it
+	local plated = nil
+	local function plate(on)
+		if on == (plated ~= nil) then
+			return
+		elseif not on then
+			for d, was in plated do
+				for name, v in was do
+					(d :: any)[name] = v
+				end
+			end
+			plated = nil
+			return
+		end
+		plated = {}
+		local own = char:FindFirstChild("ConstellationWings")
+		for _, d in char:GetDescendants() do
+			if own and d:IsDescendantOf(own) then
+				continue
+			end
+			local face = d.Name == "Head" or d.Parent and d.Parent.Name == "Head"
+			if d:IsA("BasePart") and d.Transparency < 1 then
+				plated[d] = { Color = d.Color, Material = d.Material, Reflectance = d.Reflectance }
+				if d:IsA("MeshPart") and not face then
+					plated[d].TextureID = d.TextureID
+					d.TextureID = ""
+				end
+				local hair, cloth = d.Parent:IsA("Accessory"), d:FindFirstChildWhichIsA("WrapLayer") ~= nil
+				d.Color, d.Material, d.Reflectance = if cloth then RGB(202, 142, 34) elseif hair then RGB(230, 168, 54) else RGB(222, 162, 46), Enum.Material.Metal, 0.24 -- (deep: the light makes it bright, and only where it falls)
+			elseif d:IsA("Clothing") or d:IsA("ShirtGraphic") or d:IsA("SurfaceAppearance") and not face then
+				plated[d] = { Parent = d.Parent }
+			elseif d:IsA("SpecialMesh") and not face then
+				plated[d] = { TextureId = d.TextureId, VertexColor = d.VertexColor }
+				d.TextureId, d.VertexColor = "", V(1, 1, 1)
+			end
+		end
+		for d, was in plated do
+			if was.Parent then
+				d.Parent = nil
+			end
+		end
 	end
 	-- his own wings once more, as giants: they do what his do, only larger, from the same place on his back
 	local giants, wings = Instance.new("Model"), char:FindFirstChild("ConstellationWings")
@@ -365,7 +415,7 @@ function PotionFilm.Play(o)
 	local function hero(t)
 		return (if t >= HOME then P0 else P) + V(0, height(t), 0)
 	end
-	local mouth, eyeAt = V(0, -0.2 * hs.Y, -hs.Z / 2 - 0.04), V(0.2 * k, 0.08 * hs.Y, -hs.Z / 2 - 0.04)
+	local mouth, eyeAt = V(0, -0.2 * hs.Y, -hs.Z / 2 - 0.1 * k), V(0.2 * k, 0.08 * hs.Y, -hs.Z / 2 - 0.1 * k)
 	local function set(lip, up) -- the bottle with its mouth at `lip`; up = from its foot to its mouth
 		up = up.Unit
 		return CFrame.fromMatrix(lip - up * LIP, (V(1, 0, 0) - up * up.X).Unit, up)
@@ -378,6 +428,9 @@ function PotionFilm.Play(o)
 		cf = cf:Lerp(set(skull * eyeAt, skull:VectorToWorldSpace(V(-0.34, -0.06, 0.93))), smooth((t - EYE + 0.14) / 0.2))
 		cf = cf:Lerp(set(V(0.75 * k, hy - k, -1.25 * k), V(0.1, 1, -0.03)), leave)
 		return CFrame.new(0, 0, -0.6 * k * (math.sin(math.pi * turn) + math.sin(math.pi * leave))) * cf -- it swings clear of his chest and his chin
+	end
+	local function twist(t) -- at his mouth and at his eye it is turned about its own axis: its wings stand over and under it and not in his cheeks
+		return CFrame.Angles(0, math.rad(90) * between(t, SIP + 0.02, ONE + 0.02, 0.3, 0.3), 0)
 	end
 	local skull, held = rest, hold(0, rest) -- as the last frame's body left them
 	local crown = hs.Y / 2 -- over the middle of his head: hair and hats too
@@ -468,14 +521,12 @@ function PotionFilm.Play(o)
 	end
 	local T, R, seq, fade = FXKit.T, FXKit.recipe, FXKit.seq, FXKit.fade
 	local none = Vector2.zero
-	FlightFilm.Fx("PotionStar", FXKit.layers( -- out of his mouth and past the lens (the holder's front)
-		if T.star5 then { n = 1, spec = { tex = T.star5, light = 0, color = FXKit.cs(RGB(255, 214, 84)), life = NumberRange.new(1.1), size = FXKit.seqT({ 0, 0.2, 0.12, 0.6, 1, 0.7 }), alpha = fade(0, 0.01, 0.92),
-			speed = NumberRange.new(6.5), drag = 0.35, spread = none, dir = Enum.NormalId.Front, rot = NumberRange.new(-20, 20), spin = NumberRange.new(150) } } else nil,
-		if T.twinkle then { n = 7, spec = { tex = T.twinkle, book = "loop", color = FXKit.cs(RGB(255, 226, 130)), life = NumberRange.new(0.4, 0.8), size = seq({ 0.25, 0.5, 0.1 }, 0.3), alpha = fade(0, 0.1, 0.6),
+	FlightFilm.Fx("PotionStar", FXKit.layers( -- with the star out of his mouth (the holder's front)
+		if T.twinkle then { n = 4, spec = { tex = T.twinkle, book = "loop", color = FXKit.cs(RGB(255, 226, 130)), life = NumberRange.new(0.4, 0.8), size = seq({ 0.25, 0.5, 0.1 }, 0.3), alpha = fade(0, 0.1, 0.6),
 			speed = NumberRange.new(2, 7), drag = 2, spread = Vector2.new(24, 24), dir = Enum.NormalId.Front } } else nil))
 	FlightFilm.Fx("PotionPop", FXKit.layers(R.smoke(3, 0.9), R.twinkles(5)))
 	FlightFilm.Fx("PotionTwinkle", FXKit.layers(R.twinkles(4)))
-	FlightFilm.Fx("PotionBurst", FXKit.layers(R.stars(12, 30), R.embers(18, 44), R.cubes(10, 34, 0.7), R.twinkles(10),
+	FlightFilm.Fx("PotionBurst", FXKit.layers(R.embers(24, 44), R.twinkles(12),
 		if T.feather then { n = 9, spec = { tex = T.feather, light = 0.2, influence = 0.5, color = FXKit.cs(RGB(255, 236, 178)), life = NumberRange.new(1.3, 2.1), size = seq({ 1, 0.9, 0.5 }, 0.3), alpha = fade(0, 0.05, 0.75),
 			speed = NumberRange.new(14, 30), drag = 2.2, accel = V(0, -5, 0), spin = NumberRange.new(-200, 200) } } else nil))
 	local fall = FlightFilm.Fx("PotionFall", FXKit.layers( -- gold drifting down in the light
@@ -491,6 +542,38 @@ function PotionFilm.Play(o)
 	end
 	local function mouthAt(t)
 		return CFrame.new(hero(t)) * facing * skull * mouth
+	end
+	-- stars of solid gold: the first is the hiccup's, the others fly apart round him at the third
+	local stars, spit = {}, nil
+	for i = 1, if calm then 0 elseif FXKit.DeviceScale < 1 then 6 else 9 do
+		local p = FlightFilm.Cloud("Star", 1, AWAY, RGB(255, 244, 214))
+		if p then
+			p.Reflectance, p.Parent = 0.1, kit
+			stars[i] = { P = p, Size = p.Size / p.Size.X, A = 2.399 * i, Fast = 8 + 2.3 * (i % 4), Big = (1.4 + 0.45 * (i % 3)) * k, I = i }
+		end
+	end
+	local tail = if stars[1] and T.twinkle then FXKit.emitter(stars[1].P, { tex = T.twinkle, book = "loop", color = FXKit.cs(RGB(255, 240, 190), GOLD), life = NumberRange.new(0.3, 0.6), size = seq({ 0.14, 0.24, 0 }, 0.3), alpha = fade(0, 0.05, 0.5), speed = NumberRange.new(0.2, 0.8), rate = 26 * FXKit.DeviceScale }) else nil
+	local function flyStars(t)
+		for _, q in stars do
+			local first = q.I == 1
+			local x = t - (if first then ONE else THREE + 0.02)
+			local on = x > 0 and x < (if first then 0.68 else 1.7) and (not first or spit ~= nil)
+			q.P.Transparency = if on then 0 else 1
+			if on and first then -- past his cheek and out of the picture beside the lens
+				local u = x / 0.62
+				local p = spit:Lerp(cam.CFrame * V(2.1, -0.62, -2.9), u) + V(0, 0.1 * math.sin(math.pi * u), 0)
+				q.P.Size = q.Size * ((0.14 + 0.4 * out(u)) * k)
+				q.P.CFrame = CFrame.lookAt(p, cam.CFrame.Position) * CFrame.Angles(0.3, 0.9 * math.sin(7 * x), -9 * x)
+			elseif on then
+				local r = 2.2 + q.Fast * out(x / 1.1)
+				local p = hero(THREE) + X * (r * 1.25 * math.cos(q.A)) + V(0, 0.6 + r * 0.8 * math.sin(q.A) + 2 * x - 5 * x * x, 0) - F * (1.2 + 0.5 * (q.I % 3))
+				q.P.Size = q.Size * (q.Big * math.min(8 * x, 1) * (1 - smooth((x - 1.2) / 0.5)) + 0.02)
+				q.P.CFrame = CFrame.lookAt(p, cam.CFrame.Position) * CFrame.Angles(0.5 * math.sin(4 * x + q.I), 2.4 * x + q.I, 3 * x * (if q.I % 2 == 0 then 1 else -1))
+			end
+		end
+		if tail then
+			tail.Enabled = t > ONE and t < ONE + 0.6
+		end
 	end
 
 	local gui = nil
@@ -525,7 +608,8 @@ function PotionFilm.Play(o)
 	end
 	hiccup(ONE, 1, function()
 		local m = mouthAt(ONE)
-		FlightFilm.Emit("PotionStar", CFrame.lookAt(m, cam.CFrame * V(2.1, 1, 0)), nil, 1)
+		spit = m
+		FlightFilm.Emit("PotionStar", CFrame.lookAt(m, cam.CFrame * V(2.1, 0, 0)), nil, 1)
 		State.PlaySfx("StarPing", { Volume = 0.6 })
 		power = 0.7
 	end)
@@ -542,7 +626,7 @@ function PotionFilm.Play(o)
 		power = 2.4
 		FlightFilm.Emit("PotionBurst", CFrame.new(p), GOLD, 1)
 		FlightFilm.Lines(0.5, RGB(255, 236, 180))
-		light({ Brightness = 2.5, OutdoorAmbient = RGB(196, 168, 118), Ambient = RGB(150, 122, 84) }, 0.2)
+		light({ Brightness = 2.7, OutdoorAmbient = RGB(142, 122, 100), Ambient = RGB(104, 88, 76) }, 0.2)
 		State.PlaySfx("ChoirSwell")
 		State.PlaySfx("HitMagic", { Volume = 0.6 })
 		words()
@@ -595,6 +679,7 @@ function PotionFilm.Play(o)
 		root.AssemblyLinearVelocity, root.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
 	end
 	local function finish(why)
+		plate(false)
 		kit:Destroy()
 		if gui then
 			gui:Destroy()
@@ -658,7 +743,7 @@ function PotionFilm.Play(o)
 			put(me)
 			State.CineWings = if t < TWO - 0.05 then nil elseif t < BIG then "hover" elseif t < THREE then "charge" elseif t < DOWN + 0.2 then "flare" else nil
 			FlightFilm.Hide(away, t < HOME)
-			putBottle(if t < THREE + 0.02 then me * held else nil)
+			putBottle(if t < THREE + 0.02 then me * held * twist(t) else nil)
 			if nectar then
 				nectar.Transparency = smooth((t - GULP) / 0.3) -- one gulp, and it is empty
 			end
@@ -686,10 +771,19 @@ function PotionFilm.Play(o)
 			end
 			power = math.max(0, power - dt * f.Speed * 2.2)
 			lamp.Brightness = 0.35 + 2.2 * power + 1.1 * sun
-			bulb.CFrame = me * CFrame.new(0, hy * 0.7, -4)
+			local aside = if t > THREE + 0.1 and t < GRIN then 1 else 0 -- on the gold the light comes from one side: a bright half, a dark one, folds
+			bulb.CFrame = me * CFrame.new(3.6 * aside, hy * 0.7 + 1.6 * aside, -4 + 1.2 * aside)
 			local all = between(t, THREE + 0.1, GRIN, 0.24, 0.7)
 			gold(belly, 0.85 * between(t, BIG + 0.12, THREE + 0.12, 0.2, 0.16))
-			gold(sheen, all * (if t < DOWN then 0.8 else 0.5)) -- near the lens his face must stay a face
+			local flash = math.max(1 - math.abs(t - THREE - 0.14) / 0.1, 1 - math.abs(t - GRIN - 0.35) / 0.35, 0) -- the gold comes and goes under a glare
+			plate(t > THREE + 0.14 and t < GRIN + 0.35)
+			gold(sheen, 0.85 * flash)
+			sheen.Enabled = all > 0.01 or flash > 0
+			gold(cheek, if t > THREE + 0.14 and t < GRIN + 0.35 then 0.5 else 0)
+			sheen.OutlineTransparency = 1 - 0.9 * all
+			glints.Enabled = all > 0.5
+			sparkle.CFrame = me * CFrame.new(0, 0.2, 0)
+			flyStars(t)
 			gold(shine, if spread > 0 then 0.2 else 0)
 			if fluff then
 				local x = t - LAST
@@ -730,8 +824,9 @@ function PotionFilm.Play(o)
 			held = hold(t, skull)
 			-- his hands: beside the glass, so that its neck and the cork stay free (at his mouth nearer to the neck, his arm is no longer; at his eye under the belly);
 			-- the left one on his hip from the gulp on, then on his rumbling belly; both held out before him; on his hips
-			local wide, under = 0.6 * size + 0.4 * wrist, between(t, EYE - 0.14, ONE, 0.2, 0.25)
-			local grip = V(wide, (0.47 + 0.48 * between(t, SIP + 0.08, GULP + 0.24, 0.3, 0.34)) * size, 0)
+			local wide, under = 0.56 * size + 0.3 * wrist, between(t, EYE - 0.14, ONE, 0.2, 0.25)
+			local drinks = between(t, SIP + 0.08, GULP + 0.24, 0.3, 0.34)
+			local grip = V(wide * (1 - 0.45 * drinks), (0.47 + 0.34 * drinks) * size, 0.8 * wide * drinks) -- (as he drinks his palm lies under the belly of the glass)
 			local hip = V(0.98 * k, hy - 2.25 * k, -0.05)
 			grasp(rig, "R", held * grip:Lerp(V(0, 0.7 * size, 0), under), wide * under, if t < THREE then 1 else 0)
 			grasp(rig, "L", if t < SIP then held * (grip * V(-1, 1, 1)) else hip * V(-1, 1, 1), 0, if t < TWO then 1 else 0)

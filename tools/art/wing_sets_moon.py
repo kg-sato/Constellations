@@ -254,8 +254,9 @@ def MoonFloor():
 
 @T.model
 def MoonVeins():
-    """light in the cracks: from the small crystal along the shortest ways to the edge; GlowV1 .. GlowV9 = how far from it, so that the film can let it run"""
-    x, z, _, _, crack = ground()
+    """light in the cracks: from the small crystal along the shortest ways to the edge; GlowV1 .. GlowV9 = how far from it, so that the film can let it run.
+    A groove, not a lid: deep blue at the edges of the plates, nearly white where it is deepest, so that the light comes from below"""
+    x, z, high, _, crack = ground()
     n = len(x)
     start = min(zip(*np.nonzero(crack)), key=lambda c: math.hypot(x[c], z[c]))
     far, came, todo = {start: 0.0}, {}, [(0.0, start)]
@@ -274,13 +275,37 @@ def MoonVeins():
         while c in came:
             used[c] = min(1 + int(far[c] / 1.25 // 13), 9)
             c = came[c]
-    m = F.Set("MoonVeins", grow=1)
-    g = m.cubes(CELL, (-FLOOR, -CELL, -FLOOR), (FLOOR, 0, FLOOR), at=(0, .06, 0))                # a hair over the plates: seen from low down too
-    for v in range(1, 10):
-        on = np.zeros(g.n, bool)
-        for c, k in used.items():
-            on[c[0], :, c[1]] |= k == v
-        g.put("GlowV%d" % v, on)
+    for (i, j), v in list(used.items()):                                 # the whole breadth of the crack, or its edge would be a saw
+        for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            if crack[i + a, j + b]:
+                used.setdefault((i + a, j + b), v)
+    m = Cut("MoonVeins")
+    edge, deep = (66, 84, 122), (150, 165, 175)                        # what Neon makes of them: a deep blue, and white
+    level = lambda i, j: min(float(high[i, j]), 0) + .05                 # noqa: E731    a hair over its plate: seen from low down too
+
+    def low(i, j):
+        """the bottom of the groove in a cell: as far under the lowest plate beside it everywhere, so that it runs on evenly"""
+        beside = [level(i + a, j + b) for a in (-1, 0, 1) for b in (-1, 0, 1) if (i + a, j + b) not in used]
+        return (min(beside) if beside else level(i, j)) - .8
+
+    def at(cells):
+        """a point of the groove: up at the plates if one of the cells round it is stone, else down in the light"""
+        stone = [level(*c) for c in cells if c not in used]
+        return (min(stone), edge) if stone else (min(low(*c) for c in cells), deep)
+    for (i, j), v in used.items():
+        X, Z = x[i, j], z[i, j]
+        if math.hypot(X, Z) > 66:                                        # far off nobody sees into it
+            y, c, h = level(i, j) - .3, (100, 124, 152), CELL / 2
+            m.face([(X + a * h, y, Z + b * h) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [c] * 4, (X, -9, Z), "GlowV%d" % v)
+            continue
+        near = lambda a, b: [(i, j), (i + a, j), (i, j + b), (i + a, j + b)]      # noqa: E731,B023
+        rim = []
+        for a, b in ((-1, -1), (0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0)):
+            y, c = at(near(a, b) if a and b else [(i, j), (i + a, j + b)])
+            rim.append(((X + a * CELL / 2, y, Z + b * CELL / 2), c))
+        mid = (X, low(i, j), Z)
+        for (p, c), (q, e) in zip(rim, rim[1:] + rim[:1]):
+            m.face((p, q, mid), (c, e, deep), (X, -9, Z), "GlowV%d" % v)
     return m
 
 

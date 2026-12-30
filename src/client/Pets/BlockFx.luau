@@ -19,11 +19,14 @@
 --        near = true             it may fill the lens; every other one shrinks (a puff: fades) before it gets that close
 --   B.Keep(slot, v?, r)          a body at v, r studs round it, that no puff may cut; nil = no longer
 --   B.Wisp() -> W                a puff that stays: W.Set(v, wide, color, frame 0..15, alpha), W.Hide()
---   B.Star(v, wide, seconds)     the star of a blow, always turned to the lens
+--   B.Star(v, wide, seconds, floor?)   the burst of a blow: a white-hot heart, jets of burning blocks, their light in the air; floor = the
+--                                ground's height: a ring of light races over it and it is lit
 --   B.Cut(all?)                  a new shot: everything gone but what lies on the ground; true = that too
 --   B.Step(dt, eye)              once a frame by the film's own clock; eye = the lens in stage space
 --   B.Destroy()
 --   Glow(color) -> Color3        what to give a Neon part for this colour to show
+--   Piece(name) -> { [part] = { p, size, off } }?   a copy of a model of tools/art/landing_set.py, by the ends of its parts' names; nil until
+--                                its pack (Assets.FilmSets) is in
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CutsceneArt = require((script.Parent :: Instance):WaitForChild("CutsceneArt", 10) :: ModuleScript) :: any
@@ -56,6 +59,22 @@ function M.Glow(c: Color3): Color3
 		return GIVE[#GIVE] / 255
 	end
 	return Color3.new(one(c.R), one(c.G), one(c.B))
+end
+
+function M.Piece(name: string): { [string]: { p: BasePart, size: Vector3, off: Vector3 } }?
+	local a = ReplicatedStorage:FindFirstChild("Assets")
+	local sets = a and a:FindFirstChild("FilmSets")
+	local m = sets and sets:FindFirstChild(name)
+	if not m or not m:IsA("Model") then
+		return nil
+	end
+	local out = {}
+	for _, src in m:GetChildren() do
+		if src:IsA("BasePart") then
+			out[string.sub(src.Name, #name + 2)] = { p = src:Clone(), size = src.Size, off = src.Position - m:GetPivot().Position }
+		end
+	end
+	return out
 end
 
 local function shown(c: Color3): Color3 -- the other way: what a colour given to Neon looks like, for a picture
@@ -235,23 +254,86 @@ function M.New(space: CFrame, calm: boolean): any
 		return W
 	end
 
-	-- the star of a blow
-	local stars: { { p: BasePart, size: Vector3, t: number, life: number, v: Vector3, wide: number } } = {}
+	-- the burst of a blow. It was one flat star of spikes (2026-12-29, qa/detail/found_E.md): now jets of blocks, and light on what is near
+	type Star = { list: { { p: BasePart, size: Vector3, off: Vector3, heart: boolean } }, air: { any }, disc: BasePart, gui: SurfaceGui, ring: ImageLabel, lit: ImageLabel,
+		t: number, life: number, v: Vector3, wide: number, floor: number?, turn: number }
+	local stars: { Star } = {}
 	for i = 1, STARS do
-		local p = piece("Burst")
-		if p then
-			p.Material = NEON
-			stars[i] = { p = p, size = p.Size, t = 1, life = 1, v = Vector3.zero, wide = 1 }
+		local list = {}
+		for key, q in M.Piece("LandBlast") or {} do
+			q.p.CFrame, q.p.Parent = space * AWAY, folder
+			table.insert(list, { p = q.p, size = q.size, off = q.off, heart = key == "GlowHeart" })
 		end
+		if #list == 0 then
+			local p = piece("Burst")
+			if not p then
+				break
+			end
+			p.Material = NEON
+			table.insert(list, { p = p, size = p.Size, off = Vector3.zero, heart = false })
+		end
+		local disc, gui = Instance.new("Part"), Instance.new("SurfaceGui")
+		disc.Anchored, disc.CanCollide, disc.CanTouch, disc.CanQuery, disc.CastShadow = true, false, false, false, false
+		disc.Name, disc.Size, disc.Transparency, disc.CFrame = "BlowLight", Vector3.new(1, 0.05, 1), 1, space * AWAY
+		gui.Face, gui.SizingMode, gui.CanvasSize, gui.LightInfluence, gui.Brightness, gui.Enabled = Enum.NormalId.Top, Enum.SurfaceGuiSizingMode.FixedSize, Vector2.new(512, 512), 0, 2.4, false
+		local function lay(name: string, color: Color3): ImageLabel
+			local im = Instance.new("ImageLabel")
+			im.BackgroundTransparency, im.Image, im.ImageColor3 = 1, UITheme.asset(name) or "", color
+			im.AnchorPoint, im.Position, im.Size, im.Parent = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1), gui
+			return im
+		end
+		local lit, ring = lay("vfx_glow", Color3.fromRGB(255, 122, 30)), lay("vfx_ring", Color3.fromRGB(255, 184, 84))
+		gui.Parent, disc.Parent = disc, folder
+		stars[i] = { list = list, air = { picture("vfx_glow") }, disc = disc, gui = gui, ring = ring, lit = lit, t = 99, life = 1, v = Vector3.zero, wide = 1, floor = nil, turn = 0 }
 	end
 	local star = 0
-	function B.Star(v: Vector3, wide: number, seconds: number)
+	function B.Star(v: Vector3, wide: number, seconds: number, floor: number?)
 		if #stars == 0 then
 			return
 		end
 		star = star % #stars + 1
 		local s = stars[star]
-		s.t, s.life, s.v, s.wide = 0, seconds, v, wide
+		s.t, s.life, s.v, s.wide, s.floor, s.turn = 0, seconds, v, wide, floor, dice:NextNumber(-0.5, 0.5)
+	end
+	local LINGER = 2.2 -- its light on the ground goes on that many times as long
+	local function dark(s: Star)
+		s.t = LINGER * s.life
+		s.gui.Enabled = false
+		if s.air[2] then
+			s.air[2].Enabled = false
+		end
+		for _, q in s.list do
+			q.p.CFrame = space * AWAY
+		end
+	end
+	local function shine(s: Star, eye: Vector3)
+		local u, w = s.t / s.life, s.t / (LINGER * s.life)
+		for _, q in s.list do
+			-- the flames shoot out and are gone in their smoke; the heart is there at once and burns down
+			local k = if q.heart then math.min(u / 0.12, 1) * (1 - math.clamp((u - 0.3) / 0.62, 0, 1) ^ 2) else (0.4 + 0.6 * (1 - (1 - math.min(u / 0.5, 1)) ^ 3)) * (1 - math.clamp((u - 0.5) / 0.5, 0, 1) ^ 2)
+			if u >= 1 or k < 0.02 then
+				q.p.CFrame = space * AWAY
+			else
+				k *= s.wide / 10
+				q.p.Size = q.size * k
+				q.p.CFrame = space * CFrame.lookAt(s.v, eye) * CFrame.Angles(0, 0, s.turn + 0.3 * u) * CFrame.new(q.off * k)
+			end
+		end
+		local p, g, im = s.air[1], s.air[2], s.air[3]
+		if p and g and im then
+			im.ImageColor3 = Color3.fromRGB(255, 236, 190):Lerp(Color3.fromRGB(255, 120, 40), math.min(u, 1))
+			hang(p, g, im, s.v, s.wide * (1.5 + 0.9 * u), 0.62 * math.clamp(1 - u / 1.3, 0, 1), true, eye)
+		end
+		local floor = s.floor
+		s.gui.Enabled = floor ~= nil and w < 1
+		if floor then
+			local far = s.wide * 2.6
+			s.disc.Size = Vector3.new(far, 0.05, far)
+			s.disc.CFrame = space * CFrame.new(s.v.X, floor + 0.3, s.v.Z)
+			local out = 0.16 + 0.84 * (1 - (1 - w) ^ 3)
+			s.ring.Size, s.ring.ImageTransparency = UDim2.fromScale(out, out), 1 - 0.8 * (1 - out) ^ 0.7 -- the wider the fainter: at full strength it lies there like sand
+			s.lit.Size, s.lit.ImageTransparency = UDim2.fromScale(0.8, 0.8), 1 - 0.55 * (1 - w) ^ 1.6
+		end
 	end
 
 	local function away(b: Block)
@@ -360,15 +442,12 @@ function M.New(space: CFrame, calm: boolean): any
 			end
 		end
 		for _, s in stars do
-			if s.t < s.life then
+			if s.t < LINGER * s.life then
 				s.t += dt
-				local u = s.t / s.life
-				if u >= 1 or not eye then
-					s.p.CFrame = space * AWAY
+				if s.t >= LINGER * s.life or not eye then
+					dark(s)
 				else
-					local k = s.wide / s.size.X * (if u < 0.25 then 0.5 + 0.5 * u / 0.25 else 1 - ((u - 0.25) / 0.75) ^ 2)
-					s.p.Size = s.size * math.max(k, 0.02)
-					s.p.CFrame = space * CFrame.lookAt(s.v, eye) * CFrame.Angles(0, 0, 0.5 * u)
+					shine(s, eye)
 				end
 			end
 		end
@@ -388,8 +467,7 @@ function M.New(space: CFrame, calm: boolean): any
 			end
 		end
 		for _, s in stars do
-			s.t = s.life
-			s.p.CFrame = space * AWAY
+			dark(s)
 		end
 	end
 	function B.Destroy()

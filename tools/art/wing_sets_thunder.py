@@ -106,6 +106,14 @@ def ground(g, seeds, way):
     return x, z, plate, crack, high
 
 
+def seam(g, on, off, deep, seed):
+    """light in a crack of the stone: a groove one cube deep, white-hot at its bottom (GlowCore), and here and there a cube of its edge that burns blue (GlowEdge).
+    off = how many cubes beside its line, deep = how many studs under the face"""
+    g.put("GlowEdge", on & (off > .7) & (off < 1.7) & (deep < g.s) & (K.hash3(g.I[0], g.I[1], np.sign(g.I[2]).astype(int), seed) < .42))
+    g.put("GlowCore", on & (off < .7) & (deep > g.s) & (deep < 2 * g.s))
+    g.cut(on & (off < .7) & (deep < g.s))
+
+
 def column(g, x, z, w, d, h, key, moss=True):
     """a basalt column as in the walls of section 3: joints across it, moss on its head and in roots over its edges, a crooked seam of light in its front"""
     s = g.s
@@ -120,13 +128,13 @@ def column(g, x, z, w, d, h, key, moss=True):
         edge = g.box((x - w / 2 - s, h - 4 * s, z - d / 2 - s), (x + w / 2 + s, h, z + d / 2 + s)) & ~on
         g.put("MossD", edge & (g.Y > h - hang * s) & (K.hash3(g.I[0], 1, g.I[2], 3) < .5))
     if h > 12:
-        line = x + s * np.round(np.sin(g.Y / 3.1 + x) * w / 5 / s)
-        g.put("GlowSeam", on & (np.abs(g.X - line) < s * .6) & (np.abs(g.Z - z) > d / 2 - s) & (g.Y > 2) & (g.Y < h - 2 * s))
+        line = x + s * (np.round(np.sin(g.Y / 3.1 + x) * w / 5 / s) - .5)
+        seam(g, on & (g.Y > 2) & (g.Y < h - 2 * s), np.abs(g.X - line) / s, d / 2 - np.abs(g.Z - z), int(h))
 
 
 @T.model
 def ThunderSpire():
-    """half of the cliff, 46 x 38: ten plates with studs, under their joints the light that runs through the rock (GlowSeam), columns at the rim. The film
+    """half of the cliff, 46 x 38: ten plates with studs, under their joints the light that runs through the rock (GlowSeam), columns with cracks of light at the rim. The film
     stands two of them against each other; he walks down the middle, where all is level"""
     s = 1.25
     m = F.Set("ThunderSpire", studs=2.5, grow=1.5)
@@ -147,14 +155,19 @@ def ThunderSpire():
 
 @T.model
 def ThunderRod():
-    """one pillar of the tower, 150 long: 0, 0, 0 = the top of its head; a bar goes through it along x. It grows wider in steps, a ledge with moss and a ring of
-    light (GlowRing) at each, and light runs in a seam down its front and back"""
+    """one pillar of the tower, 150 long: 0, 0, 0 = the top of its head, a copper spike of 5 stands on it, where the lightning sits; a bar goes through it along x with an
+    insulator on each end. It grows wider in steps, a ledge with moss and a ring of light (GlowRing) at each, and light runs in a seam down its front and back"""
     s = 1.0
     m = F.Set("ThunderRod", grow=1.3)
-    g = m.cubes(s, (-14, -150, -9), (14, 0, 9))
+    g = m.cubes(s, (-14, -150, -9), (14, 5, 9))
+    g.I = [np.floor(v / s).astype(int) for v in (g.X, g.Y, g.Z)]
     x, y, z = np.abs(g.X), g.Y, np.abs(g.Z)
     sq = lambda r: (np.maximum(x, z) < r) & (x + z < 1.7 * r)              # noqa: E731
-    g.put("StormL", (y > -5) & sq(3) | (y > -4) & (y < -1) & sq(4))
+    g.put("Copper", (y > 0) & (y < 4) & sq(1.2))
+    g.put("GlowCore", (y > 3) & sq(1.2))
+    g.put("Copper", (y > -1) & (y < 0) & sq(2.2))
+    g.put("Storm", (y > -5) & (y < -1) & sq(3) | (y > -4) & (y < -1) & sq(4))
+    g.put("BasaltD", (y > -3) & (y < -2) & sq(4))
     g.put("GlowRing", (y < -5) & (y > -6) & sq(3))
     for i in range(4):
         g.put("Copper", (y < -6 - 2 * i) & (y > -7 - 2 * i) & sq(4))
@@ -165,15 +178,21 @@ def ThunderRod():
         on = (y < lo) & (y > lo - h) & sq(r)
         F.blocks(g, on, ("Basalt", "BasaltL", "Basalt"), 6, i)
         line = np.round(1.2 * np.sin(g.Y / 3.3 + i))
-        g.put("GlowRing", on & (np.abs(g.X - line) < .7 * s) & (z > r - s) & (y < lo - 4) & (y > lo - h + 3))
+        seam(g, on & (y < lo - 4) & (y > lo - h + 3), np.abs(g.X - line), r - z, i)
         lo -= h
         g.put("StormD", (y < lo + 2) & (y > lo) & sq(r + 2))
         g.put("Moss", (y < lo + 3) & (y > lo + 2) & sq(r + 2) & ~on)
         g.put("GlowRing", (y < lo) & (y > lo - 1) & sq(r + 1))
         lo -= 1
-    g.put("StormD", (x < 13) & (np.abs(y + 17) < 1.1) & (z < 1.1))         # the bar, what hangs on its ends, and its struts in steps
-    g.put("StormL", (np.abs(x - 12) < 2.1) & (np.abs(y + 17) < 2.1) & (z < 2.1))
+    g.put("StormD", (x < 14) & (np.abs(y + 17) < 1.1) & (z < 1.1))         # the bar with its copper ends, and its struts in steps
+    g.put("Copper", (x > 13) & (np.abs(y + 17) < 1.1) & (z < 1.1))
     g.put("BasaltD", (x > 2) & (x < 10) & (np.abs(y + 28 - x) < 1.1) & (z < 1.1))
+    for way in (-1, 1):                                                    # an insulator: a copper cap, three plates that get smaller, light between them, a copper tip
+        c = m.cubes(.5, (way * 12 - 3, -27, -3), (way * 12 + 3, -18, 3))
+        a, b = np.abs(c.X - way * 12), np.abs(c.Z)
+        for key, top, foot, r in (("Copper", -18, -19, 2), ("StormD", -19, -19.5, 1.5), ("BasaltL", -19.5, -20.5, 3), ("BasaltD", -20.5, -21, 2.5), ("GlowCore", -21, -22, 1.5), ("BasaltL", -22, -23, 2.5),
+                                  ("BasaltD", -23, -23.5, 2), ("GlowCore", -23.5, -24.5, 1), ("BasaltL", -24.5, -25.5, 2), ("Copper", -25.5, -26, 1.5), ("Copper", -26, -27, .5)):
+            c.put(key, (c.Y < top) & (c.Y > foot) & (np.maximum(a, b) < r) & (a + b < 1.6 * r + .3))
     return m
 
 

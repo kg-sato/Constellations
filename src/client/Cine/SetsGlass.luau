@@ -136,6 +136,7 @@ local function build(w)
 	Sets.Paint(step.tint, hue(90))
 	clear(step, 0.2)
 	put(w, step, step.home, 1)
+	S.step = step
 	S.deep = piece(w, "GlassDeep", AWAY) -- the depth behind the glass
 	Sets.Paint(Sets.Parts(S.deep.box[1]), rgb(168, 176, 226))
 	S.ring = w.Flow({ From = V(-1, 0, 0), To = V(1, 0, 0), W0 = 1, Speed = 0, Tile = 1, Alpha = 1, Tex = TX.ring, Side = Vector3.yAxis }) -- what runs over the glass from his fingertip
@@ -168,6 +169,7 @@ return WingStage.New({
 	Touch = TOUCH, Floor = FLOOR, Hang = V(0, 36.5, -8), Leap = 7,
 	Pose = { arrive = "glassRide", land = "glassSoft", walkA = "glassStepA", walkB = "glassStepB", reach = "glassLean", mine = "glassWonder", leap = "glassRide", grow = "glassGrow", hang = "glassOpen" },
 	Grow = { From = {}, Colors = { HUES[2], HUES[3], HUES[4], HUES[6], PALE }, Tint = PALE },
+	Bits = { rgb(226, 158, 196), rgb(224, 196, 140), rgb(120, 168, 214) }, -- the plates of the floor: rose, sand, blue
 	Shots = function(w, K, chest)
 		local function after() -- the lens comes after him as he shoots up, a little later than he
 			local u = 1 - (1 - span(w.Me.T or 0, K.up, K.up + 0.9)) ^ 2.2
@@ -238,6 +240,8 @@ return WingStage.New({
 			put(w, e, e.home * ANG(0, e.turn + e.way * 0.1 * T, 0), 1)
 		end
 		local aside = smooth(t / 1.2)
+		local freed = smooth((T - K.answer + 0.12) / 1.1) -- as he leaps off, the pane he stood on dips, stands up and hangs in the hall like the others
+		put(w, S.step, S.step.home:Lerp(CF(-23, 7.5, -13) * ANG(0, 0.45 - 0.1 * t, 0), freed) - V(0, 1.6 * math.sin(math.pi * math.min(1, 2 * freed)), 0), 1)
 		put(w, S.mirror, GLASS:Lerp(CF(-31, 17, -26) * ANG(0, 0.7, 0), aside) * ANG(0, 0.1 * t, 0), 1) -- it makes room for him
 		S.slide.Enabled = T < K.cross
 		w.Show(S.behind, T < K.cross)
@@ -245,13 +249,13 @@ return WingStage.New({
 		S.halo.Transparency = NumberSequence.new(1 - 0.5 * smooth(t))
 		me.Look = if T >= K.cross and T < K.touch then w.P(-4, 30, -57) elseif T >= K.touch and T < K.answer then w.P(-16, 9.7, -20) else nil
 		-- a light on his face: as he comes, on his likeness, and before the window
-		local glass = T >= K.touch and T < K.answer
+		local glass = T >= K.touch and T < K.answer - 0.18 -- (just before the cut: longer, and it lit the whole pane in the wide shot)
 		S.rim.Parent.Position = if glass then w.P(-14.4, 10.6, -14) else me.Feet.Position + (if T < K.cross then V(1.5, 5.5, -6) else V(-3, 5, 7))
 		S.rim.Brightness = if glass or T < K.cross then 1.6 elseif T >= K.grow then 1.1 else 0
 	end,
 	Late = function(w, T, K)
 		local S, me = w.Set, w.Me
-		local glass = T >= K.touch and T < K.answer - 0.12
+		local glass = T >= K.touch and T < K.answer - 0.14 -- (the cut; later, the depth behind the glass stood in the wide shot for one picture)
 		if glass or T < 0.2 then
 			local beat = 5 * math.sin(T * 3)
 			w.seen:Pose(me.Torso.CFrame * w.seen.Attach, -4 + beat, 0, 0.5 * beat, 0)

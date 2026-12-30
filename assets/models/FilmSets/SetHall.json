@@ -38,7 +38,7 @@
   "HallPlinth": {
    "parts": {
     "HallPlinth": {
-     "tris": 240,
+     "tris": 1810,
      "centre": [
       -0.0,
       -28.5,
@@ -53,21 +53,36 @@
      "stud": "painted"
     },
     "HallPlinth_GlowTrim": {
-     "tris": 16,
+     "tris": 8,
      "centre": [
       -0.0,
       -10.5,
       0.0
      ],
      "size": [
-      60.0,
+      54.0,
       3.0,
-      108.0
+      102.0
      ],
      "glow": true
+    },
+    "HallPlinth_TintWash": {
+     "tris": 94,
+     "centre": [
+      -0.0,
+      -15.0,
+      0.0
+     ],
+     "size": [
+      60.0,
+      6.0,
+      108.0
+     ],
+     "glow": false,
+     "stud": "tinted"
     }
    },
-   "tris": 256
+   "tris": 1912
   },
   "HallGate": {
    "parts": {

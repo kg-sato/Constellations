@@ -30,6 +30,7 @@ local PEER = V(0, FLOOR, 5.2) -- before the stone
 local ROUND, RING, TUBE = 10, 5, 0.62 -- how far from him it rolls, the halo's middle line, how thick it is
 local WINDOW = V(0, 75, 0)
 local LATITUDE = -24
+local BOW = 4 / 3 * math.tan(PI / 16) -- how far an eighth of a circle bulges, drawn as one curved beam
 
 do -- his poses, in degrees
 	local function D(x, y, z)
@@ -60,10 +61,27 @@ function Bundle.Build(w)
 	S.halo = {}
 	for _, p in Sets.Parts(w.Prop("HeavenHalo", GONE)) do
 		table.insert(S.halo, { p = p, size = p.Size, rel = (w.Space * GONE):ToObjectSpace(p.CFrame) })
-		if string.find(p.Name, "Glow") then
-			p.Color = CREAM
+		if string.find(p.Name, "Glow") then -- white-hot at its inmost edge, gold where it touches the ring
+			p.Color = if string.find(p.Name, "Deep") then Color3.fromRGB(255, 176, 52) elseif string.find(p.Name, "Mid") then Color3.fromRGB(255, 224, 140) else Color3.fromRGB(255, 252, 240)
 		end
 	end
+	S.shine = { part = Instance.new("Part"), ends = {}, beams = {} } -- its soft light, drawn: the graphics level gives the metal none on a phone
+	local shine = S.shine
+	shine.part.Name, shine.part.Size, shine.part.Transparency, shine.part.CFrame = "HaloShine", V(1, 1, 1), 1, w.Space * GONE
+	shine.part.Anchored, shine.part.CanCollide, shine.part.CanQuery, shine.part.CanTouch, shine.part.CastShadow, shine.part.Parent = true, false, false, false, false, w.Folder
+	for i = 1, 8 do
+		shine.ends[i] = Instance.new("Attachment")
+		shine.ends[i].Parent = shine.part
+	end
+	for i = 1, 8 do
+		local b = Instance.new("Beam")
+		b.Attachment0, b.Attachment1, b.Texture = shine.ends[i], shine.ends[i % 8 + 1], TX.beamSoft or ""
+		b.TextureMode, b.TextureLength, b.TextureSpeed, b.Segments, b.FaceCamera = Enum.TextureMode.Stretch, 1, 0, 8, true
+		b.LightEmission, b.LightInfluence, b.Color, b.Transparency, b.Parent = 1, 0, ColorSequence.new(Color3.fromRGB(255, 206, 110)), NumberSequence.new(0.45), shine.part
+		shine.beams[i] = b
+	end
+	S.under = w.Light(17) -- and what of it falls on the floor
+	S.under.Color = Color3.fromRGB(255, 210, 120)
 	-- outside: golden clouds as far as one sees, and the green cliffs of the hub's own valley in them
 	w.Sea(-30, 4, CREAM, 2)
 	for _, c in { { 20, 300, 0.8 }, { 118, 280, 0.7 }, { 200, 310, 0.85 }, { 285, 280, 0.75 } } do
@@ -113,9 +131,9 @@ local function haloAt(w, T)
 	local up = 90 * (1 - u ^ 2.6)
 	local base = FLOOR + (STONE.Y - FLOOR) * smooth(span(far, 11.4, 9.4) * 1)
 	local at = V(STONE.X, 0, STONE.Z) + V(math.sin(a), 0, math.cos(a)) * far + V(0, base + RING * math.sin(rad(up)) + TUBE, 0)
-	local rise = smooth(span(T, K.hero - 0.1, K.hero + 0.9)) -- it rises round both of them, wider, and hangs over them
-	if rise > 0 then
-		return STONE + V(w.mid * rise, TUBE + (w.over - TUBE) * rise, 0), a + PI + 0.5 * (T - K.hero), 14 * rise * (1 + 0.16 * math.sin(2.2 * T)), 1 + (w.wide - 1) * rise
+	if T > K.hero - 0.1 then -- it grows wide enough for both of them, rises round them, and closes a little once it is over their heads
+		local grow, rise = smooth(span(T, K.hero - 0.1, K.hero + 0.22)), smooth(span(T, K.hero + 0.1, K.hero + 0.95))
+		return STONE + V(w.mid * grow, TUBE + (w.over - TUBE) * rise, 0), a + PI + 0.5 * (T - K.hero), 14 * rise * (1 + 0.16 * math.sin(2.2 * T)), 1 + (w.clear - 1) * grow - (w.clear - w.wide) * smooth(span(T, K.hero + 0.7, K.hero + 1.15))
 	end
 	return at, a + PI, up, 1
 end
@@ -130,6 +148,20 @@ local function putHalo(w, T)
 		h.p.Size = h.size * V(k, k, 1 + 0.4 * (k - 1))
 		h.p.CFrame = cf * CF(h.rel.Position * k) * h.rel.Rotation
 	end
+	local S = w.Set
+	S.shine.part.CFrame = cf
+	if S.shine.k ~= k then
+		S.shine.k = k
+		local r = 4.15 * k
+		for i, e in S.shine.ends do
+			local a = i * PI / 4
+			e.CFrame = CF(math.cos(a) * r, math.sin(a) * r, 0) * ANG(0, 0, a + PI / 2)
+			local b = S.shine.beams[i]
+			b.Width0, b.Width1, b.CurveSize0, b.CurveSize1 = 2.6 * k, 2.6 * k, BOW * r, BOW * r
+		end
+	end
+	S.under.Parent.Position = w.Space * V(at.X, math.max(math.min(at.Y - RING * math.sin(rad(up)), STONE.Y + 9), FLOOR) + 1.6, at.Z)
+	S.under.Brightness = 0.9
 end
 
 function Bundle.Film(w)
@@ -155,6 +187,7 @@ function Bundle.Film(w)
 	w.beside = V(w.to.X - out - 1.6, STONE.Y, STONE.Z + 1.2)
 	w.mid = (w.to.X + out + w.beside.X - 1.6) / 2
 	w.wide = math.max(1.1, 0.42 * (w.to.X + out - w.beside.X + 3) / RING)
+	w.clear = math.max(w.wide, (math.max(math.abs(w.beside.X - w.mid) + 2.2, w.to.X + out - w.mid) + 0.4) / (RING - 0.95)) -- past his shoulders and its sides
 	w.over = math.max(b.tall - b.low, 6.4) + 1.6 + 0.2 * RING * w.wide -- its near side hangs lower
 
 	local cues, shots = {}, {}

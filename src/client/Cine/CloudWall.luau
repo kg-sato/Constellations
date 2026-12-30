@@ -1,9 +1,9 @@
 --!nocheck
 -- Cine/CloudWall (2026-12-22): a wall of cloud that the flight's films fly through (TakeoffFilm, OpeningFilm). It closes ahead of
--- him, hides a change of place or light behind it, and is torn open in a ring where he comes through. It is one body of blocks cut
--- into lumps that fit without a gap or an overlap (tools/art/film_clouds.py wall()), with the light of the screen's clouds baked
+-- him, hides a change of place or light behind it, and is torn open in a ring where he comes through. It is made of 44
+-- lumps that reach into one another, each a cloud of soft cubes on every side, so a torn rim is cubes too (tools/art/film_clouds.py wall()), with the light of the screen's clouds baked
 -- into its colours (UI/CloudCover), and a lamp on the side he comes out on throws light along them. Built once and kept.
---   CloudWall.Build()                   ahead of time (some 50 parts, 40 000 triangles)
+--   CloudWall.Build()                   ahead of time (some 50 parts, 45 000 triangles)
 --   CloudWall.Tint(color, light?)       the clouds' colour and the lamp's
 --   CloudWall.Move(frame, t, gather, open?, hx?, hy?, fat?, bits?)   shows it in `frame` (X right, Y up, the look = the way through it):
 --       gather 0..1 = the lumps rushing in; open = seconds since it was punched at (hx, hy), nil = shut; fat = the wall's size;
@@ -58,8 +58,9 @@ function CloudWall.Build()
 		table.insert(list, { at = at, r = r, Size = p.Size, Spin = draw(-1, 1), Late = 0.3 * math.clamp(1 - r / 170, 0, 1), Fast = draw(70, 150), Bit = bit })
 		return true
 	end
+	local kind = if CutsceneArt.FilmCloud("T01") then "T%02d" else "W%02d" -- W = the lumps before 29 December, until the new ones are installed
 	repeat
-		local name = string.format("W%02d", #list + 1)
+		local name = string.format(kind, #list + 1)
 		local _, at = CutsceneArt.FilmCloud(name)
 	until not add(name, 1, at, false)
 	for _ = 1, BITS do

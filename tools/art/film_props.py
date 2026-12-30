@@ -28,7 +28,7 @@ import numpy as np  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
 import film_clouds  # noqa: E402
-from blockkit import Heap, export, join  # noqa: E402
+from blockkit import Heap, _box, export, join  # noqa: E402
 from storm_blocks import mix  # noqa: E402
 
 
@@ -398,9 +398,171 @@ def trimmed(names):
 SET = ["Wall%d" % i for i in range(1, 11)] + ["Sea%d" % i for i in range(1, 13)] + ["Head1"]
 
 
+def events():
+    """the film set pack Event (29 December): what the sky events burn, throw and hold on to, and the sheet over Frostfall's sleigh, for Cine/EventWays,
+    EventStorm and FrostIntro. Game axes and studs, 0 = the piece's middle (the lamp and the roots: their foot):
+        python tools/art/turn.py tools/art/film_props.py event [only=EventLamp] [views]"""
+    import setkit as T
+    S = T.S
+
+    def brick(size, bevel=.2, taper=(1, 1)):
+        w, h, d = size
+        v, _, f = _box((w, d, h), bevel * min(size), taper)
+        return S.Solid(np.c_[v[:, 0], v[:, 2], -v[:, 1]], f, 50)
+
+    def along(a, b, wide, deep, taper=(1, 1), z=(0, 1, 0), bevel=.2):
+        a, b = np.array(a, float), np.array(b, float)
+        y = b - a
+        n = np.linalg.norm(y)
+        y /= n
+        x = np.cross(y, np.array(z, float))
+        x /= np.linalg.norm(x)
+        return brick((wide, n, deep), bevel, taper).at((a + b) / 2, np.stack([x, y, np.cross(x, y)], 1))
+
+    for name, foot, head in (("char", (30, 24, 32), (92, 82, 92)), ("ash", (52, 44, 52), (150, 138, 142)), ("turf", (92, 164, 54), (168, 226, 92)), ("earth", (84, 54, 42), (158, 110, 78)), ("pebble", (128, 122, 136), (206, 200, 206)),
+                             ("bark", (104, 66, 50), (176, 124, 88)), ("bark2", (82, 50, 40), (140, 94, 68)), ("post", (128, 136, 196), (206, 214, 248)), ("rib", (172, 182, 230), (238, 242, 255)), ("plinth", (138, 142, 184), (214, 218, 242)),
+                             ("cloth", (112, 6, 34), (244, 46, 62)), ("patch", (236, 226, 232), (255, 252, 250))):
+        T.paint(name, foot, head)
+
+    @T.model
+    def EventBurnt():
+        """a feather burnt into the lawn: it lies flat, 10 long, its root at +z; ash at the ends of its barbs, embers in its seams (GlowCracks)"""
+        m, r = T.Set("EventBurnt", grow=1, least=0), np.random.default_rng(3)
+        m.add(along((0, 0, 5), (0, 0, 3.4), .26, .14), "char")
+        for s in (-1, 1):
+            for k in range(7):
+                z, wide = 3.9 - 1.18 * k, (.8, 1.02, 1.12, 1.12, 1.04, .88, .66)[k] * (.55 if (s, k) in ((1, 4), (-1, 2)) else 1)
+                m.add(along((-.06 * s, .015 * (k % 2), z), (s * wide, .015 * (k % 2), z - 1.15 * wide - .25), 1.04, .1, (.6, 1)), "ash" if (k + s) % 3 == 0 else "char", up=(s, 0, -.8))
+                if (k + (s > 0)) % 3 < 2:
+                    a, b = np.array((.05 * s, .075, z - .52)), np.array((s * wide * .74, .075, z - .72 - .86 * wide))
+                    c = a + (b - a) * .5 + (0, 0, r.uniform(-.1, .1))
+                    m.add(along(a, c, .1, .03, bevel=0), "glow", part="GlowCracks")
+                    m.add(along(c, b, .06, .03, bevel=0), "glow", part="GlowCracks")
+        m.add(along((0, 0, -4), (.12, 0, -5.4), .7, .1, (.3, 1)), "ash", up=(0, 0, -1))
+        p = [(r.uniform(-.07, .07), .08, 4.1 - .88 * k) for k in range(10)]
+        for k in range(9):
+            if k != 5:
+                m.add(along(p[k], p[k + 1], .17 - .012 * k, .035, bevel=0), "glow", part="GlowCracks")
+        return m
+
+    @T.model
+    def EventClod():
+        """a piece of lawn thrown up, 1 stud: grass on top, earth under it, a pebble"""
+        m = T.Set("EventClod", grow=1, least=0)
+        m.add(brick((1.06, .34, .98)), "turf", at=(0, .3, 0))
+        m.add(brick((.36, .2, .34)), "turf", at=(-.24, .5, .2), rot=(0, 20, 0))
+        m.add(brick((.92, .44, .84)), "earth", at=(.02, 0, 0), rot=(0, 6, 0))
+        m.add(brick((.56, .44, .54)), "earth", at=(-.12, -.32, .06), rot=(8, 24, 10))
+        m.add(brick((.24, .24, .24)), "pebble", at=(.32, -.2, -.2), rot=(20, 30, 0))
+        return m
+
+    @T.model
+    def EventLog():
+        """a drum of the trunk, 1.04 high: bark in strips round it, embers between them once it burns (GlowCracks)"""
+        m, r = T.Set("EventLog", grow=1.5, least=0), np.random.default_rng(8)
+        m.add(brick((.84, 1.06, .84), .08), "bark2")
+        for k in range(4):
+            turn = (0, 90 * k, 0)
+            R = S.turn(*turn)
+            for j, x in enumerate((-.3, .02, .32)):
+                h = r.uniform(.78, 1.08)
+                m.add(brick((.27, h, .2), .24), ("bark", "bark2", "bark")[(j + k) % 3], at=R @ np.array((x, (1.06 - h) / 2 * r.choice((-1, 1)), .42 + r.uniform(-.02, .05))), rot=turn)
+            x0 = (-.14, .17)[k % 2]
+            q = [R @ np.array((x0 + r.uniform(-.05, .05), y, .5)) for y in (-.5, -.16, .14, .5)]
+            for a, b in zip(q, q[1:]):
+                m.add(along(a, b, .07, .07, z=R @ np.array((0, 0, 1.0)), bevel=0), "glow", part="GlowCracks")
+        return m
+
+    @T.model
+    def EventRoots():
+        """the trunk's foot: six roots that step down into the lawn"""
+        m, r = T.Set("EventRoots", grow=1.5, least=0), np.random.default_rng(5)
+        for k in range(6):
+            turn = (0, 60 * k + r.uniform(-12, 12), 0)
+            R = S.turn(*turn)
+            for x, h, w in ((.56, .95, .46), (.92, .56, .42), (1.26, .28, .34)):
+                m.add(brick((.46, h + .1, w), .2), "bark" if (k + int(4 * x)) % 2 else "bark2", at=R @ np.array((x * r.uniform(.94, 1.08), h / 2 - .05, 0)), rot=turn)
+        return m
+
+    @T.model
+    def EventLamp():
+        """a lamp post of the hub as one sees it from close by, 6.8 high (HubProps' LampPost is made for afar): a stepped foot, a fluted post, a lantern"""
+        m = T.Set("EventLamp", grow=1.3, least=0)
+        m.add(brick((2.1, .34, 2.1), .25), "plinth", at=(0, .1, 0))
+        m.add(brick((1.66, .3, 1.66), .25), "plinth", at=(0, .4, 0))
+        m.add(S.prism(1.3, .3, 1.3, .3, .06), "gold", at=(0, .68, 0))
+        for x in (-1, 1):
+            for z in (-1, 1):
+                m.add(brick((.3, .3, .3), .25), "gold2", at=(.72 * x, .62, .72 * z))
+        m.add(S.prism(.92, .5, .92, .22, .06), "blue", at=(0, 1.06, 0))
+        m.add(S.prism(.62, 3.9, .62, .14, .04), "post", at=(0, 2.9, 0))
+        for k in range(4):
+            R = S.turn(0, 90 * k, 0)
+            for y, h in ((1.68, .72), (3.4, 2.0)):                 # long panels between the collars
+                m.add(brick((.24, h, .1), .3), "rib", at=R @ np.array((0, y, .32)), rot=(0, 90 * k, 0))
+        for y in (2.16, 4.52):
+            m.add(S.prism(1.02, .14, 1.02, .24, .04), "gold2", at=(0, y + .1, 0))
+            m.add(S.prism(.84, .3, .84, .2, .05), "gold", at=(0, y - .06, 0))
+        m.add(brick((1.2, .16, 1.2), .3), "gold", at=(0, 4.86, 0))
+        m.add(brick((1.52, .18, 1.52), .3), "gold2", at=(0, 5.0, 0))
+        m.add(brick((.88, 1.1, .88), .16), "glow", at=(0, 5.62, 0), part="GlowLamp")
+        for x in (-1, 1):
+            for z in (-1, 1):
+                m.add(brick((.2, 1.16, .2), .25), "rib", at=(.56 * x, 5.64, .56 * z))
+        for k in range(4):                                          # bars before the panes
+            R = S.turn(0, 90 * k, 0)
+            m.add(brick((.08, 1.06, .07), .2), "gold", at=R @ np.array((0, 5.64, .5)), rot=(0, 90 * k, 0))
+            m.add(brick((.96, .08, .07), .2), "gold", at=R @ np.array((0, 5.72, .5)), rot=(0, 90 * k, 0))
+        for w, y, h, p in ((1.64, 6.28, .2, "gold2"), (1.24, 6.45, .2, "blue"), (.8, 6.62, .2, "blue"), (.36, 6.8, .26, "gold")):
+            m.add(brick((w, h, w), .28), p, at=(0, y, 0))
+        return m
+
+    WIDE, HIGH, THICK = 1.25, .1, .07                              # FrostIntro.STRIP; how deep the folds are; the cloth
+
+    def folds(deep, thick, n=12):
+        """a corrugated band WIDE along y and `deep` along z, its folds along z, its face to +x; both sides end in a hollow, so strips side by side join"""
+        y = np.linspace(-WIDE / 2, WIDE / 2, n + 1)
+        x = -HIGH * np.cos(4 * np.pi * y / WIDE) * np.where(y < 0, 1, .8) - np.where(y < 0, 0, .2 * HIGH)
+        face, back = np.c_[x, y], np.c_[x - thick, y][::-1]
+        ring = np.concatenate([face, back])
+        s = S.loft([[(a, b, z) for a, b in ring] for z in (-deep / 2, deep / 2)], 60)
+        return s if S._volume(s) > 0 else S.Solid(s.v, [q[::-1] for q in s.f], 60)
+
+    @T.model
+    def EventSheet():
+        """a piece of the red sheet, 1 long (z): dark in the hollows"""
+        return T.Set("EventSheet", grow=1, least=0).add(folds(1, THICK), "cloth", up=(1, 0, 0))
+
+    @T.model
+    def EventHem():
+        """its hem: gold in the same folds, a pale cord over it, two tassels below (+z)"""
+        m = T.Set("EventHem", grow=1, least=0)
+        m.add(folds(.44, THICK + .06).at((.03, 0, 0)), "gold", up=(1, 0, 0))
+        m.add(folds(.09, THICK).at((.09, 0, -.2)), "patch", up=(1, 0, 0))
+        for y in (-WIDE / 4, WIDE / 4):
+            m.add(brick((.15, .17, .13), .3), "gold2", at=(.04, y, .28))
+            m.add(brick((.13, .22, .3), .25, (1, 1)), "gold", at=(.04, y, .46), up=(0, 0, -1))
+        return m
+
+    @T.model
+    def EventFlake():
+        """a snowflake sewn on the sheet, .92 across, its face to +x"""
+        m = T.Set("EventFlake", grow=1, least=0)
+        for k in range(6):
+            R = S.turn(60 * k, 0, 0)
+            m.add(along((.001 * k, 0, 0), R @ np.array((0, .46, 0)) + (.001 * k, 0, 0), .085, .045, z=(1, 0, 0), bevel=0), "patch", up=(1, 0, 0))
+            for s in (-1, 1):
+                m.add(along(R @ np.array((0, .22, 0)) + (.004, 0, 0), R @ np.array((0, .36, .14 * s)) + (.004, 0, 0), .07, .045, z=(1, 0, 0), bevel=0), "patch", up=(1, 0, 0))
+        return m
+
+    T.run("Event")
+
+
 def main():
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    if args[:1] == ["event"]:
+        return events()
     meshes = {n: MAKE[n]() for n in args or MAKE if n in MAKE}
     for n in args or PAIRS:
         if n in PAIRS:

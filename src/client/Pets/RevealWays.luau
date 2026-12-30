@@ -219,16 +219,39 @@ local function eye(env: any, at: number, len: number, shots: { any }, cue: any)
 	local r = env.Ramp
 	window(env, at, shots)
 	local parts: { [string]: BasePart } = {}
+	local slit: Frame? = nil
+	local LID = SKIN:Lerp(Color3.new(), 0.42)
 	cue(math.max(at - 0.6, 0.05), { Do = function()
 		local ball, plastic = Enum.PartType.Ball, Enum.Material.SmoothPlastic
-		parts.white = piece(env, ball, 1.16, RGB(244, 246, 255), plastic)
-		parts.black = piece(env, ball, 0.6, RGB(16, 12, 30), plastic)
-		parts.glint = piece(env, ball, 0.16, WHITE, Enum.Material.Neon)
+		parts.white = piece(env, ball, 1.16, RGB(250, 240, 222), plastic)
+		-- a creature's eye (2026-12-29: it was a bare ball with a black disc): an iris in the pet's colour with a dark rim, a slit, two glints; drawn, so that its edge is clean
+		parts.iris = piece(env, Enum.PartType.Block, 0.84, WHITE, plastic)
+		parts.iris.Size, parts.iris.Transparency = V(0.72, 0.72, 0.05), 1
+		local g = Instance.new("SurfaceGui")
+		g.Face, g.LightInfluence, g.SizingMode, g.CanvasSize = Enum.NormalId.Back, 0.25, Enum.SurfaceGuiSizingMode.FixedSize, Vector2.new(320, 320)
+		local h, sat = env.Color:ToHSV()
+		local hue = if sat < 0.2 then RGB(255, 176, 46) else Color3.fromHSV(h, math.max(sat, 0.75), 1)
+		local function round(x: number, y: number, wide: number, high: number, top: Color3, foot: Color3): Frame
+			local d, c, tone = Instance.new("Frame"), Instance.new("UICorner"), Instance.new("UIGradient")
+			d.AnchorPoint, d.Position, d.Size, d.BorderSizePixel, d.BackgroundColor3 = Vector2.new(0.5, 0.5), UDim2.fromScale(x, y), UDim2.fromScale(wide, high), 0, WHITE
+			c.CornerRadius, c.Parent = UDim.new(0.5, 0), d
+			tone.Color, tone.Rotation, tone.Parent = ColorSequence.new(top, foot), 90, d
+			d.Parent = g
+			return d
+		end
+		local ink = RGB(24, 14, 40)
+		round(0.5, 0.5, 1, 1, hue:Lerp(ink, 0.8), hue:Lerp(ink, 0.7))
+		round(0.5, 0.5, 0.88, 0.88, hue:Lerp(ink, 0.45), hue:Lerp(WHITE, 0.15))
+		round(0.5, 0.54, 0.62, 0.62, hue:Lerp(ink, 0.12), hue:Lerp(WHITE, 0.6))
+		slit = round(0.5, 0.5, 0.2, 0.72, ink, ink)
+		round(0.66, 0.29, 0.2, 0.2, WHITE, WHITE)
+		round(0.35, 0.7, 0.09, 0.09, WHITE, hue:Lerp(WHITE, 0.7))
+		g.Parent = parts.iris
 		parts.lamp = piece(env, Enum.PartType.Block, 0.2, WHITE, plastic)
 		parts.lamp.Transparency = 1
 		light(env, parts.lamp, 0, 7)
 		for _, lid in { "upper", "lower" } do
-			parts[lid] = puff(env, "Shared/PuffB", SKIN) or piece(env, Enum.PartType.Block, 1, SKIN, plastic)
+			parts[lid] = puff(env, "Shared/PuffB", LID) or piece(env, Enum.PartType.Block, 1, LID, plastic)
 			parts[lid].Size = V(1.95, 1, 1.4)
 		end
 	end })
@@ -249,9 +272,10 @@ local function eye(env: any, at: number, len: number, shots: { any }, cue: any)
 		local ball = CFrame.new(env.Cloud.Core()) * face * CFrame.new(0, 0.02 + 0.07 * found, 0.3)
 		local look = ball * turn(-0.16 * found, side, 0)
 		parts.white.CFrame = env.AtCF(ball)
-		parts.black.CFrame = env.AtCF(look * CFrame.new(0, 0, 0.34 - 0.05 * found))
-		parts.black.Size = Vector3.one * (0.56 + 0.14 * found) -- it opens wide at the sight of him
-		parts.glint.CFrame = env.AtCF(look * CFrame.new(0.13, 0.16, 0.56))
+		parts.iris.CFrame = env.AtCF(look * CFrame.new(0, 0, 0.54))
+		if slit then
+			slit.Size = UDim2.fromScale(0.2 + 0.26 * found, 0.72) -- it opens wide at the sight of him
+		end
 		parts.upper.CFrame = env.AtCF(ball * CFrame.new(0, 0.44 + 0.62 * open, 0.18) * turn(0.25 * open, 0, 0))
 		parts.lower.CFrame = env.AtCF(ball * CFrame.new(0, -0.5 - 0.46 * open, 0.16) * turn(-0.2 * open, PI, 0))
 		parts.lamp.CFrame = env.AtCF(ball * CFrame.new(-1, 1.6, 3))

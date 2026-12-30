@@ -4,7 +4,7 @@
   "JetsTable": {
    "parts": {
     "JetsTable": {
-     "tris": 9036,
+     "tris": 9542,
      "centre": [
       0.0,
       -6.25,
@@ -61,7 +61,7 @@
      "glow": true
     }
    },
-   "tris": 9392
+   "tris": 9898
   },
   "JetsLift": {
    "parts": {
@@ -97,10 +97,174 @@
    },
    "tris": 424
   },
+  "JetsHatch": {
+   "parts": {
+    "JetsHatch": {
+     "tris": 1546,
+     "centre": [
+      0.0,
+      -5.5,
+      0.0
+     ],
+     "size": [
+      16.0,
+      13.0,
+      16.0
+     ],
+     "glow": false
+    },
+    "JetsHatch_DoorL": {
+     "tris": 200,
+     "centre": [
+      -2.75,
+      -0.75,
+      0.0
+     ],
+     "size": [
+      5.5,
+      0.5,
+      11.0
+     ],
+     "glow": false
+    },
+    "JetsHatch_DoorR": {
+     "tris": 200,
+     "centre": [
+      2.75,
+      -0.75,
+      0.0
+     ],
+     "size": [
+      5.5,
+      0.5,
+      11.0
+     ],
+     "glow": false
+    },
+    "JetsHatch_GlowRim": {
+     "tris": 592,
+     "centre": [
+      0.0,
+      -0.5,
+      0.0
+     ],
+     "size": [
+      14.0,
+      3.0,
+      14.0
+     ],
+     "glow": true
+    }
+   },
+   "tris": 2538
+  },
+  "JetsLine": {
+   "parts": {
+    "JetsLine": {
+     "tris": 672,
+     "centre": [
+      0.0,
+      0.25,
+      14.75
+     ],
+     "size": [
+      15.0,
+      0.5,
+      25.5
+     ],
+     "glow": false
+    },
+    "JetsLine_GlowL1": {
+     "tris": 88,
+     "centre": [
+      0.0,
+      0.125,
+      26.0
+     ],
+     "size": [
+      13.5,
+      0.25,
+      1.5
+     ],
+     "glow": true
+    },
+    "JetsLine_GlowL2": {
+     "tris": 88,
+     "centre": [
+      0.0,
+      0.125,
+      22.5
+     ],
+     "size": [
+      13.5,
+      0.25,
+      1.5
+     ],
+     "glow": true
+    },
+    "JetsLine_GlowL3": {
+     "tris": 88,
+     "centre": [
+      0.0,
+      0.125,
+      19.0
+     ],
+     "size": [
+      13.5,
+      0.25,
+      1.5
+     ],
+     "glow": true
+    },
+    "JetsLine_GlowL4": {
+     "tris": 88,
+     "centre": [
+      0.0,
+      0.125,
+      10.5
+     ],
+     "size": [
+      13.5,
+      0.25,
+      1.5
+     ],
+     "glow": true
+    },
+    "JetsLine_GlowL5": {
+     "tris": 88,
+     "centre": [
+      0.0,
+      0.125,
+      7.0
+     ],
+     "size": [
+      13.5,
+      0.25,
+      1.5
+     ],
+     "glow": true
+    },
+    "JetsLine_GlowL6": {
+     "tris": 88,
+     "centre": [
+      0.0,
+      0.125,
+      3.5
+     ],
+     "size": [
+      13.5,
+      0.25,
+      1.5
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1200
+  },
   "JetsButton": {
    "parts": {
     "JetsButton": {
-     "tris": 232,
+     "tris": 296,
      "centre": [
       0.0,
       1.05,
@@ -113,22 +277,36 @@
      ],
      "glow": false
     },
-    "JetsButton_TintCap": {
-     "tris": 48,
+    "JetsButton_Cap": {
+     "tris": 592,
      "centre": [
       0.0,
-      2.55,
+      2.625,
       0.0
      ],
      "size": [
-      3.0,
-      0.3,
-      3.0
+      3.3,
+      1.05,
+      3.3
      ],
      "glow": false
+    },
+    "JetsButton_GlowRing": {
+     "tris": 352,
+     "centre": [
+      0.0,
+      2.325,
+      0.0
+     ],
+     "size": [
+      3.9,
+      0.15,
+      3.9
+     ],
+     "glow": true
     }
    },
-   "tris": 280
+   "tris": 1240
   },
   "JetsArmBase": {
    "parts": {

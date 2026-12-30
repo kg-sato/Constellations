@@ -25,6 +25,7 @@ local R, TX = FXKit.recipe, FXKit.T
 local V, CF = Vector3.new, CFrame.new
 local smooth, span = Sets.Smooth, Sets.Span
 local WHITE, GOLD, GILT = Color3.new(1, 1, 1), Color3.fromRGB(244, 170, 44), Color3.fromRGB(255, 190, 72) -- GILT = the wings' gold, which mirrors nothing
+local MARBLE, BRONZE = Color3.fromRGB(206, 204, 220), Color3.fromRGB(196, 118, 24)
 local STONE, NIGHT, ASLEEP = Color3.fromRGB(120, 124, 156), Color3.fromRGB(66, 74, 134), Color3.fromRGB(184, 186, 212) -- they sleep as marble, a shade under the hall's own
 local BAY, FIRST, BAYS = 84, -78, 8
 local ROUND, LAND = V(0, -0.35, -840), V(0, -0.35, -738) -- the temple's middle, and where he lands before its steps
@@ -98,7 +99,7 @@ function Hall.Build(w)
 	S.plinth = {}
 	for i = 1, BAYS do
 		local m = w.Prop("HallPlinth", CF(0, 0, 0))
-		S.plinth[i] = { m = m, trim = Sets.Parts(m, "GlowTrim"), lamp = w.Light(60) }
+		S.plinth[i] = { m = m, trim = Sets.Parts(m, "GlowTrim"), wash = Sets.Parts(m, "TintWash"), lamp = w.Light(60) }
 	end
 	return S
 end
@@ -125,7 +126,8 @@ local function giant(w)
 	local top, neck = me.StandY + 1, me.StandY
 	local parts = {}
 	for _, d in me.Model:GetDescendants() do
-		if d:IsA("BasePart") and d ~= me.Root and d.Transparency < 1 then
+		local worn = d:IsA("BasePart") and d:FindFirstChildWhichIsA("WrapLayer") and d.Position.Y < me.Head.Position.Y - 0.5 * me.Head.Size.Y -- cloth that the engine bends round him: a copy hangs in its first shape, with arms of its own
+		if d:IsA("BasePart") and d ~= me.Root and d.Transparency < 1 and not worn then
 			local rel = from:ToObjectSpace(d.CFrame)
 			table.insert(parts, { d = d, rel = rel })
 			if d == me.Head then
@@ -164,33 +166,57 @@ local function giant(w)
 					x.Scale *= k
 					x.Offset *= k
 				end
+			elseif d == me.Head and x:IsA("Decal") then -- his own face, cut into it
+				x.Color3 = NIGHT:Lerp(Color3.new(), 0.3)
+				g.face = x
 			elseif not x:IsA("DataModelMesh") then
 				x:Destroy()
 			end
 		end
+		local skin = nil
 		if p:IsA("MeshPart") then
-			p.TextureID = ""
+			if d == me.Head and not g.face and d.TextureID ~= "" then -- his face is painted on the head's own picture: that on a mesh whose colour can be laid over it
+				local ok, native = pcall(function()
+					return d.MeshSize
+				end)
+				if ok and native.Magnitude > 0.01 then
+					skin = Instance.new("SpecialMesh")
+					skin.MeshType, skin.MeshId, skin.TextureId, skin.Scale = Enum.MeshType.FileMesh, d.MeshId, d.TextureID, d.Size * k / native
+					skin.VertexColor = V(ASLEEP.R, ASLEEP.G, ASLEEP.B)
+					p:Destroy()
+					p = Instance.new("Part")
+					skin.Parent = p
+				end
+			else
+				p.TextureID = ""
+			end
 		end
 		p.Name = "Giant"
 		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
-		p.Material, p.Color, p.Reflectance = Enum.Material.Marble, ASLEEP, 0
+		p.Material, p.Color, p.Reflectance = if head and d ~= me.Head then Enum.Material.SmoothPlastic else Enum.Material.Marble, ASLEEP, 0 -- (on hair the grain is drawn out into smears)
 		p.Size = d.Size * k
 		p.CFrame = base * (rel.Rotation + rel.Position * k)
 		p.Parent = w.Folder
 		-- low = where a raised arm hangs again
-		table.insert(g.list, { p = p, y = rel.Position.Y * k, at = p.CFrame, head = head, low = if arm[d.Name] then base * (e.rel.Rotation + e.rel.Position * k) else nil })
+		table.insert(g.list, { p = p, y = rel.Position.Y * k, at = p.CFrame, head = head, hair = head and d ~= me.Head, skin = skin, low = if arm[d.Name] then base * (e.rel.Rotation + e.rel.Position * k) else nil })
 	end
 	local tier = math.clamp(tonumber(State.Profile and State.Profile.EquippedWingTier) or 1, 1, 16)
-	g.wings = Sets.Wings(tier, w.Folder)
-	g.gilt = {}
-	for _, e in g.wings.all do
-		if e.p:IsA("MeshPart") then
-			e.p.TextureID = "" -- the stud tile would hide the stone's and the gold's colour, and so would the colours painted on the wings
-			local s = Sets.Stone(ASLEEP)
-			if s then
-				s.Parent = e.p
-				table.insert(g.gilt, { s = s, glow = e.glow })
+	-- his wings in relief: the pair, and before it the same pair twice more, smaller, each step in another gold. In one plain colour they were sheets
+	g.wings, g.gilt, g.steps = Sets.Wings(tier, w.Folder), {}, {}
+	for i, size in { 1, 0.8, 0.58 } do
+		local wings = if i == 1 then g.wings else Sets.Wings(tier, w.Folder)
+		local tone = if i == 1 then GILT:Lerp(BRONZE, 0.55) elseif i == 2 then GILT else GILT:Lerp(WHITE, 0.34)
+		g.steps[i] = { wings = wings, size = size, on = CF(0, 0, -0.07 * k * (i - 1)) }
+		for _, e in wings.all do
+			if e.p:IsA("MeshPart") then
+				e.p.TextureID = "" -- the stud tile would hide the stone's and the gold's colour, and so would the colours painted on the wings
+				local s = Sets.Stone(ASLEEP)
+				if s then
+					s.Parent = e.p
+					table.insert(g.gilt, { s = s, tone = if e.glow then tone:Lerp(WHITE, 0.4) else tone })
+				end
 			end
+			table.insert(g.gilt, { p = e.p, tone = if e.glow then GOLD:Lerp(WHITE, 0.35) else tone })
 		end
 	end
 	g.ws = math.min(196 / g.wings.Span, k * 1.1)
@@ -264,7 +290,7 @@ function Hall.Film(w)
 			local foot = box.Position.Y - ext.Y / 2
 			local k = math.min(96 / ext.Y, 84 / ext.X, 104 / ext.Z)
 			m:ScaleTo(m:GetScale() * k)
-			local s = { m = m, side = side, z = z, i = i, pose = -1, tall = ext.Y * k, deep = ext.Z * k, cf = w.Space * CF(side * ASIDE, 36, z), at = when(z + 74), on = K.hero + WAVE + STEP * (BAYS - i), u = -1, trim = b.trim, lamp = b.lamp, def = def, parts = {}, color = Sets.RarityColor(def.Rarity) }
+			local s = { m = m, side = side, z = z, i = i, pose = -1, tall = ext.Y * k, deep = ext.Z * k, cf = w.Space * CF(side * ASIDE, 36, z), at = when(z + 74), on = K.hero + WAVE + STEP * (BAYS - i), u = -1, trim = b.trim, wash = b.wash, lamp = b.lamp, def = def, parts = {}, color = Sets.RarityColor(def.Rarity) }
 			for _, p in m:GetDescendants() do
 				if p:IsA("BasePart") then
 					p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
@@ -345,8 +371,9 @@ function Hall.Film(w)
 		cue(s.at, { Sfx = "RevealPop", Opts = { Pitch = 0.75 + 0.07 * n, Volume = 0.6 }, Shake = { 0.6 + 0.05 * n, 0.3 }, Do = function()
 			local mid = s.cf.Position + V(0, s.tall * 0.5, 0)
 			-- before its chest: the light hides how the stone turns into fur
-			FX.Burst("HallWake", function()
-				return FXKit.layers(Sets.Core(80), R.twinkles(16), R.embers(26, 80))
+			local close = s.i == 5 -- the lens stands right before this one's face: in the full glow the picture went white as it woke
+			FX.Burst(if close then "HallWakeNear" else "HallWake", function()
+				return FXKit.layers(Sets.Core(if close then 26 else 80), R.twinkles(16), R.embers(26, 80))
 			end, (s.cf * CF(-0.1 * s.side * s.deep, 0.42 * s.tall, 0.5 * s.deep + 6)).Position, s.color, 1)
 			-- the stone breaks off it
 			FX.Chunks({ At = mid, N = 22, R = s.tall * 0.42, Dir = V(-s.side * 0.5, 0.25, 0.7), Spread = 1.1, Speed = 74, Size = { 3, 9 }, Life = 1.5, G = 74, Colors = { STONE, ASLEEP, Color3.fromRGB(206, 208, 226) } })
@@ -357,7 +384,7 @@ function Hall.Film(w)
 		sound(s.at + 0.02, "RockDebris", { Volume = 0.35 })
 		cue(s.at + 0.3, { Sfx = "HitBoom", Opts = { Volume = 0.3, Pitch = 1.1 }, Do = function()
 			local p = w.Space * V(s.side * ASIDE, 36, s.z)
-			FX.Dust({ At = p, N = 10, R = 26, Out = 44, S0 = 6, S1 = 20, Life = 1.1, Color = WHITE:Lerp(accent, 0.15), Alpha = 0.5 })
+			FX.Dust({ At = p + V(0, 1, 0), N = 10, R = 24, Out = 24, S0 = 4, S1 = 12, Life = 1, Color = WHITE:Lerp(accent, 0.15), Alpha = 0.6, Clear = (workspace.CurrentCamera.CFrame.Position - p) * V(1, 0, 1) }) -- at its feet, none at the lens: it hid who wakes there
 		end })
 	end
 	sound(K.land - 0.2, "Hush", { For = 0.22, To = 0.25 })
@@ -463,7 +490,7 @@ function Hall.Film(w)
 		return me.Head.Position - V(0, 0.35, 0)
 	end, Mm = { 36, 44 }, Hand = 0.35, Soft = 0.2 })
 	-- 10: from him backwards and up, past the statue's front to beside its head; a still view (Reduced Motion) is up there at once
-	local x = math.clamp(w.giant.side + 6, 36, 46)
+	local x = math.clamp(w.giant.side + 9, 39, 49)
 	local way = Sets.Curve(crane(x))
 	local function up()
 		return if w.Calm then 1 else smooth(span(w.Film.T, K.hero + 0.1, K.hero + 1.45)) ^ 0.8
@@ -471,7 +498,7 @@ function Hall.Film(w)
 	shot({ At = K.hero, Cam = function()
 		return w.Space * (way(up()))
 	end, Look = function()
-		return w.Space * V(0, 1.6, ALONE.Z):Lerp(V(x - 118, -6, -605), smooth(span(up(), 0.3, 1))) -- he on the left, the golden head on the right
+		return w.Space * V(0, 1.6, ALONE.Z):Lerp(V(x - 103, -17, -605), smooth(span(up(), 0.3, 1))) -- he on the left, the golden head on the right
 	end, Mm = if w.Calm then 19 else { 26, 19 }, Hand = 0.12, Ease = "Out", Grade = { Tint = Color3.fromRGB(255, 246, 226), Contrast = 0.08, Saturation = 0.12, In = 0.4 } })
 
 	for i, s in shots do
@@ -532,7 +559,11 @@ function Hall.Step(w, film, dt)
 		local dim = if T < K.hero then dark else 0.1 + 0.9 * span(T, s.on, s.on + 0.12)
 		if u ~= s.shone or dim ~= s.dim then
 			s.shone, s.dim = u, dim
-			Sets.Paint(s.trim, NIGHT:Lerp(s.color:Lerp(WHITE, 0.22):Lerp(NIGHT, 0.46), u * dim))
+			Sets.Paint(s.trim, NIGHT:Lerp(s.color:Lerp(WHITE, 0.5), u * dim)) -- the light in the groove, and what of it lies on the stone at both sides
+			for _, p in s.trim do
+				p.Material = if u * dim > 0.05 then Enum.Material.Neon else Enum.Material.SmoothPlastic -- unlit it is a dark groove, not a blue tape
+			end
+			Sets.Paint(s.wash, MARBLE:Lerp(s.color:Lerp(WHITE, 0.2), 0.6 * u * dim))
 			Sets.Paint(S.run[s.i - 1], NIGHT:Lerp(w.accent:Lerp(NIGHT, 0.4), u * dim))
 			s.lamp.Brightness = 2.9 * dim -- the same asleep and awake: a phone takes a changed lamp over piece by piece, with hard edges across the face
 		end
@@ -585,34 +616,43 @@ function Hall.Step(w, film, dt)
 			if u ~= e.u then
 				e.u = u
 				e.p.Color = ASLEEP:Lerp(GOLD, u):Lerp(WHITE, 0.4 * math.sin(math.pi * u))
-				e.p.Material = if u > 0.5 then Enum.Material.SmoothPlastic else Enum.Material.Marble
+				if e.skin then
+					local c = ASLEEP:Lerp(GILT, u):Lerp(WHITE, 0.4 * math.sin(math.pi * u))
+					e.skin.VertexColor = V(c.R, c.G, c.B)
+				end
+				e.p.Material = if u > 0.5 or e.hair then Enum.Material.SmoothPlastic else Enum.Material.Marble
 				e.p.Reflectance = 0.16 * u -- without the sky in it the gold reads as brown paint
 			end
+		end
+		if g.face then
+			g.face.Color3 = NIGHT:Lerp(Color3.new(), 0.3):Lerp(Color3.fromRGB(104, 52, 6), smooth((front - 0.86 * TALL) / 14))
 		end
 		Sets.Paint(S.ring, NIGHT:Lerp(GOLD, smooth((front + 14) / 20)))
 	end
 	local lit = smooth((front - TALL * 0.7) / 40)
 	if lit ~= g.lit then
 		g.lit = lit
-		for _, e in g.wings.all do
-			e.p.Color = ASLEEP:Lerp(if e.glow then GOLD:Lerp(WHITE, 0.35) else GOLD, lit)
-			e.p.Material = if lit > 0.5 then Enum.Material.SmoothPlastic else Enum.Material.Marble
-			e.p.Reflectance = 0.16 * lit
-		end
 		for _, e in g.gilt do
-			e.s.Color = ASLEEP:Lerp(if e.glow then GILT:Lerp(WHITE, 0.4) else GILT, lit)
+			if e.s then
+				e.s.Color = ASLEEP:Lerp(e.tone, lit)
+			else
+				e.p.Color, e.p.Reflectance = ASLEEP:Lerp(e.tone, lit), 0.16 * lit
+				e.p.Material = if lit > 0.5 then Enum.Material.SmoothPlastic else Enum.Material.Marble
+			end
 		end
 	end
 	local o = smooth(span(T, K.open, K.snap))
 	local settle = math.sin(math.pi * span(T, K.snap, K.snap + 0.5)) * 7
 	if o ~= g.o or settle ~= g.settle then
 		g.o, g.settle = o, settle
-		g.wings:Pose(g.back, 26 * o - settle, 74 * (1 - o) - 8 * o, 16 * o - settle * 1.4, 80 * (1 - o) - 12 * o, g.ws)
+		for _, s in g.steps do
+			s.wings:Pose(g.back * s.on, 26 * o - settle, 74 * (1 - o) - 8 * o, 16 * o - settle * 1.4, 80 * (1 - o) - 12 * o, g.ws * s.size)
+		end
 	end
 	if back then -- out of the picture its arms have come down (over a raised one the lens would see nothing of the hall) and it has bowed its head to him
-		local nod = math.rad(-14 - 16 * math.sin(math.pi * smooth(span(T, K.hero + NOD, K.hero + NOD + 0.8))))
+		local nod = math.rad(-3 - 17 * math.sin(math.pi * smooth(span(T, K.hero + NOD, K.hero + NOD + 0.8))))
 		if nod ~= g.nod then
-			local turn = g.neck * CFrame.Angles(nod, 0, 0) * g.neck:Inverse()
+			local turn = g.neck * CFrame.Angles(0, math.rad(66), 0) * CFrame.Angles(nod, 0, 0) * g.neck:Inverse() -- half to the lens beside it: from there one saw no eye and no cheek
 			for _, e in g.list do
 				if e.head then
 					e.p.CFrame = turn * e.at
@@ -680,7 +720,9 @@ function Hall.Clean(w)
 	for _, e in w.giant.list do
 		e.p:Destroy()
 	end
-	w.giant.wings.Model:Destroy()
+	for _, s in w.giant.steps do
+		s.wings.Model:Destroy()
+	end
 end
 
 return Hall

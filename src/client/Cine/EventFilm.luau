@@ -37,6 +37,11 @@ local HANG = 0.7 -- seconds before the hit that he hangs still
 local ZOOM = 0.3 -- after the hit: the far lens is wide open
 -- seconds after the hit: the cut to ahead of him, the front at him, he folds, the cut to the ground, his feet, the end
 local AHEAD, FRONT, FOLD, GROUND, DOWN, LAST = 0.75, 1.3, 1.75, 2.15, 2.8, 3.3
+-- the pictures of light these films draw with: loaded only as they are drawn, the first bolt of a session is a blur
+local LIGHTS = {}
+for _, name in { "vfx_bolt_long", "aura_ray", "vfx_glow", "vfx_star4", "vfx_beam_long" } do
+	table.insert(LIGHTS, FXKit.tex(name))
+end
 local HIGH = 126 -- where he hangs: over the gate and its windmill (their top is at 103)
 local WHITE = Color3.new(1, 1, 1)
 
@@ -178,7 +183,40 @@ function EventFilm.Measure(F, K)
 		local g = workspace:Raycast(p + V(0, 3, 0), V(0, -5, 0), rays)
 		return if g then V(p.X, math.max(p.Y, g.Position.Y + 0.9), p.Z) else p
 	end
-	return { State = State, Char = char, View = view, Lens = lens, F = F, P = P, Foot = foot, Tall = P.Y - foot.Y, Rays = rays, Home = home, Low = low, Level = level, K = K,
+	-- what stands in the valley before a light in the sky (since the sections have walls and gates, nothing is to be seen of the sun from the hub):
+	-- Step() a few models a frame, long before the picture; Hide(on) while the lens looks up there. from = the lens, dir = to the light, wide = degrees left free round it
+	local function clear(from, dir, wide)
+		local away, todo = { Parts = {}, Fx = {} }, {}
+		local road = workspace:FindFirstChild("SkyCorridor")
+		for _, name in { "SectionGates", "FloatingDecor", "StormClouds" } do
+			local all = road and road:FindFirstChild(name)
+			for _, m in if all then all:GetChildren() else {} do
+				for _, q in if m:IsA("Model") then { m } else m:GetChildren() do
+					for _, piece in if q.Name == "SectionWalls" then q:GetChildren() else { q } do
+						if piece:IsA("Model") then
+							table.insert(todo, piece)
+						end
+					end
+				end
+			end
+		end
+		return {
+			Step = function()
+				for _ = 1, math.min(#todo, 14) do
+					local m = table.remove(todo)
+					local cf, size = m:GetBoundingBox()
+					local d = cf.Position - from
+					if d.Magnitude > 1 and math.acos(math.clamp(d.Unit:Dot(dir.Unit), -1, 1)) < math.rad(wide) + math.atan(0.42 * math.max(size.X, size.Y) / d.Magnitude) then
+						FlightFilm.Cover(away, m)
+					end
+				end
+			end,
+			Hide = function(on)
+				FlightFilm.Hide(away, on)
+			end,
+		}
+	end
+	return { Clear = clear, State = State, Char = char, View = view, Lens = lens, F = F, P = P, Foot = foot, Tall = P.Y - foot.Y, Rays = rays, Home = home, Low = low, Level = level, K = K,
 		Put = put, Land = release, Tip = tip, Watch = watcher(), Over = over }
 end
 
@@ -197,6 +235,7 @@ function EventFilm.Play(o)
 	if not place then
 		return nil
 	end
+	task.spawn(FXKit.load, LIGHTS)
 	local State, view, lens, P, foot, rays, home, low, level, put, release = place.State, place.View, place.Lens, place.P, place.Foot, place.Rays, place.Home, place.Low, place.Level, place.Put, place.Land
 	local head = place.Char.Head.Position
 
@@ -308,6 +347,7 @@ function EventFilm.Play(o)
 	-- 2: far behind and below him, on the line from the light through him, as he comes up into the picture; it creeps up on him
 	local seat, mid = EventArrival.Aim(D, 0, look.Up), EventArrival.Aim(D, 0, look.Mid)
 	local STAND = H + V(0, 1, 0) - seat * reach(H, -seat, 104)
+	local valley = place.Clear(STAND, D, 13)
 	local function farEye()
 		return STAND + D * (7 * (film.T - OVER))
 	end
@@ -451,6 +491,8 @@ function EventFilm.Play(o)
 			local t = f.T
 			put(CFrame.new(hero(t)) * stance(t))
 			FlightFilm.Hide(away, t < K + DOWN)
+			valley.Step()
+			valley.Hide(t > OVER and t < K + AHEAD)
 			power = math.max(0, power - dt * f.Speed * 2.4)
 			if t > OVER and t < K + DOWN then
 				power = math.max(power, if t > K then 0.55 else 0) -- never lost in the dark on his way
@@ -496,6 +538,7 @@ function EventFilm.Play(o)
 		Done = function()
 			lamp:Destroy()
 			FlightFilm.Hide(away, false)
+			valley.Hide(false)
 			release()
 		end,
 	})

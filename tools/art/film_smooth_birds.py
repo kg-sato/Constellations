@@ -154,7 +154,9 @@ def head(f):
     look = A((math.sin(turn_), -math.cos(turn_), 0))
     ball = A((2.18, -4.5, 1.75)) * k
     window(K.eye_frame(clay, "Head", ball + look * .28, look, ROYAL), ROYAL, SNOW, ((30, 40, 110), (22, 30, 88), (14, 20, 64)), -13)
-    K.brow(h, GOLD, ((.05, -.90, .36), (.34, -.98, .39), (.72, -.62, .50), (1.02, -.14, .66), (1.20, .30, .92)), .17, .10)
+    # its brows: short gold feathers that lie over each other from the root of the beak to the temple, close to the head, each a little further round
+    for p, way, long, wide in (((.78, -.26, .46), (.02, 1, .10), 1.10, .22), ((.62, -.50, .45), (.36, .92, .12), 1.20, .25), ((.36, -.74, .41), (.72, .62, .15), 1.20, .26), ((.10, -.88, .36), (.90, .22, .17), 1.05, .24)):
+        W.plume(h, p, way, long, wide, (GOLD, GOLD, PALE), up=(.30, -.62, 1), thick=.13, bend=.10)
     W.bill(h, ((-.52, .02, .36, .30), (-.94, .05, .35, .285), (-1.36, .01, .29, .235), (-1.72, -.14, .21, .170), (-1.95, -.40, .135, .110), (-1.93, -.76, .035, .035)), (EMBER, GOLD, GOLD, PALE, PALE), hole=(A((.30, -.86, .16)), WINE))
     W.mouth(j, [(-.30, -.56, -.30, .30, .30, .08), (-.80, -.53, -.30, .26, .27, .07), (-1.24, -.48, -.30, .18, .19, .05), (-1.58, -.43, -.33, .08, .09, .02)], EMBER, WINE, PINK, long=(.46, .34))
     for p, way, long, wide, tones in (((.34, .10, -.40), (.10, 1, -.26), 1.8, .34, (SNOW, ICE)), ((.60, .04, -.22), (.16, 1, -.12), 2.1, .36, (ICE, CYAN)), ((.68, .06, .04), (.22, 1, .06), 2.5, .36, (AZURE, CYAN)),

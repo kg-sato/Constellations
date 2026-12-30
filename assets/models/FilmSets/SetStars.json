@@ -40,6 +40,53 @@
    },
    "tris": 1840
   },
+  "StarsStone": {
+   "parts": {
+    "StarsStone": {
+     "tris": 1587,
+     "centre": [
+      0.0,
+      -0.36,
+      0.0806
+     ],
+     "size": [
+      1.6042,
+      0.72,
+      1.5257
+     ],
+     "glow": false
+    },
+    "StarsStone_GlowRim": {
+     "tris": 356,
+     "centre": [
+      0.0,
+      -0.12,
+      0.0916
+     ],
+     "size": [
+      1.8236,
+      0.16,
+      1.7345
+     ],
+     "glow": true
+    },
+    "StarsStone_GlowHeart": {
+     "tris": 148,
+     "centre": [
+      0.0,
+      0.005,
+      0.042
+     ],
+     "size": [
+      0.837,
+      0.03,
+      0.796
+     ],
+     "glow": true
+    }
+   },
+   "tris": 2091
+  },
   "StarsStar": {
    "parts": {
     "StarsStar": {

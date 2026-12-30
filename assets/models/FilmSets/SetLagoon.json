@@ -37,40 +37,68 @@
   "LagoonArch": {
    "parts": {
     "LagoonArch": {
-     "tris": 2370,
+     "tris": 2366,
      "centre": [
       0.0,
-      16.875,
+      16.25,
       0.0
      ],
      "size": [
       140.0,
-      123.75,
+      122.5,
       35.0
+     ],
+     "glow": false
+    },
+    "LagoonArch_Kelp": {
+     "tris": 1402,
+     "centre": [
+      2.1875,
+      26.5625,
+      -0.3125
+     ],
+     "size": [
+      84.375,
+      33.125,
+      13.125
      ],
      "glow": false
     }
    },
-   "tris": 2370
+   "tris": 3768
   },
   "LagoonReef": {
    "parts": {
     "LagoonReef": {
-     "tris": 850,
+     "tris": 1700,
      "centre": [
       -0.625,
-      -12.5,
+      -12.1875,
       0.0
      ],
      "size": [
       26.25,
-      50.0,
+      50.625,
       20.0
+     ],
+     "glow": false
+    },
+    "LagoonReef_Kelp": {
+     "tris": 600,
+     "centre": [
+      0.3125,
+      3.125,
+      0.0
+     ],
+     "size": [
+      20.625,
+      10.0,
+      15.0
      ],
      "glow": false
     }
    },
-   "tris": 850
+   "tris": 2300
   },
   "LagoonRing": {
    "parts": {

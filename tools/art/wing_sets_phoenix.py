@@ -107,7 +107,7 @@ def PhoenixNest():
 # ------------------------------------------------------------------------------------------------ the egg
 
 EH, EW = 26.0, 19.4
-WINDOW = 9.7                                                           # how high in the egg the eye is
+WINDOW = 8.5                                                           # how high in the egg the eye is
 
 
 def shell(t):
@@ -120,10 +120,18 @@ def shell(t):
     return at(t), np.array((d[1], -d[0]))
 
 
+PALM = (-1.75, -1.5)                                                   # where his hand lies on the pane, from the middle of the window
+T.paint("plume", (26, 62, 168), (62, 128, 230))
+T.paint("plume2", (52, 112, 220), (112, 184, 248))
+T.paint("plume3", (108, 176, 246), (206, 236, 255))
+T.paint("pane", (84, 150, 236), (150, 212, 255))
+
+
 @T.model
 def PhoenixEgg():
     """26 high, a shell of cubes in blocks of one to three tones that stand out or lie back by a cube. Its pieces: Cup, Mid1 to 6, Up1 to 5, Hat, Window (a
-    wreath with dark ice in it); GlowCore shines through when they part"""
+    wreath, frost at its edge, and the feathers round the eye deep in it); before it the pane: Ice (the film makes it clear), IceShine (what it mirrors), Crack (from
+    PALM on, where his hand lies); GlowPrint = what his hand melts, its 0, 0, 0 is the hand. GlowCore shines through when they part"""
     cell = .8
     m = F.Set("PhoenixEgg", loose=True)
     ts = np.linspace(-90, 90, 181)
@@ -161,7 +169,41 @@ def PhoenixEgg():
             at(str(name)).put(str(k), on & (part == name) & (tone == k))
     g = at("Window")
     F.blocks(g, (w < 5.2) & (w > 3.2) & front & (Z > win[2] - 3.6) & (Z < win[2] + .7 - .1 * w), ("Snow", "IceL"), 2.6, 3)
-    g.put("Pane", (w <= 3.4) & front & (Z > win[2] - 3) & (Z < win[2] - 1.7))
+    g.put("Pane", (w <= 3.4) & front & (Z > win[2] - 3) & (Z < win[2] - 2.2))
+    # the bird behind it: two rows of feathers lie round the eye like a flower
+    eye, r = np.array((0, WINDOW - .1, win[2] - 2.3)), np.random.default_rng(6)
+    for far, n, long, wide, tone, lift in ((2.55, 9, 1.9, 1.7, ("plume", "plume2"), 0), (1.85, 7, 1.5, 1.5, ("plume2", "plume3"), .35)):
+        for i in range(n):
+            t = 360 * (i + r.uniform(-.12, .12)) / n
+            way_ = np.array((math.sin(math.radians(t)), math.cos(math.radians(t)), 0))
+            m.add(brick((wide, long, .45), .3, (.55, .8)), tone[i % 2], part="Window", at=tuple(eye + way_ * far + (0, 0, lift)), rot=S.turn(0, 0, -t) @ S.turn(-16, 0, 0))
+    # the pane. Its cubes are half as large, and it is moved a little so that no two faces lie in one plane
+    c = .4
+    lo, hi = (-4.8, WINDOW - 4.8, 6), (4.8, WINDOW + 4.8, 11.2)
+    lay = np.floor((win[2] - .1) / c) * c                              # the back of the pane
+    disc = lambda r, n, wave=0: [(r * (1 + wave * math.sin(3 * t + 1) + wave * math.sin(5 * t)) * math.cos(t), r * (1 + wave * math.sin(3 * t + 1) + wave * math.sin(5 * t)) * math.sin(t)) for t in np.arange(n) * math.tau / n]      # noqa: E731
+    m.add(S.plate(disc(3.6, 20), .3, .04), "pane", part="Ice", at=(0, WINDOW, lay + .22))
+    flat = lambda g, z: (g.Z > z) & (g.Z < z + c)                      # noqa: E731
+    frost = m.cubes(c, lo, hi, "Window", at=(0, 0, .13))
+    x, y = frost.X, frost.Y - WINDOW
+    q, a = np.hypot(x, y), np.arctan2(y, x)
+    reach = 3.05 - .55 * np.abs(np.sin(3.5 * a + 1)) - .7 * K.hash3(np.floor(a * 7).astype(int), 2, 0, 5) ** 2
+    far = np.hypot(x - PALM[0], y - PALM[1])
+    frost.put("Snow", (q > reach) & (q < 3.9) & flat(frost, lay) & (far > 1.1))
+    frost.put("IceL", (q > reach + .1) & (q < 3.9) & flat(frost, lay + c) & (q > 2.9) & (far > 1.3))
+    for a0, a1, b0, b1 in ((-.5, .5, -1.0, 2.5), (.95, 1.35, -1.3, 2.1)):    # two slanting streaks of light
+        m.add(S.plate([(a0 - .45 * b0, b0), (a1 - .45 * b0, b0), (a1 - .45 * b1, b1), (a0 - .45 * b1, b1)], .03, .01), "snow", part="IceShine", at=(.5, WINDOW, lay + c + .02))
+    for i, (deg, long) in enumerate(((66, 4.4), (24, 4.0), (104, 2.7), (-16, 3.2), (152, 1.5), (-62, 1.3))):
+        pts, t = [np.array((*PALM, 0.0))], math.radians(deg)
+        for k in range(5):                                             # a crooked line, thinner towards its end
+            pts.append(pts[-1] + long / 5 * np.array((math.cos(t + (.5 if k % 2 else -.4)), math.sin(t + (.5 if k % 2 else -.4)), 0)))
+            if k == 2 and i < 2:                                       # and a twig of it
+                e = pts[-1] + .8 * np.array((math.cos(t + (1 if i % 2 else -1)), math.sin(t + (1 if i % 2 else -1)), 0))
+                m.add(S.tube([p + (0, WINDOW, lay + c + .06) for p in (pts[-1], e)], [.045, .012], 3, soft=20), "snow", part="Crack")
+        pts = [p for p in pts if math.hypot(p[0], p[1]) < 3.2]
+        if len(pts) > 1:
+            m.add(S.tube([p + (0, WINDOW, lay + c + .06) for p in pts], list(np.linspace(.085, .02, len(pts))), 3, soft=20), "snow", part="Crack")
+    m.add(S.plate(disc(.95, 24, .09), .1, .04), "glow", part="GlowPrint")
     return m
 
 

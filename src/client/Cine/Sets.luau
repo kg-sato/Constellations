@@ -304,7 +304,7 @@ Sets.CLOUDS, Sets.CURTAIN = FXKit.tex("vfx_cloud_strip") or FXKit.T.beamSoft, FX
 local ARCS, BEND, LEAN = 8, 4 / 3 * math.tan(math.pi / 16), CFrame.Angles(math.rad(22), 0, 0) -- a ring is eight curved beams that lean outward
 local FADE = {} -- how see-through a ring is, by twelfths of its life
 for i = 0, 12 do
-	FADE[i] = NumberSequence.new(1 - 0.95 * (1 - i / 12) ^ 1.2)
+	FADE[i] = NumberSequence.new(1 - 0.8 * (1 - i / 12) ^ 1.2)
 end
 local shocks, dusts, fires, nextShock, nextDust = {}, {}, {}, 0, 0
 
@@ -324,8 +324,11 @@ end
 local function buildFx()
 	fxFolder = Instance.new("Folder")
 	fxFolder.Name = "FilmFX"
-	for i = 1, BLOCKS do
-		local p = ghost(Instance.new("Part"))
+	for i = 1, BLOCKS do -- broken blocks of the game with studs on them, nearly white (tools/art/film_bits.py); plain ones while that pack is missing
+		local set = assets()
+		local bit = set and set:FindFirstChild("FilmBit" .. (i - 1) % 3 + 1)
+		local src = bit and bit:FindFirstChildWhichIsA("BasePart")
+		local p = ghost(if src then src:Clone() else Instance.new("Part"))
 		p.Name, p.Transparency, p.Size = "Block", 1, Vector3.one
 		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
 		p.Parent = fxFolder
@@ -352,7 +355,7 @@ local function buildFx()
 		for i = 1, ARCS do
 			local b = Instance.new("Beam")
 			b.Attachment0, b.Attachment1, b.Texture = r.ends[i], r.ends[i % ARCS + 1], SHOCK_STRIP
-			b.TextureMode, b.TextureLength, b.TextureSpeed, b.Segments = Enum.TextureMode.Stretch, 1, 0, 6
+			b.TextureMode, b.TextureLength, b.TextureSpeed, b.Segments = Enum.TextureMode.Stretch, 1, 0, 10
 			b.FaceCamera, b.LightEmission, b.LightInfluence, b.Enabled, b.Parent = false, 1, 0, false, p
 			r.beams[i] = b
 		end
@@ -375,7 +378,8 @@ local function buildFx()
 end
 
 -- o: At, N, R (spread of the start), Dir + Spread (0 = straight, 1 = a wide cone; no Dir = every way), Speed, Size { a, b }, Life,
--- G (gravity, studs/s2), Drag, Colors, Glow (white-hot at first, solid once it has cooled), Cool (the colour it cools to)
+-- G (gravity, studs/s2), Drag, Colors, Glow (white-hot at first, solid once it has cooled), Cool (the colour it cools to), Clear (a face: what would
+-- fly between it and the lens goes the other way). Size gives three sizes: many small ones, a few large ones
 function FX.Chunks(o)
 	local neon = if o.Glow then Enum.Material.Neon else Enum.Material.SmoothPlastic
 	for _ = 1, math.ceil((o.N or 12) * FXKit.DeviceScale) do
@@ -385,8 +389,15 @@ function FX.Chunks(o)
 		if o.Dir then
 			d = (o.Dir + d * (o.Spread or 0.5)).Unit
 		end
-		local s = rng:NextNumber(o.Size[1], o.Size[2])
-		block.mode[k], block.a[k], block.b[k] = BALL, o.At + rng:NextUnitVector() * (o.R or 0), d * o.Speed * rng:NextNumber(0.45, 1)
+		local dice, from = rng:NextNumber(), rng:NextUnitVector() * (o.R or 0)
+		if o.Clear then
+			local to = (workspace.CurrentCamera.CFrame.Position - o.Clear) * Vector3.new(1, 0, 1)
+			to = if to.Magnitude > 0.1 then to.Unit else Vector3.zero
+			d -= to * (d:Dot(to) + math.abs(d:Dot(to)))
+			from -= to * (from:Dot(to) + math.abs(from:Dot(to)))
+		end
+		local s = o.Size[1] + (o.Size[2] - o.Size[1]) * (if dice < 0.5 then 0.1 elseif dice < 0.84 then 0.45 else 1) * rng:NextNumber(0.85, 1)
+		block.mode[k], block.a[k], block.b[k] = BALL, o.At + from, d * o.Speed * rng:NextNumber(0.45, 1)
 		block.rot[k], block.spin[k] = CFrame.Angles(rng:NextNumber(0, 6), rng:NextNumber(0, 6), 0), rng:NextUnitVector() * rng:NextNumber(2, 9)
 		block.age[k], block.life[k], block.wait[k], block.g[k], block.drag[k] = 0, (o.Life or 1.6) * rng:NextNumber(0.7, 1.15), 0, o.G or 60, o.Drag or 0.4
 		block.size[k], block.done[k] = Vector3.new(s, s * rng:NextNumber(0.6, 1), s * rng:NextNumber(0.6, 1)), nil
@@ -729,11 +740,11 @@ local function stepFx(dt, speed)
 				hideShock(r)
 			else
 				local R = r.r0 + (r.r1 - r.r0) * (1 - (1 - u) ^ 2.6)
-				local foot = CFrame.new(0, 0, R) * LEAN
+				local wide, bend = r.h * math.min(1, 0.25 + u * 6) * (1 - 0.75 * u * u), R * BEND
+				local foot = CFrame.new(0, if r.lies then -0.09 * wide else 0, R) * LEAN -- on a floor its white line lies under it: seen, it was the hard rim of a bowl
 				for i, a in r.ends do
 					a.CFrame = r.turn[i] * foot
 				end
-				local wide, bend = r.h * math.min(1, 0.25 + u * 6) * (1 - 0.75 * u * u), R * BEND
 				local n = math.floor(u * 12)
 				for _, b in r.beams do
 					b.Width0, b.Width1, b.CurveSize0, b.CurveSize1 = wide, wide, bend, bend
@@ -743,7 +754,7 @@ local function stepFx(dt, speed)
 				end
 				r.step = n
 				if r.lies then
-					r.floor.Size, r.decal.Transparency = Vector3.new(R * 2.33, 0.05, R * 2.33), 0.3 + 0.7 * u -- the line sits at 0.86 of the picture
+					r.floor.Size, r.decal.Transparency = Vector3.new(R * 2.33, 0.05, R * 2.33), 0.2 + 0.8 * u -- the line sits at 0.86 of the picture
 				end
 			end
 		end

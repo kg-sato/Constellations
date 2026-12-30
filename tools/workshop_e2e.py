@@ -564,7 +564,7 @@ def solo():
               and on.get("after", {}).get("off") == "" and (on.get("fx", {}).get("WsTrail") or 0) > 0 and (on.get("fx", {}).get("WsBurst") or 0) > 0,
               f"off: attr '{off.get('after', {}).get('off')}' wing {json.dumps(off.get('fx'))}; on: attr '{on.get('after', {}).get('off')}' wing {json.dumps(on.get('fx'))}")
 
-        # --- Flap Burst's sound on training feathers, then a flight with Glide 3 (0.75 s)
+        # --- Flap Burst's sound on training feathers, then a flight with level 4 (glide 1 s)
         tr2 = grab("TRAIN", run(TRAIN.replace("__SECS__", "6")))
         rep["train_fx"] = tr2
         check("Flap Burst sound on the own training feathers (2D, quiet)", has(tr2, "FxFlapBurst"),
@@ -574,7 +574,7 @@ def solo():
         f["lag"] = lagged
         rep["fly_t4"] = f
         print("home", home(), flush=True)
-        fly_checks("flight tier 4, Glide 3", f, 3)
+        fly_checks("flight tier 4, Glide 4", f, 4)
         check("take-off sounds: Flap Burst puff (2D; the swish may give way to the whoosh)", has(f, "FxFlapBurst"),
               "; ".join(x for x in f.get("sfx", []) if " Fx" in x)[:400] or "none")
 

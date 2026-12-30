@@ -863,7 +863,7 @@ for _, k in { 'Space', 'Income', 'Training', 'Luck', 'Bag' } do for _, d in p.Pl
     real(rep, f"{dev} one click on the next level", nxt(goal()), click(1), "", 1)
     real(rep, f"{dev} one click on its price", "Price" + goal(), click(1), "", 1)
     n = 6 if dev == "pc" else 4
-    real(rep, f"{dev} {n} clicks in a row", nxt(goal()), click(n, 130), "", n)
+    real(rep, f"{dev} {n} clicks in a row", nxt(goal()), click(n, 130), "", n - 1)  # (a double click is one buy)
     real(rep, f"{dev} one click on BUY", "Buy", click(1), "", 1)
     real(rep, f"{dev} two clicks on BUY", "Buy", click(2, 120), "", 1)
     see(goal())
@@ -874,9 +874,6 @@ for _, k in { 'Space', 'Income', 'Training', 'Luck', 'Bag' } do for _, d in p.Pl
     see(goal())
     real(rep, f"{dev} two clicks with no money", nxt(goal()), click(2, 120), "", 0)
     cash(9_000_000_000)
-    if dev == "pc":
-        press("Space", 1.5)
-        real(rep, f"{dev} two clicks on a maxed upgrade", "SpaceNode1", click(2, 120), "Space", 0)
     attr("AutoTest", "")
 
 

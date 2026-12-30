@@ -21,6 +21,11 @@ S, K = T.S, T.K
 F.section(15, rockw=("RockD", "RockL"), coral=("CoralD", "CoralL"), coral2=("Sun", "SunL"), coral3=("Violet", "VioletL"))
 F.tone("Night", (40, 44, 96))
 F.tone("Kelp", (64, 170, 140))
+F.tone("KelpD", (42, 128, 122))
+F.tone("KelpL", (142, 218, 150))
+F.tone("CoralT", (255, 206, 196))                                        # the tips of the corals
+F.tone("VioletT", (222, 204, 255))
+F.tone("SunT", (255, 240, 190))
 F.tone("Foam", (236, 250, 252))
 T.paint("kelp", F.C["Kelp"][1], F.C["Kelp"][2])
 T.paint("foamy", F.C["Foam"][1], F.C["Foam"][2])
@@ -54,24 +59,68 @@ def star(r):
     return S.Solid([(r, 0, 0), (-r, 0, 0), (0, r, 0), (0, -r, 0), (0, 0, r), (0, 0, -r)], [(0, 2, 4), (2, 1, 4), (1, 3, 4), (3, 0, 4), (2, 0, 5), (1, 2, 5), (3, 1, 5), (0, 3, 5)], 10)
 
 
-def horn(g, at, size, keys, r, way=(0, 1, 0)):
-    """a staghorn coral out of cubes, as they stand on the walls of the section: a stem that forks twice"""
-    at, up = np.array(at, float), np.array(way, float)
-    side = np.cross(up, (.3, .2, 1.0))
-    side /= np.linalg.norm(side)
-    w = max(g.s * .55, size * .1)
+def coral(g, at, size, keys, r, forks=3, turn=0):
+    """a staghorn coral as they stand on the walls of the section: a stem that forks `forks` times, now to the sides, now to the front, every limb thinner than the
+    one it comes from, its tips pale. keys = stem, limbs, tips"""
+    s = g.s
+    at = np.array(at, float)
 
-    def rod(a, b, k):
-        for u in np.linspace(0, 1, int(np.linalg.norm(b - a) / g.s * 2) + 2):
-            p = a + (b - a) * u
-            g.put(k, (np.maximum(np.maximum(np.abs(g.X - p[0]), np.abs(g.Y - p[1])), np.abs(g.Z - p[2])) < w))
-    top = at + up * size * .4
-    rod(at - up * g.s, top, keys[0])
-    for s in (-1, 1):
-        elbow = top + side * s * size * .34
-        rod(top, elbow, keys[0])
-        rod(elbow, elbow + up * size * r.uniform(.3, .6), keys[1])
-        rod(elbow + side * s * size * .02, elbow + side * s * size * .24 + up * size * .16, keys[1])
+    def rod(a, b, w, k):
+        g.put(k, g.box(np.minimum(a, b) - w, np.maximum(a, b) + w))
+
+    def grow(p, n):
+        w = max((4, 3, 2, 1)[min(n + 3 - forks, 3)] * s / 2, s / 2) * .98
+        top = p + (0, size * (.3, .24, .2, .17)[n] * r.uniform(.8, 1.25), 0)
+        rod(p, top, w, keys[0] if n == 0 else keys[1])
+        if n == forks:
+            rod(top, top + (0, s * .6, 0), w, keys[2])
+            return
+        for side in (-1, 1):
+            if n == forks - 1 and side > 0 and r.uniform() < .35:        # not every limb forks to both sides
+                continue
+            out = np.array(((1, 0, .25), (.35, 0, 1))[(n + turn) % 2]) * side * size * (.2, .15, .1)[n]
+            rod(top, top + out, max(w - s / 2, s / 2 * .98), keys[1])
+            grow(top + out, n + 1)
+        if r.uniform() < .7:                                             # a bud on the limb
+            rod(p + (0, (top - p)[1] * .5, 0), p + ((w + s * .5) * r.choice((-1, 1)), (top - p)[1] * .5, 0), s * .49, keys[2])
+    grow(at - (0, s, 0), 0)
+
+
+def fan(g, at, R, keys):
+    """a sea fan that stands across x: a plate one cube thick with rows of holes and a pale rim"""
+    x, y = g.X - at[0], g.Y - at[1]
+    q, a = np.hypot(x, y * .92), np.arctan2(y, x)
+    on = (np.abs(g.Z - at[2]) < g.s * .55) & (y > -g.s) & (q < R + g.s * (np.floor(a * 5).astype(int) % 2))
+    row = np.floor(q / (1.5 * g.s)).astype(int)
+    holes = (row % 2 == 1) & (np.floor(a * 9 + .5 * (row % 4 == 1)).astype(int) % 2 == 0) & (q > .25 * R) & (q < R - g.s)
+    vein = np.floor(a * 4.5 + .25).astype(int) % 2 == 0
+    g.put(keys[0], on & ~holes & ((q > .3) | (y > 0)) & (np.abs(x) < 1.2 * y + 2.2 * g.s))
+    g.put(keys[1], on & ~holes & vein & (q > .3 * R) & (row % 2 == 0) & (np.abs(x) < 1.2 * y + 2.2 * g.s))
+    g.put(keys[1], on & (q > R - 1.2 * g.s) & (np.abs(x) < 1.2 * y + 2.2 * g.s))
+
+
+def sponge(g, at, tubes, keys):
+    """tubes that stand together, open at their heads"""
+    for dx, dz, w, h in tubes:
+        x, z, y = np.abs(g.X - at[0] - dx), np.abs(g.Z - at[2] - dz), g.Y - at[1]
+        g.put(keys[0], (np.maximum(x, z) < w) & (y > -g.s) & (y < h))
+        g.put(keys[1], (np.maximum(x, z) < w) & (y > h - g.s) & (y < h))
+        g.cut((np.maximum(x, z) < w - g.s) & (y > h - 2.5 * g.s) & (y < h))
+
+
+def weed(g, at, h, r, down=False):
+    """a blade of kelp out of cubes: it winds, grows narrow toward its end and carries small leaves on both sides; down = it hangs"""
+    y = (at[1] - g.Y) if down else (g.Y - at[1])
+    t, ph = np.clip(y / h, 0, 1), r.uniform(0, 6)
+    x = g.X - at[0] - np.round(.8 * np.sin(y * .42 + ph) * t / g.s) * g.s
+    z = np.abs(g.Z - at[2])
+    on = (y > -g.s) & (y < h) & (z < g.s * .55)
+    wide = np.maximum(np.ceil(1.5 * (1 - t) ** .8 / g.s) * g.s, g.s) * .5
+    g.put("Kelp", on & (np.abs(x) < wide))
+    out = np.clip(np.ceil((np.abs(x) - wide) / g.s), 0, 2)                 # a leaf climbs as it leaves the blade
+    leaf = (np.floor(y / g.s + ph - out).astype(int) % 7 < 2) & (t > .12) & (t < .86)
+    g.put("KelpD", on & leaf & (np.where(np.floor(y / 3.75 + ph / 3).astype(int) % 2 == 0, x, -x) > 0) & (np.abs(x) < wide + 2 * g.s))
+    g.put("KelpL", on & (np.abs(x) < wide) & (t > .8))
 
 
 # ------------------------------------------------------------------------------------------------ the place
@@ -109,7 +158,7 @@ def LagoonDeep():
 def LagoonArch():
     """the great coral arch of section 15 in stairs of cubes, 92 wide inside; its 0 is the middle of the circle, it stands in the x y plane"""
     r = np.random.default_rng(9)
-    m = F.Set("LagoonArch", grow=1.3)
+    m = F.Set("LagoonArch", loose=True, grow=1.2)
     g = m.cubes(2.5, (-75, -45, -20), (75, 85, 20))
     q, a = np.hypot(g.X, g.Y), np.degrees(np.arctan2(g.Y, g.X))
     open_ = (a > -36) | (a < -144)
@@ -121,34 +170,36 @@ def LagoonArch():
     for s in (-1, 1):                                                   # it stands on rock
         for w, y, k in ((17.5, -30, "RockD"), (13.5, -22, "Rock"), (10, -14, "RockL")):
             F.blocks(g, (np.abs(g.X - s * 52) < w) & (g.Y < y) & (np.abs(g.Z) < w), (k, "Rock"), 10, 2)
-    fine = m.cubes(1.25, (-75, -20, -20), (75, 90, 20), at=(0, 0, 0))
-    for deg, z, size, keys in ((38, 8, 15, ("Violet", "VioletL")), (66, -4, 13, ("Sun", "SunL")), (96, 5, 17, ("Violet", "VioletL")), (124, 8, 14, ("Sun", "SunL")), (150, 6, 13, ("Violet", "VioletL"))):
+    fine = m.cubes(1.25, (-75, -20, -20), (75, 95, 20))
+    for i, (deg, z, size, keys) in enumerate(((38, 8, 17, ("Violet", "VioletL", "VioletT")), (66, -4, 14, ("Sun", "SunL", "SunT")), (96, 5, 18, ("Violet", "VioletL", "VioletT")), (124, 8, 15, ("Sun", "SunL", "SunT")), (150, 6, 15, ("Violet", "VioletL", "VioletT")))):
         t = math.radians(deg)
-        horn(fine, (61 * math.cos(t), 61 * math.sin(t), z), size, keys, r)
-    for deg in (26, 37, 47, 58, 118, 127, 139, 150):                    # weed hangs down into the opening, not over his head
+        coral(fine, (61 * math.cos(t), 61 * math.sin(t), z), size, keys, r, 2, i)
+    hang = m.cubes(.625, (-46, 0, -9), (46, 52, 9), "Kelp")
+    for deg in (26, 33, 37, 47, 52, 58, 118, 122, 127, 139, 144, 150):   # weed hangs down into the opening, not over his head
         t = math.radians(deg + r.uniform(-3, 3))
-        x, y, L = 46 * math.cos(t), 46 * math.sin(t), r.uniform(3, 8)
-        fine.put("Kelp", (np.abs(fine.X - x) < 1.3) & (fine.Y < y + 3) & (fine.Y > y - L) & (np.abs(fine.Z - r.uniform(-6, 6)) < .7))
+        weed(hang, (46 * math.cos(t), 46 * math.sin(t) + 2.5, r.uniform(-7, 7)), r.uniform(6, 12), r, True)
     return m
 
 
 @T.model
 def LagoonReef():
-    """a pillar of stepped rock whose head is a garden of corals; its top lies at 0"""
+    """a pillar of stepped rock whose head is a garden: staghorn corals, a sea fan, sponges; its top lies at 0. Kelp = what sways"""
     r = np.random.default_rng(4)
-    m = F.Set("LagoonReef", grow=1.4)
+    m = F.Set("LagoonReef", loose=True, grow=1.15)
     g = m.cubes(1.25, (-16, -38, -14), (16, 14, 14))
     X, Y, Z = g.X, g.Y, g.Z
     for i, (y0, y1, w, d, k) in enumerate(((-38, -27, 8.5, 7.5, "RockD"), (-27, -17.5, 7, 6.5, "Rock"), (-17.5, -8.5, 8.5, 7.5, "RockD"), (-8.5, -1, 10.5, 9, "Rock"))):
         F.blocks(g, (np.abs(X - .6 * (i % 2)) < w) & (np.abs(Z) < d) & (Y > y0) & (Y < y1), (k, "Rock" if k == "RockD" else "RockL"), 6, i)
         g.put("Sand" if i % 2 else "RockL", (np.abs(X - .6 * (i % 2)) < w + 1.25) & (np.abs(Z) < d + 1.25) & (Y > y1 - 1.25) & (Y < y1))
     F.blocks(g, g.box((-14, -10, -3), (-7, -4, 5)), ("RockL", "Rock"), 5, 7)
-    for x, z, size, keys in ((-4.4, 1.6, 13, ("CoralD", "Coral")), (5, -3.4, 11, ("Violet", "VioletL")), (3.6, 5, 8, ("Sun", "SunL"))):
-        horn(g, (x, -1, z), size, keys, r)
-    F.blocks(g, g.box((-12.4, -4, -1.4), (-8.4, -1.2, 3.4)), ("Sun", "SunL"), 2.5, 1)
-    for x, z, h in ((-8, -5, 6), (-1.4, -6.4, 8), (8.6, 2, 7), (0, 7.4, 5), (9, -6.6, 5)):
-        g.put("Kelp", (np.abs(X - x) < .7) & (np.abs(Z - z) < .7) & (Y > -2) & (Y < h))
-        g.put("Kelp", (np.abs(X - x - 1.2) < .7) & (np.abs(Z - z) < .7) & (Y > h * .4) & (Y < h * .7))
+    f = m.cubes(.625, (-16, -11, -11), (16, 17, 11))
+    for i, (x, z, size, keys) in enumerate(((-4.4, 1.6, 13, ("CoralD", "Coral", "CoralT")), (5, -3.4, 11, ("Violet", "VioletL", "VioletT")))):
+        coral(f, (x, -1, z), size, keys, r, 3, i)
+    fan(f, (4, -1, 5.3), 5.6, ("CoralL", "CoralT"))
+    sponge(f, (-10.4, -3.8, 1), ((-1.2, -.8, 1.25, 4.4), (1.3, .2, 1.25, 6.2), (-.4, 1.9, .95, 3)), ("Sun", "SunL"))
+    k = m.cubes(.625, (-13, -3, -10), (13, 12, 10), "Kelp")
+    for x, z, h in ((-8, -5, 7.5), (-6.4, -5.6, 5), (-1.4, -6.4, 9.5), (.4, -7, 6), (8.6, 2, 8.5), (-1, 7.4, 6), (9, -6.6, 6.5)):
+        weed(k, (x, -1.2, z), h, r)
     return m
 
 

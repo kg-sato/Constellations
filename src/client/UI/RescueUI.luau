@@ -182,7 +182,22 @@ function M.Caption(text: string?)
 		return
 	end
 	local holder = title("Caption", text, Vector2.new(0.62, 0.2), 0.12, { WHITE, RGB(159, 227, 255) }, RGB(143, 233, 255))
-	local pill = UITheme.pill(holder, { Name = "Body", Kind = "Purple", Size = UDim2.fromScale(0.8, 1.05), ZIndex = 4 })
+	local words = holder:FindFirstChild("Text") :: TextLabel
+	words.Size = UDim2.fromScale(1, 0.84)
+	local pill = UITheme.pill(holder, { Name = "Body", Kind = "Purple", Size = UDim2.fromScale(1.1, 1.24), ZIndex = 4 })
+	-- the border of the game's other cards (UI/OfferCard), over the storm that fills the pill
+	local rim = UITheme.frame(holder, { Name = "Rim", Transparency = 1, Size = pill.Size, ZIndex = 5 })
+	UITheme.corner(rim, 0.5)
+	UITheme.outline(rim, { Dark = UITheme.Look.Edge, LightAlpha = UITheme.Look.Light })
+	local function fit() -- as wide as the words that are drawn, with room at both round ends
+		local box, w = holder.AbsoluteSize, UITheme.words(words).X
+		if box.X > 0 and w > 0 then
+			pill.Size = UDim2.fromScale((w + 1.05 * box.Y) / box.X, 1.24)
+			rim.Size = pill.Size
+		end
+	end
+	UITheme.onWords(words, fit)
+	fit()
 	local storm = TierScene.Mount(pill, "Epic", { Group = true, Corner = 0.5, Level = 1, ZIndex = 4, Scale = 0.38, Focus = Vector2.new(0.5, 0.5) }) -- 0.38: the whole storm fits so flat a frame, not a slice of its tornado
 	storm.Frame.GroupColor3 = RGB(158, 150, 205) -- darker than the tier's own, so the words stay the brightest thing on it
 	if not calm() then

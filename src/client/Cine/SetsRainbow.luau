@@ -6,6 +6,7 @@
 -- onto his back and become his wings; one beat, and he hangs in the middle of the arch. The short cut begins at the drop.
 local Cine = script.Parent
 local FXKit = require(Cine.Parent:WaitForChild("Flight"):WaitForChild("FXKit"))
+local Shine = require(Cine.Parent:WaitForChild("Flight"):WaitForChild("Shine"))
 local Sets = require(Cine:WaitForChild("Sets"))
 local WingStage = require(Cine:WaitForChild("WingStage"))
 
@@ -40,7 +41,7 @@ local ARCH, FOOT, TOP = V(0, 0, -38), 68, 84 -- its middle stands on the water; 
 -- the stepping stones, from where he lands to the great one in the middle (RainbowStones, turned so that they lead away from the lens)
 local TURN = rad(240.2)
 local STONES = { V(8, 0.9, 48.4), V(7.5, 0.9, 33.1), V(4.8, 0.9, 17.7), V(0, 1.2, 4) }
-local DROP = V(1.5, 5.7, -3.2)
+local DROP = V(1.55, 5.7, -3.45)
 -- the slide: its end hangs behind the first stone, and he comes down to it from the hills; the ride's points stand in the model
 local GO = V(-0.25, 0, -0.97).Unit
 local SLIDE = CF(15.5, 36, 77.5) * CFrame.lookAlong(Vector3.zero, GO) * CFrame.lookAlong(Vector3.zero, V(-0.406, 0, 0.914)):Inverse() * CF(-35, -38, 66)
@@ -54,6 +55,19 @@ end)())
 local WALLS = { { -60, 178, 0.75 }, { 63, 180, 0.75 }, { -17, 330, 0.8 }, { 127, 188, 0.75 }, { -148, 188, 0.75 } } -- section 2's own: degrees round the lake (0 = behind the arch), how far, scale
 local FALLS = { { -66, 48, -138, 165, 0.52 }, { 86, 38, -160, 200, 0.42 } } -- x, y, z, turn, scale
 local TREES = { { -112, -78, 1.5, 6 }, { -122, -20, 1.8, 2 }, { -40, -128, 1.3, 1 }, { 24, -130, 1.2, 3 }, { 118, -34, 1.6, 1 }, { 104, -96, 1.6, 3 }, { -112, 62, 1.6, 7 }, { 116, 50, 1.6, 3 }, { -58, 126, 1.5, 1 }, { 76, 122, 1.4, 5 } } -- lollipops: x, z, scale, colour
+
+-- each ribbon runs into its own part of the pair: right and up on his back, in studs of the grown pair; and how it swings on its way (sideways, up)
+local INTO = { V(2.7, -1.5, 0.7), V(4.4, 0.6, 0.7), V(2.6, 2.2, 0.7), V(0, 0.5, 0.9), V(-2.6, 2.2, 0.7), V(-4.4, 0.6, 0.7), V(-2.7, -1.5, 0.7) }
+local SWING = { V(4, 19, 4), V(9, 15, 4), V(5, 7, 4), V(1.5, 0, 4), V(-5, 7, 4), V(-9, 15, 4), V(-4, 19, 4) }
+local THICK = { 3.8, 2.5, 1.7 } -- glow, core, strands
+local ENDS = {} -- how clear each of a ribbon's six beams is along its way: only the outermost bit of both ends fades out
+for j, clear in { 0.3, 0, 0.1, 0.3, 0, 0.1 } do
+	ENDS[j] = FXKit.seqT(if j < 4 then { 0, 1, 0.25, clear, 1, clear } else { 0, clear, 0.88, clear, 1, 0.8 })
+end
+local function hue(x) -- 0 to 7 round the rainbow
+	x %= 7
+	return HUES[1 + math.floor(x)]:Lerp(HUES[1 + (math.floor(x) + 1) % 7], x % 1)
+end
 
 local function build(w)
 	local S = { bands = {}, land = {}, blooms = {} }
@@ -120,15 +134,36 @@ local function build(w)
 	S.pond.Shape, S.pond.Material, S.pond.Transparency, S.pond.Reflectance = Enum.PartType.Cylinder, Enum.Material.SmoothPlastic, 0.2, 0.05
 	S.pond.Size, S.pond.CFrame, S.pond.Parent = V(0.4, 208, 208), w.Space * CF(0, -0.2, 0) * ANG(0, 0, rad(90)), w.Folder
 	grey({ S.pond }, -20, 0, LEAD, rgb(44, 178, 236))
-	S.drop = w.Prop("RainbowDrop", CF(DROP))
-	S.dropPart = Sets.Parts(S.drop)[1]
+	-- the drop: clear like a sweet, all colours run up through it, a light inside and a glow round it
+	S.drop, S.dropBands = w.Prop("RainbowDrop", CF(DROP)), {}
+	S.dropCore = Sets.Parts(S.drop, "GlowCore")[1]
+	for _, p in Sets.Parts(S.drop, "TintB") do
+		p.Transparency, p.Reflectance = 0.1, 0.04
+		S.dropBands[tonumber(p.Name:match("%d+$"))] = p
+	end
+	local spot = Sets.Parts(S.drop, "GlowShine")[1]
+	spot.Transparency, spot.Color = 0.25, rgb(176, 182, 206)
+	S.dropGlow = Shine.Halo(S.dropCore, { Size = 7, Alpha = 0.5 })
+	S.glints = w.Emitter(CF(DROP + UP * 0.3), V(3, 4, 3), { tex = TX.twinkle, book = "loop", rate = 9, life = NumberRange.new(0.6, 1), size = FXKit.seq({ 0, 0.9, 0 }, 0.3), alpha = FXKit.fade(0, 0.1, 0.7), speed = NumberRange.new(0.2, 1), accel = V(0, 1.5, 0) })
 	S.shine = w.Light(16)
 	S.sun = w.Emitter(CF(), V(1, 1, 1), { tex = TX.glow, rate = 12, life = NumberRange.new(0.5), size = NumberSequence.new(300), alpha = FXKit.fade(0.35, 0.3, 0.3), color = ColorSequence.new(rgb(255, 226, 150)), light = 0.9, speed = NumberRange.new(0), locked = true })
 	S.ribbons = {}
+	local heads = w.Light(0).Parent -- a spark runs ahead of every ribbon and stays where it goes into the wing
+	heads.CFrame = w.Space
 	for i, c in HUES do
-		local b = w.Flow({ From = V(0, 40, -34), To = V(0, 4, 0), W0 = 2.6, W1 = 1, Speed = 0, Tile = 40 })
-		b.Texture, b.Color, b.Segments, b.LightEmission, b.Enabled = "", ColorSequence.new(c), 14, 0.1, false
-		S.ribbons[i] = b
+		local box, at = Instance.new("Folder"), Instance.new("Attachment")
+		box.Name, box.Parent, at.Parent = "Ribbon", w.Folder, heads
+		local q = { r = Shine.Ribbon(box, { w.P(0, 40, -34), w.P(0, 20, -20), w.P(0, 4, 0) }, { Color = Sets.Vivid(c, 0.95, 1), Speed = 1.6 }), at = at, beams = {} }
+		for _, b in box:GetDescendants() do
+			if b:IsA("Beam") then
+				table.insert(q.beams, b)
+				b.LightEmission = if #q.beams % 3 == 0 then 0.7 else 0 -- before a bright sky pure light would lose its colour: only the strands in it shine
+			end
+		end
+		q.halo = Shine.Halo(at, { Color = c:Lerp(WHITE, 0.3), Size = 3.4, Alpha = 0.8, Star = true })
+		q.r.Show(0)
+		q.halo.Show(0)
+		S.ribbons[i] = q
 	end
 	return S
 end
@@ -244,39 +279,60 @@ return WingStage.New({
 		end
 		GRADE.Saturation = -0.5 + 0.6 * smooth(back / 0.9)
 
-		-- the drop: it hangs and turns through all its colours; touched it swells, and flies apart as the picture opens wide
+		-- the drop: it hangs and all its colours run up through it; touched it swells, and flies apart as the picture opens wide
 		local left = 1 - smooth((back + 0.12) / 0.1)
-		local hue = (T * 1.6) % 7
+		local grab = smooth((T - K.grab) / 0.12)
+		local now = hue(3 - T * 2.4)
 		S.drop.Parent = if left > 0 then w.Folder else nil
 		if left > 0 then
-			S.drop:ScaleTo(0.8 * math.max(left, 0.05) * (1 + 0.14 * smooth((T - K.grab) / 0.12)))
-			S.drop:PivotTo(w.Space * CF(DROP + UP * (0.18 * math.sin(T * 3))) * ANG(0, T * 1.4, 0))
-			S.dropPart.Color = HUES[1 + math.floor(hue)]:Lerp(HUES[1 + (math.floor(hue) + 1) % 7], hue % 1)
+			S.drop:ScaleTo(0.8 * math.max(left, 0.05) * (1 + 0.14 * grab))
+			S.drop:PivotTo(w.Space * CF(DROP + UP * (0.18 * math.sin(T * 3))) * ANG(0, 0.2 * math.sin(T * 1.3), 0))
+			for i, p in S.dropBands do
+				p.Color = Sets.Vivid(hue(i * 0.6 - T * 2.4), 0.9, 1)
+			end
+			S.dropCore.Color = now:Lerp(WHITE, 0.55 + 0.3 * grab)
+			S.dropGlow.Color(now)
+			S.dropGlow.Size(6.6 + 3 * grab + 0.4 * math.sin(T * 5))
 		end
-		S.shine.Parent.Position, S.shine.Color, S.shine.Brightness = w.P(DROP.X, DROP.Y, DROP.Z - 1.6), S.dropPart.Color:Lerp(WHITE, 0.4), 2.6 * left
+		S.shine.Parent.Position, S.shine.Color, S.shine.Brightness = w.P(DROP.X, DROP.Y, DROP.Z - 1.6), now, 1.1 * left
+		S.glints.Enabled = left > 0 and T >= K.cross and not w.Calm
 		S.sun.Enabled = back > 0.4
 		S.sun.Parent.Position = workspace.CurrentCamera.CFrame.Position + V(0.52, 0.56, -0.65).Unit * 700
 	end,
 
 	Late = function(w, T, K) -- seven ribbons leave the bands and run onto his back
-		for i, b in w.Set.ribbons do
+		local grown = 0.15 + 0.85 * smooth(span(T, K.grow, K.up - 0.1) / 0.85) -- as large as the pair is now (Grow.Swell)
+		local light = 0
+		for i, q in w.Set.ribbons do
 			local head, tail = smooth(span(T, K.grow - 0.1 + 0.05 * i, K.grow + 0.4 + 0.05 * i)), smooth(span(T, K.up - 0.75 + 0.03 * i, K.up - 0.2 + 0.03 * i))
-			b.Enabled = head > 0 and tail < 1
-			if b.Enabled then
+			local on = head > 0 and tail < 1
+			light = math.max(light, if on then head * (1 - tail) else 0)
+			q.r.Show(if on then 1 else 0)
+			q.halo.Show(if on then 1 - tail else 0)
+			if on then
 				local a, r = rad(90 - (i - 4) * 24), 84.4 - 4.6 * (i - 0.5)
-				local from, to = ARCH + V(math.cos(a) * r, math.sin(a) * r, 4), w.Space:PointToObjectSpace(w.Me.Torso.CFrame * V((i - 4) * -0.5, 0.6, 1.2))
-				local function at(u) -- a bow from the arch over his head
-					return from:Lerp(to, u) + V(0, 0, 14) * (u * (1 - u))
+				local from, to = ARCH + V(math.cos(a) * r, math.sin(a) * r, 4), w.Space:PointToObjectSpace(w.Me.Torso.CFrame * w.new.Attach * (INTO[i] * grown))
+				local function at(u) -- a bow from the arch, out and up and down into the wing
+					return w.Space * (from:Lerp(to, u) + SWING[i] * (4 * u * (1 - u)))
 				end
-				local p, q = at(tail), at(head)
-				b.Attachment0.Position, b.Attachment1.Position = p, q
-				b.Width0, b.Width1 = 3.4 - 2.6 * tail, 3.4 - 2.6 * head
-				b.Transparency = NumberSequence.new(0.1)
+				local mid = tail + 0.6 * (head - tail)
+				q.r.Through({ at(tail), at(mid), at(head) })
+				for j, b in q.beams do -- broad at the arch, narrow where it goes in
+					local a, z = if j < 4 then tail else mid, if j < 4 then mid else head
+					b.Width0, b.Width1 = THICK[(j - 1) % 3 + 1] * (2.2 - 1.75 * a), THICK[(j - 1) % 3 + 1] * (2.2 - 1.75 * z)
+					b.Transparency = ENDS[j]
+				end
+				q.at.WorldPosition = at(head)
+				q.halo.Size(3.8 - 1.4 * head)
 			end
+		end
+		if light > 0 then -- their colours on his back and on the stone
+			w.Set.shine.Parent.Position = w.Me.Torso.CFrame * V(0, 2, 4)
+			w.Set.shine.Color, w.Set.shine.Brightness = hue(T * 5):Lerp(WHITE, 0.35), 0.8 * light
 		end
 	end,
 
 	Clean = function(w)
-		w.Set.sun.Enabled = false
+		w.Set.sun.Enabled, w.Set.glints.Enabled = false, false
 	end,
 })

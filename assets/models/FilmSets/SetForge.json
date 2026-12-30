@@ -4,7 +4,7 @@
   "ForgeHall": {
    "parts": {
     "ForgeHall": {
-     "tris": 8670,
+     "tris": 10266,
      "centre": [
       0.0,
       31.25,
@@ -32,9 +32,23 @@
      ],
      "glow": false,
      "stud": "painted"
+    },
+    "ForgeHall_GlowFall": {
+     "tris": 4924,
+     "centre": [
+      0.0,
+      9.375,
+      0.0
+     ],
+     "size": [
+      100.0,
+      73.75,
+      115.0
+     ],
+     "glow": true
     }
    },
-   "tris": 14332
+   "tris": 20852
   },
   "ForgeAnvil": {
    "parts": {
@@ -78,35 +92,35 @@
   "ForgeOre": {
    "parts": {
     "ForgeOre": {
-     "tris": 270,
+     "tris": 1322,
      "centre": [
       0.0,
-      1.05,
+      1.3,
       0.0
      ],
      "size": [
-      3.36,
-      2.1,
-      2.52
+      4.4,
+      2.6,
+      3.2
      ],
      "glow": false
     },
     "ForgeOre_GlowOre": {
-     "tris": 176,
+     "tris": 838,
      "centre": [
-      -0.2522,
-      1.524,
-      -0.2488
+      0.1,
+      1.4,
+      -0.2
      ],
      "size": [
-      3.5634,
-      2.4245,
-      2.3766
+      3.8,
+      2.8,
+      3.2
      ],
      "glow": true
     }
    },
-   "tris": 446
+   "tris": 2160
   },
   "ForgeSmith": {
    "parts": {
@@ -125,7 +139,7 @@
      "glow": true
     },
     "ForgeSmith": {
-     "tris": 13689,
+     "tris": 14573,
      "centre": [
       -3.8914,
       22.2513,
@@ -139,21 +153,49 @@
      "glow": false
     },
     "ForgeSmith_GlowFire": {
-     "tris": 444,
+     "tris": 656,
      "centre": [
       -0.0061,
-      16.2119,
-      -9.9754
+      17.5003,
+      -10.2296
      ],
      "size": [
-      34.8907,
-      29.1718,
-      13.809
+      35.3112,
+      30.2531,
+      13.179
+     ],
+     "glow": true
+    },
+    "ForgeSmith_GlowCore": {
+     "tris": 650,
+     "centre": [
+      -0.0064,
+      17.5687,
+      -10.2085
+     ],
+     "size": [
+      34.5439,
+      30.0804,
+      13.4581
+     ],
+     "glow": true
+    },
+    "ForgeSmith_GlowBed": {
+     "tris": 60,
+     "centre": [
+      0.0,
+      20.64,
+      -13.86
+     ],
+     "size": [
+      15.3002,
+      15.3002,
+      0.84
      ],
      "glow": true
     }
    },
-   "tris": 14269
+   "tris": 16075
   },
   "ForgeArm": {
    "parts": {

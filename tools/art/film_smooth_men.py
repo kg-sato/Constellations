@@ -171,18 +171,44 @@ def smith_helm(f):
 
 
 def furnace(f):
-    """a round mouth in his chest with a heavy rim, bars, fire behind them"""
+    """a round mouth in his chest with a deep rim, bars, and a fire behind them: a bed of embers (GlowBed), stepped flames (GlowFire) and their hotter hearts (GlowCore)"""
     at, out = A((0, -1.10, 1.72)), (0, -1, 0)
     iron = X.tones(IRON)
-    rows, cols = X.turned(at, out, [(-.30, .64), (-.30, .94), (.00, .97), (.11, .88), (.11, .80), (.19, .75), (.19, .66), (.02, .60)], [iron[0], iron[1], GOLD[2], GOLD[1], iron[1], GOLD[2], GOLD[1], GOLD[0]], 16)
+    rows, cols = X.turned(at, out, [(-.30, .64), (-.30, .94), (.10, .97), (.23, .88), (.23, .80), (.34, .75), (.34, .66), (.02, .64)], [iron[0], iron[1], GOLD[2], GOLD[1], iron[1], GOLD[2], GOLD[1], GOLD[0]], 16)
     f.put("", X.rings(rows, cols, loop=True))
     for i in range(8):
         t = math.pi / 4 * i + math.pi / 8
-        f.put("", X.stud(at + (.84 * math.cos(t), -.10, .84 * math.sin(t)), out, .07, "gold", 6))
+        f.put("", X.stud(at + (.84 * math.cos(t), -.22, .84 * math.sin(t)), out, .07, "gold", 6))
     for x in (-.32, 0, .32):
         z = math.sqrt(.64 ** 2 - x * x)
-        f.put("", X.beam((x, -1.10, 1.72 - z), (x, -1.10, 1.72 + z), (0, -1, 0), (1, 0, 0), .10, .13, iron[1]))
-    f.put("GlowFire", X.rings(*X.turned(at + (0, .16, 0), out, [(0, .62), (.08, .62), (.14, .40)], [WHITE] * 2, 12)))
+        f.put("", X.beam((x, -1.37, 1.72 - z), (x, -1.37, 1.72 + z), (0, -1, 0), (1, 0, 0), .08, .10, iron[1]))
+    f.put("GlowBed", X.rings(*X.turned(at, out, [(.02, .65), (.09, .65)], [WHITE], 16)))                   # just before the stone of his chest, which would hide it
+
+    def step(part, x, z0, z1, w, front):
+        ring = lambda y: [(x - w, y, z0), (x + w, y, z0), (x + w, y, z1), (x - w, y, z1)]                   # noqa: E731
+        f.put(part, X.rings([ring(-1.17), ring(front)], [WHITE]))
+    for x, high, w in ((-.48, .44, .10), (-.27, .86, .12), (-.02, .66, .13), (.21, 1.02, .12), (.45, .56, .11)):   # each flame in three steps, the hearts lower and before them
+        foot = 1.72 - math.sqrt(.66 ** 2 - x * x)                                                            # its corners go in behind the rim
+        for part, k, q, front in (("GlowFire", 1, 1, -1.23), ("GlowCore", .56, .55, -1.27)):
+            for lo, hi, wide, dx in ((0, .46, 1, 0), (.46, .76, .66, .10), (.76, 1, .34, -.10)):
+                step(part, x + dx * w * q, foot + lo * high * k, foot + hi * high * k, w * wide * q, front)
+
+
+def crack(clay, veins, path, w=.09):
+    """fire deep in the stone along a broken line on his front: a dark edge, a glow in it and a thin white-hot core; it runs out thin at both ends. veins = the clay it is made in: in the
+    body's own clay it would cut his layers into thousands of pieces"""
+    way, p = A((0, -1, 0), float), [A(q, float) for q in path]
+    p = [a + (z - a) * i / 2 for a, z in zip(p, p[1:]) for i in range(2)] + [p[-1]]
+    q = A([clay.hit("Body", a, way) for a in p])
+    n = len(q) - 1
+    for i, (a, z) in enumerate(zip(q, q[1:])):
+        a, z = A((a[0], min(a[1], z[1]), a[2])), A((z[0], min(a[1], z[1]), z[2]))                            # over a step of the stone it goes straight on
+        k = w * (1 - .62 * abs(2 * (i + .5) / n - 1))
+        for part, wide, thick, tone in (("GlowFire", 1, .045, (WHITE,) * 3), ("GlowCore", .40, .055, (WHITE,) * 3)):
+            veins.bar(part, a, z, way, k * wide, thick, tone, cut=(-.08, 1.08), twin=True)
+        side = X.unit(np.cross(z - a, way)) * k * 1.16
+        for s in (1, -1):
+            veins.bar("Soot", a + side * s, z + side * s, way, k * .24, .075, NIGHT, cut=(.02, .98), twin=True)
 
 
 @man
@@ -200,13 +226,17 @@ def ForgeSmith():
     # his left arm lies on the anvil
     B.arm(clay, "L", (1.95, 0, 2.12), (2.50, -.74, .92), (1.52, -1.98, .56), (.70, .52, .64, .46), (LIT, ROCK, DEEP), names=("Body", "Body"))
     B.fist(clay, "BodyL", (1.42, -2.10, .54), (-.62, -.78, 0), (0, 0, -1), 1, .98, (LIT, ROCK, DEEP))
-    for path in ([(.94, 0, 2.02), (1.22, 0, 2.16), (1.16, 0, 2.36), (1.42, 0, 2.52)], [(.58, 0, .86), (.80, 0, .66), (.72, 0, .46), (.92, 0, .22)]):
-        B.vein(clay, "Body", "GlowFire", path, .045, (WHITE,) * 3, twin=True)                                                                                                                   # fire in the stone
+    veins = K.Clay(f.middle, f.rise)
+    for path in ([(.90, 0, 1.92), (1.14, 0, 2.12), (1.06, 0, 2.34), (1.36, 0, 2.52), (1.32, 0, 2.70)], [(1.14, 0, 2.12), (1.34, 0, 2.10), (1.42, 0, 1.96)],
+                 [(.56, 0, .98), (.80, 0, .74), (.70, 0, .50), (.94, 0, .24)], [(.80, 0, .74), (1.02, 0, .72), (1.08, 0, .56)]):
+        crack(clay, veins, path)                                                                                                                                                                   # fire in the stone
     strap = [clay.hit("Body", (.52, 0, z), (0, 1, 0)) + (0, .055, 0) for z in (3.10, 2.6, 2.0, 1.4, .8, .1)]
     clay.tube("Strap", strap, [(.17, .06)] * len(strap), (0, 1, 0), HIDE_, twin=True)
     clay.tube("Skirt", [(0, .02, z) for z in (.0, -.30, -1.3, -2.0, -2.07)], [(1.18, .84), (1.26, .90), (1.38, .98), (1.42, 1.0), (1.34, .94)], up, tri((104, 46, 40)))
     smith_head(f)
     f.cast({n: "" for n in ("Body", "BodyL", "BodyR", "Head", "Beard", "Strap", "Skirt")})
+    f.clay = veins
+    f.cast({"Soot": ""})
     bones = FF.limb(A((2.50, -.74, .92)), A((1.52, -1.98, .56)))
     bracer(f, "", -.98, .52, rot=bones, to=A((2.50, -.74, .92)))
     # apron, belt, furnace, shoulders, helm

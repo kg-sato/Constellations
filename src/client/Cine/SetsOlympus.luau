@@ -108,6 +108,8 @@ local function build(w)
 	for _, z in { 90.3, 75.3, -23.1 } do -- the red carpet goes on from the door to the first sun, and from the second one to the king
 		w.Prop("OlympusCarpet", CF(0, 0, z))
 	end
+	w.Prop("OlympusCarpetEnd", CF(0, 0, -15.6))
+	w.Prop("OlympusCarpetEnd", CF(0, 0, 67.8) * ANG(0, PI, 0))
 	w.Sea(-29, 5, Color3.new(1, 1, 1), 1)
 	w.Prop("OlympusPlinth", CF(0, 3, -44), 1.5)
 	S.king = king(w, GREAT, KING, "King", "", 0.7)
@@ -145,8 +147,16 @@ local function build(w)
 		end
 	end
 	w.Flow({ From = V(-17, 13, 95), To = V(17, 13, 95), W0 = 34, Speed = 0, Tile = 34, Alpha = 0.3, Tex = TX.glow }).Color = ColorSequence.new(WARM) -- the light in the door
-	S.vein = w.Flow({ From = TIP, To = TIP + Vector3.yAxis, W0 = 2.6, Speed = 0, Tile = 60, Alpha = 0.1, Tex = TX.beamSoft })
-	S.vein.Color = ColorSequence.new(rgb(255, 214, 120))
+	S.vein = w.Flow({ From = TIP, To = TIP + Vector3.yAxis, Side = Vector3.xAxis, W0 = 3, Speed = 0, Tile = 60, Tex = TX.beamSoft }) -- the glow of the groove on the blade
+	S.vein.Color = ColorSequence.new(rgb(255, 172, 48), rgb(255, 146, 30))
+	S.vein.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.12, 0.5), NumberSequenceKeypoint.new(0.75, 0.56), NumberSequenceKeypoint.new(1, 1) })
+	S.runes = {}
+	for i = 1, 8 do -- the groove itself, piece after piece from the point up
+		S.runes[i] = S.king.sword["GlowL" .. i].p
+		S.runes[i].Color, S.runes[i].Transparency = rgb(255, 222, 158), 1 -- a core near white; its gold is in the glow round it
+	end
+	S.shine = w.Light(13)
+	S.shine.Color = rgb(255, 206, 110)
 	S.face = w.Light(44)
 	S.face.Parent.Position, S.face.Color = w.P(0, 62, -4), rgb(255, 210, 130)
 	return S
@@ -172,6 +182,7 @@ return WingStage.New({
 		Each = function(e, u) -- light first, then feathers
 			e.p.Material = if u < 0.25 then Enum.Material.Neon else e.mat
 		end },
+	Bits = { rgb(206, 200, 214), rgb(222, 164, 58), rgb(168, 34, 54) }, -- marble, gold, the carpet
 	Shots = function(w, K, chest)
 		local function after() -- the lens comes after him as he shoots up, a little later than he
 			local u = 1 - (1 - span(w.Me.T or 0, K.up, K.up + 0.9)) ^ 2.2
@@ -220,9 +231,10 @@ return WingStage.New({
 		local S, me = w.Set, w.Me
 		local wake = K.answer - 0.1
 		local bow = smooth(span(T, K.answer + 0.05, K.answer + 1.35))
-		local sword = blade(-8 + 14 * bow)
-		if bow ~= S.bow then
-			S.bow = bow
+		local near = T < K.answer - 0.14 -- close to its point he sees it from the side: there the blade turns its face to the lens
+		local sword = blade(-8 + 14 * bow) * ANG(0, if near then -rad(42) else 0, 0)
+		if bow ~= S.bow or near ~= S.near then
+			S.bow, S.near = bow, near
 			pose(w, S.king, 12 * bow, 3 + 9 * bow, 2 + 16 * bow, sword)
 			for _, g in S.kings do
 				head(w, g, g.at * CF(0, ROW.waist, 0), 20 * bow)
@@ -238,11 +250,17 @@ return WingStage.New({
 				clear(g.lids, if awake then 1 else 0)
 			end
 		end
-		-- the light in the blade, on the side the lens sees
-		local side = if T < K.answer - 0.14 then 1.35 else -1.35
+		-- the light in the blade: it climbs in the groove, and its glow lies on the side the lens sees
+		local side, run = if near then 1.08 else -1.08, smooth(span(T, K.grab, wake))
 		S.vein.Enabled = T >= K.grab
-		S.vein.Width0, S.vein.Width1 = if side > 0 then 1 else 2.4, if side > 0 then 1 else 2.4
-		S.vein.Attachment0.CFrame, S.vein.Attachment1.CFrame = CF(sword * V(0, LONG - 2.4, side)), CF(sword * V(0, LONG - 2.5 - (LONG - 7) * smooth(span(T, K.grab, wake)), side))
+		for i, k in { 1.6, 4 + (LONG - 7) * run } do
+			S.vein["Attachment" .. (i - 1)].CFrame = sword * CFrame.fromMatrix(V(0, LONG - k, side), V(0, -1, 0), V(1, 0, 0))
+		end
+		for i, p in S.runes do
+			p.Transparency = if T >= K.grab then 1 - span(8 * run, i - 1.2, i - 0.4) else 1
+		end
+		S.shine.Parent.Position = w.Space * sword * V(-1, LONG - 3 - 8 * run, 4 * side)
+		S.shine.Brightness = if T >= K.grab and T < K.answer then 0.4 * smooth((T - K.grab) / 0.15) else 0
 		for _, b in S.bowls do
 			local t = T - K.answer - 0.12 * b.row
 			b.fire.Enabled, b.coal.Transparency = t >= 0, if t >= 0 then 0 else 1

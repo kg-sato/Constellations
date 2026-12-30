@@ -117,6 +117,19 @@ def HullGate():
             d = 1 if gap else 3
             for j in range(-d, d):
                 g.cells[(i, j, k)] = "Dark" if gap else "HullM" if o >= 25 else "Glow" if j in (-3, 2) and 23.2 <= o < 24.4 else "Hull"
+                if o < 23.4 and not gap and min(abs(x), abs(z)) < 9:                                      # the side he flies past at arm's length (2026-12-29: it was a bare board)
+                    a = min(abs(x), abs(z))
+                    if o < 22.8 and int(a) == 7:
+                        g.cells[(i, j, k)] = "HullM"                          # a frame
+                    elif a < 4 and j in (-1, 0):                            # a vent: dark slots between slats, sunk in, and a lamp at each of its ends
+                        if int(a) % 2 == 0 or o < 22.8:
+                            g.cells[(i, j, k)] = "Dark"
+                        if int(a) == 3:
+                            g.cells[(i, j, k)] = "Glow"
+                        elif o < 22.8 and int(a) % 2 == 0:
+                            del g.cells[(i, j, k)]
+                    elif a < 6.5 and j in (-2, 1):
+                        g.cells[(i, j, k)] = "Violet"
     for s in (-1, 1):
         box(g, "HullM", (min(s * 25, s * 30), -4, -6), (max(s * 25, s * 30), 4, 6))
         for z in (-4, 0, 4):

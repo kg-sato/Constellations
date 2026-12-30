@@ -5,6 +5,7 @@
 -- his back.
 local Flight = script.Parent.Parent:WaitForChild("Flight")
 local FXKit = require(Flight:WaitForChild("FXKit"))
+local Shine = require(Flight:WaitForChild("Shine"))
 local Sets = require(script.Parent:WaitForChild("Sets"))
 local WingStage = require(script.Parent:WaitForChild("WingStage"))
 
@@ -22,15 +23,16 @@ WingStage.Poses({
 	phxColdA = { Waist = { -8, 6 }, Neck = { 14, -4 }, LArm = { 50, -10, 48 }, RArm = { 42, 10, -50 }, LElbow = { 92 }, RElbow = { 84 }, LLeg = { 32, 0, 2 }, RLeg = { -20, 0, -2 }, LKnee = { -18 }, RKnee = { -28 } },
 	phxColdB = { Waist = { -8, -6 }, Neck = { 14, 4 }, LArm = { 42, -10, 50 }, RArm = { 50, 10, -48 }, LElbow = { 84 }, RElbow = { 92 }, LLeg = { -20, 0, 2 }, RLeg = { 32, 0, -2 }, LKnee = { -28 }, RKnee = { -18 } },
 	-- beside the pane, his left hand flat on it; and he looks round into the eye
-	phxHand = { Waist = { -2, 6, 4 }, Neck = { 8, 14 }, LArm = { 10, 0, -94 }, RArm = { 6, 0, 16 }, LElbow = { 4 }, RElbow = { 18 }, LLeg = { 4, 0, -10 }, RLeg = { -4, 0, 8 }, LKnee = { -8 }, RKnee = { -6 } },
-	phxSeen = { Waist = { 6, 10, 3 }, Neck = { 18, 22 }, LArm = { 12, 0, -92 }, RArm = { -14, 0, 52 }, LElbow = { 8 }, RElbow = { 24 }, LLeg = { 6, 0, -12 }, RLeg = { -10, 0, 10 }, LKnee = { -12 }, RKnee = { -8 } },
+	phxHand = { Waist = { -2, 6, 4 }, Neck = { 8, 14 }, LArm = { 10, 0, -128 }, RArm = { 6, 0, 16 }, LElbow = { 4 }, RElbow = { 18 }, LLeg = { 4, 0, -10 }, RLeg = { -4, 0, 8 }, LKnee = { -8 }, RKnee = { -6 } },
+	phxSeen = { Waist = { 6, 10, 3 }, Neck = { 18, 22 }, LArm = { 12, 0, -126 }, RArm = { -14, 0, 52 }, LElbow = { 8 }, RElbow = { 24 }, LLeg = { 6, 0, -12 }, RLeg = { -10, 0, 10 }, LKnee = { -12 }, RKnee = { -8 } },
 	-- the wind of its wings at his back
 	phxWind = { RootDrop = 0.12, Root = { -10 }, Waist = { -8 }, Neck = { 24 }, LArm = { -24, 0, -66 }, RArm = { -24, 0, 66 }, LElbow = { 20 }, RElbow = { 20 }, LLeg = { 44, 0, -14 }, RLeg = { -10, 0, 14 }, LKnee = { -46 }, RKnee = { -18 } },
 })
 
 -- set space: the egg stands in its nest in the middle of the hall, the tunnel comes out of the wall at +Z
 local EGG, SIZE = V(0, 4, 0), 1.45
-local EYE = CF(EGG + V(0, 9.6, 8.7) * SIZE) * ANG(0, rad(155), 0) -- behind the pane; it looks at him
+local EYE = CF(EGG + V(0, 8.4, 7.45) * SIZE) * ANG(0, rad(155), 0) -- behind the pane; it looks at him
+local PANE = V(0, 8.5, 9.78) -- the middle of the front of the ice before it, in the egg's own studs; he can reach 2.5 of them round it
 local BIRD, TALL = CF(-3.5, 20, -14) * ANG(0, math.pi, 0), 1.5
 local SPREAD = 1.6 -- its wings; their joints lie at 3, 0 and 22, 11 (tools/art/wing_sets_phoenix.py)
 local NECK, HEAD = { 4.6, 4.2, 3.6, 0.6 }, 1.35 -- studs from joint to joint, short and strong; how much larger its head is than its body
@@ -68,10 +70,18 @@ local function build(w)
 			end
 		end
 	end
+	-- the pane, clear enough to see the eye dimly behind it; what it mirrors; the cracks, which come later; and what his warm hand melts
+	for name, clear in { Ice = 0.64, IceShine = 0.5, Crack = 1 } do
+		S.egg[name].p.Transparency = clear
+	end
+	S.egg.Ice.p.Reflectance = 0.06
+	S.egg.GlowPrint.p.Color = rgb(226, 146, 62)
+	S.print = Shine.Halo(S.egg.GlowPrint.p, { Color = rgb(255, 146, 50), Size = 6, Alpha = 1 })
+	S.print.Show(0)
 	-- where the pieces of the shell fall: on both sides of his way, half sunk in the snow
 	local rng = Random.new(5)
 	for i, e in S.egg.all do
-		if e ~= S.egg.Cup and e ~= S.egg.GlowCore then
+		if e ~= S.egg.Cup and e ~= S.egg.GlowCore and e ~= S.egg.GlowPrint then
 			local flat = V(e.pos.X, 0, e.pos.Z)
 			e.out = if flat.Magnitude > 1 then flat.Unit else UP
 			local a = math.atan2(e.out.X, e.out.Z)
@@ -82,6 +92,10 @@ local function build(w)
 			e.turn, e.high = V(rng:NextNumber(-4, 4), rng:NextNumber(-3, 3), rng:NextNumber(-4, 4)), rng:NextNumber(16, 34)
 			table.insert(S.bits, e)
 		end
+	end
+	for _, name in { "Ice", "IceShine", "Crack" } do -- the pane stays in its frame
+		local e, frame = S.egg[name], S.egg.Window
+		e.mid, e.out, e.fall, e.turn, e.high = frame.pos, frame.out, frame.fall, frame.turn, frame.high
 	end
 	-- the morning falls in between the glaciers, and snow with it
 	local ray = TX.godray or TX.beamSoft
@@ -111,15 +125,31 @@ local function egg(w, T)
 			WingStage.Put(e, at * CF(e.out * gap + UP * (gap * 0.4)), SIZE)
 		else -- out, up, over, and into the snow
 			local u = math.clamp(t / 0.95, 0, 1)
-			local from = EGG + e.pos * SIZE
+			local mid = e.mid or e.pos
+			local from = EGG + mid * SIZE
 			local p, r = from:Lerp(e.fall, 1 - (1 - u) ^ 1.25) + V(0, 4 * e.high * u * (1 - u), 0), e.turn * u
-			WingStage.Put(e, w.Space * CF(p) * ANG(r.X, r.Y, r.Z) * CF(-e.pos * SIZE), SIZE)
+			WingStage.Put(e, w.Space * CF(p) * ANG(r.X, r.Y, r.Z) * CF(-mid * SIZE), SIZE)
 		end
 	end
-	w.Show(S.eye.box, t < 0 and T >= K.touch)
-	eye(S.eye, at * CF(-EGG) * EYE, 1.62 * SIZE, 18 + 82 * smooth(span(T, K.grab - 0.2, K.grab + 0.1)))
+	-- his hand on the pane: the ice melts under it and glows, further and further
+	local melt = if t > 0 then 0 else 0.35 * smooth(span(T, K.touch - 0.1, K.touch + 0.5)) + 0.65 * smooth(span(T, K.grab - 0.1, K.answer))
+	S.print.Show(melt)
+	k.GlowPrint.p.Transparency = if melt > 0 then 0 else 1
+	if melt > 0 then
+		local hand = w.Me.Model:FindFirstChild("LeftHand") or w.Me.Model:FindFirstChild("Left Arm")
+		local p = if hand then at:PointToObjectSpace(hand.CFrame * V(0, if hand.Name == "LeftHand" then 0 else -0.8, 0)) / SIZE - PANE else V(-1.75, -1.5, 0)
+		p = V(p.X, p.Y, 0)
+		if p.Magnitude > 2.5 then
+			p = p.Unit * 2.5
+		end
+		WingStage.Put(k.GlowPrint, at * CF((PANE + p) * SIZE), SIZE * (0.28 + 0.44 * melt)) -- hot in the middle, and a wide glow round it
+		S.print.Size(4 + 5 * melt)
+	end
+	k.Crack.p.Transparency = if T >= K.grab + 0.28 then 0 else 1
+	w.Show(S.eye.box, t < 0)
+	eye(S.eye, at * CF(-EGG) * EYE, 1.5 * SIZE, 18 + 82 * smooth(span(T, K.grab - 0.2, K.grab + 0.1)))
 	S.glow.Parent.CFrame = w.Space * CF(if t < 0 then V(-1, 15, 20) else V(-3, 16, 14))
-	S.glow.Brightness = 1.8 * warm * (if t > 0 then 0.6 else 1)
+	S.glow.Brightness = 0.6 * warm * (if t > 0 then 0.6 else 1)
 end
 
 -- it stands up out of its egg, larger and larger, its wings open; it cries, and then it looks at us
@@ -181,7 +211,7 @@ return WingStage.New({
 	Arrive = function(u)
 		return CF(-2, 0, 62 + 50 * (1 - u) ^ 1.7)
 	end,
-	Walk = { V(-2, 0, 62), V(-2, 0, 47) }, Touch = CF(-4.4, 9, 17.4) * ANG(0, rad(-108), 0), Floor = V(-2, 0, 42), Hang = V(4.5, 30, 48), Leap = 9,
+	Walk = { V(-2, 0, 62), V(-2, 0, 47) }, Touch = CF(-3.5, 9, 17.2) * ANG(0, rad(-108), 0), Floor = V(-2, 0, 42), Hang = V(4.5, 30, 48), Leap = 9,
 	Pose = { arrive = "phxSlide", land = "phxSlide", walkA = "phxColdA", walkB = "phxColdB", reach = "phxHand", mine = "phxSeen" },
 	Sound = { land = false, grab = "CrystalRing" },
 	Grow = { From = { V(-34, 34, -2), V(24, 34, -2), V(-14, 26, 2), V(8, 26, 2) }, Colors = { ICE, SNOW, DEEP }, Tint = SNOW, Size = { 0.3, 0.9 },

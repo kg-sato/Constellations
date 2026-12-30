@@ -4,7 +4,7 @@
   "ThunderSpire": {
    "parts": {
     "ThunderSpire": {
-     "tris": 2240,
+     "tris": 2324,
      "centre": [
       0.0,
       -4.375,
@@ -18,55 +18,111 @@
      "glow": false,
      "stud": "painted"
     },
-    "ThunderSpire_GlowSeam": {
-     "tris": 80,
+    "ThunderSpire_GlowEdge": {
+     "tris": 106,
      "centre": [
-      0.0,
-      6.875,
-      0.625
+      -1.25,
+      9.375,
+      8.75
      ],
      "size": [
       55.0,
-      21.25,
+      13.75,
+      15.0
+     ],
+     "glow": true
+    },
+    "ThunderSpire_GlowCore": {
+     "tris": 30,
+     "centre": [
+      -0.625,
+      10.0,
+      8.75
+     ],
+     "size": [
+      53.75,
+      15.0,
+      12.5
+     ],
+     "glow": true
+    },
+    "ThunderSpire_GlowSeam": {
+     "tris": 32,
+     "centre": [
+      -0.625,
+      -3.125,
+      0.625
+     ],
+     "size": [
+      46.25,
+      1.25,
       41.25
      ],
      "glow": true
     }
    },
-   "tris": 2320
+   "tris": 2492
   },
   "ThunderRod": {
    "parts": {
     "ThunderRod": {
-     "tris": 1396,
+     "tris": 2614,
      "centre": [
       0.0,
-      -75.0,
+      -73.5,
       0.0
      ],
      "size": [
-      28.0,
-      150.0,
+      30.0,
+      153.0,
       14.0
      ],
      "glow": false
     },
-    "ThunderRod_GlowRing": {
-     "tris": 158,
+    "ThunderRod_GlowEdge": {
+     "tris": 546,
      "centre": [
       0.0,
-      -77.5,
+      -84.0,
+      0.0
+     ],
+     "size": [
+      6.0,
+      132.0,
+      12.0
+     ],
+     "glow": true
+    },
+    "ThunderRod_GlowCore": {
+     "tris": 90,
+     "centre": [
+      0.0,
+      -72.5,
+      0.0
+     ],
+     "size": [
+      27.0,
+      155.0,
+      10.0
+     ],
+     "glow": true
+    },
+    "ThunderRod_GlowRing": {
+     "tris": 56,
+     "centre": [
+      0.0,
+      -58.0,
       0.0
      ],
      "size": [
       12.0,
-      145.0,
+      106.0,
       12.0
      ],
      "glow": true
     }
    },
-   "tris": 1554
+   "tris": 3306
   },
   "ThunderSpear": {
    "parts": {

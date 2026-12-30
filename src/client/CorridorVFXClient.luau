@@ -237,23 +237,23 @@ local function buildVisual(key: string, item: any): Model
 				end
 			end
 		end
-		-- Day 16 (owner: "Make the rings glow"): two faint neon gold shells, a little outside and inside the ring, widen
-		-- its bloom into a glow band (built before ScaleTo, so they scale with it)
+		-- Day 16 (owner: "Make the rings glow"): a soft light in the ring's own plane. Until 2026-12-29 two see-through copies of the ring, which showed as
+		-- yellow glass boxes near the lens and drowned its three tones of gold
 		if item.Kind == "Ring" then
-			for _, d in m:GetDescendants() do
-				if d:IsA("MeshPart") and d.Parent and not string.find(d.Name, "GlowShell", 1, true) then
-					for _, s in { 1.07, 0.93 } do
-						local shell = d:Clone()
-						shell:ClearAllChildren()
-						shell.Name = "GlowShell"
-						shell.Material, shell.Color, shell.Transparency = Enum.Material.Neon, GOLD, 0.72
-						shell.Size = d.Size * s
-						shell.CFrame = d.CFrame
-						shell:SetAttribute("Extra", s < 1) -- Performance Mode draws the outer one alone
-						shell.Parent = d.Parent
-					end
-				end
+			local plane = Instance.new("Part")
+			plane.Name, plane.Size, plane.Transparency = "RingLight", Vector3.new(36, 36, 0.05), 1 -- vfx_halo_ring's middle line lies at 0.62 of the half: 11.2
+			decor(plane)
+			plane.CFrame = m:GetPivot()
+			for _, face in { Enum.NormalId.Back, Enum.NormalId.Front } do
+				local g = Instance.new("SurfaceGui")
+				g.Face, g.LightInfluence, g.Brightness, g.SizingMode, g.CanvasSize = face, 0, 1.6, Enum.SurfaceGuiSizingMode.FixedSize, Vector2.new(128, 128)
+				g:SetAttribute("Extra", face == Enum.NormalId.Front)
+				local im = Instance.new("ImageLabel")
+				im.BackgroundTransparency, im.Size, im.Image, im.ImageColor3, im.ImageTransparency = 1, UDim2.fromScale(1, 1), FXKit.tex("vfx_halo_ring") or "", GOLD, 0.15
+				im.Parent = g
+				g.Parent = plane
 			end
+			plane.Parent = m
 		end
 		-- Day 5: the meshes were modelled for a 10-stud ring and a 7-stud pickup; they grow with the hit radii
 		local k = if item.Kind == "Ring" then SpawnPlan.RING_RADIUS / 10 else SpawnPlan.PICKUP_RADIUS / 7
@@ -1233,8 +1233,17 @@ local function hazardStep(dt: number)
 			inst.Brightness = 1.2 + 1.8 * (0.5 + 0.5 * math.sin(now * 3.2 + f.Seed))
 		else -- StormFlash bolt
 			local t = (now + f.Seed) % f.Period
-			local on = (t < 0.08 or (t > 0.15 and t < 0.24)) and part.LocalTransparencyModifier < 1 and not reduced()
-			part.Transparency = if on then 0 else 1
+			local arc = part:FindFirstChildOfClass("Beam") ~= nil -- the coils' arc in Thunder Spire is drawn by Beams, and stands a little longer
+			local on = (if arc then t < 0.14 or (t > 0.2 and t < 0.55) else t < 0.08 or (t > 0.15 and t < 0.24)) and part.LocalTransparencyModifier < 1 and not reduced()
+			if arc then
+				for _, b in part:GetChildren() do
+					if b:IsA("Beam") then
+						b.Enabled = on
+					end
+				end
+			else
+				part.Transparency = if on then 0 else 1
+			end
 			local l = part:FindFirstChildOfClass("PointLight")
 			if l then
 				l.Enabled = on
@@ -2274,8 +2283,8 @@ function M.Init(c: any)
 	if T.cubes and em and rider then
 		-- the gate he bursts through (<= 52): blocks in the section's two colours and sparks off a rim 60 studs before the lens, a flash of a tenth of a second. Nothing but that flash is in the middle
 		local layers: { any } = {
-			rim(T.cubes, 14, nil, { 5, 9, 9 }, NumberRange.new(60, 110), NumberRange.new(0.45, 0.8)), -- the second colour (gateShatter)
-			rim(T.cubes, 14, "flat", { 5, 9, 9 }, NumberRange.new(60, 110), NumberRange.new(0.45, 0.8)),
+			rim(T.cubes, 16, nil, { 2.6, 4.6, 4.2 }, NumberRange.new(60, 110), NumberRange.new(0.45, 0.8)), -- the second colour (gateShatter)
+			rim(T.cubes, 16, "flat", { 2.6, 4.6, 4.2 }, NumberRange.new(60, 110), NumberRange.new(0.45, 0.8)),
 			rim(em, 18, "hot", { 2.4, 1.6, 0 }, NumberRange.new(90, 150), NumberRange.new(0.3, 0.5)),
 		}
 		if fl then

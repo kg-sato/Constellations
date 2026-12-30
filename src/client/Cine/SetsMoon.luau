@@ -12,6 +12,7 @@ local TX, R = FXKit.T, FXKit.recipe
 local V, CF, ANG, rad, rgb = Vector3.new, CFrame.new, CFrame.Angles, math.rad, Color3.fromRGB
 local smooth, span = Sets.Smooth, Sets.Span
 local WHITE, UP = Color3.new(1, 1, 1), Vector3.yAxis
+local GLOW = rgb(150, 205, 245) -- laid over the light in the cracks once its front has gone by
 local PALE, ICE, VEIN, DUST, ASLEEP = rgb(226, 246, 255), rgb(150, 206, 255), rgb(96, 190, 255), rgb(196, 198, 240), rgb(126, 130, 206)
 
 local AIR = Sets.Section(5, { ClockTime = 16, Brightness = 1.9 }) -- the light of section 5, the sun low from the left, so weaker: it stands square on the walls
@@ -84,6 +85,13 @@ local function build(w)
 		S.veins[i] = Sets.Parts(veins, "GlowV" .. i)[1]
 		S.veins[i].Transparency = 1
 	end
+	S.sparks = w.Emitter(CF(0, 0.2, -4), V(84, 0.4, 76), { tex = TX.star4, rate = 16, life = NumberRange.new(1.4, 2.6), size = FXKit.seq({ 0.1, 0.55, 0 }, 0.35), alpha = FXKit.fade(0, 0.2, 0.6), color = ColorSequence.new(PALE, VEIN), light = 1,
+		speed = NumberRange.new(1.5, 4), accel = V(0, 0.8, 0), dir = Enum.NormalId.Top, spread = Vector2.new(12, 12) }) -- what rises out of the cracks with the light
+	S.low = {}
+	for i, at in { V(-9, 1.2, 14), V(9, 1.2, 12), V(0, 1.2, -14) } do -- and what it throws on the stones beside them
+		S.low[i] = w.Light(17)
+		S.low[i].Color, S.low[i].Parent.Position = VEIN, w.P(at.X, at.Y, at.Z)
+	end
 	for i, s in SCALES do
 		local m = w.Prop("MoonShard", CF(s.foot) * s.rot, s.size)
 		S.scales[i] = { m = m, edge = Sets.Parts(m, "GlowEdge")[1], all = Sets.Parts(m) }
@@ -113,6 +121,7 @@ return WingStage.New({
 		return CF(0, 22 * (1 - u) ^ 1.3, 46) * ANG(0, rad(170 * (1 - smooth(u))), 0)
 	end,
 	Walk = { V(0, 0, 46), V(0, 0, 16) }, Touch = CF(0, 0, 2.9), Floor = V(0, 0, 15), Hang = V(0, 30, 23),
+	Bits = { rgb(226, 220, 212), rgb(176, 172, 196), ICE }, -- the moon's own stone, and crystal
 	Grow = { From = { V(-11, 18, -32), V(11, 20, -32), V(-18, 11, -28), V(18, 12, -28) }, Colors = { PALE, ICE, VEIN }, Tint = PALE,
 		Swell = function(u) -- crystals: the pair grows with every one that arrives
 			return 0.15 + 0.85 * smooth(span(u, 0.18, 0.82))
@@ -176,8 +185,13 @@ return WingStage.New({
 			local hot = math.max(0, 1 - math.abs(front - 13 * i + 7) / 24)
 			local a = 1 - math.floor(span(front, 13 * i - 17, 13 * i) * math.min(1, 0.6 + 0.4 * hot) * 20 + 0.5) / 20
 			if a ~= p.Transparency then
-				p.Transparency, p.Color = a, VEIN:Lerp(WHITE, 0.8 * hot)
+				p.Transparency, p.Color = a, GLOW:Lerp(WHITE, hot)
 			end
+		end
+		local run = smooth(span(T, K.answer, K.answer + 0.5))
+		S.sparks.Enabled = run > 0.2
+		for _, l in S.low do
+			l.Brightness = 0.5 * run
 		end
 		if not w.woken and (T >= K.answer or not w.placed) then
 			w.placed, w.woken = true, T > K.answer + 1.7

@@ -22,7 +22,7 @@ local U = Vector3.yAxis
 local WHITE = Color3.new(1, 1, 1)
 local WAVE = 0.75 -- seconds from the hit until the wave is over him (Flight/EventArrival)
 local COLD = { Brightness = 2.3, OutdoorAmbient = RGB(150, 166, 198), Ambient = RGB(112, 124, 152) }
-local SNOWY = { Brightness = 2.5, OutdoorAmbient = RGB(164, 180, 208), Ambient = RGB(124, 138, 164) }
+local SNOWY = { Brightness = 1.75, OutdoorAmbient = RGB(118, 138, 188), Ambient = RGB(88, 104, 148) } -- no brighter, or the white lawn burns out and cloud, snow and pale hair are lost in it
 
 local POSES = { -- degrees; the kit makes each of them a "way..." pose
 	Up = { Waist = V(7), Neck = V(20), LArm = V(12, 0, -16), LElbow = V(34), RArm = V(12, 0, 16), RElbow = V(34), LLeg = V(2, 0, -5), RLeg = V(-2, 0, 5) },
@@ -454,12 +454,38 @@ function EventFrost.Sled(c, k, w)
 			end
 		end
 	end
-	local track1, STEPS = {}, if k.Few then 24 else 40
+	-- a groove in the snow: its floor in blue shade, deeper blue along its middle, snow thrown up in lumps on both sides and round its beginning, crumbs beyond
+	local track1, STEPS, dice = {}, if k.Few then 20 else 32, Random.new(9)
+	local function groove(v, size, color, cf)
+		local p = FlightFilm.Cloud("Bit", 1, cf, color)
+		if p then
+			p.Size, p.Transparency, p.Parent = size * h, 1, k.Set
+			table.insert(track1, { V = v, P = p })
+		end
+	end
+	local function heaped(v, spot, wide)
+		groove(v, V(0.5, 0.4, 0.9) * V(dice:NextNumber(0.8, 1.3), dice:NextNumber(0.7, 1.4), wide), RGB(222, 232, 250), spot * ANG(rad(dice:NextNumber(-8, 8)), rad(dice:NextNumber(-14, 14)), rad(dice:NextNumber(-16, 16))))
+	end
 	for i = 1, STEPS do
 		local v = SLIP + (2 * math.pi - SLIP) * (i - 0.5) / STEPS
 		local f, r = ring(v)
 		local long = (2 * math.pi - SLIP) / STEPS * round
-		track1[i] = { V = v, P = k.part(V(2, 0.05, long * 1.12), RGB(140, 162, 202), CFrame.lookAlong(at(f, r, 0.03 + 0.0015 * (i % 4)), ahead(v)), 1) }
+		local mid = CFrame.lookAlong(at(f, r, 0.03 + 0.0015 * (i % 4)), ahead(v))
+		local first = i == 1
+		table.insert(track1, { V = v, P = k.part(V(if first then 1.5 else 2.1, 0.05, long * 1.12), RGB(118, 144, 200), mid, 1) })
+		table.insert(track1, { V = v, P = k.part(V(if first then 0.7 else 1.1, 0.05, long * 1.12), RGB(92, 120, 186), mid * CF(0, 0.02 * h, 0), 1) })
+		for _, s in { 1, -1 } do
+			heaped(v, mid * CF((if first then 0.95 else 1.22) * s * h, 0.08 * h, 0), long * 1.25)
+			if i % 3 == (s + 1) / 2 then
+				local a = dice:NextNumber(0.2, 0.42)
+				groove(v, V(a, a, a), RGB(232, 240, 252), mid * CF(dice:NextNumber(1.7, 2.5) * s * h, 0.1 * h, dice:NextNumber(-0.5, 0.5) * long * h) * ANG(0, i, 0))
+			end
+		end
+		if first then
+			for _, a in { -50, 0, 50 } do
+				heaped(v, mid * ANG(0, rad(a), 0) * CF(0, 0.08 * h, (0.5 * long + 0.55) * h) * ANG(0, rad(90), 0), 0.9)
+			end
+		end
 	end
 	local T = FXKit.T
 	local sledge = k.part(V(3, 0.4, 1.4), WHITE, CF(c.Foot), 1)
@@ -535,10 +561,10 @@ function EventFrost.Sled(c, k, w)
 		b.chunks(t)
 		breath(t)
 		local riding = t > LAND and t < HOME + 0.3
-		b.Rim(if riding and t < SIT then f.view.Position:Lerp(body(), 0.55) else at(3, 2, 6), if riding then 18 else 20, if t < HOME then 1.2 else 0)
+		b.Rim(if riding and t < SIT then f.view.Position:Lerp(body(), 0.55) else at(3, 2, 6), if riding then 14 else 20, if t >= HOME then 0 elseif riding then 0.6 else 1.2)
 		local v = gone(t)
 		for _, q in track1 do
-			local clear = if t > LAND and v > q.V then math.max(0.15, smooth((t - HOME) / 0.6)) else 1
+			local clear = if t > LAND and v > q.V then smooth((t - HOME) / 0.6) else 1
 			if q.Clear ~= clear then
 				q.Clear = clear
 				q.P.Transparency = clear

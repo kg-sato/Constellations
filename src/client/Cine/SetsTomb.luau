@@ -57,6 +57,7 @@ local AXLE, QUILL = V(0, 26, -46), V(0, 12.6, -40.4) -- the great glass turns ab
 local FALCONS = { { 20, 26, 0 }, { -20, 26, 0 }, { 20, -14, 180 }, { -20, -14, 180 } }
 local WHEELS = { { -37, 44, 6, 90, 1, 1 }, { -37, 24.5, 24.5, 90, 0.68, -1 }, { 37, 40, 0, 90, 1, -1 }, { 37, 57, 22, 90, 0.72, 1 }, { -22, 60, -82, 0, 1.1, 1 }, { 21, 57, -82, 0, 1.2, -1 } } -- x, y, z, turn, size, way
 local FLOOR, HANG = V(0, 0, -19), V(0, 30, -11) -- where the sand finds him; where he hangs at the end
+local ROOF, TURN, LONG = V(0, 118, 41), 2.4, 9 -- the rope: where it comes out of the shaft in the roof; one turn of it (TombRope); how many of its thirty pieces, high up, are drawn out to three times that
 local CARDS = { UDim2.fromScale(0.2, 0.35), UDim2.fromScale(0.215, 0.555), UDim2.fromScale(0.195, 0.755) }
 local LEAN = { -8, 5, -6 }
 
@@ -125,10 +126,18 @@ function X.Build(w)
 	end
 	S.glass = kit(w, "TombGlass")
 	S.glass.Glass.p.Transparency = 0.78
-	S.rope = Instance.new("Part")
-	S.rope.Anchored, S.rope.CanCollide, S.rope.CanQuery, S.rope.CanTouch, S.rope.CastShadow = true, false, false, false, false
-	S.rope.Material, S.rope.Color = Enum.Material.SmoothPlastic, rgb(232, 178, 112)
-	S.rope.Size, S.rope.Parent = V(0.42, 118, 0.42), w.Folder
+	S.rope, S.knots, S.tail = {}, {}, kit(w, "TombRopeEnd")
+	for i = 1, 30 do
+		local e = kit(w, "TombRope")[""]
+		if i <= LONG then
+			e.pos *= V(1, 3, 1)
+			e.p.Size = e.size * V(1, 3, 1)
+		end
+		S.rope[i] = e
+	end
+	for _, n in { 12, 19, 25 } do -- under which piece each knot sits
+		S.knots[n] = kit(w, "TombKnot")[""]
+	end
 	for _, p in Sets.Parts(S.hall[1], "GlowLamp") do
 		p.Color = GOLD
 	end
@@ -138,11 +147,9 @@ function X.Build(w)
 	end
 	S.feather = kit(w, "TombFeather")
 	S.feather.GlowQuill.p.Color = rgb(255, 226, 150)
-	for _, e in S.feather.all do
-		if e ~= S.feather.GlowQuill then
-			e.p.Transparency = 0.35
-		end
-	end
+	S.feather[""].p.Transparency = 0.35
+	S.heap = { S.feather.Heap.p } -- the dent it stands in stays in the sand
+	table.remove(S.feather.all, table.find(S.feather.all, S.feather.Heap))
 	-- the light that falls in, with its dust
 	local ray = TX.godray or TX.beamSoft
 	S.shaft = { w.Flow({ From = V(0, 128, 42), To = V(0, 0.4, 42), W0 = 19, W1 = 25, Tex = ray, Speed = 0.02, Tile = 128, Alpha = 0.5, Fade = 0.8 }), w.Flow({ From = V(3, 128, 41), To = V(6, 0.4, 38), W0 = 9, W1 = 13, Tex = ray, Speed = -0.03, Tile = 128, Alpha = 0.6, Fade = 0.86 }) }
@@ -177,6 +184,62 @@ local function body(w, T)
 		at = CF(FLOOR:Lerp(HANG, u) + V(0, 0.45 * math.sin((T - K.up) * 2.2) * u, 0)) * ANG(0, math.pi, 0)
 	end
 	w.Me.Feet = w.Space * at
+end
+
+-- the rope: from the roof to his two hands, before his chest and between his feet; under him it hangs slack and whips. When he lets go it swings aside
+local function rope(w, T)
+	local S, me, t = w.Set, w.Me, math.max(T - w.K.land, 0)
+	local held, line = 1 - smooth(span(T, w.K.land - 0.05, w.K.land + 0.2)), { ROOF }
+	if held > 0 then
+		local function at(p)
+			return w.Space:PointToObjectSpace(p)
+		end
+		local left = me.Model:FindFirstChild("LeftHand") or me.Model:FindFirstChild("Left Arm") or me.Hand
+		for i, h in { me.Hand, left } do
+			line[1 + i] = at(h.CFrame * V(0, if h.Name:find("Arm") then -1 else -0.1, 0))
+		end
+		if line[2].Y < line[3].Y then
+			line[2], line[3] = line[3], line[2]
+		end
+		line[4], line[5], line[6] = at(me.Feet * V(-1.05, 4.7, -0.7)), at(me.Feet * V(-0.7, 3, -0.95)), at(me.Feet * V(0, 0.9, -1)) -- past his face, not over it
+	end
+	local function where(y)
+		local low = 1 - y / ROOF.Y
+		local free = V(low * (0.25 * math.sin(0.5 * y - 9 * T) * math.exp(-2 * t) - 2.6 * math.sin(1.3 * t) * math.exp(-0.35 * t)), y, ROOF.Z)
+		if held <= 0 then
+			return free
+		end
+		local p = line[#line]
+		if y < p.Y then
+			local d = p.Y - y
+			p = p:Lerp(ROOF, math.min(d / 9, 1)) + V(0.8 * math.min(d / 4, 1) * math.sin(0.8 * d - 11 * T), 0, 0)
+		else
+			local i = 1
+			while y < line[i + 1].Y do
+				i += 1
+			end
+			local u = (line[i].Y - y) / math.max(line[i].Y - line[i + 1].Y, 0.01)
+			p = line[i]:Lerp(line[i + 1], if i == 1 then u else smooth(u))
+		end
+		return free:Lerp(V(p.X, y, p.Z), held)
+	end
+	local y, a = ROOF.Y, where(ROOF.Y)
+	for i, e in S.rope do
+		local long = if i <= LONG then 3 * TURN else TURN
+		y -= long * long / (a - where(y - long)).Magnitude -- as far down as the piece is long
+		local b = where(y)
+		local up = (a - b).Unit
+		local x = (V(1, 0, 0) - up * up.X).Unit
+		local cf = w.Space * CFrame.fromMatrix(b, x, up, x:Cross(up))
+		put(e, cf)
+		if S.knots[i] then
+			put(S.knots[i], cf)
+		end
+		a = b
+		if i == #S.rope then
+			put(S.tail[""], cf)
+		end
+	end
 end
 
 ------------------------------------------------------------------------------------------------------------ the film
@@ -290,7 +353,7 @@ function X.Film(w)
 	cue(K.up, { Sfx = "WingFlapBig", Shake = { 0.8, 0.3 }, Do = function()
 		me:Mode("flare")
 		FX.Dust({ At = w.P(0, 0.5, FLOOR.Z), N = 16, R = 3, Out = 30, S0 = 1.4, S1 = 5, Life = 0.7, Color = PALE, Alpha = 0.4 })
-		FX.Chunks({ At = w.P(0, 1, FLOOR.Z), N = 26, R = 4, Dir = UP, Spread = 0.6, Speed = 46, Size = { 0.3, 1 }, Life = 0.8, G = 60, Near = 6, Colors = { SAND, PALE, OCHRE } })
+		FX.Chunks({ At = w.P(0, 1, FLOOR.Z), N = 26, R = 4, Dir = UP, Spread = 0.6, Speed = 46, Size = { 0.3, 1 }, Life = 0.8, G = 60, Near = 6, Colors = { SAND, PALE, OCHRE }, Clear = me.Feet.Position + UP * 5 })
 	end })
 	sound(K.up + 0.02, "WhooshBig")
 	sound(K.hero - 0.1, "WingUnfurl")
@@ -343,7 +406,6 @@ function X.Step(w, film, dt)
 	local T, K, S, me = film.T, w.K, w.Set, w.Me
 	body(w, T)
 
-	S.rope.CFrame = w.Space * CF(0, 60 + 0.4, 42) * ANG(rad(0.8 * swing(T - K.land, 6, 1.5)), 0, 0)
 	-- their eyes: dark; then one pair after the other
 	local wake = K.turn - 0.3
 	for i, k in S.falcons do
@@ -397,6 +459,10 @@ function X.Late(w, film)
 			e.p.Color = SAND:Lerp(e.color, smooth(u / 0.3))
 		end
 	end
+	if T < K.turn or not S.hung then -- later nobody sees it
+		S.hung = true
+		rope(w, T)
+	end
 	-- the feather: in the sand of the glass; in his hand; it goes into his wings
 	local k = S.feather
 	local cf = w.Space * CF(QUILL) * ANG(rad(-6), 0.3, rad(8))
@@ -407,6 +473,8 @@ function X.Late(w, film)
 	S.feather.at = cf
 	w.Show(k.box, T < K.grow + 0.3)
 	putAll(k, cf, if T >= K.grab then 0.95 else 1.15)
+	w.Show(S.heap, T < K.turn)
+	put(k.Heap, w.Space * CF(QUILL.X, 12.93, QUILL.Z) * ANG(rad(28), 0, 0), 1.15) -- as the sand slopes there
 	S.warm.Parent.CFrame = CF(me.Head.CFrame * V(-0.4, 0.2, -2.2))
 	S.warm.Brightness = if T >= K.glass and T < K.up then 0.4 else 0
 	S.warm.Range = 18

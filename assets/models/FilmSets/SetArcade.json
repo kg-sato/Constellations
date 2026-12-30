@@ -130,36 +130,69 @@
    },
    "tris": 1152
   },
+  "ArcadePrize": {
+   "parts": {
+    "ArcadePrize": {
+     "tris": 912,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      4.8,
+      5.6,
+      0.4
+     ],
+     "glow": false
+    },
+    "ArcadePrize_GlowA": {
+     "tris": 120,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      1.6,
+      1.6,
+      0.8
+     ],
+     "glow": true
+    },
+    "ArcadePrize_GlowB": {
+     "tris": 676,
+     "centre": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      4.8,
+      4.4,
+      0.8
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1708
+  },
   "ArcadePlaza": {
    "parts": {
     "ArcadePlaza": {
-     "tris": 4774,
+     "tris": 5972,
      "centre": [
       0.0,
-      -8.1,
+      -6.6,
       0.0
      ],
      "size": [
       58.0,
-      17.0,
+      20.0,
       68.0
      ],
      "glow": false,
      "stud": "painted"
-    },
-    "ArcadePlaza_GlowPost": {
-     "tris": 60,
-     "centre": [
-      0.0,
-      1.4,
-      0.0
-     ],
-     "size": [
-      56.0,
-      2.0,
-      64.0
-     ],
-     "glow": true
     },
     "ArcadePlaza_GlowJoint": {
      "tris": 224,
@@ -174,9 +207,70 @@
       64.0
      ],
      "glow": true
+    },
+    "ArcadePlaza_GlowPost": {
+     "tris": 168,
+     "centre": [
+      0.0,
+      1.65,
+      0.0
+     ],
+     "size": [
+      56.0,
+      1.5,
+      64.0
+     ],
+     "glow": true
     }
    },
-   "tris": 5058
+   "tris": 6364
+  },
+  "ArcadeStreets": {
+   "parts": {
+    "ArcadeStreets": {
+     "tris": 2570,
+     "centre": [
+      0.0,
+      12.0,
+      -8.0
+     ],
+     "size": [
+      192.0,
+      32.0,
+      328.0
+     ],
+     "glow": false
+    },
+    "ArcadeStreets_GlowRoadB": {
+     "tris": 918,
+     "centre": [
+      0.0,
+      4.0,
+      -10.0
+     ],
+     "size": [
+      184.0,
+      8.0,
+      324.0
+     ],
+     "glow": true
+    },
+    "ArcadeStreets_GlowRoadA": {
+     "tris": 576,
+     "centre": [
+      -10.0,
+      2.0,
+      -10.0
+     ],
+     "size": [
+      124.0,
+      4.0,
+      268.0
+     ],
+     "glow": true
+    }
+   },
+   "tris": 4064
   },
   "ArcadeTowerA": {
    "parts": {

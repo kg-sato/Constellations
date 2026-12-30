@@ -84,7 +84,11 @@ function World.Prepare(env: any)
 	r.finger = drop(0.2)
 	for i, c in { { -14, 22, -22 }, { 27, 24, -30 }, { -44, 25, -48 }, { 8, 23, -64 }, { 58, 26, -62 } } do
 		if not (env.Phone and i > 3) then
-			table.insert(r.rain, { p = set:Piece("Rain", { Color = RGB(150, 206, 246) }), at = V(c[1], c[2], c[3]), k = 0.8 + 0.4 * Kit.rnd(i) })
+			for n = 1, if env.Phone then 4 else 6 do -- the rain that stands still: long thin drops (they were upright glowing boxes)
+				local p, j = drop(0.8 + 0.5 * Kit.rnd(i * 9 + n, 6)), i * 9 + n
+				set:Size(p, V(0.34, 1.25, 0.34))
+				table.insert(r.rain, { p = p, at = V(c[1], c[2], c[3]) + V(44 * Kit.rnd(j, 7) - 22, 38 * Kit.rnd(j, 8) - 19, 34 * Kit.rnd(j, 9) - 22), k = 0.8 + 0.4 * Kit.rnd(j) })
+			end
 		end
 	end
 	r.pool = set:Piece("Pool", { Scale = 1.12 })

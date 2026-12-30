@@ -73,7 +73,7 @@ local LOOP, FLAT = { book = "loop" }, { light = 0, influence = 0.3 }
 local PETAL = { book = "loop", light = 0, influence = 0.3 }
 
 -- Of = its blocks { FilmCloud's name, how many times its size }, Hues = their colours, Lit = how many of the first Hues shine by themselves;
--- Fx = its sparks; Sfx = its hit; Spin = the ring turns, in turns a second; Paint = the name's colour where the section's own does not fit
+-- Cog = gears fly among them, so many studs across; Fx = its sparks; Sfx = its hit; Spin = the ring turns, in turns a second; Paint = the name's colour where the section's own does not fit
 local LANDS = {
 	[2] = { Of = { { "Bit", 2.6 } }, Hues = { C(255, 92, 108), C(255, 158, 66), C(255, 222, 84), C(110, 222, 110), C(84, 182, 255), C(196, 120, 255) }, Sfx = "HitMagic",
 		Fx = function() return fx(T.petal, 14, { 0.9, 1.1, 0.4 }, 1.3, 26, FXKit.cs(C(255, 150, 210), C(150, 210, 255)), FLAT), fx(T.twinkle, 10, { 0.4, 1.6, 0.2 }, 1.1, 22, FXKit.cs(WHITE, C(255, 170, 230)), LOOP) end },
@@ -97,8 +97,8 @@ local LANDS = {
 		Fx = function() return fx(T.cubefeather or T.feather, 18, { 1.8, 2.6, 1.6 }, 1.5, 24, FXKit.cs(C(255, 236, 160), C(255, 200, 70)), FLAT) end },
 	[12] = { Of = { { "Bit", 2.4 } }, Hues = { C(255, 226, 170), C(255, 164, 132), C(120, 226, 222), C(198, 240, 238) }, Lit = 1, Spin = 0.1, Sfx = "ChoirHit",
 		Fx = function() return fx(T.star4, 16, { 0.6, 2.4, 0.2 }, 1.3, 24, FXKit.cs(WHITE, C(255, 214, 150))) end },
-	[13] = { Of = { { "Bit", 2 }, { "Bit", 2.8 } }, Hues = { C(255, 222, 150), C(226, 176, 100), C(186, 118, 60), C(70, 222, 200) }, Spin = -0.2, Sfx = "BellToll",
-		Fx = function() return fx(T.gear, 9, { 1.6, 2.6, 2 }, 1.4, 22, FXKit.cs(C(255, 206, 110), C(206, 140, 66)), FLAT), fx(T.grains or T.dust, 14, { 1, 1.8, 0.8 }, 1.2, 28, FXKit.cs(C(255, 236, 180), C(226, 164, 84)), FLAT) end },
+	[13] = { Of = { { "Bit", 2 }, { "Bit", 2.8 } }, Hues = { C(255, 222, 150), C(226, 176, 100), C(186, 118, 60), C(70, 222, 200) }, Spin = -0.2, Sfx = "BellToll", Cog = 5.5,
+		Fx = function() return fx(T.grains or T.dust, 14, { 1, 1.8, 0.8 }, 1.2, 28, FXKit.cs(C(255, 236, 180), C(226, 164, 84)), FLAT) end },
 	[14] = { Of = { { "Bit", 2.4 } }, Hues = { C(255, 216, 110), C(150, 226, 104), C(84, 186, 92), C(52, 134, 76), C(134, 92, 58) }, Lit = 1, Sfx = "HitMagic", Paint = C(255, 214, 60),
 		Fx = function() return fx(T.petalFb or T.petal, 22, { 1.4, 1.8, 1 }, 1.5, 24, FXKit.cs(C(176, 240, 120), C(72, 176, 92)), PETAL) end },
 	[15] = { Of = { { "Bit", 2.4 }, { "Lump1", 1.3 } }, Hues = { C(255, 126, 114), C(250, 238, 206), C(84, 222, 214), C(52, 170, 206) }, Sfx = "HitMagic",
@@ -111,9 +111,20 @@ local LANDS = {
 local function ring(land)
 	local list, parts, cfs, dice = {}, {}, {}, Random.new()
 	local n = if FXKit.low() then 24 else 44
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local cog = if land.Cog and assets and assets:FindFirstChild("FilmSets") then assets.FilmSets:FindFirstChild("TombCog", true) else nil -- a real one, out of the Chrono Wings' film: in the ring it never comes before his face
+	cog = if cog and cog:IsA("Model") then cog:FindFirstChild("TombCog") else cog
 	for i = 1, n do
 		local of, hue = land.Of[i % #land.Of + 1], (i * 3) % #land.Hues + 1
-		local p = FlightFilm.Cloud(of[1], 1, AWAY, land.Hues[hue])
+		local p = nil
+		if cog and i % 7 == 1 then
+			p, of = cog:Clone(), { "TombCog", land.Cog / cog.Size.X }
+			p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow, p.Transparency, p.CFrame = true, false, false, false, false, 0, AWAY
+			p.Parent = FlightFilm.Room()
+			hue = math.huge -- its own metal
+		else
+			p = FlightFilm.Cloud(of[1], 1, AWAY, land.Hues[hue])
+		end
 		if p then
 			if hue <= (land.Lit or 0) then
 				p.Material, p.Color = Enum.Material.Neon, Glow(land.Hues[hue])

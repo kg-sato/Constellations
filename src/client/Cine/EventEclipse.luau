@@ -268,6 +268,7 @@ function EventEclipse.Play(c)
 	------------------------------------------------------------------------------------------------ him and the lens
 
 	local AWAY = CFrame.lookAt(Vector3.zero, -F) -- his back to the sun
+	local valley = c.Clear(E3 + U * 4, V(0, 0.466, -1), 16) -- over the gate the lens looks at the black sun, and nothing stands before it
 	local function hero(t)
 		local x = t - K
 		if t < SKY then -- he waddles from foot to foot like something big
@@ -402,6 +403,8 @@ function EventEclipse.Play(c)
 			local me = hero(t)
 			c.Put(me)
 			drift(t, dt, me.Position)
+			valley.Step()
+			valley.Hide(t > SKY and x < HIM)
 			local q = front(t)
 			if t < SKY then
 				local _, far = edge(t)
@@ -432,6 +435,9 @@ function EventEclipse.Play(c)
 					l.At = t + (if t < SKY then math.abs(l.P.Position.X - P.X) / 330 else -1)
 				end
 				on = out((t - l.At) / 0.16) * (1 - smooth((x - HOME - 0.3) / 0.6))
+				if not l.Light and t > SKY and x < HIM and (l.P.Position - E3).Unit:Dot(V(0, 0.466, -1).Unit) > 0.93 then
+					on = 0 -- what it hangs on is out of the way of the black sun just now
+				end
 				l.P.Transparency = 1 - 0.98 * on
 				if l.Light then
 					l.Light.Enabled, l.Light.Brightness = on > 0, 3.4 * on
@@ -504,6 +510,7 @@ function EventEclipse.Play(c)
 		end,
 		Done = function()
 			shadows(true)
+			valley.Hide(false)
 			set:Destroy()
 			c.Land()
 		end,

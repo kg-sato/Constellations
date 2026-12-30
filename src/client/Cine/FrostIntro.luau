@@ -30,7 +30,7 @@ local V, CF, ANG, RGB, rad = Vector3.new, CFrame.new, CFrame.Angles, Color3.from
 local U, WHITE = Vector3.yAxis, Color3.new(1, 1, 1)
 local COLD = { Brightness = 2.3, OutdoorAmbient = RGB(150, 166, 198), Ambient = RGB(112, 124, 152) }
 local SNOWY = { Brightness = 2.5, OutdoorAmbient = RGB(164, 180, 208), Ambient = RGB(124, 138, 164) }
-local CLOTH, HEM, AMBER = { RGB(196, 36, 54), RGB(176, 28, 48) }, RGB(255, 206, 84), RGB(255, 190, 84)
+local AMBER = RGB(255, 190, 84)
 
 -- film seconds
 local CATCH, HEARS, FLICK = 0.66, 0.9, 1.07
@@ -69,7 +69,7 @@ local OVER = {
 	Ice = { V(0, 0.3, -0.95), V(0, 2.4, -0.8), V(0, 3.3, -0.4), V(0, 3.45, 1.2), V(0, 5.4, 2) },
 	Pet = { V(0, 0.3, -3.1), V(0, 3.4, -2.9), V(0, 4.75, -1.7), V(0, 4.8, 0.4), V(0, 5.5, 1.65) },
 }
-local STRIP, FOLD = 1.25, 1.3 -- how wide a strip is, how long a piece of it
+local STRIP, FOLD = 1.25, 1 -- how wide a strip is (film_props' EventSheet has this width), how long a piece of it
 
 function FrostIntro.Play()
 	local EventFilm, EventWays = require(script.Parent:FindFirstChild("EventFilm")), require(script.Parent:FindFirstChild("EventWays"))
@@ -152,7 +152,7 @@ function FrostIntro.Play()
 		return CF(g[1]) * CFrame.fromAxisAngle(g[2], rad(turned("HubFrostSleighArm", t))) * (MITTEN - g[1])
 	end
 
-	------------------------------------------------------------------------------------------------ the sheet: strips of thick pieces, each strip slides along its way
+	------------------------------------------------------------------------------------------------ the sheet: strips of cloth in folds, each strip slides along its way
 
 	local strips = {}
 	local function bit(size, color)
@@ -163,7 +163,7 @@ function FrostIntro.Play()
 	local function strip(i)
 		local x = -4.35 + STRIP * (i - 1)
 		local tall = i > 3 -- over the potion, too
-		local q = { X = x, I = i, Tall = tall, Tug = if i < 3 then 2 else 1, Off = if i < 3 then 5.2 else 8.4, Way = {}, Bits = {}, Fixed = 0 }
+		local q = { X = x, I = i, Tall = tall, Tug = if i < 3 then 2 else 1, Off = if i < 3 then 5.2 else 8.4, Way = {}, Bits = {}, Flakes = {}, Fixed = 0 }
 		for _, p in OVER[if i < 3 then "Ice" else "Pet"] do
 			table.insert(q.Way, V(x, p.Y, p.Z))
 		end
@@ -174,11 +174,23 @@ function FrostIntro.Play()
 			table.insert(q.Way, V(-3.2, 6.7, 1.75)) -- past the merchant's chest
 		end
 		q.Fixed = #q.Way
-		for n = 1, if tall then 13 elseif i == 3 then 9 else 7 do
-			table.insert(q.Bits, bit(V(0.24, STRIP + 0.06, FOLD + 0.16), CLOTH[i % 2 + 1]))
+		local function sewn(name, long) -- { P, Off }
+			local e = k.prop(name)[1]
+			if e then
+				e.P.Size, e.P.CastShadow, e.P.CFrame, e.Off = V(e.Size.X, e.Size.Y, e.Size.Z * long), true, CF(s(0, -60, 0)), CF(e.At.Position)
+			end
+			return e
 		end
-		q.Hem = bit(V(0.34, STRIP + 0.1, 0.4), HEM)
-		table.insert(strips, q)
+		for n = 1, if tall then 17 elseif i == 3 then 12 else 9 do
+			table.insert(q.Bits, sewn("EventSheet", FOLD + 0.18))
+			if (n + 2 * i) % 4 == 1 then -- a snowflake sewn on, in rows that are set off from strip to strip
+				q.Flakes[n] = sewn("EventFlake", 1)
+			end
+		end
+		q.Hem = sewn("EventHem", 1)
+		if q.Hem then
+			table.insert(strips, q)
+		end
 	end
 	local function place(q, d) -- the place d studs along a strip's way, nil behind its end
 		for i = 2, #q.Way do
@@ -201,23 +213,32 @@ function FrostIntro.Play()
 			end
 			local x = math.min(t, TUGS[3]) - TUGS[q.Tug] - 0.022 * (q.I - 1)
 			local d = q.Off * out(x / 0.34) - 0.3 * bump(x, -0.14, 0)
+			local ripple = 0.05 + 0.24 * bump(x, -0.05, 0.6) + (if t < TOUCH then 0.12 else 0) -- waves run up it as it is pulled
 			for n = 0, #q.Bits do -- 0 = the hem
-				local p = if n == 0 then q.Hem else q.Bits[n]
+				local e = if n == 0 then q.Hem else q.Bits[n]
+				local p, flake = e.P, q.Flakes[n]
 				local a, b = place(q, d + (if n == 0 then -0.1 else (n - 1) * FOLD)), place(q, d + (if n == 0 then 0.3 else n * FOLD))
 				local u = if off > 0 then off / 0.36 - 0.05 * math.abs(q.I - 5) - 0.012 * n else 0
 				local clear = if a and b and u < 1 then 0 else 1
 				if clear == 0 then
 					local la, lb = math.clamp(1 - a.Y / 3.4, 0, 1) ^ 1.5, math.clamp(1 - b.Y / 3.4, 0, 1) ^ 1.5 -- what hangs free swings
-					a, b = a - V(0, 0, swing * la), b - V(0, 0, swing * lb)
-					local cf = CFrame.lookAt((a + b) / 2, (a + b) / 2 + (b - a), Vector3.xAxis) * CF(if q.I % 2 == 0 then 0.11 else -0.03, 0, 0)
+					local up = d + n * FOLD
+					a, b = a - V(0, 0, swing * la) + V(0, 0.7, -0.7) * (ripple * math.sin(1.9 * (up - FOLD) - 15 * t + 0.8 * q.I)), b - V(0, 0, swing * lb) + V(0, 0.7, -0.7) * (ripple * math.sin(1.9 * up - 15 * t + 0.8 * q.I))
+					local cf = CFrame.lookAt((a + b) / 2, (a + b) / 2 + (b - a), Vector3.xAxis) * CF(if n == 0 then 0.03 else 0, 0, 0)
 					if u > 0 then -- the third pull whips it all away, over the lens
 						local to = BELOW + V(1.1 * (q.I - 3.5) + 2, 0.5 + 0.35 * n, -5)
-						cf = CF(cf.Position:Lerp(to, u ^ 1.7) + U * (4 * math.sin(math.pi * u))) * cf.Rotation * ANG(0, -1.9 * u, 0)
+						cf = CF(cf.Position:Lerp(to, u ^ 1.7) + U * (4 * math.sin(math.pi * u))) * cf.Rotation * ANG(0, -1.9 * u + 0.5 * u * math.sin(1.3 * n - 18 * off), 0)
 					end
-					k.move(p, base * cf)
+					k.move(p, base * cf * e.Off)
+					if flake then
+						k.move(flake.P, base * cf * CF(0.1, 0, 0))
+					end
 				end
 				if p.Transparency ~= clear then
 					p.Transparency = clear
+					if flake then
+						flake.P.Transparency = clear
+					end
 				end
 			end
 		end
@@ -259,7 +280,7 @@ function FrostIntro.Play()
 				local wide = 28 / COLS
 				q.P.Size = V(wide + 4, 0.55 + 0.05 * (q.N % 4), 13)
 				k.move(q.P, S * CF((q.U * COLS) * wide, ground + 0.02 * q.N - 0.05, -6.5 - 9 * q.Row) * ANG(0, 0.12 * (q.N % 3 - 1), 0))
-				q.P.Color = CREST
+				q.P.Color = RGB(206, 220, 246) -- (whiter it burns out, and no plate shows its edge)
 				show(q.P, true)
 			end
 		end

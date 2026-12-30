@@ -83,6 +83,18 @@ function WingStage.Settle()
 	table.clear(places)
 end
 
+-- light that a lamp throws on the floor: a soft round stain, `at` its middle (set space, a hair over the floor), size in studs. Neon and glow pictures
+-- do not show on a pale floor, colour on it does. The decal comes back: the film sets its Color3 and Transparency
+function WingStage.Pool(w, at, size, color)
+	local p = Instance.new("Part")
+	p.Name, p.Size, p.Transparency, p.CFrame = "Pool", V(size, 0.05, size), 1, w.Space * CF(at)
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+	local d = Instance.new("Decal")
+	d.Face, d.Texture, d.Color3, d.Transparency, d.Parent = Enum.NormalId.Top, FXKit.T.glow or "", color, 0.25, p
+	p.Parent = w.Folder
+	return d
+end
+
 -- with Reduced Motion the lens turns slowly (Cine/Film): it cannot go up with him, so there is one clean cut as soon as he is on his way
 local function rise(w, K, from, to, a, b)
 	local film = w.Film
@@ -121,6 +133,7 @@ end
 	Walk = { from, to }              V, V: how he goes towards the big thing
 	Touch = CFrame                   where he stands when he touches it (he looks at the big thing, -Z)
 	Floor, Hang                      V, V: where his wings find him; where he hangs at the end. In both he looks at the lens, +Z
+	Bits                             the colours of the pieces that fly up as he takes off: what his floor is made of (default Grow.Colors)
 	Leap                             studs he leaps up on the way from Touch to Floor (default 13; 0 = he only turns round there)
 	Pose = { arrive, land, walkA, walkB, reach, mine, hang ... }   names of poses, each else the stage's
 	Shots(w, K, chest) -> { arrive, cross, touch, answer, grow, hero }   each a shot without its At
@@ -244,7 +257,7 @@ function WingStage.New(d)
 		cue(K.up, { Sfx = "WingFlapBig", Shake = { 0.8, 0.3 }, Do = function()
 			me:Mode("flare")
 			puff(d.Floor, 16, 30)
-			FX.Chunks({ At = w.P(d.Floor.X, d.Floor.Y + 1, d.Floor.Z), N = 26, R = 4, Dir = UP, Spread = 0.6, Speed = 46, Size = { 0.3, 1 }, Life = 0.8, G = 60, Near = 6, Colors = d.Grow.Colors })
+			FX.Chunks({ At = w.P(d.Floor.X, d.Floor.Y + 1, d.Floor.Z), N = 26, R = 4, Dir = UP, Spread = 0.6, Speed = 46, Size = { 0.4, 1.3 }, Life = 0.9, G = 60, Near = 8, Colors = d.Bits or d.Grow.Colors, Clear = me.Feet.Position + UP * 5 })
 		end })
 		sound(K.up + 0.02, "WhooshBig")
 		sound(K.hero - 0.1, "WingUnfurl")

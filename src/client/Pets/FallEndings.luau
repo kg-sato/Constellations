@@ -17,7 +17,7 @@ local RunService = game:GetService("RunService")
 local function here(name: string): any
 	return require((script.Parent :: Instance):WaitForChild(name, 10) :: ModuleScript)
 end
-local CutsceneArt, FallPoses = here("CutsceneArt"), here("FallPoses")
+local CutsceneArt, FallPoses, BlockFx = here("CutsceneArt"), here("FallPoses"), here("BlockFx")
 
 local M = {}
 
@@ -93,6 +93,10 @@ local function common(K: any, G: any): any
 	local moved: { BasePart }, to: { CFrame } = {}, {}
 	function C.New(name: string, scale: Vector3, color: Color3, glow: boolean?): any -- glow = Neon, its colour as given (K.glow)
 		local src, off = CutsceneArt.FilmCloud(name)
+		local set = if src then nil else BlockFx.Piece(name) -- (a model of tools/art/landing_set.py)
+		if set and set.Tint then
+			src, off = set.Tint.p, set.Tint.off
+		end
 		local q: any = { off = CFrame.identity }
 		if src then
 			local p = src:Clone()

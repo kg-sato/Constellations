@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 
-from blockkit import Heap, export, lit, shards, split  # noqa: E402
+from blockkit import Heap, export, lit, split  # noqa: E402
 
 DAY = ((160, 172, 242), (216, 226, 254), (222, 229, 255), (255, 255, 255))      # foot low, foot high, head low, head high
 DUSK = ((150, 120, 224), (206, 184, 246), (214, 194, 250), (255, 254, 255))     # under a golden light: rose and violet below
@@ -181,32 +181,67 @@ def sea(A=300.0, seed=5, mounds=7, small=5, low=3, n=(5, 0)):
 
 
 def wall(D=26.0, seed=4):
-    """the wall of cloud he breaks through (Cine/CloudWall), about 340 x 270 studs: one body cut into lumps that fit without a gap or an
-    overlap, small ones in the middle, those at the far side (-Y). -> [(name, mesh)], each closed all round; 0 = the wall's middle"""
+    """the wall of cloud he breaks through (Cine/CloudWall), about 340 x 270 studs: 44 lumps that reach into one another, small ones in the middle, those
+    at the far side (-Y). Each is a cloud of its own with soft cubes of mixed size on every side, so that a torn rim is cubes too and no cut (29 December;
+    before, the lumps were cut to fit, and their cuts were all one saw near the lens). -> [(name, mesh)], each closed all round; 0 = the wall's middle"""
     r = np.random.default_rng(seed)
-    lumps = []                                                  # (x, y, z, size, small ones a face)
-    for ring, (rx, rz, n, s, y, m) in enumerate(((8, 7, 4, 17, -8, 1), (27, 22, 8, 21, -4, 2), (54, 43, 9, 33, 0, 2), (92, 74, 10, 48, 2, 2), (142, 110, 13, 60, 4, 2))):
+    ring_of = np.repeat(range(5), (4, 8, 9, 10, 13))             # he and the lens come close to the second and third ring: no big cubes there
+    lumps = []                                                  # (x, y, z, size, cubes round it, small ones among those)
+    for ring, (rx, rz, n, s, y, m, few) in enumerate(((8, 7, 4, 17, -8, 8, 24), (27, 22, 8, 21, -4, 9, 30), (54, 43, 9, 33, 0, 14, 25), (92, 74, 10, 48, 2, 12, 9), (142, 110, 13, 60, 4, 7, 4))):
         for i in range(n):
             a = (i + .5 * (ring % 2)) / n * 2 * np.pi + .6 + r.uniform(-.07, .07)
             k = r.uniform(.96, 1.04)
-            lumps.append((rx * np.cos(a) * k, y + r.uniform(-2, 2), rz * np.sin(a) * k, s, m))
+            lumps.append((rx * np.cos(a) * k, y + r.uniform(-2, 2), rz * np.sin(a) * k, s, m, few))
     tone = air(DAY, 200, -130, 1.3)
-    heaps = []
-    for k, (x, y, z, s, m) in enumerate(lumps):
-        p = Pile(tone, 100 + k, tilt=9, bevel=.17)
-        t = min(D, s * .85) * r.uniform(.85, 1.05)
-        p.put(x, y, z, 1, (s * 1.36, t, s * 1.24))
-        for way in (-1, 1):                                     # smaller ones out of both faces
-            for j in range(m):
-                q = s * r.uniform(.42, .62)
-                p.put(x + r.uniform(-.38, .38) * s, y + way * (t / 2 - q * .1), z + r.uniform(-.34, .34) * s, q)
-        heaps.append(p.h)
-    return [("W%02d" % (k + 1), m) for k, m in enumerate(shards(heaps))]
+    out = []
+    for k, (x, y, z, s, m, few) in enumerate(lumps):
+        p = Pile(tone, 100 + k, tilt=14, bevel=.2)
+        half = np.array((s * .58, min(D, s * .85) * r.uniform(.38, .46), s * .53))
+        p.put(x, y, z, 1, tuple(2 * half * .9))                 # the body, which nobody sees but between two cubes
+        turn = r.uniform(0, 7)
+        for i in range(m + few):                                # an even spread all round, the small ones in a spread of their own
+            crumb = i >= m
+            j, n = (i - m, few) if crumb else (i, m)
+            u = 1 - (2 * j + 1) / n
+            a = turn + (2.1 if crumb else 0) + j * 2.39996
+            d = np.array(((1 - u * u) ** .5 * np.cos(a), u, (1 - u * u) ** .5 * np.sin(a)))
+            q = d / np.abs(d).max() * half * (r.uniform(.98, 1.24) if crumb else r.uniform(.8, 1.0))
+            p.put(x + q[0], y + q[1], z + q[2], s * (r.choice((.13, .19, .26)) * r.uniform(.9, 1.12) if crumb else r.uniform(.42, .58) if ring_of[k] in (0, 1, 4) else r.uniform(.32, .47)))
+            if crumb:                                           # a small one has its soft edges from its shading alone: 12 triangles and not 44
+                p.h.blocks[-1] = (*p.h.blocks[-1][:3], 0, *p.h.blocks[-1][4:])
+        out.append(p.h.mesh())
+    return [("T%02d" % (k + 1), m) for k, m in enumerate(out)]
+
+
+def step():
+    """W14, all that is left of the wall before 29 December: the step of cloud a pet stands on in the call back's last picture. Cine/SetsCallBack counts on
+    its box, and on a top that is level over 35 of its 43 studs and 21 of its 41"""
+    p = Pile(air(DAY, 40, 0), 6, tilt=8, bevel=.16)
+    r = p.r
+    p.h.add((0, 0, 20), (41, 38, 38), bevel=2.4)
+    for i in range(22):                                         # blocks out of its four sides and its foot, none above its top
+        a, z = i * 2.39996, r.uniform(2, 30)
+        d = np.array((np.cos(a), np.sin(a)))
+        q = d / np.abs(d).max() * (17.6, 16.2)
+        s = r.uniform(7, 11)
+        p.put(q[0], q[1], min(z, 36 - s * .62), s)
+    v, *rest = p.mesh()
+    lo, hi = v.min(0), v.max(0)
+    return ((v - (lo + hi) / 2) / (hi - lo) * (43.4609, 41.0703, 38.67), *rest)
+
+
+def walled(w, most=26):
+    """the wall's light: half as the lumps stand together, half as each floats alone, or what a tear lays bare would be black"""
+    both = lit([m for _, m in w], most=most)
+    for i, (_, m) in enumerate(w):
+        own = lit([m], most=most)[0]
+        both[i] = (*both[i][:2], (both[i][2] + own[2]) / 2, both[i][3])
+    return both
 
 
 MAKE = {"Sea": lambda: sea(), "SeaFar": lambda: sea(seed=9, mounds=5, small=0, low=1, n=(4, 0)), "Tower1": lambda: tower(3), "Tower2": lambda: tower(8),
         "Bank": lambda: cumulus(215, 56, 46, 8), "Puff1": lambda: cumulus(43, 15, 13.2, 3), "Puff2": lambda: cumulus(30.5, 9.5, 7.6, 6, flip=True),
-        "Thunderhead": thunderhead, "Wad1": lambda: wad(1), "Wad2": lambda: wad(2)}
+        "Thunderhead": thunderhead, "Wad1": lambda: wad(1), "Wad2": lambda: wad(2), "W14": step}
 
 
 def light(m):
@@ -224,7 +259,7 @@ def main():
     parts = [{"name": n, "mesh": light(MAKE[n]())} for n in names]
     if len(names) == len(MAKE):
         w = wall()
-        export("FilmClouds", parts + [{"name": n, "mesh": m} for (n, _), m in zip(w, lit([m for _, m in w], most=16))])
+        export("FilmClouds", parts + [{"name": n, "mesh": m} for (n, _), m in zip(w, walled(w))])
 
 
 if __name__ == "__main__":

@@ -35,6 +35,7 @@ for name, c in (("Bark", (126, 74, 50)), ("Wood", (172, 102, 64)), ("Hay", (240,
     F.tone(name, c)
 T.paint("timber", F.C["Bark"][1], F.C["Wood"][2])
 T.paint("bole", F.C["Bark"][1], F.C["Wood"][2])
+T.paint("boleS", *(tuple(.66 * v for v in F.C[k][i]) for k, i in (("Bark", 1), ("Wood", 2))))  # the trunk the evening sun lies on: in the other's tone it came out bleached
 T.paint("hay", F.C["Hay"][1], F.C["Yellow"][2])
 STEPS = 3  # in how many tones cubed() takes a paint from its foot to its head
 
@@ -338,11 +339,11 @@ def HomeTree():
     rnd = np.random.default_rng(23)
     for s in (1, -1):
         path = [S.bezier(((19 * s, -1.5, TZ), (24 * s, 16, TZ + 1), (20 * s, 34, TZ), (2 * s, 44, TZ)), t) for t in np.linspace(0, 1, 9)]
-        m.add(S.tube(path, [5.0, 4.5, 4.2, 3.9, 3.7, 3.6, 3.6, 3.7, 3.9], 10, power=3), "bole")
+        m.add(S.tube(path, [5.0, 4.5, 4.2, 3.9, 3.7, 3.6, 3.6, 3.7, 3.9], 10, power=3), "bole" if s > 0 else "boleS")
         for i, (dx, dz, long, r) in enumerate(((-3, -9, 11, 1.7), (5, -6, 9, 1.4), (6, 5, 10, 1.6), (-5, 7, 8, 1.3))):  # roots over the floor
             x0 = 19 * s
             m.add(S.tube([(x0 + s * dx * .3, 2.2, TZ + dz * .3), (x0 + s * dx * .8, .7, TZ + dz * .75), (x0 + s * dx * 1.5, .2, TZ + dz * 1.3), (x0 + s * dx * (1.5 + long * .1), -.5, TZ + dz * (1.3 + long * .06))],
-                         [r, r * .8, r * .55, r * .25], 6, power=3), "bole")
+                         [r, r * .8, r * .55, r * .25], 6, power=3), "bole" if s > 0 else "boleS")
     m.add(S.tube([(0, 42, TZ), (-1.5, 50, TZ + 1), (1, 58, TZ)], [5.2, 4.2, 3.2], 10, power=3), "bole")
     # the beam the bell hangs from, through both trunks
     m.add(block((44, 2.7, 3.1), .2), "timber", at=(0, 32.7, TZ))
@@ -552,25 +553,39 @@ def HomeSideC():
 
 
 @T.model
-@F.cubed(2.5, grow=1.0)
 def HomeHaze():
-    """an isle of the far distance, a plain shape whose colour the film sets"""
-    m = T.Set("HomeHaze", grow=1.0, least=200, reach=12)
-    m.add(slab(blob(0, 0, 30, 22, 71), 5, 1.2), "tint", at=(0, -2.5, 0), part="TintHaze")
-    for i, (w, y) in enumerate(((40, -13), (26, -27), (13, -40))):
-        m.add(brick((w, 15, w * .74), .2, (1.3, 1.3)), "tint", at=(1.5 * i, y, 0), rot=(0, 25 * i, 0), part="TintHaze")
-    for x, z, h in ((-12, 3, 20), (9, -5, 13), (16, 6, 9)):
-        m.add(brick((h * .16, h * .7, h * .16), .2), "tint", at=(x, h * .3, z), part="TintHaze")
-        m.add(brick((h * .62, h * .46, h * .62), .28), "tint", at=(x, h * .8, z), rot=(0, 30, 0), part="TintHaze")
+    """an isle of the far distance, in the film's two colours of haze: TintHaze = its rock, in broken steps that go dark and narrow to the foot,
+    TintTop = its meadow with a lit edge, and three trees"""
+    m = F.Set("HomeHaze", grow=1.0, reach=12)
+    g = m.cubes(2, (-36, -50, -28), (36, 26, 28))
+    X, Y, Z = g.X, g.Y, g.Z
+    lump = K.hash3(np.floor(X / 6).astype(int), np.floor(Y / 6).astype(int), np.floor(Z / 6).astype(int), 3)
+    q = np.hypot(X / 31, Z / 23) + .1 * (lump - .5)
+    down = np.floor(-Y / 6)
+    rock = (Y < 0) & (q < 1.02 - .13 * down - .1 * (down > 2))
+    g.put("TintHaze", rock)
+    g.heat(rock, np.round(3 * (.95 - .075 * down + .22 * (lump - .5))) / 3)
+    top = (Y > -4 - 4 * (lump > .6)) & (Y < 2) & (q < 1.06)
+    g.put("TintTop", top)
+    g.heat(top, np.where(Y > 0, 1, .7))
+    for x, z, h in ((-13, 3, 22), (9, -7, 15), (18, 7, 11)):
+        ax, az = abs(X - x), abs(Z - z)
+        g.put("TintHaze", (np.maximum(ax, az) < 1.6) & (Y > 0) & (Y < h * .6))
+        for y0, y1, w, v in ((.42, .62, .36, .55), (.62, .84, .29, .8), (.84, 1, .16, 1)):
+            crown = (np.maximum(ax, az) < h * w) & (ax + az < 1.5 * h * w) & (Y > h * y0) & (Y < h * y1)
+            g.put("TintTop", crown)
+            g.heat(crown, v)
     return m
 
 
 @T.model
 def HomeSun():
-    """the low sun beside the tree: a disc of blocks, 60 across, that only shines (GlowSun)"""
-    m = T.Set("HomeSun", grow=1.0, least=40, reach=4)
-    for i, (w, h) in enumerate(((60, 26), (48, 46), (26, 60))):
-        m.add(brick((w, h, 6 - .6 * i), .02), "glow", part="GlowSun", keep=True)
+    """the low sun beside the tree: a round disc of blocks, 62 across, in three steps towards us: GlowRim, GlowSun, GlowCore; the film gives each its gold"""
+    m = F.Set("HomeSun", grow=1.0, reach=4)
+    g = m.cubes(2, (-32, -32, -6), (32, 32, 2))
+    r = np.hypot(g.X, g.Y)
+    for key, far, front in (("GlowRim", 31, -2), ("GlowSun", 25.5, -4), ("GlowCore", 16, -6)):
+        g.put(key, (r < far) & (g.Z > front))
     return m
 
 
