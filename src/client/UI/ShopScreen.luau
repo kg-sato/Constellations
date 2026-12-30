@@ -779,7 +779,7 @@ function ShopScreen.Build(body, args, api)
 		row("ReleaseFoot", 0.03 * H)
 		if EggCard.Shown() then -- right under the limited pet (owner, 2026-12-27: "make it so that the limited capybara is on the top"; docs/WINTER_EGG.md)
 			local px = tall(0.46, 3.75)
-			EggCard.Mount(row("WinterEgg", px), { 0.5, 0.5, 1 - 2 * GAP, 0.94 }, (1 - 2 * GAP) * W, 0.94 * px, { Bag = bag, IsCurrent = api.IsCurrent, TapPx = tapPx })
+			EggCard.Mount(row("WinterEgg", px), { 0.5, 0.5, 1 - 2 * GAP, 0.94 }, (1 - 2 * GAP) * W, 0.94 * px, { Bag = bag, IsCurrent = api.IsCurrent, TapPx = tapPx, Body = body, Dims = d })
 		end
 		local px = tall(0.4, 3.7)
 		if #deals == 3 then

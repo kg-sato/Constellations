@@ -13,7 +13,7 @@ import cine_clip as C  # noqa: E402
 from egg_test import client, server  # noqa: E402
 
 OUT = ROOT / "qa" / "sold_pets"
-PETS = {"p1": ("ZeusEagle", "Eternal", "Normal"), "p2": ("SkyChick", "Common", "Normal"), "p3": ("AngelCapybara", "Angelic", "Normal"), "p4": ("FrostMammoth", "Fabled", "Normal"), "p5": ("AuroraWyrm", "Timeless", "Normal")}
+PETS = {"p1": ("ZeusEagle", "Eternal", "Normal"), "p2": ("SkyChick", "Common", "Normal"), "p3": ("AngelCapybara", "Starborn", "Normal"), "p4": ("FrostMammoth", "Starborn", "Normal"), "p5": ("AuroraWyrm", "Starborn", "Normal")}
 WANT = {"AngelCapybara": (4, 1, 3), "FrostMammoth": (2, 1.25, 2), "AuroraWyrm": (3, 1.25, 3)}     # share, beside the capybara, while an event is on
 READ = """local out, pen = {}, nil
 for _, plot in workspace.Plots:GetChildren() do if plot:GetAttribute('OwnerUserId') == game:GetService('Players'):GetPlayers()[1].UserId then pen = plot end end
@@ -73,6 +73,44 @@ def to_eggs():
  if l then l.CanvasPosition += Vector2.new(0, d.AbsolutePosition.Y - l.AbsolutePosition.Y - 8) end break end end task.wait(0.6) return 1""")             # on a phone the egg's card lies further down
 
 
+OFFER = """local b for _, d in p.PlayerGui:GetDescendants() do if d.Name == 'FlakesHit' then b = d.Parent end end
+if not b then return 'no offer' end
+local out = {}
+for _, n in { 'Price', 'Flakes' } do local x = b:FindFirstChild(n, true) local l = x.Label
+ if not l.TextFits then table.insert(out, n .. ' cut') end table.insert(out, n .. ' ' .. l.Text .. ' ' .. math.floor(l.TextBounds.Y) .. ' px') end
+local h = b.FlakesHit.AbsoluteSize
+return 'OFFER ' .. table.concat(out, ', ') .. string.format(' | tap %d x %d', h.X, h.Y)"""
+
+
+def egg(name):
+    """a Winter Egg for Snowflakes: too few, then a no, then a yes that hatches one"""
+    print("  ", client(OFFER).strip()[-140:], flush=True)
+    client("game:GetService('ReplicatedStorage').Remotes.ProfileSnapshot.OnClientEvent:Connect(function(s) if type(s) == 'table' and s.Snowflakes ~= nil then p:SetAttribute('QASnow', s.Snowflakes) end end) return 1")
+    server("game:GetService('ServerStorage'):SetAttribute('TestFrost', 0) task.wait() game:GetService('ServerStorage'):SetAttribute('TestFrost', 399) return 1")
+    time.sleep(0.5)
+    have = "return 'FLAKES ' .. tostring(p:GetAttribute('QASnow'))"
+    ask = "local g = p.PlayerGui:FindFirstChild('Confirm', true) return 'ASKS ' .. tostring(g ~= nil)"
+    say(f"{name}: 399 Snowflakes buy no egg", click("FlakesHit") and "ASKS false" in client(ask) and "FLAKES 399" in client(have))
+    server("game:GetService('ServerStorage'):SetAttribute('TestFrost', 850) return 1")
+    time.sleep(0.5)
+    shot("egg")
+    say(f"{name}: with 850 it asks first", click("FlakesHit") and "ASKS true" in client(ask))
+    shot("egg_ask")
+    client("local g = p.PlayerGui:FindFirstChild('Confirm', true) g:FindFirstChild('No', true).Name = 'EggNo' g:FindFirstChild('Yes', true).Name = 'EggYes' return 1")
+    say(f"{name}: no costs nothing", click("EggNo") and "FLAKES 850" in client(have))
+    click("FlakesHit")
+    client("local g = p.PlayerGui:FindFirstChild('Confirm', true) if g then g:FindFirstChild('Yes', true).Name = 'EggYes' end return 1")
+    yes = click("EggYes")
+    time.sleep(2)
+    shot("egg_film")
+    film = client("return 'CINE ' .. tostring(p:GetAttribute('CineState'))")
+    say(f"{name}: yes takes 400 and the egg's film plays", yes and "FLAKES 450" in client(have) and "Eggs" in film, film.strip()[-60:])
+    for _ in range(15):
+        if "CINE  " in client("return 'CINE ' .. tostring(p:GetAttribute('CineState')) .. '  '").replace("nil", ""):
+            break
+        time.sleep(1)
+
+
 def shapes():
     """the last scaling test: every screen, both cards, opened as a player does"""
     for name, dev, w, h in ui_sweep.DEVICES:
@@ -103,6 +141,7 @@ def shapes():
         say(f"{name}: the Aurora Wyrm's card", ok and "FITS ok" in fits, fits.strip()[-160:])
         client("local g = p.PlayerGui:FindFirstChild('PetInfoUI') if g then g:FindFirstChild('Close', true).Name = 'InfoClose' end return 1")
         click("InfoClose")
+        egg(name)
 
 
 def main():

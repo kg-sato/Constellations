@@ -262,7 +262,7 @@ local okAll, err = pcall(function()
 	-- 2026-12-27: the Winter Egg (EventsConfig.WinterEgg): 100 percent exactly, what is shown is what is rolled, and its six come from nowhere else
 	do
 		local egg, sum, counts, faults, shown = EventsConfig.WinterEgg, 0, {}, {}, 0
-		local want = { "Festive", "Festive", "Enchanted", "Fabled", "Majestic", "Timeless" }
+		local want = { "Starborn", "Starborn", "Starborn", "Starborn", "Starborn", "Starborn" }
 		for i, h in egg.Hatch do
 			local def = PetsConfig.ById[h.Id]
 			sum += h.Parts
@@ -316,13 +316,9 @@ local okAll, err = pcall(function()
 		end
 	end
 	check("no pet is worth more than the capybara, in an event and out of one", #over == 0, table.concat(over, ", "))
-	check("the event rarities are for the pets that are only sold, and those have no other", #odd == 0, table.concat(odd, ", "))
-	local rank = 0
-	for _, r in PetsConfig.EventOrder do
-		rank = if PetsConfig.EventRarities[r].Tier >= rank then PetsConfig.EventRarities[r].Tier else math.huge
-	end
-	check("the event ladder climbs, the capybara's is the highest of all, and no roll can find one", rank == PetsConfig.Rarities.Ascended.Tier and PetsConfig.Rarities.Angelic.Rank > PetsConfig.Rarities.Primordial.Tier
-		and rawget(PetsConfig.Rarities, "Angelic") == nil and table.find(PetsConfig.RarityOrder, "Angelic") == nil)
+	check("Starborn is for the pets that are only sold, and those have no other rarity", #odd == 0, table.concat(odd, ", "))
+	check("Starborn stands above every other rarity, and no roll can find it", PetsConfig.Rarities.Starborn.Rank > PetsConfig.Rarities.Primordial.Tier
+		and rawget(PetsConfig.Rarities, "Starborn") == nil and table.find(PetsConfig.RarityOrder, "Starborn") == nil)
 	local bare = {}
 	for _, p in PetsConfig.Exclusives do
 		if not p.Earn or #PetsConfig.Perks(p) < 2 or p.Id ~= "AngelCapybara" and not p.Party then

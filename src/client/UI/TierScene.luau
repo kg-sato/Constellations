@@ -1,5 +1,5 @@
 --!nocheck
--- TierScene: the moving world behind a pet, one for each of the 15 rarities and the 6 of event pets (docs/FILM_PLAN.md, "Moving card background").
+-- TierScene: the moving world behind a pet, one for each of the 15 rarities and the one of event pets (docs/FILM_PLAN.md, "Moving card background").
 -- It fills a grid tile, a stat card or a whole window from the same description: a small tile shows the shapes that name
 -- the tier, a card shows every layer. The rarer the tier, the more there is, and from Legendary up the pet's own colours
 -- tint the light. All pictures come from tools/art/tier_props.py, tier_paint.py and tier_pack.py (TierArt).
@@ -618,201 +618,43 @@ WORLDS.Primordial = { sky = "sky_primordial", still = 0.74, lit = { 196, 58, 14,
 	},
 	front = {},
 }
--- The rarities of event and limited pets (owner, 2026-12-29: "Make a seperate rating for event / limiteds thst dont have the same rarity as
--- other pets"; PetsConfig.EventRarities). From here to the end of the block, lowest first.
-local FIREWORK = { { 255, 226, 110 }, { 120, 236, 255 }, { 255, 138, 206 }, { 160, 255, 150 }, { 255, 170, 96 } }
-local function rocket(k) -- a burst of light: it opens fast, hangs and goes out; each time in another place
-	return function(t, i)
-		local u = t / 5.5 + k * 0.21 + i * 0.5
-		local n, q = floor(u), fr(u)
-		return -0.42 + 0.84 * rnd(n + k * 9 + i * 5), -0.5 + 0.5 * rnd(n + k * 4 + i * 3), 40 * rnd(n + k), (1 - ss(0.3, 0.85, q)) * ss(0, 0.04, q), 0.25 + 0.9 * (1 - (1 - min(1, q / 0.5)) ^ 3)
-	end
-end
-local function confetti(k, dir) -- a snip of paper: it sinks, swings and turns over
-	return function(t, i)
-		i = i * 5 + k
-		local q = fr(t / (9 + 5 * rnd(i)) + rnd(i + 2))
-		return 1.1 * (rnd(i + 6) - 0.5) + 0.06 * sin(q * 14 + i), -0.72 + 1.6 * q, t * 40 * (dir or 1) + i * 70, nil, 0.7 + 0.6 * rnd(i + 4), floor(t * 6 + i * 3) % 8
-	end
-end
-WORLDS.Festive = { sky = "sky_epic", still = 1.6, lit = { 255, 170, 150, 0.5 },
-	back = {
-		{ "glow", w = 2.6, y = 0.4, a = 0.9, c = { 255, 96, 110 } },
-		{ "rays", w = 0.8, c = FIREWORK[1], n = 1, move = rocket(1) },
-		{ "rays", w = 0.7, c = FIREWORK[2], n = { 1, 2, 2 }, move = rocket(2) },
-		{ "rays", w = 0.86, c = FIREWORK[3], n = { 1, 1, 2 }, move = rocket(3) },
-		{ "rays", w = 0.66, c = FIREWORK[4], lv = 2, move = rocket(4) },
-		{ "glint", w = 0.34, c = FIREWORK[1], move = rocket(1) },
-		{ "glint", w = 0.3, c = FIREWORK[2], n = { 1, 2, 2 }, move = rocket(2) },
-		{ "glint", w = 0.36, c = FIREWORK[3], n = { 1, 1, 2 }, move = rocket(3) },
-		{ strip = "bank_gold", p = 1.7, y = 0.3, h = 0.3, c = { 255, 150, 130 }, a = 0.9, move = function(t)
-			return t / 60
-		end },
-		{ "petal", w = 0.1, c = FIREWORK[1], n = { 2, 3, 5 }, move = confetti(0) },
-		{ "petal", w = 0.1, c = FIREWORK[2], n = { 2, 3, 5 }, move = confetti(1, -1) },
-		{ "petal", w = 0.1, c = FIREWORK[3], n = { 1, 3, 5 }, move = confetti(2) },
-		{ "petal", w = 0.1, c = FIREWORK[4], n = { 1, 2, 4 }, move = confetti(3, -1) },
-		{ "cloud_big", w = 1.5, y = 0.62, c = { 255, 158, 140 }, move = function(t)
-			return 0.03 * wave(t, 17)
-		end },
-		{ "cloud_big", w = 1.9, y = 0.92, c = { 226, 84, 112 }, foot = true, move = function(t)
-			return -0.04 * wave(t, 21)
-		end },
-	},
-	front = {},
-}
-
-local function spell(k, r, secs) -- sparks on a slow ring round the pet, one after another
-	return function(t, i)
-		local a = TAU * (t / secs + i / k)
-		local up = 0.5 + 0.5 * sin(a)
-		return r * cos(a), -0.02 + 0.34 * r * sin(a) - 0.1 * cos(a), nil, 0.35 + 0.65 * up, 0.5 + 0.6 * up
-	end
-end
-WORLDS.Enchanted = { sky = "sky_supreme", still = 2.2, lit = { 255, 214, 250, 0.7 },
-	back = {
-		{ cover = "sky_supreme", c = { 232, 132, 246 } },
-		{ "glow", w = 1.7, y = -0.1, c = { 150, 240, 255 }, move = function(t)
-			return nil, nil, nil, 0.5 + 0.12 * wave(t, 6), 1 + 0.06 * wave(t, 6)
-		end },
-		{ "crystal", w = 0.86, x = -0.44, y = 0.24, r = -16, c = { 255, 190, 255 }, move = function(t)
-			return nil, 0.24 + 0.012 * wave(t, 7), nil
-		end },
-		{ "crystal", w = 0.86, x = 0.46, y = 0.26, r = 15, flip = true, c = { 214, 200, 255 }, move = function(t)
-			return nil, 0.26 + 0.012 * wave(t, 7, 0.4), nil
-		end },
-		{ "shard1", w = 0.13, c = { 255, 214, 255 }, n = { 2, 3, 4 }, move = function(t, i) -- splinters that float
-			return -0.38 + 0.76 * fr(i * 0.618 + 0.1), -0.46 + 0.1 * (i % 3) + 0.03 * wave(t, 6 + i, i * 0.3), 14 * wave(t, 8 + i, i * 0.2) + i * 20
-		end },
-		{ "mote", w = 0.07, c = { 255, 226, 255 }, n = { 2, 4, 8 }, move = function(t, i)
-			local q = fr(t / (10 + 5 * rnd(i)) + rnd(i + 2))
-			return 0.96 * (rnd(i + 5) - 0.5) + 0.03 * wave(t, 4, rnd(i)), 0.6 - 1.2 * q, nil, ends(q, 0.2), 0.6 + 0.9 * rnd(i + 8)
-		end },
-		{ "glint", w = 0.13, c = { 255, 250, 210 }, n = { 5, 8, 11 }, move = function(t, i)
-			return spell(11, 0.5, 16)(t, i)
-		end },
-		{ "crystal", w = 1.1, x = -0.3, y = 0.74, r = -5, foot = true, c = { 226, 150, 255 } },
-		{ "crystal", w = 1.1, x = 0.4, y = 0.8, r = 6, flip = true, foot = true, c = { 190, 140, 250 } },
-	},
-	front = {},
-}
-
-WORLDS.Fabled = { sky = "sky_uncommon", still = 2, lit = { 214, 255, 170, 0.5 }, -- under the tree of the old tales, its crown full of golden lights
-	back = {
-		{ cover = "zone_sky_14", c = { 226, 255, 214 } },
-		{ "glow", w = 1.5, y = -0.5, c = { 214, 255, 226 }, move = function(t)
-			return nil, nil, nil, 0.4 + 0.1 * wave(t, 7)
-		end },
-		{ "glint", w = 0.09, c = { 255, 226, 96 }, n = { 4, 8, 14 }, move = function(t, i) -- the lights in the leaves
-			local b = 0.5 + 0.5 * wave(t, 3 + 2 * rnd(i), rnd(i + 4))
-			return 0.92 * (rnd(i + 1) - 0.5), -0.44 + 0.4 * rnd(i + 7), nil, 0.15 + 0.85 * b * b, 0.6 + 0.8 * rnd(i + 2)
-		end },
-		{ "ember", w = 0.1, c = { 255, 255, 190 }, n = { 3, 5, 9 }, move = function(t, i) -- and those that have come down: they wander
-			local s = t / (7 + 4 * rnd(i)) + i
-			return 0.46 * sin(s * 1.7 + i * 2), 0.18 + 0.26 * sin(s * 2.3 + i), nil, 0.4 + 0.6 * (0.5 + 0.5 * wave(t, 2.8, rnd(i + 3))), 0.5 + 0.5 * rnd(i + 6)
-		end },
-		{ "leaf1", w = 0.13, n = { 1, 2, 4 }, c = { 255, 240, 130 }, move = function(t, i)
-			local q = fr(t / (13 + 4 * rnd(i)) + rnd(i + 1))
-			return -0.4 + 0.8 * rnd(i + 5) + 0.12 * sin(q * 9 + i), -0.6 + 1.3 * q, 60 * sin(q * 8 + i), ends(q, 0.1), nil, floor(t * 4 + i * 3) % 8
-		end },
-		{ "cloud_big", w = 1.7, y = 0.86, c = { 60, 176, 110 }, foot = true, move = function(t)
-			return 0.03 * wave(t, 19)
-		end },
-	},
-	front = {},
-}
-
-WORLDS.Majestic = { sky = "sky_rare", still = 1, lit = { 190, 214, 255, 0.45 }, -- the hall of the stars, its wheel behind the pet like a crown
-	back = {
-		{ cover = "zone_sky_12", c = { 132, 150, 255 } },
-		{ "rays", w = 2.1, y = -0.12, a = 0.65, c = { 255, 226, 150 }, move = function(t)
-			return nil, nil, t * 5
-		end },
-		{ "rose", w = 1.12, y = -0.12, a = 0.5, c = { 255, 226, 150 }, move = function(t)
-			return nil, nil, -t * 4
-		end },
-		{ "haloring", w = 1.36, y = -0.12, c = { 255, 214, 110 }, move = function(t)
-			return nil, nil, nil, 0.8 + 0.2 * wave(t, 5), 1 + 0.015 * wave(t, 5)
-		end },
-		{ "shoot", w = 0.5, c = { 255, 240, 200 }, n = { 1, 2, 2 }, r = 152, move = function(t, i) -- stars fall past it
-			local q = fr(t / 7 + i * 0.5)
-			local k = min(1, q * 4)
-			return 0.7 - 1.3 * k + 0.3 * i, -0.62 + 0.66 * k, 0, ends(k, 0.25)
-		end },
-		{ "glint", w = 0.1, c = { 255, 244, 200 }, n = { 3, 6, 10 }, move = function(t, i)
-			local b = 0.5 + 0.5 * wave(t, 3 + 2 * rnd(i), rnd(i + 4))
-			return 0.98 * (rnd(i + 1) - 0.5), -0.6 + 1.1 * rnd(i + 7), nil, b * b, 0.6 + 0.8 * rnd(i + 2)
-		end },
-		{ "cloud_big", w = 1.7, y = 0.88, c = { 96, 112, 240 }, foot = true, move = function(t)
-			return 0.03 * wave(t, 19)
-		end },
-	},
-	front = {},
-}
-
-local function curtain(y, secs, from, sway_) -- a veil of northern light that draws across and swells
-	return function(t, i)
-		return 1.7 * (0.5 - fr(t / secs + from + i / 2)) * 2, y + sway_ * wave(t, 9, from), nil, 0.76 + 0.24 * wave(t, 6 + 3 * from, from) -- both copies alike, or one sees where they meet
-	end
-end
-WORLDS.Timeless = { sky = "sky_celestial", still = 3, lit = { 150, 255, 220, 0.42 }, -- a night without an end: the northern lights over still ice, which holds them too
-	back = {
-		{ tile = "stars", p = 0.9, move = function(t)
-			return t / 300, 0
-		end },
-		{ "aurora1", w = 1.7, n = 2, a = 0.95, c = { 255, 150, 255 }, move = curtain(-0.42, 80, 0.3, 0.02) },
-		{ "aurora0", w = 1.7, n = 2, c = { 170, 255, 190 }, move = curtain(-0.2, 58, 0, 0.03) },
-		{ "aurora1", w = 1.7, n = 2, lv = 2, a = 0.8, c = { 170, 214, 255 }, move = curtain(-0.02, 44, 0.6, 0.025) },
-		{ strip = "bank_night", p = 1.5, y = 0.24, h = 0.22, c = { 170, 230, 255 }, move = function(t)
-			return t / 90
-		end },
-		{ "shoot", w = 0.6, r = 160, move = function(t)
-			local q = min(1, fr(t / 9) * 7)
-			return 0.7 - 1.5 * q, -0.6 + 0.5 * q, 0, ends(q, 0.25)
-		end },
-		{ fill = { 40, 92, 132 }, mid = { 34, 66, 120 }, to = { 12, 16, 60 }, y = 0.42 },
-		{ "aurora0", w = 1.7, n = 2, r = 180, a = 0.5, foot = true, c = { 170, 255, 200 }, move = curtain(0.66, 58, 0, 0.012) },
-		{ "ripple", w = 1.1, y = 0.5, c = { 190, 255, 236 }, n = 2, move = function(t, i)
-			local q = fr(t / 7 + i / 2)
-			return nil, nil, nil, ends(q, 0.3) * 0.7, 0.4 + 0.8 * q
-		end },
-	},
-	front = {},
-}
-
-local function gate(t) -- the halo over the gate breathes
+-- Starborn, the rarity of event and limited pets (owner, 2026-12-29; PetsConfig.EventRarities): the hall where the stars are kept. The great
+-- wheel of the star signs stands behind the pet like a crown, in a golden ring; a galaxy turns behind it, stars fall past it, and violet
+-- clouds lie before it
+local function ring(t)
 	return nil, nil, nil, 0.86 + 0.14 * wave(t, 5), 1 + 0.02 * wave(t, 5)
 end
-WORLDS.Angelic = { sky = "sky_breeze", still = 1.2, lit = { 255, 250, 224, 0.55 }, -- the gate of heaven: a golden halo in the sun over a sea of clouds
+WORLDS.Starborn = { sky = "sky_celestial", still = 1, lit = { 214, 220, 255, 0.3 },
 	back = {
-		{ "glow", w = 1.5, y = -0.36, c = { 255, 246, 206 } },
-		{ "rays", w = 3, y = -0.36, c = { 255, 246, 200 }, move = function(t)
-			return nil, nil, t * 4
+		{ cover = "zone_sky_12", c = { 176, 160, 255 } },
+		{ "galaxy", w = 2.5, y = -0.12, a = 0.3, c = { 214, 190, 255 }, move = function(t)
+			return nil, nil, t * 3
 		end },
-		{ "rays", w = 2.2, y = -0.36, c = { 255, 255, 255 }, a = 0.7, move = function(t)
-			return nil, nil, -t * 3
+		{ "rays", w = 2.3, y = -0.12, a = 0.5, c = { 226, 214, 255 }, move = function(t)
+			return nil, nil, -t * 5
 		end },
-		{ "cloud_mid", w = 1.0, n = 2, a = 0.9, c = { 255, 246, 226 }, move = function(t, i)
-			return -1.1 + 2.2 * fr(t / 70 + i / 2), -0.02 + 0.14 * (i % 2)
+		{ "haloring", w = 1.4, y = -0.12, c = { 255, 190, 44 }, move = ring },
+		{ "haloring", w = 1.36, y = -0.12, c = { 255, 206, 74 }, move = ring },
+		{ "haloring", w = 1.32, y = -0.12, c = { 255, 250, 214 }, lv = 2, move = ring },
+		{ "shoot", w = 0.55, c = { 255, 244, 206 }, n = { 1, 2, 3 }, r = 146, move = function(t, i) -- the stars fall
+			local q = fr(t / 6.5 + i * 0.37)
+			local k = min(1, q * 4)
+			return 0.75 - 1.2 * k + 0.34 * (i - 1), -0.7 + 0.8 * k, 0, ends(k, 0.25)
 		end },
-		{ "haloring", w = 1.16, y = -0.08, c = { 255, 196, 48 }, move = gate },
-		{ "haloring", w = 1.12, y = -0.08, c = { 255, 184, 30 }, move = gate },
-		{ "haloring", w = 1.08, y = -0.08, c = { 255, 206, 70 }, move = gate },
-		{ "haloring", w = 1.04, y = -0.08, c = { 255, 250, 206 }, lv = 2, move = gate },
-		{ "column", w = 0.36, x = -0.42, y = 0.16, c = { 255, 250, 236 } },
-		{ "column", w = 0.36, x = 0.42, y = 0.16, flip = true, c = { 255, 250, 236 } },
-		{ "feather", w = 0.24, n = { 2, 3, 5 }, move = down(1) },
-		{ "glint", w = 0.12, c = { 255, 232, 130 }, n = { 3, 5, 9 }, move = function(t, i)
+		{ "glint", w = 0.12, c = { 255, 240, 170 }, n = { 4, 8, 14 }, move = function(t, i)
 			local b = 0.5 + 0.5 * wave(t, 2.6 + 2 * rnd(i), rnd(i + 4))
-			return 0.96 * (rnd(i + 1) - 0.5), -0.62 + 1.0 * rnd(i + 7), nil, b * b, 0.6 + 0.8 * rnd(i + 2)
+			return 0.98 * (rnd(i + 1) - 0.5), -0.62 + 1.1 * rnd(i + 7), nil, b * b, 0.6 + 0.8 * rnd(i + 2)
 		end },
-		{ "cloud_big", w = 1.35, x = -0.3, y = 0.56, move = function(t)
-			return -0.3 + 0.025 * wave(t, 15), nil
+		{ strip = "bank_night", p = 1.5, y = 0.2, h = 0.3, c = { 170, 170, 255 }, move = function(t)
+			return t / 70
 		end },
-		{ "cloud_big", w = 1.35, x = 0.42, y = 0.66, c = { 255, 246, 224 }, flip = true, move = function(t)
-			return 0.42 + 0.025 * wave(t, 18, 0.3), nil
+		{ "cloud_big", w = 1.5, x = -0.24, y = 0.5, c = { 176, 156, 255 }, move = function(t)
+			return -0.24 + 0.025 * wave(t, 15), nil
 		end },
-		{ "cloud_big", w = 2, y = 0.94, foot = true, c = { 226, 240, 255 }, move = function(t)
+		{ "cloud_big", w = 1.5, x = 0.4, y = 0.62, flip = true, c = { 142, 118, 255 }, move = function(t)
+			return 0.4 + 0.025 * wave(t, 18, 0.3), nil
+		end },
+		{ "cloud_big", w = 2, y = 0.94, foot = true, c = { 96, 78, 226 }, move = function(t)
 			return 0.03 * wave(t, 21, 0.6)
 		end },
 	},
@@ -860,6 +702,10 @@ local RIM = PetsConfig.Likened({
 	Primordial = { { 255, 122, 24 }, function(t) -- two fires eat their way round, now fast, now slow, and flare with the heart
 		return t * 30 + 26 * wave(t, 3.7), 0.6 + 0.4 * heart(t)
 	end, two = true },
+	Starborn = { { 255, 250, 214 }, function(t) -- a falling star shoots once round it, then it is still for a moment
+		local q = min(1, fr(t / 4) * 1.7)
+		return 540 * ss(0, 1, q) - 60, ends(q, 0.12)
+	end },
 })
 local function seq(k) -- { place, transparency, ... }
 	local q = {}

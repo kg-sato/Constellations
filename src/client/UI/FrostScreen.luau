@@ -3,7 +3,7 @@
 --   top bar   the player's Snowflakes and how long the event still runs, on DailyScreen's plaques
 --   and under it a list that scrolls, as the Shop's:
 --   BOREAS    one wide card: when he comes or how long he stays, and at its right end his free gift, once a visit
---   EGG       the Winter Egg for Robux (UI/EggCard), for players who may buy paid random items
+--   EGG       the Winter Egg (UI/EggCard), for Snowflakes and, for players who may buy paid random items, for Robux
 --   REWARDS   what the Snowflakes buy, on the Shop's tall cards. The Olympus Potion is the star: first, widest, and in the
 --             moving temple of the Legendary pets; the others keep the Shop's quiet faces
 --   PICK      over the window, for "Freeze a Pet": his own pets that have no effect yet
@@ -274,7 +274,7 @@ function FrostScreen.Build(body, _args, api)
 
 	if EggCard.Shown() then
 		local px = math.max(math.min(0.4 * W, 0.92 * (H - top - gap)), tapPx * 4.6)
-		EggCard.Mount(row("WinterEgg", px + gap), { (EDGE + W / 2) / LW, 0.5 * px / (px + gap), W / LW, px / (px + gap) }, W, px, { Bag = bag, IsCurrent = api.IsCurrent, TapPx = tapPx })
+		EggCard.Mount(row("WinterEgg", px + gap), { (EDGE + W / 2) / LW, 0.5 * px / (px + gap), W / LW, px / (px + gap) }, W, px, { Bag = bag, IsCurrent = api.IsCurrent, TapPx = tapPx, Body = body, Dims = d })
 	end
 
 	------------------------------------------------------------------------------------------------ Freeze a Pet: which one

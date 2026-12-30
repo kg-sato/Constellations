@@ -262,6 +262,24 @@ local okAll, err = pcall(function()
 	now += 5 * 1800
 	ok, paid = buy("Leopard")
 	check("snow leopard: once a season", not ok and paid == 0)
+	join({ Snowflakes = 1000, BagCapacity = 1, OwnedPets = { mine = chick() } })
+	local hatch, bag = {}, {}
+	for _ = 1, 3 do -- two are paid for, the third is not
+		ok, paid, info = buy("Egg")
+		if ok and paid == 400 and #info.Hatched == 1 then
+			table.insert(hatch, info.Hatched[1])
+		end
+	end
+	for _, pet in data.OwnedPets do
+		bag[pet.SpeciesId] = (bag[pet.SpeciesId] or 0) + 1
+	end
+	local kept = #hatch == 2 and not ok and data.Snowflakes == 200
+	for _, id in hatch do
+		bag[id] = (bag[id] or 0) - 1
+		kept = kept and bag[id] >= 0 and PetsConfig.ById[id].Rarity == "Starborn"
+	end
+	check("winter egg: 400, as often as he can pay, saved even into a full bag", kept, table.concat(hatch, " "))
+	join({ Snowflakes = 10000 })
 	for id, clock in { Money = "MoneyBoostExpiresUnix", Training = "TrainBoostExpiresUnix" } do
 		data[clock] = now + 300
 		ok, paid = buy(id)

@@ -238,16 +238,16 @@ function Egg.Film(w)
 	local eggs = {}
 	for i, p in w.Data.Pets or {} do
 		local def = PetsConfig.Get(p.SpeciesId)
-		local rar = PetsConfig.Rarities[def.Rarity]
-		eggs[i] = { Id = def.Id, Name = def.Name, Rarity = def.Rarity, Tier = rar.Tier, Earn = def.Earn, Color = rar.Color, Flying = def.Flying, I = i }
+		local rar = PetsConfig.Rarities[WORLDS[def.Id].From] -- all six are Starborn: the light in the egg tells them apart
+		eggs[i] = { Id = def.Id, Name = def.Name, Rarity = def.Rarity, Tier = rar.Tier, Color = rar.Color, Flying = def.Flying, I = i }
 	end
 	table.sort(eggs, function(a, b)
-		return if a.Earn ~= b.Earn then a.Earn < b.Earn else a.I < b.I
+		return if a.Tier ~= b.Tier then a.Tier < b.Tier else a.I < b.I
 	end)
 	local n = #eggs
 	local size = if n > 3 then 10 elseif n > 1 then 3 else 1
 	local K, row, star = table.clone(TIMES[size]), ROW[size], eggs[n]
-	local W = WORLDS[star.Id] or WORLDS.RimeWolf
+	local W = WORLDS[star.Id]
 	local late = if w.Calm then 0 else W.Stand
 	K.Word, K.End = K.Word + late, K.End + W.More
 	K.Change = if w.Calm then K.Last or (if n == 1 then K.Open else K.Star) else K.Star -- Reduced Motion: with the cut

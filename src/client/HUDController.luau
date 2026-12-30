@@ -1047,6 +1047,8 @@ local function showFrost(cine, action, i, text)
 	if i.Id == "Olympus" then
 		M.ScreenManager.Close() -- the film plays in the hub, not under the window
 		return cine.Offer(action, i, text)
+	elseif type(i.Hatched) == "table" then
+		return cine.Hatch(i.Hatched, text)
 	elseif type(i.Pet) == "table" then
 		return cine.Request("Reveal", { Title = "FROSTFALL", Pets = { i.Pet }, First = if i.Id == "Freeze" then false else nil }, { Toast = text })
 	elseif action == "FrostGift" then

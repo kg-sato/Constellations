@@ -124,6 +124,11 @@ function MOVE.Ascended(i, _, t) -- letter by letter it is lifted into the light,
 	local fall = max(0, u - 0.4) / 0.6
 	return 0.12 * sin(fall * TAU) * (1 - fall), -0.26 * up, 13 * sin(fall * TAU * 1.5) * (1 - fall), 1 + 0.08 * up, 1, up, 0
 end
+function MOVE.Starborn(i, n, t) -- a falling star runs through it, and every letter it touches lights up and twinkles after it
+	local d = t % 3.4 / 1.1 * (n + 3) - i
+	local hit = if d > 0 then exp(-d * 0.55) else 0
+	return 0, -0.1 * hit + 0.03 * sin(t * 1.4 + i * 0.6), 5 * hit * sin(t * 9 + i * 2), 1 + 0.16 * hit, 1, hit, 0
+end
 function MOVE.Primordial(i, n, t) -- fire creeps through it from both ends, and where the two meet the whole word heaves
 	local u = t % 3.4
 	local half = (n + 1) / 2

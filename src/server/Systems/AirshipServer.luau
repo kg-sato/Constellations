@@ -48,7 +48,7 @@ local function carry(data: any): number
 	local sum, zone = 0, tripOf(data).Zone
 	for _, uid in data.Airship.Crew do
 		local def = PetsConfig.ById[data.OwnedPets[uid].SpeciesId]
-		sum += AirshipConfig.CarryOf(PetsConfig.Rarities[def.Rarity].Tier, def.Section == zone)
+		sum += AirshipConfig.CarryOf(PetsConfig.StepOf(def), def.Section == zone)
 	end
 	return sum / AirshipConfig.FullCrew
 end

@@ -9,7 +9,7 @@
 
 export type Rarity = "Common" | "Uncommon" | "Rare" | "Epic" | "Legendary" | "Mythic" | "Sacred" | "Divine" | "Celestial"
 	| "Eternal" | "Cosmic" | "Supreme" | "Secret" | "Ascended" | "Primordial"
-	| "Festive" | "Enchanted" | "Fabled" | "Majestic" | "Timeless" | "Angelic" -- PetsConfig.EventRarities
+	| "Starborn" -- PetsConfig.EventRarities
 export type Role = "Stardust" | "WingPower" | "Speed" | "Luck"
 export type PetDef = {
 	Id: string,
@@ -24,6 +24,7 @@ export type PetDef = {
 	Earn: number?, -- an Exclusive's money: so many times what its owner's best other pet earns (LuckMath.PedestalIncome)
 	Friend: number?, -- in the pen: all other pets there earn so much more (0.25 = 25 percent)
 	Party: number?, -- while a Sky Event or Boreas is on: it earns so many times as much
+	Step: number?, -- an Exclusive's rung for what it gives in a flight and carries on the airship (EquipStats, AirshipConfig.Carry), a rarity's Tier
 	World: Rarity?, -- an Exclusive whose reveal plays in another rarity's world than the one its own is Like
 	Snow: number?, -- in the pen: so many more Snowflakes from a flight with Boreas (the best one of the pen counts)
 }
@@ -68,19 +69,14 @@ PetsConfig.Rarities = {
 	Ascended = { Tier = 14, Shown = { 9.41e11, 1.87e12 }, Chance = 0.0000056, IncomeMult = 2400.0, Reveal = "GoldBeam", RevealSeconds = 42.7, WakeSeconds = 47, Color = rgb(206, 232, 255), Bg = { rgb(250, 252, 255), rgb(118, 156, 216) } },
 	Primordial = { Tier = 15, Shown = { 1.284e13, 1.284e13 }, Chance = 0.0000022, IncomeMult = 3500.0, Reveal = "Blackout", RevealSeconds = 44.5, WakeSeconds = 49, Color = rgb(255, 106, 40), Bg = { rgb(12, 7, 6), rgb(104, 28, 4) } },
 }
--- 2026-12-29 (owner: "scale the capybara so its a higher rating than all pets and its thr highest rated event rarity. Make a seperate rating
--- for event / limiteds thst dont have the same rarity as other pets"): the ladder of the pets that are only sold (Exclusives), lowest first.
--- Each has a name, colours and a moving background of its own (TierScene) and borrows the rest from a rarity of the other ladder (Like): its
--- Tier, reveal world, mark on the lawn, sounds. Rank: its place where pets are sorted, if not its Tier. Stats: times the equip stats.
--- PetsConfig.Rarities finds them by name, but a loop over it or over RarityOrder does not: nothing ever rolls one.
-PetsConfig.EventOrder = { "Festive", "Enchanted", "Fabled", "Majestic", "Timeless", "Angelic" } :: { Rarity }
+-- 2026-12-29 (owner: "Make a seperate rating for event / limiteds thst dont have the same rarity as other pets", then "just have 1, and have
+-- like a higher tier like timeless and eternal but something more creative"): Starborn, the one rarity of the pets that are only sold
+-- (Exclusives), above all others. It has a name, colours and a moving background of its own (TierScene) and borrows the rest from a rarity of
+-- the ladder (Like): its Tier, mark on the lawn, show in the pen, sounds. Rank: its place where pets are sorted, if not its Tier. How strong
+-- each of them is stands in its own row (Earn, Step).
+-- PetsConfig.Rarities finds it by name, but a loop over it or over RarityOrder does not: nothing ever rolls one.
 PetsConfig.EventRarities = {
-	Festive = { Like = "Legendary", Color = rgb(255, 146, 120), Bg = { rgb(255, 112, 96), rgb(112, 24, 104) } },
-	Enchanted = { Like = "Mythic", Color = rgb(255, 172, 246), Bg = { rgb(240, 120, 250), rgb(92, 60, 214) } },
-	Fabled = { Like = "Divine", Color = rgb(190, 255, 122), Bg = { rgb(96, 224, 120), rgb(8, 92, 74) } },
-	Majestic = { Like = "Celestial", Color = rgb(124, 172, 255), Bg = { rgb(70, 116, 255), rgb(26, 22, 128) } },
-	Timeless = { Like = "Secret", Color = rgb(142, 255, 206), Bg = { rgb(96, 84, 236), rgb(18, 150, 140) } },
-	Angelic = { Like = "Ascended", Rank = 16, Stats = 1.25, Color = rgb(255, 226, 122), Bg = { rgb(255, 204, 72), rgb(84, 170, 255), rgb(44, 104, 232) } },
+	Starborn = { Like = "Ascended", Rank = 16, Color = rgb(255, 238, 132), Bg = { rgb(255, 208, 84), rgb(84, 112, 255), rgb(40, 26, 140) } },
 } :: { [string]: any }
 for _, e in PetsConfig.EventRarities do
 	for k, v in (PetsConfig.Rarities :: any)[e.Like] do
@@ -90,12 +86,12 @@ for _, e in PetsConfig.EventRarities do
 	end
 end
 setmetatable(PetsConfig.Rarities :: any, { __index = PetsConfig.EventRarities })
--- the rarity of the other ladder whose things a rarity uses: its own for all but the six above
+-- the rarity of the ladder whose things a rarity uses: its own for all but Starborn
 function PetsConfig.Like(rarity: string): string
 	local e = PetsConfig.EventRarities[rarity]
 	return if e then e.Like else rarity
 end
--- a table keyed by rarity that answers for the six too, with what their Like has
+-- a table keyed by rarity that answers for Starborn too, with what its Like has
 function PetsConfig.Likened(t: any): any
 	return setmetatable(t, { __index = function(_, k)
 		local e = PetsConfig.EventRarities[k]
@@ -246,10 +242,10 @@ PetsConfig.Variants = {
 -- Active Equip Slot stats by rarity tier (index = Tier). The species Role stat gets RoleBoost x.
 -- StardustPct / WingPowerPct / SpeedPct are percent bonuses; Luck is ADDITIVE luck (+0.10 = +10%).
 PetsConfig.EquipStats = {
-	StardustPct = { 5, 10, 20, 40, 80, 150, 170, 190, 215, 240, 265, 285, 300, 320, 340 },
-	WingPowerPct = { 5, 10, 20, 40, 80, 150, 170, 190, 215, 240, 265, 285, 300, 320, 340 },
-	SpeedPct = { 1, 2, 3, 5, 7, 9, 10, 10, 11, 11, 12, 12, 12, 13, 13 },
-	Luck = { 0.01, 0.02, 0.05, 0.10, 0.20, 0.35, 0.39, 0.43, 0.47, 0.51, 0.55, 0.58, 0.60, 0.63, 0.66 },
+	StardustPct = { 5, 10, 20, 40, 80, 150, 170, 190, 215, 240, 265, 285, 300, 320, 340, 425 }, -- the 16th step is the Angel Capybara's alone
+	WingPowerPct = { 5, 10, 20, 40, 80, 150, 170, 190, 215, 240, 265, 285, 300, 320, 340, 425 },
+	SpeedPct = { 1, 2, 3, 5, 7, 9, 10, 10, 11, 11, 12, 12, 12, 13, 13, 16 },
+	Luck = { 0.01, 0.02, 0.05, 0.10, 0.20, 0.35, 0.39, 0.43, 0.47, 0.51, 0.55, 0.58, 0.60, 0.63, 0.66, 0.83 },
 }
 PetsConfig.RoleBoost = 1.5
 PetsConfig.BaseIncomePerSec = 1 -- Stardust/sec of a Normal, unmutated Common of section 1 in the pen
@@ -641,17 +637,17 @@ PetsConfig.List = {
 -- trait to the capybara", "Highest level pets from ltms should give like 300% of your normal highest pets money aswell as something
 -- related to events too as a perk"): Earn, Friend, Party and Snow, see PetDef. PetsConfig.Perks says them in words.
 PetsConfig.Exclusives = {
-	{ Id = "AngelCapybara", Name = "Angel Capybara", Rarity = "Angelic", Section = 1, Role = "Luck", Refs = {}, Colors = { Primary = c(178, 120, 76), Secondary = c(244, 216, 176), Accent = c(250, 196, 62) }, Flying = true, Exclusive = true, Earn = 4, Friend = 0.25, Party = 3 }, -- more than any other pet, in events too: the Aurora Wyrm beside it makes 3 x 1.25
+	{ Id = "AngelCapybara", Name = "Angel Capybara", Rarity = "Starborn", Section = 1, Role = "Luck", Refs = {}, Colors = { Primary = c(178, 120, 76), Secondary = c(244, 216, 176), Accent = c(250, 196, 62) }, Flying = true, Exclusive = true, Step = 16, Earn = 4, Friend = 0.25, Party = 3 }, -- more than any other pet, in events too: the Aurora Wyrm beside it makes 3 x 1.25
 	-- Frostfall's own (docs/FROSTFALL.md, 2026-12-24): for Snowflakes, each once a season
-	{ Id = "FrostMammoth", Name = "Frost Mammoth", Rarity = "Fabled", Section = 1, Role = "Stardust", Refs = {}, Colors = { Primary = c(226, 238, 255), Secondary = c(255, 236, 208), Accent = c(120, 196, 255) }, Flying = true, Exclusive = true, Earn = 2, Party = 2, Snow = 0.25 },
-	{ Id = "SnowLeopard", Name = "Snow Leopard", Rarity = "Enchanted", Section = 1, Role = "Speed", Refs = {}, Colors = { Primary = c(236, 234, 244), Secondary = c(92, 94, 136), Accent = c(150, 136, 255) }, Flying = true, Exclusive = true, World = "Sacred", Earn = 1.5, Party = 2 }, -- (the red sun of Enchanted's Like is not for a snow leopard)
+	{ Id = "FrostMammoth", Name = "Frost Mammoth", Rarity = "Starborn", Section = 1, Role = "Stardust", Refs = {}, Colors = { Primary = c(226, 238, 255), Secondary = c(255, 236, 208), Accent = c(120, 196, 255) }, Flying = true, Exclusive = true, Step = 8, World = "Divine", Earn = 2, Party = 2, Snow = 0.25 },
+	{ Id = "SnowLeopard", Name = "Snow Leopard", Rarity = "Starborn", Section = 1, Role = "Speed", Refs = {}, Colors = { Primary = c(236, 234, 244), Secondary = c(92, 94, 136), Accent = c(150, 136, 255) }, Flying = true, Exclusive = true, Step = 7, World = "Sacred", Earn = 1.5, Party = 2 },
 	-- the Winter Egg's six (docs/WINTER_EGG.md, 2026-12-27): they hatch from it and nowhere else. Their chances: EventsConfig.WinterEgg
-	{ Id = "RimeWolf", Name = "Rime Wolf", Rarity = "Festive", Section = 1, Role = "Speed", Refs = {}, Colors = { Primary = c(46, 56, 86), Secondary = c(238, 248, 255), Accent = c(110, 236, 255) }, Flying = false, Exclusive = true, Earn = 1, Party = 2 },
-	{ Id = "SnowOwlKnight", Name = "Frost Owl", Rarity = "Festive", Section = 1, Role = "WingPower", Refs = {}, Colors = { Primary = c(246, 250, 255), Secondary = c(58, 82, 138), Accent = c(214, 44, 52) }, Flying = true, Exclusive = true, Earn = 1.25, Party = 2 },
-	{ Id = "KrampusRam", Name = "Krampus Ram", Rarity = "Enchanted", Section = 1, Role = "Stardust", Refs = {}, Colors = { Primary = c(54, 44, 62), Secondary = c(206, 32, 44), Accent = c(62, 132, 255) }, Flying = false, Exclusive = true, Earn = 1.5, Party = 2 },
-	{ Id = "FrozenHydra", Name = "Frozen Hydra", Rarity = "Fabled", Section = 1, Role = "Stardust", Refs = {}, Colors = { Primary = c(46, 104, 206), Secondary = c(198, 234, 255), Accent = c(150, 255, 226) }, Flying = false, Exclusive = true, Earn = 2, Party = 2 },
-	{ Id = "BlizzardTitan", Name = "Blizzard Titan", Rarity = "Majestic", Section = 1, Role = "WingPower", Refs = {}, Colors = { Primary = c(92, 148, 214), Secondary = c(252, 254, 255), Accent = c(118, 66, 255) }, Flying = true, Exclusive = true, Earn = 2.5, Party = 2, Snow = 0.25 },
-	{ Id = "AuroraWyrm", Name = "Aurora Wyrm", Rarity = "Timeless", Section = 1, Role = "Luck", Refs = {}, Colors = { Primary = c(150, 214, 238), Secondary = c(110, 255, 150), Accent = c(255, 92, 212) }, Flying = true, Exclusive = true, Earn = 3, Party = 3, Snow = 0.5 },
+	{ Id = "RimeWolf", Name = "Rime Wolf", Rarity = "Starborn", Section = 1, Role = "Speed", Refs = {}, Colors = { Primary = c(46, 56, 86), Secondary = c(238, 248, 255), Accent = c(110, 236, 255) }, Flying = false, Exclusive = true, Step = 4, Earn = 1, Party = 2 },
+	{ Id = "SnowOwlKnight", Name = "Frost Owl", Rarity = "Starborn", Section = 1, Role = "WingPower", Refs = {}, Colors = { Primary = c(246, 250, 255), Secondary = c(58, 82, 138), Accent = c(214, 44, 52) }, Flying = true, Exclusive = true, Step = 5, Earn = 1.25, Party = 2 },
+	{ Id = "KrampusRam", Name = "Krampus Ram", Rarity = "Starborn", Section = 1, Role = "Stardust", Refs = {}, Colors = { Primary = c(54, 44, 62), Secondary = c(206, 32, 44), Accent = c(62, 132, 255) }, Flying = false, Exclusive = true, Step = 6, Earn = 1.5, Party = 2 },
+	{ Id = "FrozenHydra", Name = "Frozen Hydra", Rarity = "Starborn", Section = 1, Role = "Stardust", Refs = {}, Colors = { Primary = c(46, 104, 206), Secondary = c(198, 234, 255), Accent = c(150, 255, 226) }, Flying = false, Exclusive = true, Step = 8, Earn = 2, Party = 2 },
+	{ Id = "BlizzardTitan", Name = "Blizzard Titan", Rarity = "Starborn", Section = 1, Role = "WingPower", Refs = {}, Colors = { Primary = c(92, 148, 214), Secondary = c(252, 254, 255), Accent = c(118, 66, 255) }, Flying = true, Exclusive = true, Step = 9, Earn = 2.5, Party = 2, Snow = 0.25 },
+	{ Id = "AuroraWyrm", Name = "Aurora Wyrm", Rarity = "Starborn", Section = 1, Role = "Luck", Refs = {}, Colors = { Primary = c(150, 214, 238), Secondary = c(110, 255, 150), Accent = c(255, 92, 212) }, Flying = true, Exclusive = true, Step = 13, Earn = 3, Party = 3, Snow = 0.5 },
 } :: { PetDef }
 
 PetsConfig.ById = {} :: { [string]: PetDef }
@@ -686,6 +682,11 @@ function PetsConfig.Get(id: string): PetDef?
 	return PetsConfig.ById[id]
 end
 
+-- the rung a pet stands on where a table goes by rarity: its rarity's, or its own
+function PetsConfig.StepOf(def: PetDef): number
+	return def.Step or PetsConfig.Rarities[def.Rarity].Tier
+end
+
 -- Equip stats of one owned pet: { StardustPct, WingPowerPct, SpeedPct, Luck }, x the size's and the modifier's StatMult.
 -- sizeTier also takes the pet's scale (the client's EquippedPetScale attribute).
 function PetsConfig.EquipStatsFor(speciesId: string, sizeTier: (string | number)?, mutMod: string?): { StardustPct: number, WingPowerPct: number, SpeedPct: number, Luck: number }
@@ -693,9 +694,9 @@ function PetsConfig.EquipStatsFor(speciesId: string, sizeTier: (string | number)
 	if not def then
 		return { StardustPct = 0, WingPowerPct = 0, SpeedPct = 0, Luck = 0 }
 	end
-	local t = PetsConfig.Rarities[def.Rarity].Tier
+	local t = PetsConfig.StepOf(def)
 	local s = PetsConfig.EquipStats
-	local mult = (PetsConfig.Mutations[mutMod or "None"] or PetsConfig.Mutations.None).StatMult * ((PetsConfig.Rarities[def.Rarity] :: any).Stats or 1)
+	local mult = (PetsConfig.Mutations[mutMod or "None"] or PetsConfig.Mutations.None).StatMult
 	for tier, size in PetsConfig.Sizes do
 		if tier == sizeTier or size.Scale == sizeTier then
 			mult *= size.StatMult

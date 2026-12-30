@@ -386,7 +386,7 @@ function AirshipScreen.Build(body, _args, api)
 		for _, e in if fake then fake.Pets else Kit.ownedPets() do
 			if e.Def then
 				e.Home = e.Def.Section == home
-				e.Carry = AirshipConfig.CarryOf(PetsConfig.Rarities[e.Def.Rarity].Tier, e.Home)
+				e.Carry = AirshipConfig.CarryOf(PetsConfig.StepOf(e.Def), e.Home)
 				e.Earns = Kit.PetIncome(e.Pet, 0)
 				by[e.Uid] = e
 				if not e.Slot and not e.Equipped then

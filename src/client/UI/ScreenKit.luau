@@ -687,6 +687,11 @@ function Kit.rarityTier(r)
 	local def = PetsConfig.Rarities[r or ""]
 	return if def then def.Rank or def.Tier else 0
 end
+-- an owned pet's place where pets are sorted by rarity: among the Starborn the one that earns more is the higher
+function Kit.petRank(pet)
+	local def = PetsConfig.Get(tostring(pet.SpeciesId or ""))
+	return Kit.rarityTier(pet.Rarity) + 0.01 * (def and def.Earn or 0)
+end
 
 function Kit.sizeScale(sizeTier)
 	local s = PetsConfig.Sizes[sizeTier or "Normal"]
@@ -1180,7 +1185,7 @@ function Kit.ownedPets()
 		if ua ~= ub then
 			return ua > ub
 		end
-		local ra, rb = Kit.rarityTier(a.Pet.Rarity), Kit.rarityTier(b.Pet.Rarity)
+		local ra, rb = Kit.petRank(a.Pet), Kit.petRank(b.Pet)
 		if ra ~= rb then
 			return ra > rb
 		end
@@ -1699,13 +1704,7 @@ Kit.HALO = {
 	Secret = { Power = 9, Color = Color3.fromRGB(40, 255, 230), Accent = Color3.fromRGB(170, 255, 244), Dark = true },
 	Ascended = { Power = 10, Color = Color3.fromRGB(120, 180, 255), Accent = Color3.fromRGB(244, 250, 255), NoRays = true, Wings = true },
 	Primordial = { Power = 11, Color = Color3.fromRGB(255, 92, 20), Accent = Color3.fromRGB(255, 190, 90), Dark = true, Fire = true },
-	-- the rarities of event pets (PetsConfig.EventRarities)
-	Festive = { Power = 1, Color = Color3.fromRGB(255, 150, 110), Accent = Color3.fromRGB(255, 232, 150) },
-	Enchanted = { Power = 2, Color = Color3.fromRGB(240, 140, 255), Accent = Color3.fromRGB(190, 246, 255) },
-	Fabled = { Power = 4, Color = Color3.fromRGB(150, 255, 130), Accent = Color3.fromRGB(255, 240, 150) },
-	Majestic = { Power = 5, Color = Color3.fromRGB(120, 160, 255), Accent = Color3.fromRGB(255, 232, 170) },
-	Timeless = { Power = 9, Color = Color3.fromRGB(120, 255, 206), Accent = Color3.fromRGB(214, 170, 255), Twin = true },
-	Angelic = { Power = 12, Color = Color3.fromRGB(255, 214, 96), Accent = Color3.fromRGB(255, 252, 232), Feather = Color3.fromRGB(255, 255, 255), Twin = true },
+	Starborn = { Power = 12, Color = Color3.fromRGB(255, 214, 96), Accent = Color3.fromRGB(196, 214, 255), Feather = Color3.fromRGB(255, 255, 255), Twin = true }, -- event and limited pets (PetsConfig.EventRarities)
 }
 Kit.HALO_CAP = 16
 local HALO_RUN = {

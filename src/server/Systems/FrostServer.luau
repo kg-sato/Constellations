@@ -142,6 +142,11 @@ local function buy(player: Player, payload: any): (boolean, Info?)
 		end
 		got.Pet = pet
 		pm.PushSnapshot(player, { "OwnedPets" })
+	elseif r.Id == "Egg" then
+		got.Hatched = gacha.HatchEggs(player, 1) -- rolled as the one for Robux is
+		if not got.Hatched then
+			return no("Something went wrong, try again")
+		end
 	else
 		got.Pet = if r.Pet then gacha.GrantPet(player, r.Pet, nil, nil, true) else gacha.GrantFrozen(player)
 		if not got.Pet then

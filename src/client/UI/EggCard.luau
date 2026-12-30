@@ -11,10 +11,14 @@
 -- Every creature stands with its true percent: Roblox wants all of them before the purchase
 -- (create.roblox.com/docs/production/monetization/paid-random-items), and this card is the only place that shows them. The numbers are
 -- EventsConfig.WinterEgg's, the ones the server rolls with, printed as they are and never rounded; the line says that luck does not touch them.
---   Shown() -> boolean                  only while Frostfall runs, never where Roblox does not allow paid random items (or has not said), and in
---                                       the published game not before all three products exist on the site (ShopConfig's Ids)
---   Mount(parent, rect, w, h, o)        w, h = the card in px. o = { Bag, IsCurrent, TapPx = the least height of a button }
--- A buy goes the way of every product (HubAction PromptPurchase); the server refuses it again by the same two rules.
+-- The owner, 2026-12-29: "Make sure players are able ti get the winter eggs via saving up in events too": one egg has a second price, in
+-- Snowflakes (EventsConfig.Frost.Rewards "Egg", HubAction FrostBuy), which only flights with Boreas and his gifts bring.
+--   Shown() -> boolean                  only while Frostfall runs, and in the published game not before all three products exist on the site
+--                                       (ShopConfig's Ids)
+--   Mount(parent, rect, w, h, o)        w, h = the card in px. o = { Bag, IsCurrent, TapPx = the least height of a button, Body and Dims = the
+--                                       window's, for the question before Snowflakes are spent }
+-- A buy for Robux goes the way of every product (HubAction PromptPurchase); the server refuses it again by the same two rules. Where Roblox does
+-- not allow paid random items (or has not said) nothing is for sale for Robux: there the card has the one egg for Snowflakes only.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -44,13 +48,18 @@ local PACKS = {
 	{ Key = "WinterEgg10", Text = "10 Eggs", Art = "icon_eggs_10", Size = 1.48, Pair = { Color3.fromHex("#FFEA6E"), Color3.fromHex("#FF9A1F") }, Best = true },
 }
 
+local FLAKES = nil -- one egg's price in Snowflakes
+for _, reward in EventsConfig.Frost.Rewards do
+	FLAKES = if reward.Id == "Egg" then reward.Price else FLAKES
+end
+
 function EggCard.Shown()
 	for _, p in ShopConfig.Products do
 		if EventsConfig.WinterEgg.Eggs[p.Key] and (not p.On or p.Id == 0 and not RunService:IsStudio()) then
 			return false
 		end
 	end
-	return EventsConfig.FrostState(workspace:GetServerTimeNow()).Live and Kit.Attr("RandomItemsRestricted") == false
+	return EventsConfig.FrostState(workspace:GetServerTimeNow()).Live
 end
 
 -- a creature as large as its frame allows with nothing cut off: its face to the viewer, seen a little from below. It is fitted by its parts'
@@ -251,8 +260,9 @@ function EggCard.Mount(parent, rect, w, h, o)
 			tag(if save > 0 then `SAVE {save}%` else nil)
 		end
 	end
-	for i, pack in PACKS do
-		local b = Kit.slab(f, { Name = pack.Key, Rect = { (BUY[1] + BUY[2]) / 2, 0.03 + bh / 2 + (i - 1) * (bh + gap), bw, bh }, Pair = pack.Pair, Corner = 0.24, Light = 0.35, ZIndex = z + 8 })
+	local paid = Kit.Attr("RandomItemsRestricted") == false
+	for i, pack in if paid then PACKS else { PACKS[1] } do
+		local b = Kit.slab(f, { Name = pack.Key, Rect = { (BUY[1] + BUY[2]) / 2, if paid then 0.03 + bh / 2 + (i - 1) * (bh + gap) else 0.5, bw, bh }, Pair = pack.Pair, Corner = 0.24, Light = 0.35, ZIndex = z + 8 })
 		Kit.ownEdge(b, pack.Pair)
 		local bz = b.ZIndex
 		if pack.Best then
@@ -270,9 +280,47 @@ function EggCard.Mount(parent, rect, w, h, o)
 		local tw = 0.965 - x0
 		local count = Kit.text(b, { Name = "Count", Text = pack.Text, Rect = { x0 + tw / 2, 0.32, tw, 0.42 }, ZIndex = bz + 8, Stroke = 0.14 })
 		count:SetAttribute("SculptGlow", true)
-		local price = Kit.button(b, { Name = "Price", Text = "", Kind = "LimeTSR", TSR = true, Corner = 0.34, Rect = { x0 + tw / 2, 0.73, tw, 0.42 }, ZIndex = bz + 7 })
+		-- its price; the single egg has two side by side, Robux and Snowflakes
+		local two = i == 1 and paid
+		local each = if two then (tw - 0.02) / 2 else tw
+		local price, holder = Kit.button(b, { Name = "Price", Text = "", Kind = "LimeTSR", TSR = true, Corner = 0.34, Rect = { x0 + each / 2, 0.73, each, 0.42 }, ZIndex = bz + 7 })
 		price.Label.Size = UDim2.fromScale(0.94, 0.86)
 		price.Active, price.Selectable = false, false -- the whole offer is the button
+		holder.Visible = paid
+		if i == 1 then
+			local x = x0 + tw - each / 2
+			local snow = Kit.button(b, { Name = "Flakes", Text = "", Kind = "Slate", TSR = true, Corner = 0.34, Rect = { x, 0.73, each, 0.42 }, ZIndex = bz + 7 })
+			snow.Active, snow.Selectable = false, false
+			local function enough()
+				return (tonumber(Kit.Profile().Snowflakes) or 0) >= FLAKES
+			end
+			local function paint()
+				if snow.Parent then
+					Kit.setButton(snow, UITheme.fmt(FLAKES), if enough() then "Sky" else "Slate")
+				end
+			end
+			-- the picture right beside the number, the two in the button's middle
+			local a = each * pw / (0.42 * ph)
+			local iw, lw = 0.92 / a, math.min(UITheme.wide(UITheme.fmt(FLAKES), 0.86) / a, 0.94 - 0.92 / a)
+			UITheme.icon(snow, "icon_snowflake", { Name = "BtnIcon", Size = UDim2.fromScale(iw, 0.92), Position = UDim2.fromScale(0.5 - lw / 2, UITheme.LABEL_Y), ZIndex = snow.ZIndex + 4 })
+			snow.Label.Size, snow.Label.Position = UDim2.fromScale(lw, 0.86), UDim2.fromScale(0.5 + iw / 2, UITheme.LABEL_Y)
+			paint()
+			Kit.watch(o.Bag, { "Snowflakes" }, nil, paint)
+			local hit = Instance.new("TextButton") -- its half of the offer, as high as all of it; over the offer's own tap area (Kit.tapCard, + 40)
+			hit.Name, hit.Text, hit.BackgroundTransparency, hit.ZIndex, hit.AnchorPoint = "FlakesHit", "", 1, bz + 42, Vector2.new(0.5, 0.5)
+			hit.Position, hit.Size, hit.Parent = UDim2.fromScale(if two then x + 0.01 else 0.5, 0.5), UDim2.fromScale(if two then each + 0.03 else 1, 1), b
+			local function buy()
+				Kit.HubAction("FrostBuy", { Id = "Egg" })
+			end
+			hit.Activated:Connect(function()
+				Kit.Sfx("UIClick")
+				if enough() then -- saved up for long: it asks first
+					Kit.confirm(o.Body, o.Dims, `Hatch a Winter Egg for {UITheme.fmt(FLAKES)} Snowflakes?`, "HATCH", buy, "Lime")
+				else
+					buy() -- the server says what is missing
+				end
+			end)
+		end
 		if i > 1 then
 			local th = math.clamp(0.24 * ph, 15, 28) -- its tag hangs over its upper edge
 			local tag = UITheme.frame(b, { Name = "Save", Color = C.White, ZIndex = bz + 12, Visible = false })

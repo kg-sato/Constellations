@@ -964,7 +964,7 @@ function PetsScreen.Build(body, args, api)
 			if key == "Money" then
 				va, vb = a.Income, b.Income
 			elseif key == "Rarity" then
-				va, vb = Kit.rarityTier(a.Pet.Rarity), Kit.rarityTier(b.Pet.Rarity)
+				va, vb = Kit.petRank(a.Pet), Kit.petRank(b.Pet)
 			elseif key == "Size" then
 				va, vb = sizeRank(a.Pet.SizeTier), sizeRank(b.Pet.SizeTier)
 			elseif key == "Newest" then
@@ -978,7 +978,7 @@ function PetsScreen.Build(body, args, api)
 			if va ~= vb then
 				return va > vb
 			end
-			local ra, rb = Kit.rarityTier(a.Pet.Rarity), Kit.rarityTier(b.Pet.Rarity)
+			local ra, rb = Kit.petRank(a.Pet), Kit.petRank(b.Pet)
 			if ra ~= rb then
 				return ra > rb
 			end

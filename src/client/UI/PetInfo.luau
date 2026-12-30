@@ -55,7 +55,7 @@ function PetInfo.Open(species, o)
 	end
 	local m = 0.035 * h
 	local cw = math.min(0.4 * wide, 0.66 * h)
-	local frost = def.Rarity ~= "Angelic" -- all others come with the winter
+	local frost = not def.Friend -- all but the capybara come with the winter
 	local pair = if frost then FROST else SKY
 	box.UIGradient.Color = Kit.slabSeq(pair)
 	Kit.ownEdge(box, pair)

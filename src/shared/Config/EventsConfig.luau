@@ -51,11 +51,12 @@ EventsConfig.Frost = {
 		{ Id = "Training", Name = "2x Training", Price = 80, Boost = "TrainBoostExpiresUnix", Minutes = 20, Once = "Visit" },
 		{ Id = "Luck", Name = "2x Luck", Price = 40, Boost = "PotionLuckExpiresUnix", Minutes = 10, Once = "Visit" },
 		{ Id = "SaveAll", Name = "Save All 3", Price = 50, Once = "Visit", Pass = "MultiPet" },
+		{ Id = "Egg", Name = "Winter Egg", Price = 400 }, -- the same egg as for Robux, on its own card (UI/EggCard): about four visits (owner, 2026-12-29: "Make sure players are able ti get the winter eggs via saving up in events too")
 	},
 }
 
 -- THE WINTER EGG (docs/WINTER_EGG.md; owner, 2026-12-27: "lets design and add a winter egg"): the one thing in the game that is paid
--- for with Robux and rolled, for sale as long as Frostfall runs. Parts of Whole are its chances: the server rolls them (WinterEggAt), its
+-- for with Robux and rolled, for sale as long as Frostfall runs, for Snowflakes too (Frost.Rewards, "Egg"). Parts of Whole are its chances: the server rolls them (WinterEggAt), its
 -- card prints them (WinterEggPercent), gate0 adds them up. Nothing about luck may touch them, ever: Roblox wants
 -- the true chances shown before the purchase, 100 percent together (docs/production/monetization/paid-random-items).
 EventsConfig.WinterEgg = {

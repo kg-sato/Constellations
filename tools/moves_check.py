@@ -92,13 +92,14 @@ def main():
     lost = []
     shows = {"Ascended": 0, "Primordial": 0}         # Moves/Top: each is tried on every creature of its rarity, by its name of move
     ids = [i for i in ids if i not in shows]
+    starborn = re.findall(r'Id = "(\w+)", Name = "[^"]*", Rarity = "Starborn"', (ROOT / "src/shared/Config/PetsConfig.luau").read_text(encoding="utf-8"))   # Like Ascended
     for pet in ids:
         p = creature_bones.look() / (pet + ".json")
         if not p.exists():
             lost.append(pet)
             continue
         d = json.loads(p.read_text(encoding="utf-8"))
-        for name in (pet, *(["Ascended"] if pet == "AngelCapybara" else [d["rarity"]] if d["rarity"] in shows else [])):  # (the capybara's Angelic is Like Ascended)
+        for name in (pet, *(["Ascended"] if pet in starborn else [d["rarity"]] if d["rarity"] in shows else [])):
             code += TRY % {"id": pet, "name": name, "high": d["game_height"], "spots": ",".join('{"%s","%s"}' % s for s in d["emit_on"].items()),
                            "parts": ",".join('{"%s","%s","%s",%g,"%s"}' % (q["name"], q["motion"], q["kind"], q["pivot_roblox"][0], q["parent"] or "") for q in d["parts"])}
     with tempfile.TemporaryDirectory() as t:

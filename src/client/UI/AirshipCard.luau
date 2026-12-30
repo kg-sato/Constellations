@@ -88,7 +88,7 @@ end
 local function bestPets(n) -- his best ones, as the attribute ShipCrew names a crew
 	local list, out = Kit.ownedPets(), {}
 	table.sort(list, function(a, b)
-		local ra, rb = Kit.rarityTier(a.Pet.Rarity), Kit.rarityTier(b.Pet.Rarity)
+		local ra, rb = Kit.petRank(a.Pet), Kit.petRank(b.Pet)
 		if ra ~= rb then
 			return ra > rb
 		end

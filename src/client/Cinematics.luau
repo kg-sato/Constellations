@@ -269,6 +269,15 @@ local function giftTiles(opened, money)
 	return tiles, pets
 end
 
+-- what hatched out of Winter Eggs, bought with Robux or with Snowflakes: ids = the species in their order
+function Cinematics.Hatch(ids, toastText)
+	local pets = {}
+	for i, id in ids do
+		pets[i] = { SpeciesId = id, Rarity = PetsConfig.ById[id].Rarity, SizeTier = "Normal", MutMod = "None" }
+	end
+	return Cinematics.Request("Eggs", { Title = "WINTER EGG!", Pets = pets }, { Toast = toastText })
+end
+
 function Cinematics.Offer(action, info, toastText)
 	if not State or type(info) ~= "table" then
 		return false
@@ -1005,11 +1014,7 @@ function Cinematics.Start(c)
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(bought)
 	State.Signals.Toast:Connect(function(kind, data) -- what hatched out of Winter Eggs; a bundle's pet
 		if kind == "Reward" and type(data.Hatched) == "table" then
-			local pets = {}
-			for i, id in data.Hatched do
-				pets[i] = { SpeciesId = id, Rarity = PetsConfig.ById[id].Rarity, SizeTier = "Normal", MutMod = "None" }
-			end
-			Cinematics.Request("Eggs", { Title = "WINTER EGG!", Pets = pets })
+			Cinematics.Hatch(data.Hatched)
 			return
 		end
 		local b = kind == "Reward" and ShopConfig.Bundles[data.Key]

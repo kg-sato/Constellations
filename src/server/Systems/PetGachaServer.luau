@@ -804,7 +804,7 @@ function PetGachaServer.GrantFound(player: Player, zone: number): RolledPet?
 	return PetGachaServer.GrantPet(player, c.SpeciesId, c.SizeTier, c.MutMod, true)
 end
 
--- The Winter Egg (EventsConfig.WinterEgg; MonetizationServer's grant, so it never yields): n eggs, each rolled by itself, all in size
+-- The Winter Egg (EventsConfig.WinterEgg; MonetizationServer's grant and FrostServer's sale, so it never yields): n eggs, each rolled by itself, all in size
 -- Normal and without a modifier. No luck, pass, potion, friend or event has a part in it. Bought, so a full bag takes them too. Returns the species
 -- in the order they hatched, or nil when there is no save: then nothing was rolled.
 function PetGachaServer.HatchEggs(player: Player, n: number): { string }?
