@@ -6,6 +6,8 @@ One line a creature. The Id, the rarity, the section, the colours (PetsConfig) a
 - **Height** in studs beside a 5-stud player, by rarity: Common 5, Uncommon 5.5, Rare 6, Epic 6.5, Legendary 7, Mythic 7.5, Sacred 8, Divine 8.5, Celestial 9.5, Eternal 10.5, Cosmic 11, Supreme 12, Secret 13, Ascended 14, Primordial 15. Long ones (serpents, whales) are measured by length x 0.6.
 - **Move / effect** = its own signature, about 1.5 to 2.5 s, now and then in the pen and at its reveal.
 
+**Event rarities (the owner, 29 December: "scale the capybara so its a higher rating than all pets ... Make a seperate rating for event / limiteds"):** pets that are only sold have a ladder of their own, lowest first: Festive (Rime Wolf, Frost Owl), Enchanted (Krampus Ram, Snow Leopard), Fabled (Frozen Hydra, Frost Mammoth), Majestic (Blizzard Titan), Timeless (Aurora Wyrm), Angelic (Angel Capybara, above every other pet of the game). Each has a name, colours, a halo and a moving background of its own (`PetsConfig.EventRarities`, `TierScene`); its reveal world, lawn mark and sounds are those of the rarity its `Like` names. (The Snow Leopard's reveal plays in Sacred's world: `World` in its row.) No card shows odds for a pet that is only sold. `PetsConfig.Rarities` answers for them by name, loops do not see them, so nothing rolls one; a table keyed by rarity needs `PetsConfig.Likened(t)`. A pet for a new event: a row in `PetsConfig.Exclusives` with one of the first five. The Angel Capybara earns 400 percent of the best other pet, three times that in events: more than the Aurora Wyrm even beside it (300 x 1.25); gate0 checks that nothing passes it.
+
 **Friendly by nature (the owner, 29 December):** both capybaras, otter, koala, red panda, sloth, manatee, dolphin, penguin, beaver, platypus, kangaroo, squirrel, hedgehog, llama, axolotl, seal and giraffe have kind faces: round eyes, no fangs, no tusks, a small smile. They stay large and strong. Where a row below gives one of them tusks or fangs, this line wins.
 
 ## 1 Breeze Valley
@@ -207,16 +209,16 @@ One line a creature. The Id, the rarity, the section, the colours (PetsConfig) a
 ## Sold and event creatures
 | Id | Rarity | Plan | Creature | Move / effect |
 |---|---|---|---|---|
-| AngelCapybara | Divine | heavy | guardian capybara: broad and calm like a mountain, gold laurel and halo, great armoured angel wings (it stays the friendly face of the loading screen) | opens its wings / halo light and feathers |
-| FrostMammoth | Divine | heavy | frost mammoth: ice tusks, fur of icicles, wings of frost | trumpets / snow storm |
-| SnowLeopard | Sacred | cat | snow leopard spirit: long tail, frost armour, wings of ice | prowls and leaps / paw prints of frost |
+| AngelCapybara | Angelic | heavy | guardian capybara: broad and calm like a mountain, gold laurel and halo, great armoured angel wings (it stays the friendly face of the loading screen) | opens its wings / halo light and feathers |
+| FrostMammoth | Fabled | heavy | frost mammoth: ice tusks, fur of icicles, wings of frost | trumpets / snow storm |
+| SnowLeopard | Enchanted | cat | snow leopard spirit: long tail, frost armour, wings of ice | prowls and leaps / paw prints of frost |
 
 ## Winter egg (docs/WINTER_EGG.md)
 | Id | Rarity | Plan | Creature | Move / effect |
 |---|---|---|---|---|
-| RimeWolf | Epic | dog | frost wolf with a mane of icicles, blue breath, a scarred brow | howls / ice needles rise round it |
-| SnowOwlKnight | Legendary | bird | armoured snow owl, wings like shields of ice, spear beak | mantles, throws its wings open / ring of snow |
-| KrampusRam | Mythic | brute | horned winter ram on two legs, chains of ice, a bell on its belt | swings its chain / bells of blue fire |
-| FrozenHydra | Divine | saur | three-headed ice hydra, cracked panes from deep blue to white | the heads breathe one after another / three frost beams |
-| BlizzardTitan | Celestial | brute | giant of glacier blocks floating round a storm heart | lifts both arms, a storm turns round it / blizzard |
-| AuroraWyrm | Secret | serpent | long dragon of clear ice with the northern lights burning inside, antlers, wing veils | spirals up / the aurora fills the sky |
+| RimeWolf | Festive | dog | frost wolf with a mane of icicles, blue breath, a scarred brow | howls / ice needles rise round it |
+| SnowOwlKnight | Festive | bird | armoured snow owl, wings like shields of ice, spear beak | mantles, throws its wings open / ring of snow |
+| KrampusRam | Enchanted | brute | horned winter ram on two legs, chains of ice, a bell on its belt | swings its chain / bells of blue fire |
+| FrozenHydra | Fabled | saur | three-headed ice hydra, cracked panes from deep blue to white | the heads breathe one after another / three frost beams |
+| BlizzardTitan | Majestic | brute | giant of glacier blocks floating round a storm heart | lifts both arms, a storm turns round it / blizzard |
+| AuroraWyrm | Timeless | serpent | long dragon of clear ice with the northern lights burning inside, antlers, wing veils | spirals up / the aurora fills the sky |

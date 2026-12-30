@@ -483,7 +483,7 @@ function ShopScreen.Build(body, args, api)
 		local from, till = if narrow then 0.3 else 0.35, stockY - 0.075
 		local desc = Kit.text(f, { Name = "Desc", Text = art.Line, Rect = { 0.025 + cw / 2, (from + till) / 2, cw, math.min(till - from, 0.2) }, ZIndex = z + 2, Stroke = 0.12 })
 		desc.TextXAlignment = Enum.TextXAlignment.Left
-		local amounts = contents(f, { 0.8625, 0.5, 0.25, 0.82 }, { { "icon_cash_bag", "Big Cash Pack", "" }, { "icon_wingpower", "2x Training", string.format("%d hours", inside.TrainSeconds / 3600) } }, w, h, z, narrow)
+		local amounts = contents(f, { 0.8625, (0.07 + top - 0.035) / 2, 0.25, top - 0.105 }, { { "icon_cash_bag", "Big Cash Pack", "" }, { "icon_wingpower", "2x Training", string.format("%d hours", inside.TrainSeconds / 3600) } }, w, h, z)
 		local bar = UITheme.progressBar(f, { Name = "Stock", Kind = "Gold", TrackColor = deep(art.Face[2]), Size = UDim2.fromScale(0.34, 0.13), Position = UDim2.fromScale(0.025 + 0.17, stockY), ZIndex = z + 2 })
 		bar.Frame:FindFirstChildOfClass("UIStroke").Color = deep(art.Face[2]) -- as every edge on a card, never black
 		local left = Kit.text(bar.Frame, { Name = "Left", Text = "", Rect = { 0.5, 0.5, 0.92, 0.84 }, ZIndex = z + 6, Stroke = 0.13 })
@@ -492,7 +492,7 @@ function ShopScreen.Build(body, args, api)
 		tapCard(f, function()
 			buy(e)
 		end)
-		-- the pet, and the button at its shoulder: what it can do (owner, 2026-12-29: "let the players view the capybaras stats before purchase")
+		-- the pet, and the button under what is inside, as high as the price: what the pet can do (owner, 2026-12-29: "let the players view the capybaras stats before purchase")
 		local function stats()
 			Kit.Sfx("UIClick")
 			PetInfo.Open(inside.Pet, { Text = `{ROBUX} {Kit.Prices["Product:" .. e.Def.Id] or e.Def.PriceRobux}`, Buy = function()
@@ -503,8 +503,7 @@ function ShopScreen.Build(body, args, api)
 		hit.Name, hit.Text, hit.BackgroundTransparency, hit.ZIndex, hit.AnchorPoint = "PetHit", "", 1, f.ZIndex + 41, Vector2.new(0.5, 0.5)
 		hit.Position, hit.Size, hit.Parent = UDim2.fromScale(px, 0.5), UDim2.fromScale(math.min(0.95 * k, 0.28), 1), f
 		hit.Activated:Connect(stats)
-		local sh = math.max(0.17, 0.8 * tapPx / h)
-		Kit.button(f, { Name = "Stats", Text = "STATS", Kind = "Sky", TSR = true, Corner = 0.3, Rect = { 0.7375 - 1.15 * sh * k, 0.06 + sh / 2, 2.1 * sh * k, sh }, ZIndex = f.ZIndex + 42, OnActivated = stats }) -- over the card's own tap area (Kit.tapCard, + 40): below it a tap here bought the bundle
+		Kit.button(f, { Name = "Stats", Text = "STATS", Kind = "Sky", TSR = true, Corner = 0.3, Rect = { 0.8625, 0.95 - bh / 2, 0.25, bh }, ZIndex = f.ZIndex + 42, OnActivated = stats }) -- over the card's own tap area (Kit.tapCard, + 40): below it a tap here bought the bundle
 		return f
 	end
 

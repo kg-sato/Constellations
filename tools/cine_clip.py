@@ -86,13 +86,13 @@ REWARDS = {
     "daily7": {"Result": "ClaimDaily", "Info": {"Day": 7, "Stardust": 5000, "LuckX": 5, "Opened": [{"Kind": "Pet", "Pet": {**pet("LunarWolf", "Divine", "Massive"), "MutMod": "Rainbow"}}, {"Kind": "Money", "Minutes": 60}]}},
     "daily2": {"Result": "ClaimDaily", "Info": {"Day": 2, "Stardust": 400, "LuckX": 2, "Opened": [{"Kind": "Pet", "Pet": {**pet("CloudPuppy", "Rare", "Large"), "MutMod": "Ruby"}}, {"Kind": "Money", "Minutes": 30}]}},
     "chest24": {"Result": "ClaimChest", "Info": {"Chest": "24h", "Opened": [{"Kind": "Pet", "Pet": {**pet("SunrisePeacock", "Legendary", "Big"), "MutMod": "Emerald"}}, {"Kind": "Potion", "Minutes": 45}, {"Kind": "Train", "Minutes": 45}]}},
-    "eventpet": {"Result": "FrostBuy", "Info": {"Id": "Leopard", "Name": "Snow Leopard", "Pet": pet("SnowLeopard", "Sacred")}},
+    "eventpet": {"Result": "FrostBuy", "Info": {"Id": "Leopard", "Name": "Snow Leopard", "Pet": pet("SnowLeopard", "Enchanted")}},
     "freeze": {"Result": "FrostBuy", "Info": {"Id": "Freeze", "Name": "Freeze a Pet", "Pet": {**pet("CloudPuppy", "Rare", "Massive"), "MutMod": "Flurry", "IsNew": False}}},
     "bundle": {"Toast": {"Text": "Starter Bundle!", "Key": "StarterBundle"}},
     "bundle2": {"Toast": {"Text": "Release Bundle!", "Key": "ReleaseBundle"}},
-    "egg1": {"Kind": "Eggs", "Data": {"Pets": [pet("RimeWolf", "Epic")]}},
-    "egg3": {"Kind": "Eggs", "Data": {"Pets": [pet("RimeWolf", "Epic"), pet("KrampusRam", "Mythic"), pet("SnowOwlKnight", "Legendary")]}},
-    "egg10": {"Kind": "Eggs", "Data": {"Pets": [pet("RimeWolf", "Epic")] * 4 + [pet("AuroraWyrm", "Secret"), pet("SnowOwlKnight", "Legendary"), pet("KrampusRam", "Mythic"), pet("SnowOwlKnight", "Legendary"), pet("FrozenHydra", "Divine"), pet("BlizzardTitan", "Celestial")]}},
+    "egg1": {"Kind": "Eggs", "Data": {"Pets": [pet("RimeWolf", "Festive")]}},
+    "egg3": {"Kind": "Eggs", "Data": {"Pets": [pet("RimeWolf", "Festive"), pet("KrampusRam", "Enchanted"), pet("SnowOwlKnight", "Festive")]}},
+    "egg10": {"Kind": "Eggs", "Data": {"Pets": [pet("RimeWolf", "Festive")] * 4 + [pet("AuroraWyrm", "Timeless"), pet("SnowOwlKnight", "Festive"), pet("KrampusRam", "Enchanted"), pet("SnowOwlKnight", "Festive"), pet("FrozenHydra", "Fabled"), pet("BlizzardTitan", "Majestic")]}},
     "backpets": {"Kind": "Reveal", "Data": {"Title": "CALLED BACK!", "Only": True, "Pets": [{**pet("SkyChick", "Common"), "OneIn": 9.5}, {**pet("GoldenRobin", "Epic"), "OneIn": 280}]}},
 }
 for n, c in list(CASES.items()):  # the seam says whole or short itself, so the order of the cases does not matter

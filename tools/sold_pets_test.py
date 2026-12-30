@@ -1,19 +1,20 @@
 """The pets that are only sold, in the running game: what they earn beside a known best pet, the capybara's gift to the others, the event
 perk while Boreas is there, and the card with their stats, opened by real clicks from the Shop. Starts and stops Play itself (about a minute).
-    python tools/studio_lock.py main -- python tools/sold_pets_test.py [pc_16x9 | phone_20x9]      pictures: qa/sold_pets/"""
+    python tools/studio_lock.py main -- python tools/sold_pets_test.py [pc_16x9 | phone_20x9]      pictures: qa/sold_pets/
+    ... sold_pets_test.py shapes [screen ...]      the Shop and both cards on all seven screens of ui_sweep: all of it on the screen, no word cut, every button large enough"""
 import copy, json, os, pathlib, re, subprocess, sys, time
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-WHERE = (sys.argv[1:] or ["pc_16x9"])[0]
+WHERE, *ONLY = sys.argv[1:] or ["pc_16x9"]
 sys.argv = [sys.argv[0], "qa/sold_pets"]                      # egg_test and cine_clip read their folder from it
 import studio, ui_sweep  # noqa: E402
 import cine_clip as C  # noqa: E402
 from egg_test import client, server  # noqa: E402
 
 OUT = ROOT / "qa" / "sold_pets"
-PETS = {"p1": ("ZeusEagle", "Eternal", "Normal"), "p2": ("SkyChick", "Common", "Normal"), "p3": ("AngelCapybara", "Divine", "Normal"), "p4": ("FrostMammoth", "Divine", "Normal"), "p5": ("AuroraWyrm", "Secret", "Normal")}
-WANT = {"AngelCapybara": (2.5, 1, 1), "FrostMammoth": (2, 1.25, 2), "AuroraWyrm": (3, 1.25, 3)}     # share, beside the capybara, while an event is on
+PETS = {"p1": ("ZeusEagle", "Eternal", "Normal"), "p2": ("SkyChick", "Common", "Normal"), "p3": ("AngelCapybara", "Angelic", "Normal"), "p4": ("FrostMammoth", "Fabled", "Normal"), "p5": ("AuroraWyrm", "Timeless", "Normal")}
+WANT = {"AngelCapybara": (4, 1, 3), "FrostMammoth": (2, 1.25, 2), "AuroraWyrm": (3, 1.25, 3)}     # share, beside the capybara, while an event is on
 READ = """local out, pen = {}, nil
 for _, plot in workspace.Plots:GetChildren() do if plot:GetAttribute('OwnerUserId') == game:GetService('Players'):GetPlayers()[1].UserId then pen = plot end end
 for _, d in pen:GetChildren() do if (d:GetAttribute('PetSpecies') or '') ~= '' then table.insert(out, d:GetAttribute('PetSpecies') .. '=' .. d:GetAttribute('IncomePerSec')) end end
@@ -51,6 +52,59 @@ def click(name):
     return bool(at)
 
 
+FITS = """local g, out, v = p.PlayerGui:FindFirstChild('PetInfoUI'), {}, workspace.CurrentCamera.ViewportSize
+if not g then return 'no card' end
+local touch = game:GetService('UserInputService').TouchEnabled
+local box = g:FindFirstChild('Card', true)
+local a, b = box.AbsolutePosition, box.AbsoluteSize
+if a.X < 0 or a.Y < -60 or a.X + b.X > v.X or a.Y + b.Y > v.Y then table.insert(out, 'card off the screen') end
+for _, d in box:GetDescendants() do
+ if d:IsA('GuiButton') and d.Visible and d.AbsoluteSize.Y < (if touch then 38 else 30) then table.insert(out, d.Name .. ' small ' .. math.floor(d.AbsoluteSize.Y)) end
+ if d:IsA('TextLabel') and d.Visible and d.Text ~= '' and not d.TextFits then table.insert(out, d.Name .. ' cut') end
+ if (d.Name == 'Name' or d.Name == 'Text' or d.Name == 'PetName') and d:IsA('TextLabel') and d.TextBounds.Y > 0 and d.AbsoluteSize.Y < 9 then table.insert(out, d.Name .. ' tiny') end
+end
+return 'FITS ' .. (#out == 0 and 'ok' or table.concat(out, ', '))"""
+
+
+def to_eggs():
+    """the Shop scrolled to the Winter Egg, its creatures' buttons named so that a click finds them"""
+    client("""for _, d in p.PlayerGui:GetDescendants() do if d.Name == 'WinterEgg' then for _, h in d:GetDescendants() do local n = h.Name == 'Hit' and h.Parent:FindFirstChild('PetName') if n then h.Name = 'EggHit' .. string.gsub(n.Text, ' ', '') end end end end return 1""")
+    client("""for _, d in p.PlayerGui:GetDescendants() do if d.Name == 'WinterEgg' then local l = d:FindFirstAncestorOfClass('ScrollingFrame')
+ if l then l.CanvasPosition += Vector2.new(0, d.AbsolutePosition.Y - l.AbsolutePosition.Y - 8) end break end end task.wait(0.6) return 1""")             # on a phone the egg's card lies further down
+
+
+def shapes():
+    """the last scaling test: every screen, both cards, opened as a player does"""
+    for name, dev, w, h in ui_sweep.DEVICES:
+        if ONLY and name not in ONLY:
+            continue
+        global WHERE
+        WHERE = name
+        ui_sweep.set_device(dev, w, h, "Client")
+        client("p:SetAttribute('QAOpenScreen', '') return 1")  # aim's own click must meet the bare hub: on an open Shop it bought the bundle, and Roblox's window took the next clicks
+        time.sleep(1.5)
+        C.OFF[:] = 0, 0
+        C.aim()
+        client("p:SetAttribute('QAOpenScreen', 'Shop') return 1")
+        time.sleep(2.5)
+        shot("shop")
+        ok = click("Stats")
+        time.sleep(0.6)
+        shot("capybara")
+        fits = client(FITS)
+        say(f"{name}: the capybara's card", ok and "FITS ok" in fits, fits.strip()[-160:])
+        client("""local g = p.PlayerGui:FindFirstChild('PetInfoUI') if g then g:FindFirstChild('Close', true).Name = 'InfoClose' end return 1""")
+        say(f"{name}: its X", click("InfoClose") and "nil" in client("return tostring(p.PlayerGui:FindFirstChild('PetInfoUI'))"))
+        to_eggs()
+        ok = click("EggHitAuroraWyrm")
+        time.sleep(0.6)
+        shot("wyrm")
+        fits = client(FITS)
+        say(f"{name}: the Aurora Wyrm's card", ok and "FITS ok" in fits, fits.strip()[-160:])
+        client("local g = p.PlayerGui:FindFirstChild('PetInfoUI') if g then g:FindFirstChild('Close', true).Name = 'InfoClose' end return 1")
+        click("InfoClose")
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     if studio.playing():
@@ -66,6 +120,8 @@ def main():
                 break
             time.sleep(1)
         visit(False)
+        if WHERE == "shapes":
+            return shapes()
         client("game:GetService('ReplicatedStorage').Remotes.HubAction:FireServer('PlaceBest') return 1")
         time.sleep(3)
         for event in (False, True):
@@ -91,9 +147,7 @@ def main():
         time.sleep(1)
         shot("capybara")
         say("its X closes it", "true" in client("local g = p.PlayerGui.PetInfoUI:FindFirstChild('Close', true) g.Name = 'InfoClose' return 'true'") and click("InfoClose") and "nil" in client("return tostring(p.PlayerGui:FindFirstChild('PetInfoUI'))"))
-        client("""for _, d in p.PlayerGui:GetDescendants() do if d.Name == 'WinterEgg' then for _, h in d:GetDescendants() do local n = h.Name == 'Hit' and h.Parent:FindFirstChild('PetName') if n then h.Name = 'EggHit' .. string.gsub(n.Text, ' ', '') end end end end return 1""")
-        client("""for _, d in p.PlayerGui:GetDescendants() do if d.Name == 'WinterEgg' then local l = d:FindFirstAncestorOfClass('ScrollingFrame')
- if l then l.CanvasPosition += Vector2.new(0, d.AbsolutePosition.Y - l.AbsolutePosition.Y - 8) end break end end task.wait(0.6) return 1""")             # on a phone the egg's card lies further down
+        to_eggs()
         say("a click on the Aurora Wyrm", click("EggHitAuroraWyrm") and "true" in client("return tostring(p.PlayerGui:FindFirstChild('PetInfoUI') ~= nil)"))
         shot("wyrm")
         sold = server("return 'SOLD ' .. tostring(game:GetService('ServerStorage'):GetAttribute('QASell'))")
@@ -105,7 +159,7 @@ def main():
         studio.run('pcall(function() game:GetService("StudioDeviceSimulatorService"):StopSimulationAsync() end) return 1', "Client")
         studio.call("start_stop_play", {"is_start": False})
         C.seed(False)
-    print("SOLD PETS", "PASS" if not bad else f"FAIL {bad}")
+        print("SOLD PETS", "PASS" if not bad else f"FAIL {bad}")
 
 
 main()

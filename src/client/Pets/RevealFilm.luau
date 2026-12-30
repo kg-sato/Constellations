@@ -158,6 +158,11 @@ function BARE.Film(env: any, _short: boolean): any
 	} }
 end
 
+-- which rarity's world a pet is revealed in: its own; an event's rarity has that of its Like, or the one its pet names (PetDef.World)
+local function worldName(species: string?, rarity: string): string
+	local def = PetsConfig.ById[species or ""]
+	return if def and def.World then def.World else PetsConfig.Like(rarity)
+end
 local function worldOf(rarity: string): any
 	local dir = Pets:FindFirstChild("RevealWorlds")
 	for _, name in { rarity, "Mythic" } do
@@ -188,7 +193,8 @@ local function settings(): (boolean, boolean)
 	return State.Settings ~= nil and State.Settings.ReducedMotion == true, FXKit.DeviceScale < 1
 end
 
-function RevealFilm.Prepare(_speciesId: string?, rarity: string?)
+function RevealFilm.Prepare(speciesId: string?, rarity: string?)
+	rarity = if rarity then worldName(speciesId, rarity) else nil
 	local list: { Instance } = {}
 	if not stood then
 		local calm, phone = settings()
@@ -253,6 +259,7 @@ function RevealFilm.Play(p: any): any
 	local data = p.Pet or RevealFilm.Rarest(p.All)
 	local rarity = if PetsConfig.Rarities[data.Rarity] then data.Rarity else "Common"
 	local rar = PetsConfig.Rarities[rarity]
+	rarity = worldName(data.SpeciesId, rarity)
 	local calm, phone = settings()
 	local short = p.Only == true or not (if p.First == nil then PetsConfig.GetsWholeFilm(data.SpeciesId, isNew(data, State)) else p.First)
 	local all = if p.Only or #(p.All or {}) > 1 then p.All or { data } else nil

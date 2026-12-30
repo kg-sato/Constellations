@@ -146,8 +146,10 @@ do
 	end)
 	UITheme.Rarity = {}
 	if ok then
-		for name, r in PetsConfig.Rarities do
-			UITheme.Rarity[name] = r.Color
+		for _, list in { PetsConfig.Rarities, PetsConfig.EventRarities } do
+			for name, r in list do
+				UITheme.Rarity[name] = r.Color
+			end
 		end
 	end
 end

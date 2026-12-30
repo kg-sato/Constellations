@@ -134,7 +134,7 @@ local OTHER_STEP, FAR_STEP, FAR = 1 / 30, 1 / 15, 75 -- FAR_STEP: farther than F
 local OTHER_RANGE = 150
 local PEN = WorldConfig.Pen
 local TOUCH = game:GetService("UserInputService").TouchEnabled
-local KEEN = { Secret = true, Ascended = true, Primordial = true } -- aware of the player: posed out to PEN_MID
+local KEEN = PetsConfig.Likened({ Secret = true, Ascended = true, Primordial = true }) -- aware of the player: posed out to PEN_MID
 local PEN_RANGE, PEN_MID, PEN_NEAR, PEN_NEAR_MAX = 160, 90, 45, if TOUCH then 6 else 12 -- studs; the nearest pets go first (PEN_LIFE)
 local PEN_PARTS = if TOUCH then 110 else 220 -- part writes a frame for the others
 local PEN_LIFE = if TOUCH then 3 else 6 -- (4 and 8 until the walk of 2026-12-27, which costs a little more a pet) Day 21 (PERF board): the nearest this many get the full life layer, the rest of the near ones its cheap layer
@@ -1994,8 +1994,9 @@ local function refreshPedestal(ped: BasePart, scale: number, seat: (d: Display) 
 	local a = rig.gait
 	local airborne = a.home == "air" or a.home == "hover"
 	a.air = if airborne then 1 else 0
-	rig.show = CreatureMoves.New(rig, model, rarity) -- the two rarest have a show of their own in the pen
-	local pause = if rarity == "Rare" or rarity == "Epic" then 0.7 else 0 -- the Show-offs' shake halfway (PetPenLife)
+	local kind = PetsConfig.Like(rarity)
+	rig.show = CreatureMoves.New(rig, model, kind) -- the two rarest have a show of their own in the pen
+	local pause = if kind == "Rare" or kind == "Epic" then 0.7 else 0 -- the Show-offs' shake halfway (PetPenLife)
 	local walk = PenWalk.New(plot, slot, species, math.max(ext.X, ext.Z) / 2, PetGait.Speed(a, false), PetGait.Speed(a, true), pause)
 	walk.top = if rig.show then 0 else nil
 	local d: Display = {
@@ -2017,7 +2018,7 @@ local function refreshPedestal(ped: BasePart, scale: number, seat: (d: Display) 
 	end
 	displays[ped] = d
 	table.insert(displayList, d)
-	if rarity == "Legendary" or rarity == "Mythic" then
+	if kind == "Legendary" or kind == "Mythic" then
 		PetPenLife.Attach(d, species, rarity) -- at once: the pen's rock comes with it
 	end
 	local sign = ped:FindFirstChild("Sign")
@@ -2097,7 +2098,8 @@ local function queuePen(ped: BasePart)
 		for p, k in drawn do
 			sky = math.max(sky, (pets[p].H or 5) * k + 1)
 			local rarity = p:GetAttribute("PetRarity")
-			legend = legend or rarity == "Legendary" or rarity == "Mythic"
+			local kind = PetsConfig.Like(rarity)
+			legend = legend or kind == "Legendary" or kind == "Mythic"
 		end
 		local rock = if legend then rockSpot(places) else nil
 		PetPenLife.Rock(plot, rock)

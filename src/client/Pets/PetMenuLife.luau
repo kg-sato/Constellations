@@ -43,8 +43,11 @@ end
 local PetMenuLife = {}
 local TIER_OF = { Common = 1, Uncommon = 1, Rare = 2, Epic = 2, Legendary = 3, Mythic = 3, Sacred = 4, Divine = 4,
 	Celestial = 4, Eternal = 4, Cosmic = 4, Supreme = 4, Secret = 5, Ascended = 5, Primordial = 5 }
+local like = function(rarity: string): string -- PetsConfig.Like: an event's rarity lives as one of these
+	return rarity
+end
 function PetMenuLife.TierOf(rarity: string): number
-	return TIER_OF[rarity] or 1
+	return TIER_OF[like(rarity)] or 1
 end
 
 local RAR_COL: { [string]: Color3 } = {}
@@ -53,8 +56,11 @@ do
 		return require(game:GetService("ReplicatedStorage"):WaitForChild("Config"):WaitForChild("PetsConfig") :: ModuleScript) :: any
 	end)
 	if ok then
-		for k, r in PC.Rarities do
-			RAR_COL[k] = r.Color
+		like = PC.Like
+		for _, list in { PC.Rarities, PC.EventRarities } do
+			for k, r in list do
+				RAR_COL[k] = r.Color
+			end
 		end
 	end
 end
@@ -114,8 +120,8 @@ function PetMenuLife.New(p: any): any
 	local tier = PetMenuLife.TierOf(p.rarity)
 	local _, size = p.model:GetBoundingBox()
 	local m = setmetatable({
-		vf = vf, model = p.model, rig = p.rig, cam = p.cam, a = p.actor, species = p.species, rarity = p.rarity, sfx = p.sfx,
-		tier = tier, col = RAR_COL[p.rarity] or WHITE, motif = if tier == 4 then p.rarity else nil,
+		vf = vf, model = p.model, rig = p.rig, cam = p.cam, a = p.actor, species = p.species, rarity = like(p.rarity), sfx = p.sfx,
+		tier = tier, col = RAR_COL[p.rarity] or WHITE, motif = if tier == 4 then like(p.rarity) else nil,
 		H = size.Y, W = math.max(size.X, size.Z), t = 0, R = Random.new(),
 		beat = BASE[tier], bt = 0, queue = {}, nextSmall = 0, small = math.random(0, #SMALL - 1), nextIdle = 4 + math.random() * 3, nextSig = 6 + math.random() * 3, visits = false,
 		v = { zoom = 1, tx = 0, ty = 0, yaw = 0, pitch = 0, sx = 0, sy = 0, shk = 0, rayK = 1, vig = 0, rim = 0, shaft = 0, crack = 0,

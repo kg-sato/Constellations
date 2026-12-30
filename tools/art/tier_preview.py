@@ -17,8 +17,10 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 DLL = "C:/Program Files/obs-studio/bin/64bit/lua51.dll"
-TIERS = ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Sacred", "Divine", "Celestial", "Eternal", "Cosmic", "Supreme", "Secret", "Ascended", "Primordial"]
-SHOWN = ["SkyChick", "WindBunny", "CloudPuppy", "GalaxyShark", "CosmicLion", "StormDragon", "PolarisBear", "ZeusEagle", "AriesRam", "EpochMammoth", "NebulaDragon", "SpectrumGlider", "VoidKitsune", "RelicPlesio", "SunScarab"]
+TIERS = ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Sacred", "Divine", "Celestial", "Eternal", "Cosmic", "Supreme", "Secret", "Ascended", "Primordial",
+         "Festive", "Enchanted", "Fabled", "Majestic", "Timeless", "Angelic"]
+SHOWN = ["SkyChick", "WindBunny", "CloudPuppy", "GalaxyShark", "CosmicLion", "StormDragon", "PolarisBear", "ZeusEagle", "AriesRam", "EpochMammoth", "NebulaDragon", "SpectrumGlider", "VoidKitsune", "RelicPlesio", "SunScarab",
+         "SnowOwlKnight", "KrampusRam", "FrozenHydra", "BlizzardTitan", "AuroraWyrm", "AngelCapybara"]
 DUMP = """
 function DUMP(name, t, level, tall)
 	local out, w = {}, WORLDS[name]
@@ -70,7 +72,8 @@ class Lua:
 src = (ROOT / "src/client/UI/TierScene.luau").read_text(encoding="utf-8")
 block = src[src.index("--[[worlds]]"):src.index("--[[/worlds]]")]
 lua = Lua(block + "\n_G.WORLDS = WORLDS\n" + DUMP)
-art = {m[0]: (m[1], *map(int, m[2].split(","))) for m in re.findall(r'(\w+) = \{ "(\w+)", ([\d, ]+) \}', (ROOT / "src/client/UI/TierArt.luau").read_text(encoding="utf-8"))}
+art = {m[0]: (m[1], *map(int, m[2].split(","))) for m in re.findall(r'(\w+) = \{ "(\w+)", ([\d, ]+) \}', (ROOT / "src/client/UI/TierArt.luau").read_text(encoding="utf-8")
+       + re.sub(r"(, 1, 1), [\d., ]+ \}", r"\1 }", (ROOT / "src/client/UI/SceneArt.luau").read_text(encoding="utf-8")) + 'haloring = { "vfx_ring_hd", 0, 0, 512, 512, 1, 1 }')}  # (the windows' pieces too)
 pets = (ROOT / "src/shared/Config/PetsConfig.luau").read_text(encoding="utf-8")
 sheets, mips = {}, {}
 

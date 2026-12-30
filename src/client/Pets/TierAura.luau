@@ -775,6 +775,7 @@ function TierAura.Add(model, rarity, o)
 		local def = PetsConfig.Get(tostring(model:GetAttribute("SpeciesId") or ""))
 		rarity = model:GetAttribute("TierAura") or (def and def.Rarity) or "Common"
 	end
+	rarity = PetsConfig.Like(rarity)
 	for _, x in model:GetDescendants() do
 		if x:IsA("BasePart") and x.Material == Enum.Material.Neon then
 			local _, strong = x.Color:ToHSV()

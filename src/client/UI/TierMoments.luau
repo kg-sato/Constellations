@@ -47,8 +47,8 @@ end
 -- letter i of n at second t, x = how far it stands from the word's middle. Lengths are letter heights, y points down.
 -- returns dx, dy, turn (degrees), size, width (a share of its size), light (0 .. 1, toward the tier's LIGHT), fade (0 .. 1)
 
-local LIGHT = { Epic = Color3.fromRGB(236, 214, 255), Legendary = Color3.fromRGB(255, 252, 214), Mythic = Color3.fromRGB(255, 208, 96), Divine = Color3.fromRGB(255, 246, 190), Eternal = WHITE, Cosmic = Color3.fromRGB(190, 236, 255), Secret = WHITE, Ascended = WHITE, Primordial = Color3.fromRGB(255, 226, 130) }
-local MOVE = {}
+local LIGHT = PetsConfig.Likened({ Epic = Color3.fromRGB(236, 214, 255), Legendary = Color3.fromRGB(255, 252, 214), Mythic = Color3.fromRGB(255, 208, 96), Divine = Color3.fromRGB(255, 246, 190), Eternal = WHITE, Cosmic = Color3.fromRGB(190, 236, 255), Secret = WHITE, Ascended = WHITE, Primordial = Color3.fromRGB(255, 226, 130) })
+local MOVE = PetsConfig.Likened({})
 function MOVE.Common(i, _, t) -- it lies on a breeze
 	return 0, 0.055 * sin(t * 1.5 + i * 0.42), 0, 1, 1, 0, 0
 end
@@ -343,7 +343,7 @@ local function ramp(a, b, soft) -- along one line across the window: clear from 
 	return NumberSequence.new(k)
 end
 -- how the rarest worlds open, in the way they move: u = the share of the time gone, returns how far it is open
-local WAY = {
+local WAY = PetsConfig.Likened({
 	Mythic = function(u) -- it flickers up like fire
 		return u + 0.07 * sin(u * 36) * (1 - u)
 	end,
@@ -363,8 +363,8 @@ local WAY = {
 	Primordial = function(u) -- it glows and creeps, then it bursts open
 		return if u < 0.6 then 0.3 * u / 0.6 + 0.03 * sin(u * 50) * u else 0.3 + 0.7 * out((u - 0.6) / 0.4)
 	end,
-}
-local TURN = { Supreme = 45, Secret = 28 } -- a gem and a splinter open on the slant, the others to all sides
+})
+local TURN = PetsConfig.Likened({ Supreme = 45, Secret = 28 }) -- a gem and a splinter open on the slant, the others to all sides
 local function seep(s, p) -- p: 0 a soft spot behind the tile, 1 the whole window
 	local size = s.Parent.AbsoluteSize
 	s.Rect = s.O.From() or s.Rect
@@ -461,7 +461,7 @@ local function stepShow(s, dt)
 end
 
 -- heard while a world stands in the window: the game's own sounds, soft, faded out as it closes
-local VOICE = { Legendary = "HarpGliss", Mythic = "FireWings", Sacred = "BellToll", Divine = "ChoirSwell", Celestial = "SparkleRise", Eternal = "TimeStop", Cosmic = "WhooshLow", Supreme = "CrystalRing", Secret = "HitGlass", Ascended = "WingUnfurl", Primordial = "MoltenPour" }
+local VOICE = PetsConfig.Likened({ Legendary = "HarpGliss", Mythic = "FireWings", Sacred = "BellToll", Divine = "ChoirSwell", Celestial = "SparkleRise", Eternal = "TimeStop", Cosmic = "WhooshLow", Supreme = "CrystalRing", Secret = "HitGlass", Ascended = "WingUnfurl", Primordial = "MoltenPour" })
 local state = nil -- ClientState, once started
 local lastWindow = nil
 function TierMoments.Window(body, rarity, species, from)

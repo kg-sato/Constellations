@@ -265,6 +265,11 @@ end
 
 function PetPenLife.Attach(d: any, species: string, rarity: string)
 	local rig = d.rig
+	local ok, PC = pcall(function()
+		return require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("PetsConfig") :: ModuleScript) :: any
+	end)
+	local color = if ok and PC.EventRarities[rarity] then PC.EventRarities[rarity].Color else nil
+	rarity = if ok then PC.Like(rarity) else rarity
 	local a = PetLife.New(rig, species, rarity, d.walk.seed)
 	local tier = TIER_OF[rarity] or 1
 	d.life = a
@@ -276,11 +281,8 @@ function PetPenLife.Attach(d: any, species: string, rarity: string)
 		ox = 0, oz = 0, tx = 0, tz = 0, travel = 0, greetT = -99, noticeT = -99, brain = {}, prints = 0, moteT = 0, zT = 0,
 		drained = false, farT = -99, ghosts = {}, trails = nil, ended = -99, rx = 0, rz = 0, side = false, held = false,
 	}
-	local ok, PC = pcall(function()
-		return require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("PetsConfig") :: ModuleScript) :: any
-	end)
 	d.pl.head = headOf(d)
-	d.pl.col = MOTIF_COL[rarity] or (if ok and PC.Rarities[rarity] then PC.Rarities[rarity].Color else Color3.new(1, 1, 1))
+	d.pl.col = color or MOTIF_COL[rarity] or (if ok and PC.Rarities[rarity] then PC.Rarities[rarity].Color else Color3.new(1, 1, 1))
 end
 
 -- the accessory's light: dim 0 lit, 1 asleep (40 %). A part's Color multiplies its vertex colours only without the stud

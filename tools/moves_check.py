@@ -98,7 +98,7 @@ def main():
             lost.append(pet)
             continue
         d = json.loads(p.read_text(encoding="utf-8"))
-        for name in (pet, *([d["rarity"]] if d["rarity"] in shows else [])):
+        for name in (pet, *(["Ascended"] if pet == "AngelCapybara" else [d["rarity"]] if d["rarity"] in shows else [])):  # (the capybara's Angelic is Like Ascended)
             code += TRY % {"id": pet, "name": name, "high": d["game_height"], "spots": ",".join('{"%s","%s"}' % s for s in d["emit_on"].items()),
                            "parts": ",".join('{"%s","%s","%s",%g,"%s"}' % (q["name"], q["motion"], q["kind"], q["pivot_roblox"][0], q["parent"] or "") for q in d["parts"])}
     with tempfile.TemporaryDirectory() as t:

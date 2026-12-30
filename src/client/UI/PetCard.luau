@@ -67,7 +67,7 @@ local function wordsOf(pet)
 	if size and size ~= PetsConfig.Sizes.Normal then
 		table.insert(bonus, tinted(pet.SizeTier, size.Pair[2]))
 	end
-	local oneIn = tonumber(pet.OneIn)
+	local oneIn = if def and def.Exclusive then nil else tonumber(pet.OneIn) -- one that is only sold has no odds, whoever asks for the card
 	local gone = if pet.BagFull then "Bag Full" elseif pet.AutoDeleted then "Auto-Deleted" else nil
 	return { Id = if def then def.Id else nil, Rarity = rarity, Rar = rar, Name = if def then def.Name else tostring(pet.SpeciesId or "???"),
 		Tier = tinted(rarity, rar.Color), Bonus = table.concat(bonus, " "), New = pet.IsNew == true and not gone,
@@ -159,7 +159,7 @@ function PetCard.Fill(c, pet, i, n)
 		c.Rays.ImageColor3 = hue
 		c.Rays.Visible = rar.Tier >= 4
 	end
-	local sky = TierArt["sky_" .. string.lower(w.Rarity)]
+	local sky = TierArt[TierScene.Worlds[w.Rarity].sky]
 	c.Sky.Image, c.Sky.ImageRectOffset, c.Sky.ImageRectSize = UITheme.image(sky[1]) or "", Vector2.new(sky[2], sky[3]), Vector2.new(sky[4], sky[5])
 	c.Scene.Set(w.Rarity, w.Id)
 

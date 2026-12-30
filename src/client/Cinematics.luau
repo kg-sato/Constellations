@@ -640,7 +640,8 @@ playOne = function(item)
 	local away = film ~= nil or shows -- not in the hub
 	if shows then -- its world loads meanwhile
 		task.spawn(function()
-			RevealFilm.Prepare(nil, RevealFilm.Rarest(item.data.Pets).Rarity)
+			local rarest = RevealFilm.Rarest(item.data.Pets)
+			RevealFilm.Prepare(rarest.SpeciesId, rarest.Rarity)
 		end)
 	end
 	if full and not away then

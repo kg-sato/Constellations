@@ -766,7 +766,7 @@ local STAGED: { [string]: boolean } = { nova = true, shock = true, starburst = t
 -- Cam = { { s, yaw, up, zoom, fov, roll, lift } }: s = seconds from the landing; yaw = degrees round from the reveal's
 -- side view (keep 62 + yaw away from 0: the player stands there), up = degrees above, zoom = the framing (1 = the pet's
 -- own shot), fov, roll in degrees, lift = pet heights the aim rises
-local Rarity: { [string]: any } = {}
+local Rarity: { [string]: any } = PetsConfig.Likened({})
 local Species: { [string]: any } = {}
 
 -- Mythic (crown, armour, element): the element gathers round the pet and the landing crowns it

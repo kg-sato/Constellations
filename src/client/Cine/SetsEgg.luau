@@ -58,17 +58,17 @@ local TIMES = {
 	[10] = { Near = 1.5, Taps = { 2.0, 2.45, 2.9 }, Answer = 3.1, Open = 4.3, First = 4.5, Each = 0.2, Last = 6.75, Star = 7.0, Word = 7.6, End = 10.2 },
 }
 
--- what the burst makes of the place, by the rarest one's rarity. Way = the seconds of that world's own film: from this second after the burst on it is
+-- what the burst makes of the place, by the rarest creature. From = the rarity whose reveal world it is; Way = the seconds of that world's own film: from this second after the burst on it is
 -- there { second, shot, second in it, times as fast } (Reduced Motion: its last shot, "two", from the change on); Stand = when the creature stands up in it; More = how
 -- much longer the film is; Cue = its music, where the world does not begin it by itself; Air = the colour its light leaves on the ice that stays; Grade =
 -- the colours of the picture, for those of the night on the mountain; Tone = other colours for pieces of that world
 local WORLDS = {
-	Epic = { Way = { { 0, "tear", 1.1, 1.6 }, { 1.4, "two", 0, 1 } }, Stand = 0, More = 0.4, Cue = "CueEpic", Air = RGB(206, 160, 255), Grade = { Tint = RGB(240, 214, 255), Contrast = 0.12, Saturation = 0.06 } },
-	Legendary = { Way = { { 0, "stair", 0.1, 1.9 }, { 1.8, "two", 0, 1 } }, Stand = 0.1, More = 0.7, Cue = "CueLegendary", Air = RGB(255, 244, 224), Grade = { Contrast = 0.14, Saturation = 0.12, Brightness = -0.03 } },
-	Mythic = { Way = { { 0, "eclipse", 1, 1.1 }, { 1.6, "wings", 0.45, 1.3 }, { 2.7, "two", 0, 1 } }, Stand = 0.2, More = 1, Air = RGB(255, 140, 110), Grade = { Contrast = 0.06, Saturation = 0.04 } },
-	Divine = { Way = { { 0, "fall", 0.75, 1.7 }, { 1.05, "two", 0, 1 } }, Stand = 0.3, More = 1, Cue = "CueEpic", Air = RGB(255, 226, 196) },
-	Celestial = { Way = { { 0, "moonrise", 0, 1.6 }, { 1.3, "aurora", 0.2, 0.7 } }, Stand = 0.4, More = 1.2, Cue = "CueCalm", Air = RGB(150, 190, 255), Tone = { moon = RGB(92, 102, 144) } }, -- (the Titan is as pale as its moon)
-	Secret = { Way = { { -0.9, "crack", 0.2, 1.9 }, { 0, "fall", 0, 2.4 }, { 0.75, "bow", 0.7, 2.1 }, { 1.5, "pour", 0.1, 2.6 }, { 2.4, "two", 0, 1 } }, Stand = 2, More = 1.5, Air = RGB(120, 230, 220) },
+	RimeWolf = { From = "Epic", Way = { { 0, "tear", 1.1, 1.6 }, { 1.4, "two", 0, 1 } }, Stand = 0, More = 0.4, Cue = "CueEpic", Air = RGB(206, 160, 255), Grade = { Tint = RGB(240, 214, 255), Contrast = 0.12, Saturation = 0.06 } },
+	SnowOwlKnight = { From = "Legendary", Way = { { 0, "stair", 0.1, 1.9 }, { 1.8, "two", 0, 1 } }, Stand = 0.1, More = 0.7, Cue = "CueLegendary", Air = RGB(255, 244, 224), Grade = { Contrast = 0.14, Saturation = 0.12, Brightness = -0.03 } },
+	KrampusRam = { From = "Mythic", Way = { { 0, "eclipse", 1, 1.1 }, { 1.6, "wings", 0.45, 1.3 }, { 2.7, "two", 0, 1 } }, Stand = 0.2, More = 1, Air = RGB(255, 140, 110), Grade = { Contrast = 0.06, Saturation = 0.04 } },
+	FrozenHydra = { From = "Divine", Way = { { 0, "fall", 0.75, 1.7 }, { 1.05, "two", 0, 1 } }, Stand = 0.3, More = 1, Cue = "CueEpic", Air = RGB(255, 226, 196) },
+	BlizzardTitan = { From = "Celestial", Way = { { 0, "moonrise", 0, 1.6 }, { 1.3, "aurora", 0.2, 0.7 } }, Stand = 0.4, More = 1.2, Cue = "CueCalm", Air = RGB(150, 190, 255), Tone = { moon = RGB(92, 102, 144) } }, -- (the Titan is as pale as its moon)
+	AuroraWyrm = { From = "Secret", Way = { { -0.9, "crack", 0.2, 1.9 }, { 0, "fall", 0, 2.4 }, { 0.75, "bow", 0.7, 2.1 }, { 1.5, "pour", 0.1, 2.6 }, { 2.4, "two", 0, 1 } }, Stand = 2, More = 1.5, Air = RGB(120, 230, 220) },
 }
 -- the ice that shoots up at the edges of the new world: x, z, turn, size, seconds after the burst
 local EDGES = { { -33, -21, 20, 3.2, 0.3 }, { 36, -25, 130, 3.4, 0.38 }, { -47, -2, 250, 2.6, 0.45 }, { 49, 0, 70, 2.7, 0.5 }, { -24, -40, 80, 2.2, 0.4 }, { 27, -44, 200, 2.3, 0.47 } }
@@ -239,15 +239,15 @@ function Egg.Film(w)
 	for i, p in w.Data.Pets or {} do
 		local def = PetsConfig.Get(p.SpeciesId)
 		local rar = PetsConfig.Rarities[def.Rarity]
-		eggs[i] = { Id = def.Id, Name = def.Name, Rarity = def.Rarity, Tier = rar.Tier, Color = rar.Color, Flying = def.Flying, I = i }
+		eggs[i] = { Id = def.Id, Name = def.Name, Rarity = def.Rarity, Tier = rar.Tier, Earn = def.Earn, Color = rar.Color, Flying = def.Flying, I = i }
 	end
 	table.sort(eggs, function(a, b)
-		return if a.Tier ~= b.Tier then a.Tier < b.Tier else a.I < b.I
+		return if a.Earn ~= b.Earn then a.Earn < b.Earn else a.I < b.I
 	end)
 	local n = #eggs
 	local size = if n > 3 then 10 elseif n > 1 then 3 else 1
 	local K, row, star = table.clone(TIMES[size]), ROW[size], eggs[n]
-	local W = WORLDS[star.Rarity] or WORLDS.Epic
+	local W = WORLDS[star.Id] or WORLDS.RimeWolf
 	local late = if w.Calm then 0 else W.Stand
 	K.Word, K.End = K.Word + late, K.End + W.More
 	K.Change = if w.Calm then K.Last or (if n == 1 then K.Open else K.Star) else K.Star -- Reduced Motion: with the cut
@@ -280,7 +280,7 @@ function Egg.Film(w)
 		end
 	end
 	local feet = V(star.To.X, TOP + 0.03, star.To.Z)
-	w.place = RevealPlace.New({ Space = w.Space * CF(feet), Rarity = star.Rarity, SpeciesId = star.Id, Scale = star.Scale, Size = V(2 * b.half, b.tall - b.low, 2 * b.half), Avatar = w.beside - V(feet.X, 0, feet.Z), Down = TOP, Tone = W.Tone,
+	w.place = RevealPlace.New({ Space = w.Space * CF(feet), Rarity = W.From, SpeciesId = star.Id, Scale = star.Scale, Size = V(2 * b.half, b.tall - b.low, 2 * b.half), Avatar = w.beside - V(feet.X, 0, feet.Z), Down = TOP, Tone = W.Tone,
 		Way = if w.Calm then { { K.Change - K.Star, "two", 0, 1 } } else W.Way, Pvc = st.pvc, Calm = w.Calm, Phone = FXKit.DeviceScale < 1, Many = n > 1, Sfx = w.Sfx, Shake = w.Shake })
 	w.W = W
 

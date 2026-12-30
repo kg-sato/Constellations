@@ -42,7 +42,7 @@ function M.Rise(t)
 end
 
 function M.New(o)
-	local space, rarity = o.Space, o.Rarity
+	local space, rarity = o.Space, PetsConfig.Like(o.Rarity)
 	local rar = PetsConfig.Rarities[rarity]
 	local set = RevealSet.New(space, o.Calm, o.Phone)
 	local place = { Ready = false, On = false }
