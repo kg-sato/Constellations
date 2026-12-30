@@ -194,6 +194,58 @@
     }
    },
    "tris": 216
+  },
+  "EventShard": {
+   "parts": {
+    "EventShard": {
+     "tris": 20,
+     "centre": [
+      0.0,
+      0.025,
+      0.0229
+     ],
+     "size": [
+      0.4566,
+      1.05,
+      0.4342
+     ],
+     "glow": false
+    },
+    "EventShard_GlowEdge": {
+     "tris": 60,
+     "centre": [
+      -0.0495,
+      0.0248,
+      0.0233
+     ],
+     "size": [
+      0.4096,
+      1.0614,
+      0.4802
+     ],
+     "glow": true
+    }
+   },
+   "tris": 80
+  },
+  "EventLeaf": {
+   "parts": {
+    "EventLeaf": {
+     "tris": 184,
+     "centre": [
+      0.0,
+      -0.0428,
+      0.0824
+     ],
+     "size": [
+      0.5704,
+      0.1957,
+      1.1648
+     ],
+     "glow": false
+    }
+   },
+   "tris": 184
   }
  }
 }

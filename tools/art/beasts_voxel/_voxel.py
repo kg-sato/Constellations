@@ -521,7 +521,7 @@ BLADE = A([(0, .72), (.34, 1.0), (.72, .74), (1, 0)])  # how wide a blade is alo
 def blade(pts, wide, ups, colour, thick=.13, ridge=.34, high=.16, tip=1.0, shade=(1.0, .74, .46), run=(.72, 1.0, .90)):
     """one lock of a mane as a wedge: a broad plane and a narrow one with a sharp ridge between them, thick dark side walls, nearly even width and a one-sided point like a knife's.
     pts, ups = places along it and the way in which it looks there; wide = half its width; ridge = where across it the ridge runs (0 to 1), high = how high; tip = to which side the point
-    leans (-1 to 1); shade = light of the broad plane, the narrow one, the walls; run = light at root, middle and tip"""
+    leans (-1 to 1); shade = light of the broad plane, the narrow one, the walls; run = light at root, middle and tip; several colours run from root to tip"""
     x, w = BLADE.T
     long = np.linspace(0, 1, 41)
     p, up = (np.stack([np.interp(x, long, c) for c in curve(q, 41).T], 1) for q in (pts, ups))
@@ -535,7 +535,8 @@ def blade(pts, wide, ups, colour, thick=.13, ridge=.34, high=.16, tip=1.0, shade
     r = 2 * ridge - 1
     rows = np.stack([at(-1, -thick * lift), at(-1, 0 * w), at(r, high * wide * 2 * lift), at(1, 0 * w), at(1, -thick * lift)], 1)
     V, F, C = [], [], []
-    c, k = np.asarray(colour, float), np.interp(x, (0, .45, 1), run)
+    c, k = np.atleast_2d(np.asarray(colour, float)), np.interp(x, (0, .45, 1), run)
+    c = np.stack([np.interp(x, np.linspace(0, 1, len(c)), q) for q in c.T], 1)
     broad, narrow, wall = shade
     if ridge > .5:                                          # the plane on the side of the ridge is the narrow one
         faces = ((1, 2, broad), (2, 3, narrow), (3, 4, wall), (4, 0, wall * .8), (0, 1, wall))
@@ -545,7 +546,7 @@ def blade(pts, wide, ups, colour, thick=.13, ridge=.34, high=.16, tip=1.0, shade
         o = len(V)
         for i in range(len(x)):
             V += [rows[i, a], rows[i, b]]
-            C += [c * tone * k[i]] * 2
+            C += [c[i] * tone * k[i]] * 2
         for i in range(len(x) - 1):
             q = (o + 2 * i, o + 2 * i + 1, o + 2 * i + 3, o + 2 * i + 2)
             F.append(q if i < len(x) - 2 else q[:3])

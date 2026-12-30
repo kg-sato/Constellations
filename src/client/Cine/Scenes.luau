@@ -101,8 +101,9 @@ function Unbox.Brief(st)
 	end
 end
 
--- Day 7: the same film, always whole. Its pet stays a shape of light, for its own reveal follows
-local Grand = { Weight = "Scene", SkipAfter = 1.0, Pet = true, Reopen = true, Waits = true, Reveals = true, Film = Unbox.Film, Seconds = Unbox.Seconds, Brief = Unbox.Brief }
+-- Day 7: the same film, always whole. It shows the pet and its card itself: no reveal of its own follows any more (2026-12-30; owner,
+-- 2026-12-26: a present shows its pet inside its film)
+local Grand = { Weight = "Scene", SkipAfter = 1.0, Pet = true, Reopen = true, Waits = true, Film = Unbox.Film, Seconds = Unbox.Seconds, Brief = Unbox.Brief }
 
 -- The pet of a bundle: the film Cine/SetsBundle in a hall of its own (owner, 2026-12-27), whole for the first of a session. data.Tiles =
 -- what else is in the bundle. The film shows who the pet is; no reveal follows it

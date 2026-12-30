@@ -39,7 +39,7 @@ local function whole(n) -- 12345 -> "12,345"; the clock of a count-up passes fra
 end
 
 -- What stands side by side; an Id that EventsConfig does not sell is left out.
-local ROWS = { { "Olympus", "Mammoth", "Leopard" }, { "Frozen", "Freeze", "Trail" }, { "Money", "Training", "Luck", "SaveAll" } }
+local ROWS = { { "Olympus", "Mammoth", "Leopard" }, { "SaveAll", "Frozen", "Freeze" }, { "Money", "Training", "Luck", "Trail" } }
 local REWARDS = {}
 for _, r in F.Rewards do
 	REWARDS[r.Id] = r
@@ -62,8 +62,8 @@ local CARDS = {
 	Money = { Split = { 0.55, 0.25, 0.2 }, Face = { hex("#E4FF5C"), hex("#3FBE3A") }, Icon = "icon_cash", Sign = "pat_money", Line = "%d min", LineW = 0.55, Burst = true },
 	Training = { Split = { 0.55, 0.25, 0.2 }, Face = { hex("#FFB85C"), hex("#FF4763") }, Icon = "icon_wingpower", Sign = "pat_wing", Line = "%d min", LineW = 0.55, Burst = true },
 	Luck = { Split = { 0.55, 0.25, 0.2 }, Face = { hex("#9CFF62"), hex("#0FA862") }, Icon = "icon_luck", Sign = "pat_luck", Line = "%d min", LineW = 0.55, Burst = true },
-	SaveAll = { Split = { 0.55, 0.25, 0.2 }, Face = { hex("#FFB648"), hex("#FF4F8B") }, Icon = "icon_pets", Sign = "pat_paw",
-		Line = "for your next rescue", Burst = true },
+	SaveAll = { Split = { 0.55, 0.25, 0.2 }, Face = { hex("#FFB648"), hex("#FF4F8B") }, Icon = "icon_save3", Sign = "pat_paw",
+		Line = "on your next landing", Burst = true },
 }
 FrostScreen.Cards = CARDS -- HUDController: what was bought shows as its card does
 
@@ -201,8 +201,8 @@ function FrostScreen.Build(body, _args, api)
 			task.wait()
 			if api.IsCurrent() then
 				local vf = Kit.viewport(m, "View", { 0.5, 0.46, 1.3, 1.15 }, 3)
-				bag.add(Kit.petPreview(vf, id, "Normal", "None"))
 				Kit.popOut(vf, { Grow = 0.022 })
+				Kit.petAlive(vf, id, "Normal", "None")
 			end
 		end)
 	end

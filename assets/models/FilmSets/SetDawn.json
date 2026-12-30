@@ -99,21 +99,54 @@
   "DawnNight": {
    "parts": {
     "DawnNight_GlowSky": {
-     "tris": 336,
+     "tris": 448,
      "centre": [
       0.0,
       56.8419,
       0.0
      ],
      "size": [
-      970.668,
+      971.852,
       858.2791,
-      970.668
+      971.852
      ],
      "glow": true
     }
    },
-   "tris": 336
+   "tris": 448
+  },
+  "DawnStars": {
+   "parts": {
+    "DawnStars_GlowStarA": {
+     "tris": 1728,
+     "centre": [
+      26.6854,
+      254.4657,
+      -244.7792
+     ],
+     "size": [
+      835.988,
+      359.6102,
+      431.2776
+     ],
+     "glow": true
+    },
+    "DawnStars_GlowStarB": {
+     "tris": 1716,
+     "centre": [
+      -23.5181,
+      254.8632,
+      -231.3582
+     ],
+     "size": [
+      847.2981,
+      364.7568,
+      435.188
+     ],
+     "glow": true
+    }
+   },
+   "tris": 3444
   },
   "DawnRose": {
    "parts": {
@@ -163,9 +196,51 @@
       12.0
      ],
      "glow": false
+    },
+    "DawnSun_GlowVein3": {
+     "tris": 1672,
+     "centre": [
+      -3.0,
+      21.0,
+      22.1
+     ],
+     "size": [
+      144.0,
+      102.0,
+      22.5
+     ],
+     "glow": true
+    },
+    "DawnSun_GlowVein2": {
+     "tris": 844,
+     "centre": [
+      1.5,
+      6.0,
+      32.6
+     ],
+     "size": [
+      102.0,
+      72.0,
+      13.5
+     ],
+     "glow": true
+    },
+    "DawnSun_GlowVein1": {
+     "tris": 1046,
+     "centre": [
+      2.25,
+      -3.75,
+      35.6
+     ],
+     "size": [
+      58.5,
+      52.5,
+      7.5
+     ],
+     "glow": true
     }
    },
-   "tris": 7936
+   "tris": 11498
   },
   "DawnCrust": {
    "parts": {

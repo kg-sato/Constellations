@@ -8,7 +8,7 @@ local STORM, GREEN, TEAL, ROSE = rgb(118, 66, 255), rgb(110, 255, 150), rgb(60, 
 
 return {
 	AngelCapybara = { -- white and gold feathers from its wings, dust of light round the halo, which breathes with its heart
-		{ "sink", "Wing", { Shape = "feather", Color = { WHITE, GOLD }, Size = 0.035 } },
+		{ "sink", "Wing", { Shape = "feather", Color = WHITE, Size = 0.032, Speed = 3, Cone = 120, Share = 0.7 } }, -- (gold ones, falling in one line, looked like straw on the lawn)
 		{ "hang", "Halo", { Color = { WHITE, GOLD }, Size = 0.04, Share = 0.7 } },
 		{ "pulse", { "BodyGlow", "WingLGlow", "WingRGlow", "HaloGlow" }, { Color = WARM, Time = 3.8 } },
 	},
@@ -45,7 +45,7 @@ return {
 	},
 	AuroraWyrm = { -- the northern lights hang between its wings and its crown, and run through its body from the tail to the head
 		{ "veil", { "WingTipL", "Crown", "WingTipR" }, { Color = { GREEN, TEAL, VIOLET, ROSE }, Wide = 0.22, Sag = -0.06 } },
-		{ "pulse", { "Tail2Glow", "TailGlow", "BodyGlow", "ChestGlow", "NeckGlow", "HeadGlow" }, { Color = WHITE, Time = 3.6 } },
+		{ "pulse", { "Tail2Glow", "TailGlow", "BodyGlow", "ChestGlow", "NeckGlow", "HeadGlow" }, { Color = TEAL, Time = 3.6 } }, -- (in white the light in its belly was a bare lamp)
 		{ "rise", "Body", { Shape = "star", Color = { GREEN, TEAL, ROSE }, Size = 0.03, Share = 0.8 } },
 	},
 }

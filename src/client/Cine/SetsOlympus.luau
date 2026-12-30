@@ -34,7 +34,7 @@ WingStage.Poses({
 -- the kings (set space): three pairs that look at each other over the carpet, and the greatest at its end
 local ROWS = { { -14, "A" }, { 17, "B" }, { 48, "A" } }
 local ROW = { waist = 21, neck = 16, arm = V(9.8, 13.2, 0), long = 9.6, high = 1.6, low = -2 }
-local GREAT = { waist = 0, neck = 39, arm = V(18.4, 33, 0), long = 18, high = 1.8, low = -3.2 }
+local GREAT = { waist = 0, neck = 39, arm = V(18.4, 33, 0), long = 18, high = 0.8, low = -5.9 } -- his hands one over the other: each takes six studs of the grip, a little of it shows between them
 local KING = CF(0, 29.6, -44) * ANG(0, PI, 0)
 local TIP, LONG = V(0, 0.9, -22), 36.4 -- the point of his sword before his feet, and how far above it the grip is
 
@@ -57,6 +57,9 @@ local function king(w, cfg, at, pre, kind, size)
 	local g = { cfg = cfg, at = at, size = size, robe = pre == "" and get("Robe" .. kind), torso = get(pre .. "Torso" .. kind), head = get(pre .. "Head" .. kind), sword = get(pre .. "Sword"), up = {}, fore = {} }
 	for s = -1, 1, 2 do
 		g.up[s], g.fore[s] = get(pre .. "Upper"), get(pre .. "Fore")
+	end
+	if pre == "King" then
+		g.fist = { [1] = get("KingFist"), [-1] = get("KingFistL") }
 	end
 	g.eyes, g.lids = Sets.Parts(g.head.box[1], "Eyes"), Sets.Parts(g.head.box[1], "Lids")
 	for _, p in g.eyes do
@@ -91,6 +94,12 @@ local function pose(w, g, sink, lean, nod, sword)
 		up, x = (elbow - to).Unit, sword.UpVector
 		x = (x - up * up:Dot(x)).Unit
 		put(g.fore[s], space * CFrame.fromMatrix(elbow, x, up, x:Cross(up)))
+		if g.fist then -- a hand closes square round the grip, however its arm comes to it, and shows its fingers to the hall
+			x = sword.UpVector
+			up = (up - x * up:Dot(x)).Unit
+			local z = x:Cross(up)
+			put(g.fist[if z.Z < 0 then 1 else -1], space * CFrame.fromMatrix(to, x, up, z) * (if z.Z < 0 then CFrame.identity else ANG(0, PI, 0)))
+		end
 	end
 end
 
@@ -186,7 +195,7 @@ return WingStage.New({
 	Shots = function(w, K, chest)
 		local function after() -- the lens comes after him as he shoots up, a little later than he
 			local u = 1 - (1 - span(w.Me.T or 0, K.up, K.up + 0.9)) ^ 2.2
-			return w.P(-5 - 0.6 * u, 12 + 31 * u, -5)
+			return w.P(-5 - 0.6 * u, 12 + 33 * u, -5)
 		end
 		return {
 			arrive = { Cam = { V(2.4, 2.4, 37), V(3.2, 3, 42) }, Look = chest, Mm = { 24, 30 }, Hand = 0.15 },
@@ -194,7 +203,7 @@ return WingStage.New({
 			touch = { Cam = { V(-8, 3.8, -27.8), V(-7.4, 3.6, -27.2) }, Look = { V(-1, 2.8, -19.4), V(-1.2, 2.8, -19.2) }, Mm = { 22, 25 }, Hand = 0.1 },
 			answer = { Cam = { V(-10, 2.6, 36), V(-7, 3.4, 46) }, Look = V(0, 34, -40), Mm = { 17.5, 18.5 }, Hand = 0.25 },
 			grow = { Cam = { V(-5.5, 2.4, 28), V(-1.8, 3, 19) }, Look = { V(0, 15, 0), V(0, 9.6, 0) }, Mm = { 16.5, 18.5 }, Hand = 0.12 },
-			hero = { Cam = { V(-8, 25, 26), V(-9, 31, 30) }, Look = after, Mm = 22, Hand = 0.1, Ease = "Out" },
+			hero = { Cam = { V(-7, 25, 24), V(-6.5, 35, 25) }, Look = after, Mm = { 22, 21.5 }, Hand = 0.1, Ease = "Out" },
 		}
 	end,
 	Cues = function(w, K, cue, sound, act)
@@ -268,6 +277,9 @@ return WingStage.New({
 		end
 		clear(S.suns, if T >= K.answer + 0.3 then 0 else 1)
 		S.face.Brightness = 0.6 * smooth(span(T, wake, wake + 0.3))
-		me.Look = if T >= K.cross and T < K.touch then w.P(40 * math.sin((T - K.cross) * 3.6), 44, 0) elseif T >= K.grab and T < K.answer then w.P(0, 60, -30) else nil
+		-- on his way up he turns to the king, so that the lens sees the feathers, the gold and the rubies on the back of his wings; then he looks back at it
+		local round = smooth(span(T, K.up + 0.1, K.hero + 0.25))
+		me.Feet *= ANG(0, rad(164) * round, 0)
+		me.Look = if T >= K.cross and T < K.touch then w.P(40 * math.sin((T - K.cross) * 3.6), 44, 0) elseif T >= K.grab and T < K.answer then w.P(0, 60, -30) elseif T >= K.hero + 0.2 then w.P(16, 42, 14) else nil
 	end,
 })

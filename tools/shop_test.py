@@ -40,18 +40,12 @@ return string.format('AT %%d %%d', m.X, m.Y)"""
 ALIVE = FIND + """
 local parts, n, all = {}, 0, 0
 for _, v in list:FindFirstChild('WinterEgg', true):GetDescendants() do
-	if v:IsA('Model') and v:GetAttribute('SpeciesId') and v.Name ~= 'PetInk' and v.Parent.Name ~= 'PetInk' then
-		local set = {}
-		for _, d in v:GetDescendants() do if d:IsA('BasePart') then set[d] = d.CFrame end end
-		table.insert(parts, set)
-	end
+	if v.Name == 'Picture' and v:GetAttribute('Species') and v:GetAttribute('Species') ~= 'WinterEgg' then table.insert(parts, { v.Pet, v.Pet.Position, v.Pet.Size }) end
 end
 task.wait(1)
-for _, set in parts do
-	local moved = false
-	for d, at in set do moved = moved or d.CFrame ~= at end
+for _, q in parts do
 	all += 1
-	n += if moved then 1 else 0
+	n += if q[1].Position ~= q[2] or q[1].Size ~= q[3] then 1 else 0
 end
 return n .. ' of ' .. all .. ' move'"""
 

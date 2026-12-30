@@ -20,6 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local PetsConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("PetsConfig") :: ModuleScript) :: any
 local RevealStage = require((script.Parent :: Instance):WaitForChild("RevealStage") :: ModuleScript) :: any
 local RevealSet = require((script.Parent :: Instance):WaitForChild("RevealSet") :: ModuleScript) :: any
+local Shine = require(((script.Parent :: Instance).Parent :: Instance):WaitForChild("Flight"):WaitForChild("Shine") :: ModuleScript) :: any
 
 local M = {}
 
@@ -195,7 +196,7 @@ local function build(env: any, short: boolean, lead: any?): any
 			end
 			if k >= 4 and not dim then
 				RevealStage.Shockwave(ground, color, 6 + 26 * p, 0.4 + 0.35 * p)
-				for i = 1, math.min(k - 1, 6) do -- it strikes out at the ground and the stones round it
+				for i = 1, math.min(k - 2, 4) do -- it strikes out at the ground and the stones round it (few and thick: six thin ones were scribbles)
 					local a = i * 2.4 + k
 					local d = (7 + 5 * (i % 3)) * (0.7 + 0.6 * p)
 					RevealStage.Bolt(core(), env.At(r.place + V(d * math.sin(a), 0.2, -d * math.cos(a))), color, 0.5 + 0.9 * p)
@@ -246,6 +247,32 @@ local function build(env: any, short: boolean, lead: any?): any
 		end
 		knock(hardest, n, 0.3)
 		return hardest
+	end
+	-- the sixth knock is seen from the far end of the plain, whichever way in it is (2026-12-29: until it came he was a black speck in empty blue):
+	-- lightning in the wall behind them, a light round the cloud
+	local function afar(t: number)
+		for i, at in { t + 0.04, t + 0.36 } do
+			cue(at, { Do = function()
+				S.Strike(r.color, if i == 1 then 8 else 346, 0.55)
+			end })
+		end
+		local lamp: Part?, halo: any = nil, nil
+		cue(t, { Do = function()
+			local p = Instance.new("Part")
+			p.Name, p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = "FarLight", true, false, false, false, false
+			p.Transparency, p.Size, p.CFrame, p.Parent = 1, V(0.2, 0.2, 0.2), env.AtCF(CFrame.new(env.Cloud.Core() + V(0, 2.5, -5))), env.Folder
+			lamp, halo = p, Shine.Halo(p, { Color = r.color:Lerp(WHITE, 0.2), Size = 30, Alpha = 0.7 })
+		end })
+		cue(t + M.HIT[6], { Do = function()
+			if halo then
+				halo.Color(colorOf[6]:Lerp(WHITE, 0.2))
+			end
+		end })
+		cue(t + M.LEN[6] - 0.02, { Do = function()
+			if lamp then
+				lamp:Destroy()
+			end
+		end })
 	end
 	-- it shakes itself apart, from second t to the hush; gives back the second of the hush
 	local function apart(t: number): number
@@ -309,7 +336,7 @@ local function build(env: any, short: boolean, lead: any?): any
 	end
 	if way > 1 then
 		local length = Ways.Build(way, { env = env, r = r, n = n, short = short, shots = shots, cue = cue, sfx = sfx, act = act, knock = knock,
-			dark = dark, apart = apart, rush = rush, last = last,
+			dark = dark, afar = afar, apart = apart, rush = rush, last = last,
 			head = head, core = core, power = power, colorOf = colorOf, NOTE = NOTE, LEN = M.LEN, HIT = M.HIT })
 		return { Shots = shots, Cues = cues, Slow = slow, Length = length }
 	end
@@ -415,6 +442,9 @@ local function build(env: any, short: boolean, lead: any?): any
 	end
 	for k = first, math.min(n, 6) do
 		local o = own[k]
+		if k == 6 then
+			afar(t)
+		end
 		shot(t, if (N // 2 + k) % 2 == 0 then o.Shot else o.Other)
 		knock(t + M.HIT[k], k, math.min(M.HIT[k] - 0.04, 0.5))
 		t += M.LEN[k]

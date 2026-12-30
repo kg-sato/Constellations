@@ -366,20 +366,22 @@ function EventWays.Solar(c)
 	for i, q in { { 1.9, -0.9, 1.5 }, { 0.6, 1.9, 1.2 }, { 3.3, 0.7, 1.3 }, { -0.8, -1.7, 1.1 }, { 1.3, 2.9, 1 } } do
 		dapple[i] = k.patch(V(q[3], 0.04, q[3]), RGB(255, 236, 150), CF(at(q[1], (Q + q[2]) * S, 0.12)), 2)
 	end
-	for i = 1, 9 do -- rows of blocks: round under the crown, a strip behind the trunk
-		table.insert(shade, { P = k.part(V(1, 0.05, 0.74), RGB(14, 34, 62), CF(c.Foot), 0.38), F = 2.05 - 0.74 * i })
+	for i = 1, 4 do -- one soft dark shape: round under the crown (1, 2), long behind the trunk (3, 4), each a dense heart in a wider haze
+		shade[i] = k.patch(V(1, 0.03, 1), RGB(6, 26, 26), CF(c.Foot), 1)
 	end
-	local function shadow(t)
+	local function shadow(t) -- (before the cut a breath of it lies there already: a picture is loaded only once it is on screen, and it popped up late)
 		local crown = 3.5 * (1 - 0.42 * out((t - SWELL[1] - 0.05) / 0.22) - 0.1 * smooth((t - SWELL[1] - 0.3) / 0.6)) * (1 - out((t - SWELL[2] - 0.05) / 0.25))
 		local far = track(t, { { SWELL[2], 4.7 }, { K - 0.5, 1.2 }, { K - 0.3, 0.62 }, { GONE - 0.02, 0.5 }, { GONE, 0 } }) -- how far behind and before him the strip still reaches
-		for _, q in shade do
-			local round = math.max(1 - ((q.F + 0.1) / math.max(crown * 0.92, 0.1)) ^ 2, 0) ^ 0.5 * crown
-			local strip = if math.abs(q.F) < far + 0.37 then 0.62 else 0
-			local wide = math.max(round, strip)
-			q.P.Transparency = if wide > 0.05 and t >= TREE and t < GONE then 0.38 else 1
-			local deep = if t > THIN then math.clamp(2 * far, 0.1, 0.74) else 0.74
-			q.P.Size = V(math.max(2 * wide, 0.05), 0.05, deep) * h
-			k.move(q.P, CFrame.lookAlong(at(q.F, Q * S, 0.055), F))
+		for i, d in shade do
+			local much = if i % 2 == 1 then 1.5 else 2.3
+			local wide, deep = 2 * crown * much, 1.85 * crown * much
+			if i > 2 then
+				wide, deep = 1.25 * much, (2 * far + 0.9) * (if i == 3 then 1.25 else 1.5)
+			end
+			d.Transparency = if t < TREE then 0.97 elseif t >= GONE or i < 3 and crown < 0.1 then 1 elseif i % 2 == 1 then 0.05 else 0.3
+			local p = d.Parent
+			p.Size = V(math.max(wide, 0.05), 0.03, math.max(deep, 0.05)) * h
+			k.move(p, CFrame.lookAlong(at(-0.1, Q * S, 0.06 + 0.012 * i), F))
 		end
 	end
 	local function tree(t, dt)
@@ -632,9 +634,9 @@ function EventWays.Solar(c)
 	k.sound(0.05, "EmbersLoop", { For = THIN, FadeIn = 0.2, FadeOut = 0.4, Volume = 0.5 })
 	local steps = {}
 	for i = 0, 2 do -- a puff of steam under each step, and the lawn glows where he trod
-		steps[i] = k.part(V(1.25, 0.05, 1.5), COAL, CF(at(0, 0, -3)), 1, true)
+		steps[i] = k.patch(V(2.6, 0.05, 3), COAL, CF(at(0, 0, -3)), 2)
 		k.go(HOP * i + 0.02, function()
-			steps[i].CFrame = c.Home + (at(0, 0, 0.04 + 0.004 * i) + c.Home.RightVector * (if i % 2 == 0 then -0.55 else 0.55) * h + c.Home.LookVector * (0.34 * (i - 1) * h))
+			steps[i].Parent.CFrame = c.Home + (at(0, 0, 0.04 + 0.004 * i) + c.Home.RightVector * (if i % 2 == 0 then -0.55 else 0.55) * h + c.Home.LookVector * (0.34 * (i - 1) * h))
 			steps[i].Transparency = 0.1
 			FlightFilm.Emit("EventPuff", CF(at(0, if i % 2 == 0 then 0.5 else -0.5, 0.2)), nil, 0.7)
 			c.State.PlaySfx("BodyThud", { Volume = 0.35, Pitch = 1.5 + 0.12 * (i % 2) })
@@ -1347,7 +1349,7 @@ function EventWays.Eclipse(c)
 		end
 	end
 	local function dark(t)
-		local gone = smooth((t - K + 0.08) / 0.12) -- before the light is back
+		local gone = smooth((t - K - 0.06) / 0.16) -- behind it the day's sky is still up until K: it stays before it as long
 		for _, q in bank do
 			local x = smooth((t - 0.45 - 0.06 * (q.I % 4)) / 1.5)
 			q.P.Transparency = math.max(1 - smooth((t - 0.4) / 0.4), gone)

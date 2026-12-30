@@ -6,6 +6,7 @@
 local Kit = require(script.Parent:WaitForChild("RareWorldKit")) :: any
 local Hero = require(script.Parent:WaitForChild("HeroShots")) :: any
 local FXKit = Kit.FX
+local Shine = Kit.Shine
 local T = FXKit.T
 local V = Vector3.new
 local RGB = Color3.fromRGB
@@ -115,6 +116,17 @@ function World.Prepare(env: any)
 		end
 	end
 	r.twin = env.Twin(46 / env.PetSize.Y, true)
+	-- the first look at it: it comes down before a blaze of its own, so that its shape stands out from the black disc
+	r.blaze = { Hero.Glow(set, T.glow, FIRE, 2.4), Hero.Glow(set, T.glow, GOLD, 2.6) }
+	r.rim = set:Stream("Rim", V(40, 34, 3), { tex = T.flame, book = "loop", life = NumberRange.new(0.5, 0.9), size = FXKit.seq({ 9, 15, 0 }), alpha = FXKit.fade(0.05, 0.12, 0.5), speed = NumberRange.new(10, 26), accel = V(0, 26, 0), spread = Vector2.new(20, 20), rot = NumberRange.new(-16, 16), color = FXKit.cs(WHITE, GOLD, FIRE), brightness = 1.8, shape = Enum.ParticleEmitterShape.Box })
+	-- the light that gets round the black moon: it comes from behind it, so none of it lies over its face
+	r.beams = {}
+	for i = 1, if env.Phone then 6 else 9 do
+		local a = 2 * math.pi * (i + 0.3 * math.sin(i * 2.7)) / (if env.Phone then 6 else 9)
+		local way, back = V(math.cos(a), math.sin(a), 0), SUN + V(0, 0, -130)
+		r.beams[i] = { s = Shine.Shaft(set.Folder, env.At(back + way * 130), env.At(back + way * (430 + 130 * (i % 3))), { Color = if i % 2 == 0 then FIRE else GOLD, Width = 42 + 16 * (i % 2), Spread = 2.6, Alpha = 0.6 }), i = i, k = -1 }
+		r.beams[i].s.Show(0)
+	end
 	r.lamp = set:Lamp(26, FIRE, 0)
 	r.key = set:Lamp(16, RGB(196, 226, 255), 0) -- white light on the pet, or the fire turns a blue one green
 	-- the sun of the false day
@@ -159,7 +171,10 @@ function World.Film(env: any, short: boolean)
 			eclipse = { Mm = { 24, 21 }, Hand = 0.3, Cam = { V(-14, 1.6, 18), V(-13, 1.9, 22), V(-12, 2.4, 29) }, Look = { V(-2, 74, -200), V(0, 86, -200) } },
 			corona = { Mm = 23, Hand = 0.25, Cam = { V(15, 1.8, 28), V(6, 2.5, 30) }, Look = { V(-19, 31, -80), V(-13, 40, -90) } },
 			face = { Mm = { 66, 78 }, Hand = 0.3, Soft = 0.4, Cam = { f0, f1 }, Look = fl },
-			descend = { Mm = { 28, 38 }, Hand = 0.2, Cam = { V(-15.6, 1.5, 19), V(-14.4, 1.8, 16) }, Look = { V(4, 146, -300), V(2, 60, -236) } },
+			-- the pet in the middle, he small at its left foot (2026-12-29: his own wings stood before it)
+			descend = { Mm = { 38, 46 }, Hand = 0.2, Soft = 0.12, Cam = { V(9.5, 1.5, 62), V(8, 1.7, 54) }, Look = function()
+				return env.At((r.shadeAt or V(0, 90, -300)) + V(4, 1, 0))
+			end },
 			wings = { Mm = { 32, 20 }, Hand = 0.35, Cam = { V(3, 4, 22), V(2, 5, 35), V(0, 8, 54) }, Look = { V(0, 50, -236), V(0, 54, -236), V(0, 72, -236) } },
 			tiny = { Mm = 20, Hand = 0.15, Cam = if x > 0 then { V(-30, 20, 118), V(-44, 30, 160) } else { V(26, 22, 112), V(10, 34, 160) }, Look = { V(0, 56, -160), V(0, 62, -200) } }, -- (a column stands further out on that side)
 			fall = { Mm = { 34, 28 }, Hand = 0.8, Soft = 0.06, Cam = { V(7.6, 1.1, 15), V(8.4, 1.6, 19) }, Look = { V(0, 9, -10), V(-0.8, 3, 0) } },
@@ -309,10 +324,18 @@ function World.Step(env: any, film: any, dt: number)
 	Hero.Shine(set, r.sun, SUN + V(0, 0, -150), 540 * (1 - 0.45 * come), if w > 0.35 and w < DARK then 1 - Kit.smooth(w, 0.35, 0.9) else 1)
 	local bead = Kit.smooth(w, DARK - 0.16, DARK) * (1 - Kit.smooth(w, DARK + 0.05, DARK + 0.4))
 	Hero.Shine(set, r.gem, SUN + V(116, 100, 60), 110 + 420 * bead, 1 - bead)
+	S.Shafts(1 - Kit.smooth(w, AT.eclipse, AT.eclipse + 0.4)) -- the day's beams would lie across the moon
+	for _, b in r.beams do
+		local k = if w < AT.corona then 0 else Kit.smooth(w, AT.corona, AT.corona + 0.5) * (0.7 + 0.3 * math.sin((if env.Calm then 0 else w) * 1.3 + b.i * 2.1))
+		if math.abs(k - b.k) > 0.03 then
+			b.k = k
+			b.s.Show(k)
+		end
+	end
 	if w > AT.eclipse then
 		set:Put(r.moon, CFrame.new(SUN + V(-760 * (1 - come), 210 * (1 - come), 0)))
 		if r.moon.Part then
-			r.moon.Part.Color = RGB(160, 170, 148):Lerp(RGB(40, 22, 30), Kit.smooth(w, DARK - 0.5, DARK - 0.02)) -- (white would glow)
+			r.moon.Part.Color = RGB(160, 170, 148):Lerp(RGB(86, 38, 44), Kit.smooth(w, DARK - 0.5, DARK - 0.02)) -- (white would glow; its craters stay to be seen in the dark: a black disc was a hole)
 		end
 	else
 		set:Hide(r.moon)
@@ -322,11 +345,11 @@ function World.Step(env: any, film: any, dt: number)
 	local k = if w < AT.corona - 0.06 then thin else math.max(thin, 0.72 + 0.28 * burn)
 	Hero.Shine(set, r.haze, SUN + V(0, 0, -240), 860 * k, 1 - 0.55 * k)
 	if w > DARK - 0.02 then
-		local flick = 1 + 0.018 * math.sin(w * 9) + 0.012 * math.sin(w * 23)
-		set:Size(r.inner, V(k * flick, k * flick, 1))
+		local lick = 1 + 0.018 * math.sin(w * 9) + 0.012 * math.sin(w * 23)
+		set:Size(r.inner, V(k * lick, k * lick, 1))
 		set:Put(r.inner, CFrame.new(SUN + V(0, 0, -44)) * CFrame.Angles(0, 0, w * 0.13))
 		if w > AT.corona - 0.06 then
-			set:Size(r.outer, V(k * (2 - flick), k * (2 - flick), 1))
+			set:Size(r.outer, V(k * (2 - lick), k * (2 - lick), 1))
 			set:Put(r.outer, CFrame.new(SUN + V(0, 0, -76)) * CFrame.Angles(0, 0, -w * 0.08))
 		end
 	end
@@ -358,6 +381,12 @@ function World.Step(env: any, film: any, dt: number)
 	local blow = Kit.into(w, BEAT - 0.12, BEAT + 0.06, 2) * (1 - Kit.smooth(w, BEAT + 0.3, BEAT + 1.3))
 	hang += V(0, 12 * blow, 0)
 	r.shadeAt = hang + V(0, 26, 0)
+	local blaze = if w < AT.descend - 0.1 then 0 else 1 - Kit.smooth(w, AT.wings + 0.4, AT.wings + 1)
+	local flick = 1 + 0.05 * math.sin(w * 11) + 0.03 * math.sin(w * 23)
+	Hero.Shine(set, r.blaze[1], hang + V(0, 24, -16), 150 * flick, 1 - 0.8 * blaze)
+	Hero.Shine(set, r.blaze[2], hang + V(0, 22, -12), 84 * (2 - flick), 1 - 0.9 * blaze)
+	set:Put(r.rim, CFrame.new(hang + V(0, 14, -8)))
+	set:Rate(r.rim, if blaze > 0.3 then 46 else 0)
 	if r.twin and w < AT.fall then
 		env.PetAt(CFrame.lookAt(hang, hang + V(0, 0, 1)), r.twin)
 	end

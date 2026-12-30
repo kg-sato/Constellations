@@ -281,16 +281,20 @@ function EventSky.Start(State: any)
 	if sky then
 		SkyMotion.Start(State, sky) -- Day 9 (owner: "make the skies animated"): sway, drifting clouds, twinkling stars
 	end
+	-- 2026-12-29: loaded as a Sky, two sections ahead, and already in the hub for the section his next flight reaches: until its faces were in, the old
+	-- section's sky lay over the new one for a second as flat pink haze, and then the colours jumped
+	local loaded: { [string]: boolean } = {}
 	local function preload(ids: { string }?)
-		if not ids then
+		if not ids or #ids < #FACES or loaded[ids[1]] then
 			return
 		end
+		loaded[ids[1]] = true
 		task.spawn(function()
-			local list = {}
-			for _, id in ids do
-				table.insert(list, "rbxassetid://" .. id)
+			local s = Instance.new("Sky")
+			for i, f in FACES do
+				(s :: any)["Skybox" .. f] = "rbxassetid://" .. ids[i]
 			end
-			FXKit.load(list)
+			FXKit.load({ s })
 		end)
 	end
 
@@ -385,12 +389,21 @@ function EventSky.Start(State: any)
 		local back = z < section -- only the return to the hub goes down
 		section = z
 		preload((SECTIONS[z + 1] or SECTIONS[1]).Sky)
+		preload((SECTIONS[z + 2] or SECTIONS[1]).Sky)
 		if not event then
 			show(if instant then "instant" elseif back then "dip" else "flash")
 		end
 	end
 
 	local me = Players.LocalPlayer
+	local function ahead()
+		local best = math.clamp(tonumber(me:GetAttribute("BestZone")) or 1, 1, #SECTIONS)
+		for z = best, math.min(best + 1, #SECTIONS) do
+			preload(SECTIONS[z].Sky)
+		end
+	end
+	me:GetAttributeChangedSignal("BestZone"):Connect(ahead)
+	ahead()
 	local function filming(): boolean -- a film other than the event's own
 		local name = me:GetAttribute("FilmName")
 		return name ~= "SkyEvent" and (name ~= nil or me:GetAttribute("FilmShot") ~= nil)

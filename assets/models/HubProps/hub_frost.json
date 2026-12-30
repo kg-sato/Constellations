@@ -95,19 +95,21 @@
   }
  },
  "HubFrostSleigh": {
-  "tris": 18152,
+  "tris": 22275,
   "tris_per_object": {
-   "HubFrostSleigh": 16302,
-   "HubFrostSleighGlow": 140,
+   "HubFrostSleigh": 8872,
+   "HubFrostSleighGlow": 649,
    "HubFrostSleighWingL": 592,
    "HubFrostSleighWingR": 592,
+   "HubFrostSleighMerchant": 8668,
    "HubFrostSleighArm": 334,
+   "HubFrostSleighEgg": 2376,
    "HubFrostSleighGlassGlow": 164,
    "HubFrostSleighIceGlow": 28
   },
   "size": [
    10.0,
-   9.8496,
+   9.5268,
    7.5
   ],
   "objects": [
@@ -115,19 +117,21 @@
    "HubFrostSleighGlow",
    "HubFrostSleighWingL",
    "HubFrostSleighWingR",
+   "HubFrostSleighMerchant",
    "HubFrostSleighArm",
+   "HubFrostSleighEgg",
    "HubFrostSleighGlassGlow",
    "HubFrostSleighIceGlow"
   ],
   "centres": {
    "HubFrostSleigh": [
     -0.0,
-    4.8248,
+    2.6822,
     2.25
    ],
    "HubFrostSleighGlow": [
-    0.35,
-    6.5483,
+    0.5,
+    7.0412,
     3.4
    ],
    "HubFrostSleighWingL": [
@@ -140,15 +144,25 @@
     5.4945,
     5.15
    ],
+   "HubFrostSleighMerchant": [
+    -2.5563,
+    6.6051,
+    3.0686
+   ],
    "HubFrostSleighArm": [
     -4.1455,
     7.0283,
     3.1018
    ],
-   "HubFrostSleighGlassGlow": [
-    0.35,
-    6.7067,
+   "HubFrostSleighEgg": [
+    0.5,
+    6.9468,
     3.4
+   ],
+   "HubFrostSleighGlassGlow": [
+    3.42,
+    1.4448,
+    -0.1
    ],
    "HubFrostSleighIceGlow": [
     -3.72,
@@ -157,9 +171,9 @@
    ]
   },
   "glow_color": [
-   255,
-   196,
-   60
+   150,
+   240,
+   255
   ],
   "bbox_min": [
    -5.0,
@@ -168,7 +182,7 @@
   ],
   "bbox_max": [
    5.0,
-   9.7496,
+   9.4268,
    6.0
   ],
   "stud": {
@@ -176,7 +190,9 @@
    "HubFrostSleighGlow": false,
    "HubFrostSleighWingL": false,
    "HubFrostSleighWingR": false,
+   "HubFrostSleighMerchant": false,
    "HubFrostSleighArm": false,
+   "HubFrostSleighEgg": false,
    "HubFrostSleighGlassGlow": false,
    "HubFrostSleighIceGlow": false
   },
@@ -194,13 +210,13 @@
     255,
     246,
     214,
-    0.62
+    0.78
    ],
    "HubFrostSleighIceGlow": [
     150,
     214,
     255,
-    0.42
+    0.62
    ]
   }
  }

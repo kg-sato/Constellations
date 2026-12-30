@@ -72,7 +72,7 @@
      "glow": false
     },
     "PhoenixEgg_Ice": {
-     "tris": 404,
+     "tris": 252,
      "centre": [
       0.0,
       8.5,
@@ -96,20 +96,6 @@
       3.56,
       3.8,
       0.03
-     ],
-     "glow": false
-    },
-    "PhoenixEgg_Crack": {
-     "tris": 352,
-     "centre": [
-      -0.6562,
-      8.2541,
-      9.66
-     ],
-     "size": [
-      4.5534,
-      4.6357,
-      0.1472
      ],
      "glow": false
     },
@@ -309,22 +295,92 @@
      ],
      "glow": true
     },
-    "PhoenixEgg_GlowPrint": {
-     "tris": 284,
+    "PhoenixEgg_GlowCrack1": {
+     "tris": 128,
      "centre": [
-      0.0492,
-      0.0062,
+      0.3413,
+      0.3508,
       0.0
      ],
      "size": [
-      2.0579,
-      1.9662,
+      1.3242,
+      1.2968,
+      0.1022
+     ],
+     "glow": true
+    },
+    "PhoenixEgg_GlowCrack2": {
+     "tris": 168,
+     "centre": [
+      0.648,
+      0.7229,
+      0.0
+     ],
+     "size": [
+      2.5184,
+      2.5843,
+      0.0796
+     ],
+     "glow": true
+    },
+    "PhoenixEgg_GlowCrack4": {
+     "tris": 208,
+     "centre": [
+      1.1723,
+      1.1692,
+      0.0
+     ],
+     "size": [
+      4.4424,
+      4.4475,
+      0.0492
+     ],
+     "glow": true
+    },
+    "PhoenixEgg_GlowCrack3": {
+     "tris": 64,
+     "centre": [
+      0.8635,
+      0.8279,
+      0.0
+     ],
+     "size": [
+      3.1902,
+      3.2288,
+      0.0572
+     ],
+     "glow": true
+    },
+    "PhoenixEgg_GlowCrack5": {
+     "tris": 104,
+     "centre": [
+      1.2689,
+      1.4573,
+      0.0
+     ],
+     "size": [
+      4.9949,
+      5.0297,
+      0.028
+     ],
+     "glow": true
+    },
+    "PhoenixEgg_GlowPrint": {
+     "tris": 124,
+     "centre": [
+      0.0286,
+      0.0018,
+      0.0
+     ],
+     "size": [
+      1.9866,
+      1.975,
       0.1
      ],
      "glow": true
     }
    },
-   "tris": 15683
+   "tris": 15691
   },
   "PhoenixEye": {
    "parts": {

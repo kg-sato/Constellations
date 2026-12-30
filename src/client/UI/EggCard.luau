@@ -2,12 +2,12 @@
 -- EggCard (docs/WINTER_EGG.md): the Winter Egg for sale. One wide card, the same in the Shop (right under the Release Bundle) and at the top of
 -- Frostfall's window. Since the owner's note of 2026-12-27 ("Like TSR, highlight the rarest pet to make it standout") it is laid out as Tap
 -- Simulator REBORN's Gingerbread Egg (TSR-02): the rarest creature stands large and alive in a frame of its own with light turning behind
--- it, then the turning egg, then the offers one under the other at the right end; the other five are small, in a row. At the top the clock of
+-- it, then the egg, then the offers one under the other at the right end; the other five are small, in a row. At the top the clock of
 -- Frostfall's end. Behind it all a winter night with northern lights (WindowScene "Egg").
 -- The owner, 2026-12-28: "make the buttons for purchase look better, and make sure the pets are animated too." So an offer is a small card of
 -- its own: a picture of what he gets (icon_eggs_N, tools/art/egg_icons.py), the count, the price, and what the larger ones save against single
--- eggs, worked out from the prices. And all six creatures live as in the world (PetVisualController.CardPet); the star now and then makes its
--- own move, whose lights painter() draws. Reduced Motion and Performance Mode: still pictures.
+-- eggs, worked out from the prices. And the egg and all six creatures move: since 2026-12-29 as pictures (Pets/PetPicture; as models they were
+-- jagged on a phone); the star now and then jumps in its own lights (northern()). Reduced Motion and Performance Mode: still pictures.
 -- Every creature stands with its true percent: Roblox wants all of them before the purchase
 -- (create.roblox.com/docs/production/monetization/paid-random-items), and this card is the only place that shows them. The numbers are
 -- EventsConfig.WinterEgg's, the ones the server rolls with, printed as they are and never rounded; the line says that luck does not touch them.
@@ -62,34 +62,15 @@ function EggCard.Shown()
 	return EventsConfig.FrostState(workspace:GetServerTimeNow()).Live
 end
 
--- a creature as large as its frame allows with nothing cut off: its face to the viewer, seen a little from below. It is fitted by its parts'
--- own boxes, which are tighter than the one box round all of it that Kit.petPicture goes by
-local VIEW = CFrame.Angles(0, math.pi - 0.3, 0) * CFrame.Angles(math.rad(7), 0, 0)
-local function portrait(vf, aspect, share) -- share = how much of its frame it fills (0.96)
-	local cam, corners = vf.CurrentCamera, {}
-	for _, p in vf:GetDescendants() do
-		if p:IsA("BasePart") and p.Transparency < 1 then
-			for i = 0, 7 do
-				table.insert(corners, VIEW:PointToObjectSpace(p.CFrame * (p.Size / 2 * Vector3.new(if i % 2 == 0 then 1 else -1, if i // 2 % 2 == 0 then 1 else -1, if i // 4 == 0 then 1 else -1))))
-			end
-		end
-	end
-	local t = (share or 0.96) * math.tan(math.rad(cam.FieldOfView / 2))
-	local x, y, away = 0, 0, 40
-	for _ = 1, 16 do -- each round puts it in the middle and moves the camera to where the longer side just fits
-		local l, r, d, u = math.huge, -math.huge, math.huge, -math.huge
-		for _, c in corners do
-			local k = 1 / math.max(away - c.Z, 0.5)
-			l, r, d, u = math.min(l, (c.X - x) * k), math.max(r, (c.X - x) * k), math.min(d, (c.Y - y) * k), math.max(u, (c.Y - y) * k)
-		end
-		x, y, away = x + (l + r) / 2 * away, y + (d + u) / 2 * away, away * math.max((r - l) / aspect, u - d) / (2 * t)
-	end
-	cam.CFrame = VIEW * CFrame.new(x, y, away)
+local function still()
+	local s = Kit.State()
+	return UITheme.Motion and UITheme.Motion.reduced or s and s.Settings.LowEffects == true
 end
 
--- what paints a creature's own move on its card (CreatureMoves, Handle.paint): no particles are drawn in a menu's picture. Its lights rise from
--- where they do in the world, as tall soft glows behind it and small stars before it, in the move's own colours
-local function painter(tile, front, vf, z)
+-- the star's own move on its card: it jumps, and the northern lights rise from its wings and its crown behind it, small stars before it
+-- (the colours of Pets/Moves/S17, AuroraWyrm)
+local NORTH = { Color3.fromRGB(110, 255, 150), Color3.fromRGB(60, 244, 226), Color3.fromRGB(140, 104, 255), Color3.fromRGB(255, 92, 212) }
+local function northern(tile, front, z)
 	local rng = Random.new()
 	local layers = {}
 	for i, at in { z - 3, 1 } do
@@ -97,16 +78,9 @@ local function painter(tile, front, vf, z)
 		l.ClipsDescendants = true
 		layers[i] = l
 	end
-	local function place(at) -- a spot of the creature on its card, in shares of the layers
-		local cam, s, to = vf.CurrentCamera, vf.AbsoluteSize, layers[1]
-		local p = cam.CFrame:PointToObjectSpace(at.WorldPosition)
-		local k = 2 * math.tan(math.rad(cam.FieldOfView / 2)) * math.max(0.1, -p.Z)
-		local px = vf.AbsolutePosition + Vector2.new((0.5 + p.X * s.Y / (k * s.X)) * s.X, (0.5 - p.Y / k) * s.Y)
-		return (px.X - to.AbsolutePosition.X) / to.AbsoluteSize.X, (px.Y - to.AbsolutePosition.Y) / to.AbsoluteSize.Y
-	end
-	local function light(front, image, color, x, y, w, h, goal, seconds, alpha)
+	local function light(front, image, color, x, y, w, h, goal, seconds)
 		local l = Instance.new("ImageLabel")
-		l.Name, l.Image, l.ImageColor3, l.ImageTransparency, l.BackgroundTransparency = "Light", UITheme.image(image) or "", color, 1 - alpha, 1
+		l.Name, l.Image, l.ImageColor3, l.ImageTransparency, l.BackgroundTransparency = "Light", UITheme.image(image) or "", color, 0, 1
 		l.AnchorPoint, l.Position, l.Size, l.ZIndex, l.Parent = Vector2.new(0.5, 0.5), UDim2.fromScale(x, y), UDim2.fromScale(w, h), layers[1].ZIndex, layers[if front then 2 else 1]
 		goal.ImageTransparency = 1
 		local tw = TweenService:Create(l, TweenInfo.new(seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), goal)
@@ -115,30 +89,20 @@ local function painter(tile, front, vf, z)
 		end)
 		tw:Play()
 	end
-	return function(kind, spots, o)
-		local colors = if type(o.Color) == "table" then o.Color else { o.Color or C.White }
-		for _, at in spots do
-			local x, y = place(at)
-			if kind == "breath" then -- curtains of light that go up one after another
-				local n = 10
-				for i = 1, n do
-					task.delay((i - 1) / n * (o.For or 0.7), function()
-						if tile.Parent then
-							local cx = x + rng:NextNumber(-0.22, 0.22)
-							light(false, "vfx_glow", colors[(i - 1) % #colors + 1], cx, y + 0.1, 0.2, 0.4, { Position = UDim2.fromScale(cx + rng:NextNumber(-0.05, 0.05), y - 0.3), Size = UDim2.fromScale(0.34, 1.3) }, 1.9, 1)
-						end
-					end)
-				end
-			elseif kind == "burst" or kind == "orbit" then
-				for i = 1, 7 do
-					local a, r = (i + rng:NextNumber(-0.3, 0.3)) / 7 * 2 * math.pi, rng:NextNumber(0.16, 0.34)
-					local s = rng:NextNumber(0.05, 0.1)
-					light(true, "vfx_star4", colors[i % #colors + 1], x, y, s, s, { Position = UDim2.fromScale(x + r * math.cos(a), y + r * math.sin(a) - 0.08), Size = UDim2.fromScale(0.02, 0.02) }, rng:NextNumber(0.8, 1.2), 1)
-				end
-			elseif kind == "ring" then
-				light(false, "vfx_ring_hd", colors[1], x, y, 0.2, 0.07, { Size = UDim2.fromScale(1.3, 0.42) }, 0.9, 0.8)
-			elseif kind == "flare" then
-				light(false, "vfx_glow", colors[1], x, y, 0.1, 0.1, { Size = UDim2.fromScale(0.5, 0.5) }, o.For or 1, 0.7)
+	return function()
+		for _, at in { { 0.18, 0.42 }, { 0.82, 0.42 }, { 0.5, 0.2 } } do -- both wings, the crown
+			for i = 1, 10 do -- curtains of light that go up one after another
+				task.delay(0.07 * (i - 1), function()
+					if tile.Parent then
+						local x = at[1] + rng:NextNumber(-0.22, 0.22)
+						light(false, "vfx_glow", NORTH[(i - 1) % #NORTH + 1], x, at[2] + 0.1, 0.2, 0.4, { Position = UDim2.fromScale(x + rng:NextNumber(-0.05, 0.05), at[2] - 0.3), Size = UDim2.fromScale(0.34, 1.3) }, 1.9)
+					end
+				end)
+			end
+			for i = 1, 7 do
+				local a, r = (i + rng:NextNumber(-0.3, 0.3)) / 7 * 2 * math.pi, rng:NextNumber(0.16, 0.34)
+				local s = rng:NextNumber(0.05, 0.1)
+				light(true, "vfx_star4", NORTH[i % #NORTH + 1], at[1], at[2], s, s, { Position = UDim2.fromScale(at[1] + r * math.cos(a), at[2] + r * math.sin(a) - 0.08), Size = UDim2.fromScale(0.02, 0.02) }, rng:NextNumber(0.8, 1.2))
 			end
 		end
 	end
@@ -148,14 +112,14 @@ end
 local LEFT, STAR, BUY = { 0.018, 0.47 }, { 0.484, 0.728 }, { 0.748, 0.985 }
 
 -- one of the six on its rarity's moving card with its percent; w, h = the tile in px. star: the rarest, larger than life. A tap shows what it can do
-local function tile(parent, stage, one, rect, w, h, o, star)
+local function tile(parent, one, rect, w, h, o, star)
 	local def = PetsConfig.ById[one.Id]
 	local corner = if star then 0.07 else 0.1
 	local t = UITheme.frame(parent, { Name = one.Id, Color = C.White, ZIndex = parent.ZIndex + 2 })
 	Kit.place(t, table.unpack(rect))
 	local z = t.ZIndex
 	local face = Kit.tsrTile(t, def.Rarity, { Corner = corner, Bezel = if star then 0.022 else 0.03, EdgeShare = 0.0034, Bare = true })
-	local top = UITheme.frame(parent, { Name = one.Id .. "Words", Transparency = 1, ZIndex = stage.ZIndex + 1 }) -- over the creatures in the stage
+	local top = UITheme.frame(parent, { Name = one.Id .. "Words", Transparency = 1, ZIndex = t.ZIndex + 5 }) -- over the creature, which stands out of its tile
 	Kit.place(top, table.unpack(rect))
 	o.Bag.add(TierScene.Mount(face.Face, def.Rarity, { Species = one.Id, Edge = face.Rim, Corner = corner, Focus = Vector2.new(0.5, if star then 0.44 else 0.38), ZIndex = z + 2 }).Destroy)
 	if star then -- the light behind it
@@ -174,16 +138,26 @@ local function tile(parent, stage, one, rect, w, h, o, star)
 	g.Rotation = 90
 	g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(if star then 0.6 else 0.5, 1), NumberSequenceKeypoint.new(0.78, 0.42), NumberSequenceKeypoint.new(1, 0.14) })
 	g.Parent = veil
-	local high = if star then 0.74 elseif names then 0.64 else 0.8
-	local k = if star then 1.4 else 1 -- a living one keeps room round it for its moves: that room lies outside its frame
-	local vf = Kit.viewport(t, "Pet", { 0.5, 0.03 + high / 2, 0.97 * k, high * k }, z + 20)
-	local own = star and stage.Size.X.Scale < STAR[2] - LEFT[1] and vf
-	if Kit.petPicture(vf, one.Id) then
-		portrait(vf, 0.97 * w / (high * h), if star then 1.02 / k else nil)
-		Kit.popOut(vf, if star then { Grow = 0.02, Shadow = 0.4 } else { Shadow = 0.4 })
-		local pv, s = Kit.PV(), Kit.State()
-		if pv and pv.CardPet and not (UITheme.Motion and UITheme.Motion.reduced) and not (s and s.Settings.LowEffects == true) then -- all of them at every frame (owner, 2026-12-28: "the frame rate of the animations are too low")
-			o.Bag.add(pv.CardPet(vf, 0, if star then painter(t, top, own or stage, z + 20) else nil, not own and stage or nil))
+	local foot, high = if star then 0.72 elseif names then 0.67 else 0.78, if star then 0.8 elseif names then 0.78 else 0.84 -- it stands on its name, its head out of the tile
+	local vf = Kit.viewport(t, "Pet", { 0.5, foot - high / 2, 1.1, high }, z + 20)
+	Kit.popOut(vf, if star then { Grow = 0.02, Shadow = 0.4 } else { Shadow = 0.4 })
+	if Kit.petPicture(vf, one.Id, "Normal", "None", false, 1.08, 0.97) and not still() then
+		local pv = Kit.PV()
+		pv.RegisterTile(vf, "quiet")
+		if star then
+			local lights = northern(t, top, z + 20)
+			task.spawn(function()
+				local wait = 0.6 -- the first one as the window opens
+				while true do
+					task.wait(wait)
+					if not (o.IsCurrent() and vf.Parent) then
+						break
+					end
+					pv.PreviewReact(vf, "press")
+					lights()
+					wait = 10 + math.random() * 4
+				end
+			end)
 		end
 	end
 	local function words(name, text, x, y, wide, tall, color)
@@ -220,14 +194,6 @@ function EggCard.Mount(parent, rect, w, h, o)
 	end
 	local z = f.ZIndex + 2
 	local hatch = EventsConfig.WinterEgg.Hatch
-	-- the one picture in which the egg and the creatures live (PetVisualController.CardPet), over the tiles' art and under their words. Roblox
-	-- draws it at 1024 pixels at most: on a very wide screen the star keeps a picture of its own, or all of them would be blurred
-	local reach = (if (STAR[2] - LEFT[1]) * w > 1250 then LEFT[2] else STAR[2]) - LEFT[1]
-	local stage = Kit.viewport(f, "Stage", { LEFT[1] + reach / 2, 0.5, reach, 1 }, z + 6)
-	local cam = Instance.new("Camera")
-	cam.CFrame = VIEW
-	cam.FieldOfView = math.deg(2 * math.atan(math.tan(math.rad(12)) * h / (reach * w))) -- 24 degrees wide: nobody is seen from the side
-	cam.Parent, stage.CurrentCamera = stage, cam
 	local wide = LEFT[2] - LEFT[1]
 	local eggW, rowY = 0.4 * wide, 0.62 -- how wide the egg's place is; where the row of the five begins
 
@@ -359,23 +325,23 @@ function EggCard.Mount(parent, rect, w, h, o)
 		end)
 	end
 
-	task.spawn(function() -- the models are the heaviest part of the opening: one a frame, the star first, then the egg
+	task.spawn(function() -- the moving worlds are the heaviest part of the opening: one a frame, the star first, then the egg
 		task.wait()
 		if not o.IsCurrent() then
 			return
 		end
 		local sw = STAR[2] - STAR[1]
-		tile(f, stage, hatch[#hatch], { (STAR[1] + STAR[2]) / 2, 0.5, sw, 0.94 }, sw * w, 0.94 * h, o, true)
+		tile(f, hatch[#hatch], { (STAR[1] + STAR[2]) / 2, 0.5, sw, 0.94 }, sw * w, 0.94 * h, o, true)
 		task.wait()
 		if not o.IsCurrent() then
 			return
 		end
-		local vf = Kit.viewport(f, "Egg", { LEFT[1] + eggW / 2, 0.31, 0.66 * h / w, 0.66 }, z + 6)
-		if Kit.assetPicture(vf, "Pets", "WinterEgg") then
+		local vf = Kit.viewport(f, "Egg", { LEFT[1] + eggW / 2, 0.31, 0.58 * h / w, 0.58 }, z + 6)
+		local pv = Kit.PV()
+		if pv and pv.PetPicture(vf, "WinterEgg") or Kit.assetPicture(vf, "Pets", "WinterEgg") then
 			Kit.popOut(vf, { Grow = 0.022 })
-			local st, pv = Kit.State(), Kit.PV()
-			if pv and pv.CardPet and not (UITheme.Motion and UITheme.Motion.reduced) and not (st and st.Settings.LowEffects == true) then
-				o.Bag.add(pv.CardPet(vf, 0, nil, stage, 0.6))
+			if pv and not still() then
+				pv.RegisterTile(vf, "quiet")
 			end
 		end
 		local n = #hatch - 1
@@ -385,7 +351,7 @@ function EggCard.Mount(parent, rect, w, h, o)
 			if not o.IsCurrent() then
 				return
 			end
-			tile(f, stage, hatch[i], { LEFT[1] + (i - 1) * (tw + 0.008) + tw / 2, (rowY + 0.97) / 2, tw, 0.97 - rowY }, tw * w, (0.97 - rowY) * h, o, false)
+			tile(f, hatch[i], { LEFT[1] + (i - 1) * (tw + 0.008) + tw / 2, (rowY + 0.97) / 2, tw, 0.97 - rowY }, tw * w, (0.97 - rowY) * h, o, false)
 		end
 	end)
 	return f

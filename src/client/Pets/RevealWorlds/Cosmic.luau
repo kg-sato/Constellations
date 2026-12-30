@@ -65,7 +65,7 @@ function World.Prepare(env: any)
 	r.disc = set:Board(set:Picture("Galaxy", Vector2.new(210, 210), 1.3, true), true)
 	r.glow = { set:Lamp(60, MAGENTA, 0), set:Lamp(60, VIOLET, 0), set:Lamp(60, MAGENTA, 0) }
 	r.pool, r.poolOn = set:Picture("Galaxy", Vector2.new(60, 60), 1.3) -- a small one under the pet's feet
-	r.ring = set:Piece("PlanetRing", { Far = true, Scale = 1 })
+	r.ring = set:Piece("PlanetRing", { Far = true, Scale = 1, Color = Color3.fromRGB(196, 178, 204) }) -- (in full light its belts are one pale pink)
 	r.blue = set:Piece("PlanetBlue", { Far = true, Scale = 1 })
 	r.near = set:Piece("PlanetBlue", { Scale = 0.24 }) -- (small enough to be seen whole, in its own land and sea: larger and tinted it was one dark blue wall)
 	if r.near.Part then

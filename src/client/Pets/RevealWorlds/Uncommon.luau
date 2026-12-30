@@ -63,8 +63,8 @@ function World.Prepare(env: any)
 		r.leaves[i] = { p = set:Piece(if i % 4 == 0 then "LeafGold" else "Leaf", { Scale = 0.1 + 0.55 * h ^ 1.15 + 0.06 * Kit.rnd(i, 1) }), h = h, a = a, high = 1.2 + 205 * h ^ 1.25, wide = 5.6 + 44 * h ^ 1.1 + 4 * Kit.rnd(i, 2),
 			from = 0.15 + 2.1 * h, turn = 5.4 - 3.4 * h, home = V(x + (if x > 8 then 16 else -16), 60 * Kit.rnd(i, 6), -d * math.cos(a * 1.7) - 26), k = 0.5 + Kit.rnd(i, 3) }
 	end
-	r.moss = Hero.Floor(set, if env.Phone then { "Moss1" } else { "Moss1", "Moss2" }, RGB(84, 160, 66), RGB(142, 206, 84), 0.2)
-	r.caps = Hero.Floor(set, { "Caps1", "Caps2" }, RGB(74, 150, 112), RGB(176, 255, 190), 0.34)
+	r.moss = Hero.Floor(set, if env.Phone then { "Moss1" } else { "Moss1", "Moss2" }, RGB(206, 214, 200), RGB(255, 255, 248), 0.2) -- (their greens are painted on them)
+	r.caps = Hero.Floor(set, { "Caps1", "Caps2" }, RGB(92, 176, 138), RGB(146, 238, 182), 0.34) -- (brighter, Neon burns them out to white)
 	r.grass = Hero.Meadow(env, set, 104, { RGB(255, 240, 150), WHITE, RGB(190, 255, 170) })
 	for i, c in TREES do
 		if not (env.Phone and i > 5 and i < 8) then
@@ -82,12 +82,12 @@ function World.Prepare(env: any)
 		{ n = 1, flash = true, spec = { tex = T.flare, life = NumberRange.new(0.5), size = FXKit.seq({ 14, 44, 30 }), alpha = FXKit.fade(0.1, 0.1, 0.7), color = FXKit.hot(LIME) } },
 	})
 	set:Burst("Land", {
-		{ n = 22, spec = { tex = T.petal, life = NumberRange.new(1, 2), size = FXKit.seq({ 0.7, 0.6, 0.4 }), alpha = FXKit.fade(0, 0.05, 0.7), speed = NumberRange.new(9, 22), drag = 2.2, accel = V(0, -6, 0), spin = NumberRange.new(-260, 260),
+		{ n = 22, spec = { tex = T.petal, life = NumberRange.new(1, 2), size = FXKit.seq({ 0.44, 0.4, 0.26 }), alpha = FXKit.fade(0, 0.05, 0.7), speed = NumberRange.new(9, 22), drag = 2.2, accel = V(0, -6, 0), spin = NumberRange.new(-260, 260),
 			spread = Vector2.new(74, 74), color = FXKit.cs(LIME, GREEN), light = 0, influence = 1 } },
 		{ n = 8, spec = { tex = T.dust, life = NumberRange.new(0.4, 0.8), size = FXKit.seq({ 1.4, 3.4, 4 }), alpha = FXKit.fade(0.45, 0.06, 0.4), speed = NumberRange.new(6, 13), drag = 3, spread = Vector2.new(85, 85), color = ColorSequence.new(RGB(214, 240, 190)), light = 0.2, influence = 0.8 } },
 	})
 	-- the small leaves between the big ones
-	r.swirl = set:Stream("Swirl", V(20, 60, 20), { tex = T.petal, life = NumberRange.new(1.2, 2), size = FXKit.seq({ 0.9, 1.2, 0.8 }), alpha = FXKit.fade(0, 0.1, 0.7), speed = NumberRange.new(14, 26), accel = V(0, 22, 0), spin = NumberRange.new(-300, 300),
+	r.swirl = set:Stream("Swirl", V(20, 60, 20), { tex = T.petal, life = NumberRange.new(1.2, 2), size = FXKit.seq({ 0.4, 0.55, 0.35 }), alpha = FXKit.fade(0, 0.1, 0.7), speed = NumberRange.new(14, 26), accel = V(0, 22, 0), spin = NumberRange.new(-300, 300),
 		color = FXKit.cs(LIME, GREEN, GOLD), light = 0.1, influence = 0.8, shape = Enum.ParticleEmitterShape.Cylinder })
 	r.motes = set:Stream("Motes", V(60, 20, 50), { tex = T.glow, life = NumberRange.new(3, 5), size = FXKit.seq({ 0, 0.42, 0 }), alpha = FXKit.fade(0.1, 0.2, 0.7), speed = NumberRange.new(0.6, 1.8), color = FXKit.cs(LIME, GOLD), brightness = 2, shape = Enum.ParticleEmitterShape.Box })
 	env.Set.Preload({ "Leaf" })
@@ -112,7 +112,13 @@ function World.Wait(env: any, film: any, _dt: number)
 		end
 		local a = i * 1.57 + t * (1.5 + 0.2 * i)
 		local at = core + V(3.4 * math.sin(a), 2 + 0.55 * i + 0.4 * math.sin(2 * t + i), 3.4 * math.cos(a)) -- like a crown over it: before it they hid it from the near lenses
-		r.set:Put(p, CFrame.lookAt(at, at + V(math.cos(a), 0.2, -math.sin(a))) * CFrame.Angles(0.4 * math.sin(3 * t + i), 0, 0.5))
+		local there = Hero.Clear(env, at, 7)
+		if there > 0.05 then
+			r.set:Size(p, there)
+			r.set:Put(p, CFrame.lookAt(at, at + V(math.cos(a), 0.2, -math.sin(a))) * CFrame.Angles(0.4 * math.sin(3 * t + i), 0, 0.5))
+		else
+			r.set:Hide(p)
+		end
 	end
 	r.set:Put(r.motes, CFrame.new(0, 8, 0))
 	r.set:Rate(r.motes, 45)
@@ -230,6 +236,7 @@ function World.Step(env: any, film: any, dt: number)
 		if off < 1 then
 			local wide = 1.75 + 0.2 * i + 9 * off
 			local at = A + V(math.sin(a) * wide, 0.9 + 0.75 * i + 0.4 * math.sin(w * 6 + i) + 14 * off, math.cos(a) * wide)
+			set:Size(p, math.max(0.02, Hero.Clear(env, at, 7)))
 			set:Put(p, CFrame.lookAt(at, at + V(math.cos(a), 0.3, -math.sin(a))) * CFrame.Angles(0.5 * math.sin(w * 9 + i), 0, 0.9))
 		else
 			set:Hide(p)
@@ -266,7 +273,13 @@ function World.Step(env: any, film: any, dt: number)
 			fall = V(fall.X, (q.home.Y - 3.4 * q.k * t) % 60, fall.Z)
 			at = at:Lerp(fall, free)
 		end
-		set:Put(q.p, CFrame.lookAt(at, at + along) * flap)
+		local there = Hero.Clear(env, at, 9 + 16 * q.h, w > AT.surf) -- the great ones need more room; at the end none passes before the two
+		if there > 0.05 then
+			set:Size(q.p, there)
+			set:Put(q.p, CFrame.lookAt(at, at + along) * flap)
+		else
+			set:Hide(q.p)
+		end
 	end
 
 	S.Open(Kit.smooth(w, OFF - 0.35, AT.grove + 0.5), RGB(244, 255, 236))

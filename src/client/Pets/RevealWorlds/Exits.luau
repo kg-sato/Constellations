@@ -279,7 +279,7 @@ local function scene(env: any, set: any, x: any): { any }
 	local function pop()
 		set:Fire("Out", V(0, 0.5 * x.H, 0), nil, 1)
 		env.Punch(0.05 + 0.05 * heavy)
-		bolts(5)
+		bolts(4)
 	end
 	local rustle = if d.Kind == "leaf" then "FeatherFlutter" elseif d.Kind == "drop" then "CrystalRing" else "CloudCrackle"
 	local crack = if d.Kind == "drop" then "HitGlass" else "HitMagic"

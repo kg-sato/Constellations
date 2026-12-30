@@ -115,7 +115,7 @@ if g1 then
       for j, o in cards do if j ~= i and hits(view, o) then table.insert(over, 'Gift' .. j) end end
       if bar and hits(view, bar) then table.insert(over, 'Bar') end
       table.insert(out, 'Gift' .. i .. '.pet ' .. math.floor(view.AbsoluteSize.X) .. 'x' .. math.floor(view.AbsoluteSize.Y) .. ' rises=' .. math.floor(c.AbsolutePosition.Y - view.AbsolutePosition.Y)
-        .. ' model=' .. tostring(view:FindFirstChildOfClass('Model') ~= nil) .. ' ink=' .. tostring(view:FindFirstChild('PetInk', true) ~= nil) .. ' over=' .. (if #over > 0 then table.concat(over, ',') else 'none'))
+        .. ' picture=' .. tostring(pet:FindFirstChild('Picture') ~= nil) .. ' model=' .. tostring(view:FindFirstChildOfClass('Model') ~= nil) .. ' over=' .. (if #over > 0 then table.concat(over, ',') else 'none'))
     end
   end
   for _, i in { 1, 3, 7, 12 } do

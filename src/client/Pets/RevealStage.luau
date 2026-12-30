@@ -9,7 +9,7 @@
 --   Shockwave(pos, color, r, secs)  flat ring of blocks growing outward.  Comet(p0, p1, p2, color, secs) glowing streak + trail.
 --   GoldRays(c) GoldPillar(c, away) RuneRing(pos, r) Lightning(c) Fissures(c, toCam) Orb(c, r) Nova(c, r)
 --   RainbowBeams(c, away) Lanterns(c, r)  tier set pieces placed around the catch spot.
---   Bolt(a, b, color, width)        Day 17: one aimed strike from a to b (RevealBeats).
+--   Bolt(a, b, color, width)        Day 17: one aimed strike from a to b (RevealBeats); drawn by RevealBolt.
 --   Fit(model, tier)                3-point light rig from the pet's final-size box (key camera side above, coloured
 --                                   rim behind, soft fill from below).
 --   Day 4 rarity ladder: Star(color) a guardian star circling the falling player, StarColor(color, rank) one rung up
@@ -21,6 +21,8 @@
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local RevealBolt = require((script.Parent :: Instance):WaitForChild("RevealBolt") :: ModuleScript) :: any
 
 local okIds, UIAssetIds = pcall(function()
 	return require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UIAssetIds", 5) :: ModuleScript)
@@ -1063,14 +1065,26 @@ function M.Bolt(a: Vector3, b: Vector3, color: Color3, width: number?)
 	if reducedMode or not root then
 		return
 	end
-	local d = b - a
-	local j = d.Magnitude * 0.07
-	local pts = { a }
-	for i = 1, 6 do
-		table.insert(pts, a + d * (i / 7) + Vector3.new(rng:NextNumber(-j, j), rng:NextNumber(-j, j) * 0.3, rng:NextNumber(-j, j)))
-	end
-	table.insert(pts, b)
-	boltPath(pts, color, width or 2.4, 0.06, 0.12, 0.2)
+	-- (2026-12-29: it was a chain of short pictures of a spark, squeezed together: along the ground that lay like dry grass) a real stroke with bends,
+	-- forks and thin ends, which flares up, flickers once and dies away
+	local holder = part(Vector3.new(0.2, 0.2, 0.2), CFrame.new(a), WHITE)
+	holder.Transparency, holder.Name = 1, "Bolt"
+	local bolt = RevealBolt.New(holder, { Links = 8, Forks = 3 })
+	local thick = 0.09 + 0.12 * (width or 2.4)
+	local out = (workspace.CurrentCamera :: Camera).CFrame.Position - (a + b) / 2
+	bolt.Color(color)
+	bolt.At(Vector3.zero, b - a, thick, out)
+	bolt.Show(1)
+	task.delay(0.1, function()
+		if holder.Parent then
+			bolt.At(Vector3.zero, b - a, 0.8 * thick, out)
+			for i = 5, 0, -1 do
+				bolt.Show(i / 6)
+				task.wait(0.05)
+			end
+		end
+		holder:Destroy()
+	end)
 	if FX.ember then
 		emitOnce(CFrame.new(b), {
 			{

@@ -191,17 +191,20 @@ def prism(d, elev, az):
     best, gap = best.reshape(d.shape[:-1]), gap.reshape(d.shape[:-1])
     c = pts[best]
     g = dirv(0, 20)
-    a = ang(c, g)
-    hue = np.arctan2(c[..., 0], -c[..., 2]) / math.tau + .10 * hash01(best, 3) + c[..., 1] * .18
-    tilt = np.einsum("...k,...k", d, np.cross(c, [0.3, 0.9, 0.1]))                    # a slight gradient inside each facet
-    val = np.clip(.70 + .16 * hash01(best, 5) - .16 * smooth(30, 120, a) + .16 * smooth(34, 8, a) + tilt * .7, .34, 1)
-    sat = np.clip(.26 + .44 * smooth(8, 60, a) + .16 * hash01(best, 8) - .08, .12, .78)
+    # (2026-12-29: from above, the plate of cut stones and this sky were the same picture) one soft run of colours round the sky, deep above and below; the facets are
+    # only a breath in it, so that the crystal floor in front is what one sees
+    soft = d + .16 * (c - d)
+    hue = np.arctan2(soft[..., 0], -soft[..., 2]) / math.tau + soft[..., 1] * .10
+    a = ang(d, g)
+    val = np.clip(.86 - .10 * smooth(12, 60, elev) + .05 * (hash01(best, 5) - .5) + .14 * smooth(46, 6, a), .12, 1)
+    sat = np.clip(.56 - .30 * smooth(40, 4, a), .16, .8)
     col = hsv(hue, sat, val)
-    col = over(col, (255, 255, 255), (gap < .5) * .62)
-    col = over(col, (255, 255, 255), (gap < 1.3) * .16)
+    col = over(col, (52, 40, 146), .94 * smooth(14, 74, elev))
+    col = over(col, (30, 26, 104), .96 * smooth(-2, -46, elev))
+    col = over(col, (255, 255, 255), (gap < .35) * .07)
     a2 = ang(d, g)
     col = over(col, (255, 255, 255), .85 * np.exp(-(a2 / 7) ** 2) + .4 * np.exp(-a2 / 14))
-    col = rays(col, d, g, 26, (255, 255, 255), .26, .5, 4, 80, 9)
+    col = rays(col, d, g, 26, (255, 255, 255), .16, .5, 4, 80, 9)
     return sparkles(col, d, rand_pts(112, 70, el=(-50, 85), r=(0.4, 1.6)), (255, 255, 255))
 
 
@@ -471,6 +474,32 @@ def fire_floor(n):
     return Image.fromarray(np.clip(col * (1 - a) + own * a, 0, 255).astype(np.uint8))
 
 
+def swirl(n):
+    """Epic: the light the cyclone leaves on the floor: three rings that never quite close and the arms between them, white in the middle of the
+    line, violet round it, gone at the rim; sparks of blocks ride on them"""
+    c = n // 2                                                                              # laid in cells of two pixels, as the other floors
+    x, y = grid(n, n)
+    r, a = np.hypot(x, y), np.arctan2(y, x)
+    core, halo = np.zeros((n, n)), np.zeros((n, n))
+    rim = smooth(1.0, .78, r) * smooth(.05, .16, r)
+    for k in range(5):                                                                      # the arms: they wind out and get broader
+        turn = (a - 2.6 * np.log(r + .06) - k * math.tau / 5 + math.pi) % math.tau - math.pi
+        off = np.abs(turn) * r / math.sqrt(1 + 2.6 ** 2)
+        w = .006 + .016 * r
+        core = np.maximum(core, np.exp(-(off / w) ** 2) * (.55 + .45 * (k % 2)))
+        halo = np.maximum(halo, np.exp(-(off / (w * 4.2)) ** 2))
+    for j, (r0, gap) in enumerate(((.3, 1.1), (.56, 2.6), (.82, 4.3))):                     # the rings
+        open_ = np.clip(.5 + .7 * np.cos(a - gap), 0, 1)
+        core = np.maximum(core, np.exp(-((r - r0) / (.007 + .004 * j)) ** 2) * open_)
+        halo = np.maximum(halo, np.exp(-((r - r0) / (.034 + .012 * j)) ** 2) * open_)
+    i, j_ = ((x + 1) / 2 * c / 6).astype(int), ((y + 1) / 2 * c / 6).astype(int)            # sparks, only where the light is
+    spark = (hash01(i * 613 + j_, 5) > .955) * (halo > .3) * .8
+    core = np.clip(core + spark, 0, 1) * rim
+    halo = halo * rim
+    col = np.array((150, 74, 255.)) + (np.array((255, 244, 255.)) - np.array((150, 74, 255.))) * np.clip(core * 1.15, 0, 1)[..., None]
+    return rgba(col, np.clip(core + .5 * halo, 0, 1))
+
+
 def storm_pane(side, n):
     """one half of the sky that breaks: the storm in the films' own block clouds (tools/art/sky_clouds.py StormPane), side L azimuth
     -118..26, side R -26..118, elevation -9..78 up. The eye of the storm is full of stars, so that no pane is a plain colour. The lowest
@@ -501,7 +530,7 @@ def storm_pane(side, n):
 
 
 PICTURES = {"RoseGlass": lambda: rose_glass(1024), "Galaxy": lambda: galaxy(1024), "Aurora": lambda: aurora(1024, 512).transpose(Image.ROTATE_90), "Cracks": lambda: cracks(1024),
-            "StormPaneL": lambda: storm_pane("L", 1024), "StormPaneR": lambda: storm_pane("R", 1024), "Solar_Dn": lambda: fire_floor(1024), "SunSign": lambda: sun_sign(1024)}
+            "StormPaneL": lambda: storm_pane("L", 1024), "StormPaneR": lambda: storm_pane("R", 1024), "Solar_Dn": lambda: fire_floor(1024), "SunSign": lambda: sun_sign(1024), "Swirl": lambda: swirl(1024)}
 
 
 def main():

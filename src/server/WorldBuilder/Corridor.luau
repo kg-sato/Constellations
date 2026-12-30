@@ -112,6 +112,8 @@ local function meshProp(m: Instance, name: string, cf: CFrame, r: number, tint: 
 			end
 			if (name == "TideRing" and d.Name ~= name) or name == "HaloRing" then -- round the whole tunnel their Glow was a flat white shape as Neon
 				d.Material = Enum.Material.SmoothPlastic
+			elseif name == "LightSeed" and d.Name ~= name then -- (Neon is some three times as bright as its colour: the lamps of First Light were bare white discs)
+				d.Color = RGB(136, 72, 24)
 			end
 		end
 	end
@@ -1361,6 +1363,79 @@ local GATE_WALL_DEEP = 90 -- studs before a gate that its wall takes up beside t
 local WALL_HALF = 138.5 -- half a side wall's length along the corridor, at scale 1
 local FLOOR_HALF = 263 -- half a floor piece's length along the corridor
 
+-- the lightning of Thunder Spire (2026-12-29; it was flat strips of one width, many of them joined to nothing): each stroke leaps from the needle of a
+-- spire to a heap of cloud below it, white inside, with side branches, thinner to its end, and lights the rock round it. Two still Beams a stroke: no
+-- script touches them. x and height of both ends in the numbers of StormWall in tools/art/section_walls.py; they stand just before its foremost rock (80
+-- deep), behind which they are not seen from the way
+local SPIRE_BOLTS = { { -65, 256, -44, 100 }, { -107, 184, -86, 58 }, { -22, 170, 3, 86 }, { 28, 238, 53, 110 }, { 75, 204, 95, 54 } }
+-- and on the wall that holds the next gate, where its own four strips were (tools/art/gate_walls.py): from, to, how large
+local GATE_BOLTS = { { Vector3.new(-216, 175, 18), Vector3.new(-184, -55, -12), 0.8 }, { Vector3.new(211, 103, 9), Vector3.new(229, -67, 21), 0.8 }, { Vector3.new(-204, 96, 17), Vector3.new(-150, 9, -12), 0.45 }, { Vector3.new(217, 35, 17), Vector3.new(262, -39, 21), 0.45 } }
+local function spireLight(a: Model)
+	local wall, gate = a:FindFirstChild("StormWall", true), a:FindFirstChild("GateWall_4Glow", true)
+	local ok, ids = pcall(function()
+		return require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UIAssetIds")) :: any
+	end)
+	if not (ok and ids.vfx_bolt_long and ids.vfx_glow) then
+		return -- the model's own stay
+	end
+	local list: { { any } } = {} -- from, to, how large, in the world
+	if wall and wall:IsA("BasePart") then
+		for _, q in SPIRE_BOLTS do
+			local function at(x: number, z: number): Vector3
+				return wall.CFrame * (wall.Size * Vector3.new(-x / 260, (z - 145) / 290, (40 - 87) / 80))
+			end
+			table.insert(list, { at(q[1], q[2]), at(q[3], q[4]), wall.Size.X / 260 })
+		end
+	elseif gate and gate:IsA("BasePart") then
+		for _, q in GATE_BOLTS do
+			local function at(p: Vector3): Vector3
+				return gate.CFrame * (gate.Size * Vector3.new((12 - p.X) / 462.8, (p.Y - 54.1) / 242.6, (5 - p.Z) / 37.5)) + a:GetPivot().LookVector * 14 -- its front looks back along the way
+			end
+			table.insert(list, { at(q[1]), at(q[2]), q[3] })
+		end
+	else
+		return
+	end
+	for _, name in { "StormWallGlow", "GateWall_4Glow" } do
+		local old = a:FindFirstChild(name, true)
+		if old then
+			old:Destroy()
+		end
+	end
+	local hold = dp(a, "SpireLight", Vector3.one * 0.2, CFrame.new(list[1][1]), C.White, nil, nil, 1)
+	hold.CastShadow, hold.CanCollide, hold.CanQuery, hold.CanTouch = false, false, false, false
+	for _, q in list do
+		local k: number = q[3]
+		local a0: Vector3, way: Vector3 = q[1] - hold.Position, q[2] - q[1] -- (it stands upright)
+		local side = way:Cross(Vector3.yAxis):Cross(way).Unit
+		local function spot(at: Vector3): Attachment
+			local n = Instance.new("Attachment")
+			n.Position, n.Parent = at, hold
+			return n
+		end
+		local from, to = spot(a0), spot(a0 + way)
+		local fork0, fork1 = spot(a0 + way * 0.36), spot(a0 + way * 0.62 + (way.Unit:Cross(side) + side * 0.3) * 0.2 * way.Magnitude)
+		-- its light on the rock, the stroke, a second finer one about it, and a branch: breadth of the picture at both ends (the line is about a tenth of it)
+		for i, r in { { ids.vfx_glow, 110, 80, from, to }, { ids.vfx_bolt_long, 56, 20, from, to }, { ids.vfx_bolt_long, 30, 13, from, to }, { ids.vfx_bolt_long, 24, 6, fork0, fork1 } } do
+			local x = Instance.new("Beam")
+			x.Texture, x.Width0, x.Width1, x.Attachment0, x.Attachment1 = r[1], r[2] * k, r[3] * k, r[4], r[5]
+			x.TextureMode, x.TextureLength, x.TextureSpeed = Enum.TextureMode.Stretch, 1, if i == 1 then 0 else 0.35 * (if i == 3 then -1.6 else 1)
+			x.FaceCamera, x.Segments, x.LightEmission, x.LightInfluence, x.Brightness = true, 1, 1, 0, if i == 2 then 1.6 else 1
+			x.Color = if i == 1 then ColorSequence.new(RGB(70, 150, 255)) else ColorSequence.new(RGB(235, 252, 255), RGB(130, 210, 255))
+			x.Transparency = if i == 1 then NumberSequence.new(0.62) else NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(0.06, 0), NumberSequenceKeypoint.new(0.75, 0.1), NumberSequenceKeypoint.new(1, 1) })
+			x.Parent = hold
+		end
+	end
+end
+
+-- the lamps in the walls of First Light (Neon is some three times as bright as its colour: they were bare white discs)
+local function lamps(a: Model)
+	local d = a:FindFirstChild("RadiantWallGlow", true)
+	if d and d:IsA("BasePart") then
+		d.Color = RGB(168, 128, 52)
+	end
+end
+
 local function buildWalls(ctx: Ctx, zone: any, folder: Folder, megaS: number, megaSide: string)
 	local CM = ctx.CorridorMath
 	local name = WALLS[zone.Id]
@@ -1407,6 +1482,8 @@ local function buildWalls(ctx: Ctx, zone: any, folder: Folder, megaS: number, me
 				end
 			end
 			a:PivotTo(CFrame.lookAt(pos, pos + toAxis) * CFrame.Angles(0, turn, 0)) -- the front (-Z) faces the corridor
+			spireLight(a)
+			lamps(a)
 			a.Parent = m
 		end
 	end
@@ -1414,6 +1491,7 @@ local function buildWalls(ctx: Ctx, zone: any, folder: Folder, megaS: number, me
 		local gateWall = Util.Asset(ctx, "CorridorProps", "GateWall_" .. zone.Id + 1)
 		if gateWall then
 			gateWall:PivotTo(CM.frameAt(zone.EndS) * CFrame.Angles(0, math.pi, 0)) -- built at stud scale round the gate's middle
+			spireLight(gateWall)
 			gateWall.Parent = m
 		else
 			Util.Warn(ctx, "gate wall asset missing: GateWall_" .. zone.Id + 1)
@@ -1462,6 +1540,8 @@ local function buildFloor(ctx: Ctx, zone: any, folder: Folder)
 		local pos: Vector3 = CM.worldPos(s, ox, -drop)
 		-- front (-Z) looks up at the route, the wall's skyline edge points back down the route
 		a:PivotTo(CFrame.lookAt(pos, pos + up, -fwd) * CFrame.Angles(0, 0, if i % 2 == 0 then math.pi else 0))
+		spireLight(a)
+		lamps(a)
 		a.Parent = m
 	end
 end
@@ -1539,13 +1619,15 @@ end
 -- { mesh, tint, glow }. tint multiplies the mesh's vertex colours and colours its debris, glow is its Neon chunk and
 -- its light (PlasmaMine only: brass in the Chrono Sanctum, so the spinning mine reads as a cog, violet-black in the
 -- Starsea Lagoon as a sea urchin). Sections 6-10, 12, 14 and 16 keep the void rift, Mount Olympus the thunderhead.
+-- 2026-12-29: where the walls are violet themselves (6, 9, 16) the violet rift was lost before them: there it is red, which none of the three wears
+local DANGER = RGB(255, 74, 62)
 local STORMS: { { any } } = {
-	{ "StormAnvil" }, { "StormAnvil" }, { "StormAnvil" }, { "PlasmaMine" }, { "CryoShard" }, { "VoidRift" },
-	{ "VoidRift" }, { "VoidRift" }, { "VoidRift" }, { "VoidRift" }, { "StormAnvil" }, { "VoidRift" },
+	{ "StormAnvil" }, { "StormAnvil" }, { "StormAnvil" }, { "PlasmaMine" }, { "CryoShard" }, { "VoidRift", DANGER, RGB(255, 70, 60) },
+	{ "VoidRift" }, { "VoidRift" }, { "VoidRift", DANGER, RGB(255, 70, 60) }, { "VoidRift" }, { "StormAnvil" }, { "VoidRift" },
 	{ "PlasmaMine", RGB(255, 206, 120), RGB(64, 224, 200) },
 	{ "VoidRift" },
 	{ "PlasmaMine", RGB(70, 50, 110), RGB(255, 120, 110) },
-	{ "VoidRift" },
+	{ "VoidRift", DANGER, RGB(255, 70, 60) },
 }
 local function buildCloud(ctx: Ctx, item: any, zone: any): Model
 	local CM = ctx.CorridorMath
@@ -1576,7 +1658,10 @@ local function buildCloud(ctx: Ctx, item: any, zone: any): Model
 		if kind == "VoidRift" then
 			Util.Fit(asset, 2.3 * R)
 			asset:PivotTo(frame * CFrame.Angles(0, math.pi, 0)) -- mesh front (-Z) turned to face the incoming flyer
-			light(RGB(230, 90, 255), 2.5, 2.2 * R)
+			if dye then
+				body.Color = dye
+			end
+			light(glow or RGB(230, 90, 255), 2.5, 2.2 * R)
 			Util.SpinBlades({ body }, frame.Position, frame.LookVector)
 		elseif kind == "CryoShard" then
 			Util.Fit(asset, 2 * R)

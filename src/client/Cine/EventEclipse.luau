@@ -10,6 +10,8 @@
 -- The shadow on the land is a volume, long dark blocks lying in the climb of the valley: so its edge bends over all that stands in its way.
 -- Cine/EventFilm asks for the film and hands over what it has measured (c); the sky is Flight/EventArrival's, on this film's clock.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 local FlightFilm = require(script.Parent:WaitForChild("FlightFilm"))
 local Flight = script.Parent.Parent:WaitForChild("Flight")
 local FXKit = require(Flight:WaitForChild("FXKit"))
@@ -217,17 +219,22 @@ function EventEclipse.Play(c)
 		q.P.Transparency = if (spot - foot):Dot(F) > gone then 1 else 0 -- the edge has passed it
 	end
 
-	------------------------------------------------------------------------------------------------ petals
+	------------------------------------------------------------------------------------------------ petals of light: splinters of crystal, a dark and a light side, glowing edges
 
 	local rnd = Random.new(4)
+	local sets = ReplicatedStorage:FindFirstChild("Assets") and ReplicatedStorage.Assets:FindFirstChild("FilmSets")
+	local shard = sets and sets:FindFirstChild("EventShard")
 	local petals, parts, off, of, cfs = {}, {}, {}, {}, {}
 	for i = 1, if FXKit.DeviceScale < 1 then 18 else 30 do
 		local a, r = rnd:NextNumber(0, 6.283), 2.6 + 6.5 * math.sqrt(rnd:NextNumber())
-		local g = { CF = CF(foot), A = a, R = r, High = rnd:NextNumber(2, 9.6), Yaw = rnd:NextNumber(0, 6.28), I = i, Near = V(rnd:NextNumber(-0.9, 0.9), rnd:NextNumber(0, 1), rnd:NextNumber(7, 26)) }
+		local g = { CF = CF(foot), A = a, R = r, High = rnd:NextNumber(2, 9.6), Yaw = rnd:NextNumber(0, 6.28), I = i, Near = V(rnd:NextNumber(-0.9, 0.9), rnd:NextNumber(0, 1), rnd:NextNumber(13, 34)) }
 		local k, color = rnd:NextNumber(0.9, 1.4) * h, PETALS[i % 3 + 1]
-		for _, q in { { V(0.36, 0.07, 0.4), CFrame.identity }, { V(0.26, 0.075, 0.26), CF(0, 0, -0.2 * k) * ANG(0, rad(45), 0) } } do
-			table.insert(parts, part(q[1] * k, color, CF(foot)))
-			table.insert(off, q[2])
+		for _, d in if shard then shard:GetChildren() else {} do
+			local p = d:Clone()
+			p.Size, p.Color, p.CFrame = d.Size * (0.78 * k), if d.Material == Enum.Material.Neon then ROSE:Lerp(PALE, 0.5) else color, CF(foot)
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Transparency, p.Parent = true, false, false, false, false, 0, set
+			table.insert(parts, p)
+			table.insert(off, ANG(rad(90), 0, 0) * CF(d.Position * (0.78 * k)))
 			table.insert(of, g)
 		end
 		table.insert(petals, g)
@@ -269,6 +276,12 @@ function EventEclipse.Play(c)
 
 	local AWAY = CFrame.lookAt(Vector3.zero, -F) -- his back to the sun
 	local valley = c.Clear(E3 + U * 4, V(0, 0.466, -1), 16) -- over the gate the lens looks at the black sun, and nothing stands before it
+	local sails = { Parts = {}, Fx = {} } -- the gate's mill turns right under that lens: the end of a blade looked in from below as an empty square
+	for _, b in game:GetService("CollectionService"):GetTagged("SpinBlade") do
+		if math.abs(b.Position.X) < 15 and (b.Position - E3).Magnitude < 75 then
+			table.insert(sails.Parts, b)
+		end
+	end
 	local function hero(t)
 		local x = t - K
 		if t < SKY then -- he waddles from foot to foot like something big
@@ -405,6 +418,7 @@ function EventEclipse.Play(c)
 			drift(t, dt, me.Position)
 			valley.Step()
 			valley.Hide(t > SKY and x < HIM)
+			FlightFilm.Hide(sails, t > SKY and x < HIM)
 			local q = front(t)
 			if t < SKY then
 				local _, far = edge(t)
@@ -511,6 +525,7 @@ function EventEclipse.Play(c)
 		Done = function()
 			shadows(true)
 			valley.Hide(false)
+			FlightFilm.Hide(sails, false)
 			set:Destroy()
 			c.Land()
 		end,

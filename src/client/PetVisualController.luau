@@ -8,7 +8,9 @@
 --       pet's PlayRarityVFX. Cleared on Signals.RevealFinished, on FlightState "Hub", or after 70 s.
 --   PlayRarityVFX(model, rarity, view?), PlayRevealBurst(position, rarity), MoveRevealPet(model, cf, raw?) -> old base
 --   CreateViewportPreview(vf, speciesId, scale?, mutMod?) / CreateWingPreview(vf, tier) -> cleanup()
---   CardPet(vf, every, paint?) -> cleanup()   the pet that stands in vf already lives there as in the world (UI/EggCard)
+--   PetPicture(vf, id, mutMod?, dark?, foot?) -> boolean   the pet as a picture in place of its model (Pets/PetPicture); false = there is none
+--   RegisterTile(vf, alive?)                  a still pet in a grid that comes alive now and then; alive = always ("hello": it drops in and greets)
+--   CardPet(vf, every, paint?) -> cleanup()   the pet that stands in vf already lives there as in the world (no window uses it since UI/EggCard has pictures)
 -- Runtime: a follower for every player with EquippedPetSpecies (local every frame, others <= 30 Hz within 150 studs;
 -- flying species hover, ground species walk and run; the local pet trails the player during flight) and the pen pets from
 -- workspace.Plots.Plot_<i>.Pedestal_<k> attributes (Day 10: they walk round the plot, see Pets/PenWalk).
@@ -39,6 +41,7 @@ local PenWalk = require(PetsDir:WaitForChild("PenWalk", 10) :: ModuleScript)
 -- Day 21 (qa/canvas/15-pet-animations): the life layer (lids, springs, family verbs) and its menu and pen directors
 local PetLife = require(PetsDir:WaitForChild("PetLife", 10) :: ModuleScript)
 local PetMenuLife = require(PetsDir:WaitForChild("PetMenuLife", 10) :: ModuleScript)
+local PetPicture = require(PetsDir:WaitForChild("PetPicture", 10) :: ModuleScript) :: any
 local PetPenLife = require(PetsDir:WaitForChild("PetPenLife", 10) :: ModuleScript)
 local PetEyes = require(PetsDir:WaitForChild("PetEyes", 10) :: ModuleScript)
 local WorldConfig = require(Config:WaitForChild("WorldConfig", 10) :: ModuleScript)
@@ -170,7 +173,7 @@ local revealDrivenUntil = 0
 local popStyles: { [Model]: any } = {}
 local previews: { Preview } = {}
 -- Day 21 (PERF board v1-06): grid tiles that may come alive (the hovered one, and two in turn for 3 s each; one on a phone)
-type Tile = { vf: ViewportFrame, hover: boolean, untilT: number, offT: number?, model: Model?, pivot: CFrame, rig: Rig?, actor: any, menu: any }
+type Tile = { vf: ViewportFrame, hover: boolean, alive: string?, greets: number?, untilT: number, offT: number?, model: Model?, pivot: CFrame, rig: Rig?, actor: any, menu: any }
 local tiles: { [ViewportFrame]: Tile } = {}
 local tileOrder: { ViewportFrame } = {}
 local rr = 0
@@ -311,7 +314,7 @@ end
 type Glow = { h: Highlight, model: Model, at: BasePart, on: boolean, far: number }
 local glows: { Glow } = {}
 local glowNext = 0
-type Rainbow = { parts: { BasePart }, h: Highlight?, sat: number, mul: number, hues: NumberRange? }
+type Rainbow = { parts: { BasePart }, h: Highlight?, pic: any, sat: number, mul: number, hues: NumberRange? }
 local rainbows: { Rainbow } = {}
 
 local function stepGlows(now: number, eye: Vector3)
@@ -420,6 +423,23 @@ local function applyMutation(model: Model, mut: string, isAsset: boolean, scale:
 	end
 end
 
+-- a pet as a picture (Kit.petPicture), in the colours applyMutation gives its model: they lie over a grey picture of it. A snowy pet keeps its own
+local function greyStyle(mut: string?): MutStyle?
+	local st = if mut and mut ~= "None" and PetsConfig.Mutations[mut] then MUT_STYLE[mut] or MUT_DEFAULT else nil
+	return if st and not st.own then st else nil
+end
+function M.PetPicture(vf: ViewportFrame, id: string, mut: string?, dark: boolean?, foot: number?): boolean
+	local st, pet = if dark then nil else greyStyle(mut), PetsConfig.Get(id)
+	local pic = PetPicture.Show(vf, id, { Grey = st ~= nil, Dark = dark, Fly = pet ~= nil and pet.Flying, Foot = foot })
+	if pic and st then
+		pic:Paint(st.tint or WHITE:Lerp(PetsConfig.Mutations[mut :: string].Color, st.mul))
+		if st.rainbow then
+			table.insert(rainbows, { parts = {}, pic = pic, sat = st.rainbow, mul = st.mul, hues = st.hues })
+		end
+	end
+	return pic ~= nil
+end
+
 -- Rainbow pets cycle hue; entries drop out once their parts are destroyed.
 local function stepRainbows(now: number)
 	-- 15 Hz: the hue takes 5 s per turn, so the steps do not show, and a full server of Rainbow pedestal pets cost about
@@ -432,12 +452,15 @@ local function stepRainbows(now: number)
 	local tide = 0.5 - 0.5 * math.cos(now * 0.6)
 	for i = #rainbows, 1, -1 do
 		local r = rainbows[i]
-		if r.parts[1].Parent == nil then
+		if r.pic and r.pic.Frame.Parent == nil or not r.pic and r.parts[1].Parent == nil then
 			table.remove(rainbows, i)
 		else
 			local c = Color3.fromHSV(if r.hues then r.hues.Min + (r.hues.Max - r.hues.Min) * tide else hue, r.sat, 1)
 			if not (r.hues and r.h) then
 				local tint = WHITE:Lerp(c, r.mul)
+				if r.pic then
+					r.pic:Paint(tint)
+				end
 				for _, part in r.parts do
 					part.Color = tint
 				end
@@ -1077,8 +1100,10 @@ function M.PreviewReact(vf: ViewportFrame?, kind: string, at: GuiObject?, to: Gu
 			return
 		end
 	end
-	local t = tiles[vf]
-	if t and t.menu then
+	local t, pic = tiles[vf], PetPicture.Of(vf)
+	if pic then
+		pic:Hop()
+	elseif t and t.menu then
 		t.menu:React(kind)
 	end
 end
@@ -1245,6 +1270,9 @@ end
 function M.SpawnAerialPet(rp: any, cf: CFrame, delay: number?, opts: { Hold: number?, View: Vector3?, MinSpan: number?, MinSeat: number?, Swoop: number?, Grow: boolean?, Ridden: boolean?, Walk: boolean?, GroundY: number? }?): Model?
 	if type(rp) ~= "table" or type(rp.SpeciesId) ~= "string" or not revealFolder then
 		return nil
+	end
+	if rp.IsNew ~= nil then -- a pet just won: the card at the end of its film shows its picture (UI/PetCard)
+		PetPicture.Fetch(rp.SpeciesId, greyStyle(rp.MutMod) ~= nil)
 	end
 	local sizeScale = tonumber(rp.Scale) or 1
 	local model = M.BuildPetModel(rp.SpeciesId, sizeScale, if type(rp.MutMod) == "string" then rp.MutMod else "None")
@@ -2787,7 +2815,7 @@ end
 -- frame loop ------------------------------------------------------------------------------------------------------
 
 -- a preview spins only while it can be seen: every GuiObject up to its ScreenGui visible and that gui enabled
-local function onScreen(vf: ViewportFrame): boolean
+local function onScreen(vf: GuiObject): boolean
 	local node: Instance? = vf
 	while node and not node:IsA("LayerCollector") do
 		if node:IsA("GuiObject") and not node.Visible then
@@ -2799,7 +2827,7 @@ local function onScreen(vf: ViewportFrame): boolean
 end
 
 -- a tile can be seen: on screen and inside the scrolling list that holds it
-local function tileSeen(vf: ViewportFrame): boolean
+local function tileSeen(vf: GuiObject): boolean
 	if not onScreen(vf) then
 		return false
 	end
@@ -2836,11 +2864,18 @@ local function tileStop(t: Tile)
 end
 
 -- Day 21 (PERF board v1-06, react board v1-03): a grid tile registered by a screen; LiveTile(vf, true) while it is hovered
-function M.RegisterTile(vf: ViewportFrame)
+-- alive (2026-12-29) = all the time, a card's own pet: "quiet", or "hello": it drops in and greets, as the live previews do
+function M.RegisterTile(vf: ViewportFrame, alive: string?)
 	if tiles[vf] then
 		return
 	end
-	tiles[vf] = { vf = vf, hover = false, untilT = 0, pivot = CFrame.new() }
+	tiles[vf] = { vf = vf, hover = false, alive = alive, untilT = 0, pivot = CFrame.new() }
+	local pic = PetPicture.Of(vf)
+	if alive == "hello" and pic and not (ctx and ctx.State.Settings.ReducedMotion == true) then
+		pic:Drop()
+		pic:Pose()
+		tiles[vf].greets = 0
+	end
 	table.insert(tileOrder, vf)
 	vf.Destroying:Connect(function()
 		local t = tiles[vf]
@@ -2859,6 +2894,9 @@ function M.LiveTile(vf: ViewportFrame, on: boolean)
 	M.RegisterTile(vf)
 	local t = tiles[vf]
 	t.hover = on
+	if on and PetPicture.Of(vf) then
+		PetPicture.Of(vf):Hop()
+	end
 	if t.menu then
 		t.menu.hover = on
 		if on then
@@ -2884,7 +2922,8 @@ local function stepTiles(dt: number, now: number, reduced: boolean)
 			end
 			tileRR = tileRR % n + 1
 			local t = tiles[tileOrder[tileRR]]
-			if t and not t.hover and tileSeen(t.vf) and tileModel(t.vf) then
+			local pic = t and PetPicture.Of(t.vf)
+			if t and not t.hover and not t.alive and tileSeen(if pic then pic.Frame else t.vf) and (pic or tileModel(t.vf)) then
 				t.untilT = now + TILE_TURN
 				picked += 1
 			end
@@ -2895,7 +2934,23 @@ local function stepTiles(dt: number, now: number, reduced: boolean)
 		touched = touched or (TOUCH and t.hover)
 	end
 	for vf, t in tiles do
-		local want = (t.hover or (now < t.untilT and not touched)) and tileSeen(vf)
+		local pic = PetPicture.Of(vf)
+		local want = (t.hover or t.alive or (now < t.untilT and not touched)) and tileSeen(if pic then pic.Frame else vf)
+		if pic then
+			local was = t.greets
+			if was and want then -- the sounds of PetMenuLife's "enter" and "hello"
+				t.greets = was + dt
+				if was < 0.3 and was + dt >= 0.3 then
+					petSfx("BodyThud", { Volume = 0.3 })
+				elseif was + dt >= 1.1 then
+					t.greets = nil
+					pic:Hop()
+					petSfx("PetGreet", { Volume = 0.35 })
+				end
+			end
+			pic:Step(dt, want, reduced)
+			continue
+		end
 		if not want and not t.menu then
 			continue
 		end

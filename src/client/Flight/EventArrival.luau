@@ -1049,8 +1049,63 @@ local function begin(State: any)
 	RunService:BindToRenderStep("ConstellationBoreas", Enum.RenderPriority.Camera.Value + 5, PerfStats.Wrap("Boreas", frame))
 end
 
+-- a cap of snow on the trees, terraces and cliffs one sees from the hub, or none any more (tools/art/film_props.py snow(): the model Snow_<piece> lies round
+-- the middle of the piece of that name). They are copies of our own, laid over the scenery a few a frame: nothing of the place is changed
+local CAP = RGB(214, 220, 232) -- as the lawns: brighter it burns out
+local FAR_OFF = { HubSurroundFar = true, VoxIsland = true, VoxIslandBig = true, VoxTree = true, VoxTreePink = true, TieredIsle = true } -- a phone goes without
+local caps: Folder? = nil
+local function cap(on: boolean, seconds: number, wait: number)
+	if on and caps then
+		return
+	end
+	local old = caps
+	caps = nil
+	if old then
+		for _, p in old:GetChildren() do
+			TweenService:Create(p, TweenInfo.new(seconds), { Transparency = 1 }):Play()
+		end
+		task.delay(seconds + 0.1, old.Destroy, old)
+	end
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local sets = assets and assets:FindFirstChild("FilmSets")
+	if not (on and sets) then
+		return
+	end
+	local f = Instance.new("Folder")
+	f.Name, f.Parent = "EventSnow", workspace
+	caps = f
+	task.spawn(function()
+		local start, n = os.clock(), 0
+		local valley = workspace:FindFirstChild("SkyCorridor")
+		valley = valley and valley:FindFirstChild("FloatingDecor")
+		for _, root in { workspace:FindFirstChild("HubIsland"), valley and valley:FindFirstChild("Zone_1") } :: { Instance } do
+			for _, d in root:GetDescendants() do
+				local src = if d:IsA("MeshPart") and not (FXKit.DeviceScale < 1 and FAR_OFF[d.Name]) then sets:FindFirstChild("Snow_" .. d.Name) else nil
+				local s = src and src:FindFirstChildWhichIsA("MeshPart")
+				if s then
+					local of = d :: MeshPart
+					local k = of.Size / of.MeshSize
+					local p = s:Clone()
+					p.Size, p.CFrame, p.Color, p.Transparency = s.Size * k, of.CFrame * CFrame.new(s.Position * k), CAP, 1
+					p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+					p.Parent = f
+					TweenService:Create(p, TweenInfo.new(seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.Out, 0, false, math.max(wait - os.clock() + start, 0)), { Transparency = 0 }):Play()
+					n += 1
+					if n % 12 == 0 then
+						task.wait()
+						if caps ~= f then
+							return
+						end
+					end
+				end
+			end
+		end
+	end)
+end
+
 -- the hub's lawns turn white, or get back what they had
 local function whiten(on: boolean, seconds: number, wait: number)
+	cap(on, seconds, wait)
 	local function each(p: Instance?)
 		if p and p:IsA("BasePart") then
 			lawns[p] = lawns[p] or p.Color

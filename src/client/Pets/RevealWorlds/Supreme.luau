@@ -69,8 +69,10 @@ function World.Prepare(env: any)
 	local r: any = { set = set, walls = {}, floor = {}, beams = {}, crystals = {}, facets = {}, shards = {} }
 	env.Rare = r
 	local C = env.Marks.Cloud
+	r.seams = {}
 	for i = 1, 8 do
 		r.walls[i] = set:Piece("Wedge")
+		r.seams[i] = set:Piece("WedgeEdge") -- the light that runs between its stones
 		r.floor[i] = set:Piece("Tile")
 		for p, k in { [r.walls[i]] = 0.16, [r.floor[i]] = 0.3 } do
 			if p.Part then
@@ -79,8 +81,13 @@ function World.Prepare(env: any)
 		end
 	end
 	r.spark = set:Piece("ShardLong", { Scale = 0.55, Material = Enum.Material.Neon })
-	set:Trail(r.spark, 3.4, 0.5, ColorSequence.new(WHITE, RGB(190, 214, 255)))
-	r.thread = set:Ribbon(V(0, 0, 0), V(0, 130, 0), V(0, 270, 0), V(0, 420, 0), { Texture = Kit.Ray, Width = 2.2, WidthEnd = 7, Bright = 2.6, Segments = 4, Face = true, Root = true })
+	local tail = set:Trail(r.spark, 3.4, 0.5, ColorSequence.new(WHITE, RGB(190, 214, 255)))
+	if tail then
+		tail.Enabled = false -- not before it is in its place: it drew a bent white rod on its way there
+		r.halo = Kit.Shine.Halo(r.spark.Part, { Color = RGB(168, 200, 255), Size = 64, Alpha = 0.85, Star = true })
+	end
+	r.torch = set:Lamp(60, RGB(176, 206, 255), 0) -- the clouds it comes through take its light
+	r.thread = set:Ribbon(V(0, 0, 0), V(0, 130, 0), V(0, 270, 0), V(0, 420, 0), { Texture = Kit.Ray, Width = 0.7, WidthEnd = 8, Bright = 2.6, Segments = 4, Face = true, Root = true })
 	for i = 1, 8 do -- one beam for each eighth of the wheel, along +X of its holder
 		r.beams[i] = set:Ribbon(V(0, 0, 0), V(90, 0, 0), V(190, 0, 0), V(300, 0, 0), { Texture = Kit.Ray, Width = 2, WidthEnd = 40, Bright = 1.7, Segments = 6, Face = true, Root = true, Color = ColorSequence.new(HUE[i]) })
 	end
@@ -197,7 +204,7 @@ function World.Film(env: any, short: boolean)
 		{ "fold", 0, Sfx = "StoneRise", Act = { "prismCarry", 0.35 }, Shake = { 0.9, 2.2 }, Gaze = false, Do = function()
 			env.Face("wince")
 			env.AvatarAt(CFrame.lookAt(A, A + V(0.4, 0, 1))) -- to the lens: both hands under the falling sky
-		end },
+		end, Light = { { Brightness = 1.5, Ambient = RGB(150, 152, 184), OutdoorAmbient = RGB(178, 182, 216) }, 0.5 } }, -- (the walls stand with their backs to the sun)
 		{ "fold", 0.7, Sfx = "WhooshBig" },
 		{ "fold", 2.25, Sfx = "HitBoom", Gap = true, Shake = { 1.8, 0.7 } },
 		{ "mirror", 0, Sfx = "CrystalRing", Act = { "prismFlower", 0.01 }, Gaze = false, Do = function()
@@ -297,7 +304,14 @@ function World.Step(env: any, film: any, dt: number)
 	local drop = Kit.lerp(300, C.Y, Kit.into(w, 0, AT.dive + 1.95, 1.7))
 	if w < AT.dive + 1.95 then
 		set:Put(r.spark, CFrame.new(0, drop, 0) * CFrame.Angles(math.pi, w * 5, 0))
+		set:Put(r.torch, CFrame.new(5, drop - 16, 9))
+		r.torch.Light.Brightness = 5 + 1.5 * math.sin(w * 21)
+		if r.spark.Trail then
+			r.spark.Trail.Enabled = w > 0.06
+			r.halo.Size(Kit.lerp(64, 22, Kit.smooth(w, AT.dive + 0.9, AT.dive + 1.8)))
+		end
 	else
+		r.torch.Light.Brightness = 0
 		set:Hide(r.spark)
 	end
 	-- it tears the storm open where it comes through, and a coloured sky looks in; then the clouds rush together again over the lens,
@@ -314,7 +328,7 @@ function World.Step(env: any, film: any, dt: number)
 		local n = since * 3.2
 		env.Set.Glow(HUE[math.floor(n) % 7 + 1]:Lerp(HUE[(math.floor(n) + 1) % 7 + 1], n % 1), 0.5 * math.min(1, since * 6))
 	end
-	set:Put(r.thread, CFrame.new(C))
+	set:Put(r.thread, CFrame.new(C.X, math.max(drop, C.Y), C.Z)) -- it hangs on the shard's tip: standing from the first moment it went through the shut roof of cloud as a rod cut off square
 	set:Unroll(r.thread, if w >= AT.wheel then 0 else 1)
 
 	-- the beams stand round the thread like a shut umbrella, open and fall one after the other, each along its own eighth
@@ -382,7 +396,10 @@ function World.Step(env: any, film: any, dt: number)
 			local flash = if w < AT.fold then math.exp(-math.abs(w - (AT.wheel + 0.25 + i * 0.2)) * 9) else 0
 			local wall, tile = r.walls[i], r.floor[i]
 			if wall.Part then
-				wall.Part.Color = color:Lerp(WHITE, flash * 0.7)
+				wall.Part.Color = color:Lerp(WHITE, 0.14 + flash * 0.56)
+			end
+			if r.seams[i].Part then -- (neon comes out about three times as bright as its colour)
+				r.seams[i].Part.Color = Color3.new():Lerp(color:Lerp(WHITE, 0.42), 0.62 + 0.3 * flash)
 			end
 			if tile.Part then
 				tile.Part.Color = color:Lerp(WHITE, 0.25 + flash * 0.5)
@@ -394,7 +411,9 @@ function World.Step(env: any, film: any, dt: number)
 			end
 			local yaw = CFrame.Angles(0, i * math.pi / 4 + turn, 0)
 			set:Put(tile, yaw)
-			set:Put(wall, yaw * CFrame.new(HINGE, -0.5, 0) * CFrame.Angles(0, 0, phi) * CFrame.new(-HINGE, 0, 0))
+			local stands = yaw * CFrame.new(HINGE, -0.5, 0) * CFrame.Angles(0, 0, phi) * CFrame.new(-HINGE, 0, 0)
+			set:Put(wall, stands)
+			set:Put(r.seams[i], stands)
 		end
 	end
 

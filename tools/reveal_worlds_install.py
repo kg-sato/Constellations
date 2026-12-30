@@ -27,7 +27,7 @@ LOG = DIR / "installed.json"
 MINE = ("Stage", "Sacred", "Divine", "Celestial", "Eternal", "Cosmic", "Supreme", "Secret", "Ascended", "Primordial")
 SKIES = ("Dawn", "Trails", "Night", "Hours", "Deep", "Prism", "Void", "Zenith", "Unlit", "FirstFire")
 BORROWED = {"Solar": ROOT / "assets" / "sky_events" / "uploads.json"}  # painted and uploaded for the sky events
-PICTURES = ("RoseGlass", "Galaxy", "Aurora", "Cracks", "StormPaneL", "StormPaneR", "Solar_Dn", "SunSign", *("Rim" + w for w in MINE[1:]))
+PICTURES = ("RoseGlass", "Galaxy", "Aurora", "Cracks", "StormPaneL", "StormPaneR", "Solar_Dn", "SunSign", "Swirl", *("Rim" + w for w in MINE[1:]))
 
 STAGE = r"""
 local RS = game:GetService("ReplicatedStorage")

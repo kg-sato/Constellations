@@ -3,12 +3,15 @@
 -- him, hides a change of place or light behind it, and is torn open in a ring where he comes through. It is made of 44
 -- lumps that reach into one another, each a cloud of soft cubes on every side, so a torn rim is cubes too (tools/art/film_clouds.py wall()), with the light of the screen's clouds baked
 -- into its colours (UI/CloudCover), and a lamp on the side he comes out on throws light along them. Built once and kept.
---   CloudWall.Build()                   ahead of time (some 50 parts, 45 000 triangles)
+--   CloudWall.Build()                   ahead of time (some 50 parts, 63 000 triangles)
 --   CloudWall.Tint(color, light?)       the clouds' colour and the lamp's
 --   CloudWall.Move(frame, t, gather, open?, hx?, hy?, fat?, bits?)   shows it in `frame` (X right, Y up, the look = the way through it):
 --       gather 0..1 = the lumps rushing in; open = seconds since it was punched at (hx, hy), nil = shut; fat = the wall's size;
 --       bits = small ones are thrown on ahead: { the lens, him }, for they keep off the line between the two
 --   CloudWall.Hide()
+--   CloudWall.Skin(part)                lays small soft cubes over a great cloud's faces (its lumps, Sea, SeaFar): FilmSets.CloudTile, a picture that tiles
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 local FlightFilm = require(script.Parent:WaitForChild("FlightFilm"))
 local CutsceneArt = require(script.Parent.Parent:WaitForChild("Pets"):WaitForChild("CutsceneArt"))
 
@@ -27,6 +30,15 @@ local size, tint = 1, WHITE
 local function smooth(u)
 	u = math.clamp(u, 0, 1)
 	return u * u * (3 - 2 * u)
+end
+
+function CloudWall.Skin(p)
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local skin = assets and assets:FindFirstChild("FilmSets") and assets.FilmSets:FindFirstChild("CloudTile")
+	if skin and p then
+		skin:Clone().Parent = p
+	end
+	return p
 end
 
 function CloudWall.Build()
@@ -52,20 +64,20 @@ function CloudWall.Build()
 			return false
 		end
 		p.Name, p.Parent = "WallCloud", folder
+		CloudWall.Skin(p)
 		local r = math.max(math.sqrt(at.X * at.X + at.Y * at.Y), 1)
 		table.insert(parts, p)
 		table.insert(cfs, AWAY)
 		table.insert(list, { at = at, r = r, Size = p.Size, Spin = draw(-1, 1), Late = 0.3 * math.clamp(1 - r / 170, 0, 1), Fast = draw(70, 150), Bit = bit })
 		return true
 	end
-	local kind = if CutsceneArt.FilmCloud("T01") then "T%02d" else "W%02d" -- W = the lumps before 29 December, until the new ones are installed
 	repeat
-		local name = string.format(kind, #list + 1)
+		local name = string.format("T%02d", #list + 1)
 		local _, at = CutsceneArt.FilmCloud(name)
 	until not add(name, 1, at, false)
 	for _ = 1, BITS do
 		local a, r = draw(0, 2 * math.pi), draw(3, 9)
-		add("Wad1", draw(0.4, 0.8), V(math.cos(a) * r, math.sin(a) * r, -4), true)
+		add("T05", draw(0.12, 0.23), V(math.cos(a) * r, math.sin(a) * r, -4), true) -- a lump made small: one of these comes close to the lens, and it was a bare block there
 	end
 end
 

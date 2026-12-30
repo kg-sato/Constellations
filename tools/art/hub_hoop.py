@@ -1,6 +1,7 @@
 """hub_hoop (owner, 2026-12-29: "make small details ... higher quality"): the hoop of block cloud over the launch pad that he flies through at the start,
-three of them in a row (WorldBuilder/Hub.luau, "BoostRing"). They were thin wire, then a circle of loose boxes. One closed skin of soft-edged blocks with
-the light of the game's clouds baked in, a few of its blocks in the sky's blue. In the game's axes, its middle at the origin, he flies along Z.
+three of them in a row (WorldBuilder/Hub.luau, "BoostRing"). They were thin wire, then a circle of loose boxes, then blocks of random size pushed into each
+other ("like knotted sausages"). Now an even wreath: fat round puffs of two sizes in turn, one after the other, and in every gap on the inner side a small one
+in the sky's blue. One closed skin with the light of the game's clouds baked in. In the game's axes, its middle at the origin, he flies along Z.
     blender -b --factory-startup -t 4 -P tools/art/hub_hoop.py      then: python tools/hub_props_swap.py CloudHoop"""
 import json
 import math
@@ -22,17 +23,14 @@ import tempfile  # noqa: E402
 BLUE = ((96, 178, 244), (176, 228, 255))
 R = 6.7
 S.new_scene()
-rng = np.random.default_rng(11)
-h = K.Heap(air(WHITE, 2 * R + 3, -R - 1.5, 1.35), bevel=.2)
-N = 17
+h = K.Heap(air(WHITE, 2 * R + 3, -R - 1.5, 1.35), bevel=.3)
+N = 16
 for i in range(N):
-    a = 2 * math.pi * (i + rng.uniform(-.16, .16)) / N
-    big = (2.9, 2.2, 3.3, 2.5)[i % 4] * rng.uniform(.94, 1.06)
-    r = R + rng.uniform(-.2, .25)
-    h.add((r * math.cos(a), rng.uniform(-.15, .15), r * math.sin(a)), (big * .92, big * .86, big * 1.12), (*rng.uniform(-7, 7, 1), math.degrees(-a) + rng.uniform(-9, 9), rng.uniform(-8, 8)), BLUE if i % 6 == 2 else None)
-    if i % 2 == 0:                                                                   # a small one that sits on the outer side, before or behind
-        b, q = a + rng.uniform(.1, .2), r + rng.uniform(.9, 1.3)
-        h.add((q * math.cos(b), (-1) ** (i // 2) * .75, q * math.sin(b)), (1.5, 1.4, 1.5), tuple(rng.uniform(-14, 14, 3)), BLUE if i % 6 == 0 else None)
+    a, big = 2 * math.pi * i / N, (3.15, 2.55)[i % 2]
+    turn = (0, math.degrees(-a), 0)
+    h.add((R * math.cos(a), 0, R * math.sin(a)), (big, big * .92, big * 1.04), turn)
+    b = 2 * math.pi * (i + .5) / N
+    h.add(((R - 1.0) * math.cos(b), 0, (R - 1.0) * math.sin(b)), (1.65, 1.95, 1.65), (0, math.degrees(-b), 0), BLUE)
 v, f, col, nor = K.lit([h.mesh()], most=2.4, reach=2 * R, gain=1.5)[0]
 print("triangles", len(f), "size", v.max(0) - v.min(0))
 K.OUT = tempfile.mkdtemp()

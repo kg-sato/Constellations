@@ -231,7 +231,7 @@ local KIND_LOOK = { -- Pop tile colour and icon by gift kind (PlaytimeScreen's c
 	Money = { Color3.fromHex("#FF8C2E"), "icon_cash_sack" }, -- the boosts (PlaytimeScreen's colours)
 	Train = { Color3.fromHex("#4FA8FF"), "icon_wingpower" },
 	Luck = { Color3.fromHex("#7DF27A"), "icon_luck" },
-	SaveAll = { Color3.fromHex("#FF6FA8"), "icon_pets" },
+	SaveAll = { Color3.fromHex("#FF6FA8"), "icon_save3" },
 }
 
 local function tile(kind, text, count)
@@ -260,7 +260,7 @@ local function giftTiles(opened, money)
 		table.insert(tiles, tile("Stardust", "+$" .. UITheme.fmtShort(dust), dust))
 	end
 	if saves > 0 then
-		table.insert(tiles, tile("SaveAll", "SAVE ALL 3\nx" .. saves))
+		table.insert(tiles, tile("SaveAll", "SAVE ALL 3\nNEXT LANDING"))
 	end
 	for _, kind in kinds do
 		local word = if kind == "Money" then "MONEY" elseif kind == "Train" then "TRAINING" else "LUCK"

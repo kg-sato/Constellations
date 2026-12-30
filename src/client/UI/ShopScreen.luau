@@ -57,7 +57,7 @@ local BUY = if UITheme.Gradients.LimeTSR then "LimeTSR" else "Lime" -- a price b
 -- bundle's figure (Figures), the stat pill, title, what it does
 local ART = {
 	-- passes
-	MultiPet = { Face = { hex("#FF74DA"), hex("#7A2BFF") }, Icon = "icon_pets", Sign = "pat_paw", Mark = "ALL 3 PETS", Title = "Save All 3", Line = "Rescue all 3 pets on every landing!" },
+	MultiPet = { Face = { hex("#FF74DA"), hex("#7A2BFF") }, Icon = "icon_save3", Sign = "pat_paw", Mark = "ALL 3 PETS", Title = "Save All 3", Line = "Rescue all 3 pets on every landing!" },
 	VIP = { Face = { hex("#FFE55C"), hex("#FF8F1F") }, Icon = "icon_crown", Mark = "1.5x LUCK", Title = "VIP", Line = "1.5x luck and +1 pen space, forever!" },
 	DoubleStardust = { Face = { hex("#A4FF6E"), hex("#10AE5A") }, Icon = "icon_cash", Sign = "pat_money", Mark = "2x MONEY", Title = "2x Money", Line = "Double all the money you earn!" },
 	DoubleWingPower = { Face = { hex("#8AE8FF"), hex("#2C68F5") }, Icon = "icon_wingpower", Mark = "2x POWER", Title = "2x Wing Power", Line = "Double Wing Power from flying and training!" },
@@ -72,7 +72,7 @@ local ART = {
 	TrainBoost15 = { Face = { hex("#FFB85C"), hex("#FF4763") }, Icon = "icon_wingpower", Sign = "pat_wing", Mark = "15 MIN", Title = "2x Training", Line = "Double Wing Power from training!" },
 	LuckPotion15 = { Face = { hex("#9CFF62"), hex("#0FA862") }, Icon = "icon_potion", Sign = "pat_luck", Mark = "15 MIN", Title = "2x Luck", Line = "Twice the luck!" },
 	MoneyBoost15 = { Face = { hex("#E4FF5C"), hex("#3FBE3A") }, Icon = "icon_cash", Sign = "pat_money", Mark = "15 MIN", Title = "2x Money", Line = "Twice the money!" },
-	SaveAllThree = { Face = { hex("#FFB648"), hex("#FF4F8B") }, Icon = "icon_pets", Sign = "pat_paw", Mark = "NEXT LANDING", Title = "Save All 3", Line = "Your next landing saves all 3 pets." },
+	SaveAllThree = { Face = { hex("#FFB648"), hex("#FF4F8B") }, Icon = "icon_save3", Sign = "pat_paw", Mark = "NEXT LANDING", Title = "Save All 3", Line = "Your next landing saves all 3 pets." },
 	ServerSkyEvent = { Face = { hex("#C894FF"), hex("#4B33E8") }, Icon = "icon_star", Sign = "pat_sky", Mark = "15 MIN", Title = "Sky Event", Line = "Event pets and luck for the whole server!" },
 	PartyBoost = { Face = { hex("#7DF0FF"), hex("#1A8CF0") }, Icon = "icon_bolt", Sign = "pat_party", Mark = "15 MIN", Title = "Party Boost", Line = "2x Money and 2x Training for the whole server!" },
 	StarterBundle = { Face = { hex("#FF6F8E"), hex("#FF8A1F") }, Icon = "icon_gift", Figure = "Balloons", Mark = "", Title = "Starter Bundle", Line = "Everything to fly far on day one!" },
@@ -216,12 +216,16 @@ end
 -- An advertised pet: the game's own sculpted model (PetVisualController.BuildPetModel through Kit.petPicture), whole and
 -- from the front. The camera swings a little to each side, so the pet turns its head to you and never its back (the
 -- turning preview the hero had before showed a Star Hamster's jetpack half the time).
-local function petShow(vf, speciesId, mut)
-	if not Kit.petPicture(vf, speciesId, "Normal", mut or "None", false, 0.98) then
+local function petShow(vf, speciesId, mut, foot)
+	if not Kit.petPicture(vf, speciesId, "Normal", mut or "None", false, 0.98, foot) then
 		return
 	end
 	local cam, model = vf.CurrentCamera, vf:FindFirstChildWhichIsA("Model")
-	if not (cam and model) or reduced() then
+	if not model then -- a picture (Pets/PetPicture) breathes and leans in place of that
+		Kit.PV().RegisterTile(vf, "quiet")
+		return
+	end
+	if not cam or reduced() then
 		return
 	end
 	local box = model:GetBoundingBox()
@@ -443,7 +447,7 @@ function ShopScreen.Build(body, args, api)
 	end
 
 	-- 2026-12-23 (owner: "make a exclusive bundle on release that only has a limited amount of a certain pet"): the first card. The pet lives
-	-- (Kit.petPreview) on a bank of the block clouds, its head through the card's top edge.
+	-- (Kit.petAlive) on a bank of the block clouds, its wings through the card's top edge.
 	local RELEASE = "ReleaseBundle"
 	local function releaseCard(r, rect, w, h)
 		local inside = ShopConfig.Bundles[RELEASE]
@@ -466,9 +470,10 @@ function ShopScreen.Build(body, args, api)
 		task.spawn(function() -- a frame later: the model is the heaviest part of the opening
 			task.wait()
 			if api.IsCurrent() then
-				local vf = Kit.viewport(m, "View", { 0.5, 0.42, 1.9, 1.2 }, 3) -- wide: its wings are spread
-				bag.add(Kit.petPreview(vf, inside.Pet, "Normal", "None"))
+				local tall = if narrow then 0.94 else 0.98 -- clear of the title at its left
+				local vf = Kit.viewport(m, "View", { 0.56, 0.42, tall, tall }, 3)
 				Kit.popOut(vf, { Grow = 0.022 })
+				Kit.petAlive(vf, inside.Pet, "Normal", "None", 0.5 + 0.43 / tall)
 			end
 		end)
 		flag(f, "LIMITED", FLAG.Hot, z + 6, w, h)
@@ -587,8 +592,9 @@ function ShopScreen.Build(body, args, api)
 				st.NoRays = true
 				Kit.halo(m, st, { Position = UDim2.fromScale(0.5, if hero then 0.36 else 0.4), Size = if hero then 1.9 else 1.4, ZIndex = 2 })
 			end
-			local vf = Kit.viewport(m, "Pet", if hero then { 0.5, 0.32, 2, 2 } else { 0.5, 0.38, 1.4, 1.4 }, 3)
-			petShow(vf, it.Pet, it.Mut)
+			local mid, tall = if hero then 0.32 else 0.38, if hero then 1.25 else 1
+			local vf = Kit.viewport(m, "Pet", { 0.5, mid, tall, tall }, 3)
+			petShow(vf, it.Pet, it.Mut, 0.5 + (0.84 - mid) / tall)
 			Kit.popOut(vf, { Grow = 0.024 })
 		elseif it.Wing then
 			-- 2026-12-22, evening (owner, of the circle round the wings: "it doesnt look good so scrap that part"): no plate and

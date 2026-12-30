@@ -16,7 +16,7 @@ For three weeks **Boreas, the mighty north wind** (a broad, bearded wind spirit 
 | **Freeze a Pet** | 250 | He picks one of his own pets without a modifier, and it gets one of the three for good: Flurry 70 %, Blizzard 25 %, Borealis 5 %. |
 | **Snow Trail** | 200 | Snow falls from his wings in the hub and in flight, for everybody to see. Bought once, his for good; the card then switches it on and off, and so does Settings, Wing Effects, also after the event. |
 | **2x Money**, **2x Training** | 80 each | 20 minutes, once a visit. |
-| **Save All 3** | 50 | His next rescue saves all three pets. Once a visit. |
+| **Save All 3** | 50 | His next landing saves all three pets (the same as the Shop's for Robux and as on days 4 and 6 of the Daily Rewards). Once a visit. |
 | **2x Luck** | 40 | 10 minutes, once a visit. |
 
 The first time he stands in the hub while the season runs, a film of 8 seconds shows him all this: Boreas' sleigh races in out of the sky, the snowman pulls the sheet off the mammoth, a frozen pet and the potion, and the name comes down with the days left. Once a season; a newcomer sees it after his first landing.
@@ -43,7 +43,7 @@ Frostfall starts on release day (the owner, 2026-12-24) and does it by itself: t
 ## Where each part is
 
 - **Boreas:** `Flight/EventArrival.luau` (`PLAN.Frost` = how he comes; `M.Boreas` = he himself: his poses, what he can do, where he hovers, the snow, the white lawns), `Flight/EventSky.luau` (his sky, his farewell), `Cine/EventFrost.luau` (his two scenes, by turns), models `tools/art/boreas.py`, sky `tools/section_sky.py Frost`. In the hub he hovers 19 studs tall behind the launch pad, left of its sign; during his two scenes before the player (`Boreas.Seat`). In flight he goes along 420 from the camera, larger, for parts are drawn only to 500 studs on the lowest quality level.
-- **The sleigh stand:** `WorldBuilder/Hub.luau` (`buildFrostStall`), `WorldConfig.Hub.FrostStall`, models `tools/art/frost_props.py`; its wings and the waving snowman `Flight/HubAmbience.luau`. The server takes the stand out of the world while no season runs.
+- **The sleigh stand:** `WorldBuilder/Hub.luau` (`buildFrostStall`), `WorldConfig.Hub.FrostStall`, models `tools/art/frost_props.py` (since 30 December the Winter Egg stands large in its middle, the potion in the snow before it); its wings and the waving snowman `Flight/HubAmbience.luau`. The server takes the stand out of the world while no season runs.
 - **The opening film:** `Cine/FrostIntro.luau`: `Play` = the film, on a copy of the stand's model at `WorldConfig.Hub.FrostStall`; `Start` = its moment (called by `Cinematics.luau`: in the hub, no window, no other film, no other sky event, not in a newcomer's first minute). It tells the server at its start, so a skipped one counts as seen.
 - **The Winter Egg** (27 December, for Robux, since 29 December for Snowflakes too; docs/WINTER_EGG.md): the first card in the event's window and the second on the Shop's first page, `UI/EggCard.luau`; it goes away with the event.
 - **The potion:** `Cine/PotionFilm.luau` (the scene), `Flight/GodGlow.luau` (the gold on him until his next rescue, for everybody to see), `gild` in `Pets/StormClouds.luau` (the golden cloud, at the pick and in the reveal).

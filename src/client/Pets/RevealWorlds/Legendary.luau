@@ -74,6 +74,8 @@ function World.Prepare(env: any)
 	end
 	r.marble = Hero.Floor(set, { "Marble" }, RGB(212, 197, 180), RGB(212, 197, 180), 0, 0.09) -- a sun laid in marble; the glint goes round its rays
 	r.rays = Hero.Floor(set, { "Sun1", "Sun2", "Sun3", "Sun4" }, RGB(204, 146, 54), RGB(250, 212, 118), 0.32, 0.135)
+	r.crust = set:Piece("Crust", { World = "Floors", Color = RGB(255, 226, 184) }) -- the dry ground in slabs: the lens rides low over it, and the bare sand was a smear
+	r.low = Hero.Clouds(set, { { -26, 2.4, -36, 0.34 }, { 44, 3, -58, 0.5 }, { -50, 3.4, -78, 0.6 }, { 70, 4, -96, 0.7 }, { 24, 2, 40, 0.3 } }, CREAM) -- wisps that drift over it
 	r.temple = set:Piece("Temple", { Scale = 1.06, Color = MARBLE })
 	-- the cloud the stair comes out of
 	for i = 1, if env.Phone then 12 else 24 do
@@ -250,6 +252,10 @@ function World.Step(env: any, film: any, dt: number)
 	S.Paint("Rubble", RGB(230, 202, 166), gold * 0.7)
 	S.Paint("Water", RGB(214, 240, 255), gold)
 
+	if gold > 0 then
+		set:Put(r.crust, CFrame.new(0, -1.6 * (1 - Kit.smooth(gold, 0, 0.5)), 0))
+	end
+	Hero.Drift(env, set, r.low, w, Kit.smooth(w, AT.part + 0.2, AT.part + 1.6) * (1 - Kit.smooth(w, AT.land, AT.land + 0.1)))
 	Hero.Run(env, set, r.marble, w, gold)
 	Hero.Run(env, set, r.rays, w, gold)
 

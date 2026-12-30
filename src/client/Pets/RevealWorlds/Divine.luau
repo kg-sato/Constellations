@@ -34,9 +34,9 @@ local GOLD, FIRE, WHITE = Color3.fromRGB(255, 206, 96), Color3.fromRGB(255, 122,
 local EMBER = Color3.fromRGB(120, 34, 12)
 -- the sun's own colours: pale, for neon comes out about three times as bright and far more saturated than its colour
 local TOP, FOOT = Color3.fromRGB(150, 134, 84), Color3.fromRGB(148, 80, 48)
-local RAY = { Color3.fromRGB(150, 114, 66), Color3.fromRGB(150, 92, 58), Color3.fromRGB(146, 66, 52) }
--- its two crowns: how far behind the disc, and the blocks of a ray from the disc out: how wide, how long
-local CROWNS = { { Back = 40, Turn = -0.05, { 96, 170 }, { 64, 120 }, { 34, 100 } }, { Back = 74, Turn = 0.035, { 88, 140 }, { 46, 110 } } }
+-- its two crowns of rays, tongues of fire in steps from pale to red (the pieces RayA and RayB; until 2026-12-29 bare boxes, like coloured
+-- paper): how far behind the disc, how fast they turn, how large
+local CROWNS = { { Piece = "RayA", Back = 40, Turn = -0.05, Scale = 1.3 }, { Piece = "RayB", Back = 74, Turn = 0.035, Scale = 1.45 } }
 local EARTH = Color3.fromRGB(218, 137, 82) -- the ground under the sun
 local DAY = { Brightness = 1.6, Ambient = Color3.fromRGB(132, 84, 74), OutdoorAmbient = Color3.fromRGB(168, 110, 86), AtmosphereDensity = 0.1 }
 local DUSK = { Brightness = 0.7, Ambient = Color3.fromRGB(88, 44, 46), OutdoorAmbient = Color3.fromRGB(112, 58, 52), AtmosphereDensity = 0.03 } -- seen from above, so that the burning sign outshines the plain
@@ -86,12 +86,8 @@ function World.Prepare(env: any)
 	end
 	for c, crown in CROWNS do
 		for i = 1, rays do
-			local d = DISC - 24 -- the first block comes out from behind the disc
-			for n, b in ipairs(crown) do
-				local long = b[2] * (if i % 2 == 0 then 1 else 0.72)
-				table.insert(r.rays, { c = c, a = 2 * math.pi * (i + 0.5 * (c - 1)) / rays, d = d + long / 2, n = n, i = i, p = block(V(b[1], long + 8, 30), RAY[math.min(n + c - 1, 3)]) })
-				d += long - 4
-			end
+			-- its root is behind the disc
+			table.insert(r.rays, { c = c, a = 2 * math.pi * (i + 0.5 * (c - 1)) / rays, d = DISC - 34, i = i, p = set:Piece(crown.Piece, { Far = true, Scale = crown.Scale * (if i % 2 == 0 then 1 else 0.76) }) })
 		end
 	end
 	r.wheels = {}
@@ -111,10 +107,13 @@ function World.Prepare(env: any)
 	r.plain = set:Piece("Plain", { World = "Stage", Color = EARTH })
 	r.core = set:Piece("Core", { World = "Stage", Color = EARTH, Shadow = true })
 	r.paving = set:Piece("Paving", { World = "Floors", Color = Color3.fromRGB(248, 176, 116) })
+	-- the dry ground round it: slabs with embers in the seams (from above the bare plain was one brown smear)
+	r.crust = set:Piece("Crust", { World = "Floors", Color = EARTH:Lerp(Color3.fromRGB(255, 196, 140), 0.35) })
+	r.seams = set:Piece("CrustGlow", { World = "Floors", Color = Color3.fromRGB(150, 130, 116) })
 	-- the sun the team draws on the plain: one picture in two halves, each uncovered clockwise by a gradient that turns with the wheels
 	local sign, signOn = set:Picture("SunSign", Vector2.new(SIGN, SIGN), 1.5)
 	set:Lay(sign, Vector3.zero, SIGN, math.pi)
-	sign.CFrame += V(0, 0.06, 0) -- clear of the cracks, which lie at the same height
+	r.sign, r.signUp = sign, 0.06
 	r.signGui = signOn[1].Parent
 	r.halves = {}
 	for i = 1, 2 do
@@ -353,9 +352,9 @@ function World.Step(env: any, film: any, dt: number)
 	end
 	for _, q in r.rays do
 		local crown = CROWNS[q.c]
-		local lick = if env.Calm then 0 else (6 + 7 * q.n) * math.sin(3.1 * w + 1.9 * q.i + 0.7 * q.n) -- they flicker by sliding out and in
+		local lick = if env.Calm then 0 else 16 * math.sin(3.1 * w + 1.9 * q.i) -- they flicker by sliding out and in
 		local far = q.d + lick + (if above and q.c == 2 then 210 else 0) -- from above the second one stands out to the corners of a wide picture
-		set:Put(q.p, sun * CFrame.Angles(0, 0, q.a + crown.Turn * w * (if above then 4 else 1)) * CFrame.new(0, far, -crown.Back - 5 * q.n))
+		set:Put(q.p, sun * CFrame.Angles(0, 0, q.a + crown.Turn * w * (if above then 4 else 1)) * CFrame.new(0, far, -crown.Back))
 	end
 
 	-- the team: out of the sun, past the player on both sides, then once round the plain, then standing guard
@@ -452,6 +451,17 @@ function World.Step(env: any, film: any, dt: number)
 		set:Put(r.plain, CFrame.new())
 		set:Put(r.core, CFrame.new())
 		set:Put(r.paving, CFrame.new())
+		set:Put(r.crust, CFrame.new())
+		set:Put(r.seams, CFrame.new())
+		if r.seams.Part then -- they catch as the ring closes and go on glowing
+			local ember = 0.6 + 0.4 * Kit.smooth(w, AT.sigil, AT.sigil + 1.7) + 0.05 * math.sin(w * 5.3)
+			r.seams.Part.Color = Color3.new():Lerp(Color3.fromRGB(255, 226, 200), math.min(1, ember))
+		end
+		local up = if above then 2.2 else 1.2 -- the sign lies over the slabs, the highest of which stand where the ground swells
+		if r.signUp ~= up then
+			r.sign.CFrame += V(0, up - r.signUp, 0)
+			r.signUp = up
+		end
 	end
 
 	set:Put(r.embers, CFrame.new(0, 6, 0))

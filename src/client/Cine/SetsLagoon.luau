@@ -61,6 +61,7 @@ local function build(w)
 	for _, r in REEFS do
 		rock("LagoonReef", CF(r[1], r[2], r[3]) * ANG(0, r[4], 0), r[5])
 	end
+	S.skin = WingStage.Kit(w, "LagoonSkin") -- the scales, scars and barnacles on its snout and lids
 	S.giant, S.ring, S.up = WingStage.Kit(w, "LagoonGiant"), WingStage.Kit(w, "LagoonRing"), WingStage.Kit(w, "LagoonRing")
 	for i in FRY do
 		S.fry[i] = WingStage.Kit(w, "LagoonFry")
@@ -82,18 +83,23 @@ end
 
 -- the giant: asleep its fins lie back along the reef; awake they stand like wings. It rises a little, and follows him up
 local function giant(w, T)
-	local K, k = w.K, w.Set.giant
+	local K, k, skin = w.K, w.Set.giant, w.Set.skin
 	local wake, us = smooth(span(T, K.answer + 0.05, K.answer + 1.05)), smooth(span(T, K.up, K.hero + 0.3))
 	local wave, late = math.sin(T * 1.7), math.sin(T * 1.7 - 0.9)
 	local cf = w.Space * CF(BED + V(7 * us, 5 * wake + 6 * us + 0.4 * wave, 0)) * ANG(0, math.pi, 0) * ANG(rad(3 * us), 0, 0)
 	WingStage.Put(k.Body, cf, SIZE)
 	WingStage.Put(k.GlowSkin, cf, SIZE)
+	WingStage.Put(skin[""], cf, SIZE)
+	WingStage.Put(skin.GlowSpots, cf, SIZE)
 	for n, way in { L = -1, R = 1 } do
 		-- the eye beside him opens first (it is the model's right one: the model is turned round), the other as the reef lights up
 		local open = smooth(if n == "R" then span(T, K.grab - 0.16, K.grab + 0.08) else span(T, K.answer, K.answer + 0.22))
 		local look = CF(EYES[n]) * ANG(0, -way * rad(42), 0)
 		WingStage.Put(k["GlowEye" .. n], cf, SIZE)
-		WingStage.Put(k["Lid" .. n], cf * look * ANG(rad(-92 + 106 * open), 0, 0) * look:Inverse(), SIZE)
+		local lid = cf * look * ANG(rad(-92 + 106 * open), 0, 0) * look:Inverse()
+		for _, e in { k["Lid" .. n], skin["Lid" .. n], skin["GlowLid" .. n] } do
+			WingStage.Put(e, lid, SIZE)
+		end
 		local flap, sweep = -30 + 36 * wake + 5 * wave * wake, -62 + 58 * wake
 		local root, knee = CF(V(19 * way, 2, 0) * SIZE), CF(V(43 * way, 14, 0) * SIZE)
 		local fin = cf * root * ANG(0, way * rad(sweep), 0) * ANG(0, 0, way * rad(flap)) * root:Inverse()
@@ -154,6 +160,9 @@ return WingStage.New({
 		Sets.Paint(S.stars, DIM:Lerp(STAR, glow))
 		for _, e in S.giant.all do
 			e.p.Color = if e.p.Name:find("GlowEye") then rgb(255, 96, 18) elseif e.p.Name:find("Glow") then DIM:Lerp(STAR, glow) else DUSK:Lerp(DAY, glow)
+		end
+		for _, e in S.skin.all do -- its own spots shine a little even in its sleep: they breathe
+			e.p.Color = if e.p.Name:find("Glow") then rgb(70, 150, 214):Lerp(rgb(140, 240, 255), math.max(glow, 0.3 + 0.3 * math.sin(T * 2.2))) else DUSK:Lerp(DAY, glow)
 		end
 		for i, k in if w.Calm then {} else S.kelp do -- the weed sways, every bed in its own time
 			k.p.CFrame = k.at * ANG(rad(k.wide * math.sin(T * 1.3 + 1.7 * i)), 0, rad(k.wide * math.sin(T * 0.9 + 2.3 * i))) * k.rel

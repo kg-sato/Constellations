@@ -141,8 +141,6 @@ local function build(w)
 		p.Transparency, p.Reflectance = 0.1, 0.04
 		S.dropBands[tonumber(p.Name:match("%d+$"))] = p
 	end
-	local spot = Sets.Parts(S.drop, "GlowShine")[1]
-	spot.Transparency, spot.Color = 0.25, rgb(176, 182, 206)
 	S.dropGlow = Shine.Halo(S.dropCore, { Size = 7, Alpha = 0.5 })
 	S.glints = w.Emitter(CF(DROP + UP * 0.3), V(3, 4, 3), { tex = TX.twinkle, book = "loop", rate = 9, life = NumberRange.new(0.6, 1), size = FXKit.seq({ 0, 0.9, 0 }, 0.3), alpha = FXKit.fade(0, 0.1, 0.7), speed = NumberRange.new(0.2, 1), accel = V(0, 1.5, 0) })
 	S.shine = w.Light(16)

@@ -47,7 +47,7 @@ local function climb(n)
 end
 
 -- one pet's column on `tile`, cw x ch px. Returns { Start(), Stop() }
-local function column(tile, pet, cw, ch, mine)
+local function column(tile, pet, cw, ch, mine, flat) -- flat = the pet as its picture (Kit.petAlive), else the live model
 	local w = PetCard.Words(pet)
 	local def = PetsConfig.Get(tostring(pet.SpeciesId or ""))
 	local z = tile.ZIndex
@@ -63,8 +63,9 @@ local function column(tile, pet, cw, ch, mine)
 	g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.44, 1), NumberSequenceKeypoint.new(0.62, 0.42), NumberSequenceKeypoint.new(1, 0.16) })
 	g.Parent = veil
 
-	-- the pet, alive: it drops in and says hello (Pets/PetMenuLife)
-	local vf = Kit.viewport(tile, "Pet", { 0.5, mid, view / cw, view / ch }, z + 20)
+	-- the pet, alive: it drops in and says hello (Pets/PetMenuLife, Kit.petAlive)
+	local k = if flat then 0.86 else 1 -- a picture has no room round the pet
+	local vf = Kit.viewport(tile, "Pet", { 0.5, mid, k * view / cw, k * view / ch }, z + 20)
 	Kit.popOut(vf, { Shadow = 0.5 })
 	local stopPet = nil
 
@@ -138,7 +139,11 @@ local function column(tile, pet, cw, ch, mine)
 	local col = {}
 	function col.Start(loudest) -- loudest: the one whose climb is heard
 		if w.Id then
-			stopPet = Kit.petPreview(vf, w.Id, pet.SizeTier, pet.MutMod)
+			if flat then
+				Kit.petAlive(vf, w.Id, pet.SizeTier, pet.MutMod, 0.5 + 0.35 / k)
+			else
+				stopPet = Kit.petPreview(vf, w.Id, pet.SizeTier, pet.MutMod)
+			end
 		end
 		if calm() then
 			return
@@ -243,7 +248,7 @@ function CallBackCard.Open(o)
 		local tile = UITheme.frame(box, { Name = "Pet" .. i, Color = C.White, ZIndex = box.ZIndex + 3 })
 		Kit.place(tile, table.unpack(rect(m * 1.3 + (i - 1) * (cw + m * 1.3), top, cw, ch)))
 		tiles[i] = tile
-		cols[i] = column(tile, pet, cw, ch, pet.Saved == true)
+		cols[i] = column(tile, pet, cw, ch, pet.Saved == true, true)
 		if cols[i].OneIn > cols[rarest].OneIn then
 			rarest = i
 		end

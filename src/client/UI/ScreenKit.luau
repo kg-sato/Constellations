@@ -8,7 +8,7 @@
 -- Layout rule: screens place children in fractions of the modal body; every tap target is at least d.T of the body
 -- height (46 px on touch, from ScreenManager api.Dims). Candy buttons live in holder frames and are never resized
 -- (UIMotion press feedback remembers the size a button was created with).
--- Pet pictures: static ViewportFrames built from PetVisualController.BuildPetModel (render once, cheap in grids);
+-- Pet pictures (since 2026-12-29): drawn pictures of the pets (Kit.petPicture, Pets/PetPicture), and only without one a still model;
 -- the big inspection / wing previews use the rotating CreateViewportPreview / CreateWingPreview. Without
 -- PetVisualController every picture falls back to a rarity-coloured tile with a glyph.
 local Players = game:GetService("Players")
@@ -32,6 +32,7 @@ local WingsConfig = require(Config:WaitForChild("WingsConfig"))
 local ShopConfig = require(Config:WaitForChild("ShopConfig"))
 local WingMotion = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("WingMotion"))
 local WingRig = require(script.Parent.Parent.Flight:WaitForChild("WingRig"))
+local PetPicture = require(script.Parent.Parent:WaitForChild("Pets"):WaitForChild("PetPicture"))
 
 local Kit = {}
 
@@ -780,11 +781,15 @@ local function glyphFallback(vf, text)
 	return l
 end
 
--- static pet picture. silhouette = dark #181A22 shape (locked index entries). zoom: see frameModel (default 0.74, a
--- portrait: Day 6, pets fill their cells). Returns true when a model was placed.
-function Kit.petPicture(vf, speciesId, sizeTier, mutMod, silhouette, zoom)
+-- static pet picture. silhouette = dark #181A22 shape (locked index entries). Returns true when there is something to see.
+-- 2026-12-29: a picture of the pet (Pets/PetPicture), whole, in the viewport's place; foot = where its feet stand, as a share of the viewport's
+-- height (else it is in the middle). One without a picture is a still model as before; zoom: see frameModel (default 0.74, a portrait).
+function Kit.petPicture(vf, speciesId, sizeTier, mutMod, silhouette, zoom, foot)
 	local m = pv()
 	local def = PetsConfig.Get(tostring(speciesId or ""))
+	if m and m.PetPicture and def and m.PetPicture(vf, def.Id, mutMod, silhouette, foot) then
+		return true
+	end
 	if m and type(m.BuildPetModel) == "function" and def then
 		local ok, model = pcall(m.BuildPetModel, def.Id, 1, if silhouette then "None" else (mutMod or "None"), true)
 		if ok and typeof(model) == "Instance" and model:IsA("Model") then
@@ -806,6 +811,13 @@ function Kit.petPicture(vf, speciesId, sizeTier, mutMod, silhouette, zoom)
 	end
 	glyphFallback(vf, if silhouette or not def then "?" else string.sub(def.Name, 1, 1))
 	return false
+end
+
+-- a card's own pet as a picture that is alive: it drops in, greets, breathes and leans (still under Reduced Motion)
+function Kit.petAlive(vf, speciesId, sizeTier, mutMod, foot)
+	if Kit.petPicture(vf, speciesId, sizeTier, mutMod, false, 1.08, foot) then
+		pv().RegisterTile(vf, "hello")
+	end
 end
 
 -- rotating preview through PetVisualController (inspection card, egg reveal). Returns a cleanup function.
@@ -833,9 +845,16 @@ end
 -- until PetMenuLife takes it over. The shadow is the glow sprite in black, squashed flat under the
 -- model's feet (found through the camera). o: Grow (outline width as a share of the model's size, 0.025), Shadow
 -- (opacity, 0.45; false = none).
+-- A picture (Kit.petPicture) has its outline in it and takes only the shadow, under its own feet.
 local INK = 3
 function Kit.popOut(vf, o)
 	o = o or {}
+	if o.Shadow ~= false then
+		PetPicture.Shadow(vf, o.Shadow or 0.45)
+	end
+	if PetPicture.Of(vf) then
+		return
+	end
 	local shadow = if o.Shadow ~= false then UITheme.glow(vf.Parent, UDim2.new(), UDim2.new(), Color3.new(0, 0, 0), o.Shadow or 0.45, math.max(vf.ZIndex - 2, 0)) else nil
 	if shadow then
 		shadow.Name = vf.Name .. "Shadow"
@@ -1130,12 +1149,47 @@ function Kit.stars(rarity)
 	return string.rep("★", math.clamp(Kit.rarityTier(rarity), 1, 7)) -- Day 17: 13 rarities; the row still fits 7 stars
 end
 
+-- What the pets in his pen earn right now: the server's own numbers, those of the signs over them ({ [pet record]: $ a second }), and
+-- how many times its own money a pet earns there with all he has (Pet Money, a friend in the pen, a boost)
+local penRates, penTimes, penAt = {}, 1, 0
+local function pen(found)
+	if os.clock() - penAt < 0.2 then -- a list of 300 asks in one go
+		return penRates, penTimes
+	end
+	penRates, penAt = {}, os.clock()
+	local p, times = Kit.Profile(), nil
+	local plots, me = workspace:FindFirstChild("Plots"), Players.LocalPlayer.UserId
+	for _, plot in if plots then plots:GetChildren() else {} do
+		if plot:GetAttribute("OwnerUserId") == me then
+			for k, slot in if type(p.PlotSlots) == "table" then p.PlotSlots else {} do
+				local pet = type(slot) == "table" and (p.OwnedPets or {})[slot.PetUid]
+				local ped = pet and plot:FindFirstChild("Pedestal_" .. k)
+				local rate = ped and ped:GetAttribute("PetSpecies") == pet.SpeciesId and tonumber(ped:GetAttribute("IncomePerSec")) or 0
+				if rate > 0 then
+					penRates[pet] = rate
+					local def = PetsConfig.ById[pet.SpeciesId]
+					local own = LuckMath.PedestalIncome(pet, 0, found, 1)
+					if not def.Exclusive and own > 0.5 then -- a smaller one's number is rounded too much to tell
+						times = rate / own
+					end
+				end
+			end
+		end
+	end
+	penTimes = times or ShopConfig.LadderValue("Income", p.Levels)
+	return penRates, penTimes
+end
+
 -- What a pet of his earns a second in the pen, found = how many pets his index holds (its bonus). One that is only sold earns by his
 -- best other pet; every other pet leaves the bag alone, so a list of 300 stays cheap
 function Kit.PetIncome(pet, found)
+	local rates, times = pen(found)
+	if rates[pet] then
+		return rates[pet]
+	end
 	local def = PetsConfig.ById[pet.SpeciesId]
 	local best = if def and def.Exclusive then LuckMath.BestIncome(Kit.Profile().OwnedPets or {}, Kit.Num("BestZone", 1)) else nil
-	return LuckMath.PedestalIncome(pet, 0, found, 1, best)
+	return LuckMath.PedestalIncome(pet, 0, found, times, best)
 end
 
 -- owned pet records sorted best-first: { Uid, Pet, Def, Equipped, Slot }

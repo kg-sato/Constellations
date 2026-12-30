@@ -24,6 +24,8 @@ F.tone("Red", (168, 34, 54))
 F.tone("RedD", (112, 20, 50))
 F.tone("RedL", (204, 62, 70))
 T.paint("steel", (178, 184, 214), (234, 238, 255))
+T.paint("finger", (178, 174, 198), (242, 238, 238))
+T.paint("trim", (232, 168, 62), (255, 230, 142))
 T.paint("inlay", F.C["GoldD"][2], F.C["Gold"][3])
 
 
@@ -402,8 +404,51 @@ def OlympusSword():
 
 # ------------------------------------------------------------------------------------------------ the greatest of them
 
-# the king's torso (waist at 0, shoulders at (18, 34), neck at 39), head (neck at 0, eyes at 11, parts Eyes and Lids) and the two halves of an arm (18 long each): film_smooth_men.py
-FF.into(T.MODELS, "OlympusKingTorso", "OlympusKingHead", "OlympusKingUpper", "OlympusKingFore")
+# the king's torso (waist at 0, shoulders at (18, 34), neck at 39), head (neck at 0, eyes at 11, parts Eyes and Lids) and his upper arm (18 long, as the forearm): film_smooth_men.py
+FF.into(T.MODELS, "OlympusKingTorso", "OlympusKingHead", "OlympusKingUpper")
+
+
+@T.model
+@F.cubed(.75, keep=("trim",))
+def OlympusKingFore():
+    """a forearm without its hand: 0, 0, 0 is the elbow, the hand (OlympusKingFist) sits at 0, -18, 0; a broad gold cuff with a stud to every side"""
+    m = T.Set("OlympusKingFore", grow=1.2, least=300, reach=6)
+    m.add(S.rbox((9.6, 12, 9.8), 1.6, 1, (1.12, 1.12)), "stone", at=(0, -3.4, 0))
+    m.add(brick((7.6, 6.4, 7.2), .2), "stone", at=(0, -13.4, 0))
+    m.add(brick((9.2, 5.4, 9.2), .16, (1.24, 1.24)), "gold", at=(0, -10.2, 0))
+    for y, w in ((-12.8, 9.8), (-7.4, 12.2)):
+        m.add(brick((w, 1, w + .2), .3), "trim", at=(0, y, 0))
+    for a in range(4):
+        t = math.radians(90 * a)
+        m.add(S.lathe([(1.7, 0), (1.7, .5), (1.1, 1), (0, 1.1)], 8, 30).at(rot=(90, 0, 0)).at(rot=(0, 90 * a, 0)), "trim", at=(5.1 * math.sin(t), -10.1, 5.1 * math.cos(t)), keep=True)
+    return m
+
+
+def king_fist(name, thumb):
+    """a closed hand round a grip that runs along x, 6 studs of it; +y goes to the arm, the fingers lie before it at -z; its thumb lies at the end `thumb` (-1 or 1). Every
+    finger is one round bow of wide facets, from the knuckle down before the grip and back under it"""
+    m = T.Set(name, grow=1.3, least=0, reach=4)
+    m.add(S.rbox((5.9, 5.2, 4.8), .9), "stone", at=(0, 0, .3))
+    m.add(brick((5.6, 2.6, 4.4), .2), "stone", at=(0, 3.3, .2))
+    m.add(brick((4.9, 2.4, 3.8), .2), "stone", at=(0, 5.2, .2))
+    for i in range(4):
+        x, more = -2.25 + 1.5 * i, (0, .25, .2, -.15)[i if thumb > 0 else 3 - i]
+        way = [(x, 3.1, -.9), (x, 2.7, -2.3), (x, 1.5, -3.1 - more), (x, -.9, -3.15 - more), (x, -2.5, -2.4 - more * .5), (x, -3, -.8)]
+        m.add(S.tube(way, (.56, .74, .78, .76, .72, .5), n=8, soft=30, up=(1, 0, 0), power=2.5), "finger")
+    t = thumb
+    m.add(S.tube([(2.7 * t, 2.8, 1.3), (3.5 * t, 1.9, -1), (2.9 * t, .7, -3.3), (1.2 * t, -.3, -4.25), (.5 * t, -.6, -4.3)], (.8, .92, .92, .82, .45), n=8, soft=30, up=(0, 1, 0), power=2.5), "finger")
+    return m
+
+
+@T.model
+def OlympusKingFist():
+    return king_fist("OlympusKingFist", -1)
+
+
+@T.model
+def OlympusKingFistL():
+    """the other hand: the film turns it half round its arm, so its thumb has to lie at the other end"""
+    return king_fist("OlympusKingFistL", 1)
 
 
 @T.model
@@ -415,10 +460,10 @@ def OlympusKingSword():
     for i in range(3):                                              # the guard: two small wings
         both(m, brick((8.6 - 1.6 * i, 2, 3.6 - .5 * i), .35, (.94, .9)), "gold2" if i % 2 else "gold", (5 - .7 * i, 6 + 1.7 * i, 0), (0, 0, 12 + 9 * i))
     m.add(S.ball((5, 5, 5), 12, 6), "gold2", at=(0, 6.4, 0))
-    m.add(S.lathe([(1.5, -8), (1.7, -3), (1.7, 2), (1.5, 6)], 12), "dark")
-    for i in range(4):
-        m.add(S.lathe([(1.9, -.4), (2.1, 0), (1.9, .4)], 12), "gold", at=(0, -7 + 4 * i, 0))
-    m.add(S.ball((5.6, 5.2, 5.6), 12, 7), "gold2", at=(0, -10, 0))
+    m.add(S.lathe([(1.5, -13), (1.7, -6), (1.7, 2), (1.5, 6)], 12), "dark")
+    for y in (-12.4, 4):
+        m.add(S.lathe([(1.9, -.4), (2.2, 0), (1.9, .4)], 12), "gold", at=(0, y, 0))
+    m.add(S.ball((5.6, 5.2, 5.6), 12, 7), "gold2", at=(0, -15, 0))
     return m
 
 

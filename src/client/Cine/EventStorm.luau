@@ -149,9 +149,12 @@ function EventStorm.Play(c)
 		lane(g, rnd:NextNumber(-30, 30))
 		if leaf then
 			local color, k = LEAVES[i % 4 + 1], rnd:NextNumber(0.85, 1.25)
-			block(g, V(0.42, 0.07, 0.42) * k, color, ANG(0, rad(45), 0))
-			block(g, V(0.3, 0.075, 0.3) * k, color, CF(0, 0, -0.24 * k) * ANG(0, rad(45), 0))
-			block(g, V(0.07, 0.06, 0.34) * k, color:Lerp(Color3.new(0, 0, 0), 0.35), CF(0, 0, 0.42 * k))
+			local src = sets and sets:FindFirstChild("EventLeaf") -- folded along its middle, a dark and a light half, veins, a stalk
+			for _, d in if src then src:GetChildren() else {} do
+				local p = d:Clone()
+				p.Size, p.Color, p.Transparency = d.Size * (0.95 * k * h), color, 0
+				own_(p, g, CF(d.Position * (0.95 * k * h)))
+			end
 			if i > WHIRL then
 				g.A = rnd:NextNumber(8, 30)
 			end
@@ -477,8 +480,8 @@ function EventStorm.Play(c)
 				end
 				local ds, du = g.S - ls, g.U - lu
 				local d = math.sqrt(ds * ds + du * du)
-				if d < 1.1 and not still then
-					g.S, g.U = ls + (if d < 0.05 then 1.1 else ds / d * 1.1), math.max(lu + du / math.max(d, 0.05) * 1.1, 0.2)
+				if d < 1.7 and not still then -- none right before the lens
+					g.S, g.U = ls + (if d < 0.05 then 1.7 else ds / d * 1.7), math.max(lu + du / math.max(d, 0.05) * 1.7, 0.2)
 				end
 			end
 			g.CF = if t < TORN and g.I > WHIRL then AWAY else CF(at(g.A, g.S, g.U + shift)) * CFrame.fromAxisAngle(g.Axis, g.Turn)

@@ -124,7 +124,8 @@ function GreetWays.New(o: any): any
 		function L.View(): (CFrame, number)
 			local t = math.max(0, T - OFF)
 			local up = (if rush then 30 else 45) * t * t - 0.35 * math.sin(math.pi * math.clamp((T - 0.12) / (OFF - 0.12), 0, 1))
-			return SPACE * ((from + V(0, up, 0)) * CFrame.Angles(math.rad((if rush then 30 else 24) * ramp(0.2, 0.75, T)), 0, 0)), o.Fov + 10 * ramp(OFF, 0.8, T)
+			local near = ramp(0, 0.16, T) -- the cards are gone: the lens goes in on them, or they stood small over empty paving
+			return SPACE * ((from + V(0, up, 0)) * CFrame.Angles(math.rad(3.5 * near + (if rush then 30 else 24) * ramp(0.2, 0.75, T)), 0, 0)), o.Fov * (1 - 0.3 * near) + 10 * ramp(OFF, 0.8, T)
 		end
 		table.sort(cues, function(a, b)
 			return a[1] < b[1]

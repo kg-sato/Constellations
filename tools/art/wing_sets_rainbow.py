@@ -113,7 +113,7 @@ def RainbowBands():
 @T.model
 def RainbowDrop():
     """a fat drop, 3.8 high, 0, 0, 0 = its middle; the only thing in the valley that has kept its colour. TintB1 .. 10 = slanting bands from its foot to its tip, through
-    which the film lets the colours run; GlowCore = the light inside, which shines through them; GlowShine = the bright spot on the side of the lens (-Z)"""
+    which the film lets the colours run; GlowCore = the light inside, which shines through them; TintShine = the bright spot on the side of the lens (-Z)"""
     s = .2
     m = F.Set("RainbowDrop", loose=True, grow=1.5)
     wide = lambda y: np.interp(y, (-1.4, -1.2, -.9, -.5, -.1, .3, .7, 1.1, 1.5, 1.95, 2.05, 2.35), (.6, .95, 1.2, 1.32, 1.28, 1.12, .88, .66, .48, .34, .22, .15), left=0, right=0)      # noqa: E731
@@ -123,11 +123,10 @@ def RainbowDrop():
     k = np.clip(np.floor((g.Y + 1.7 + .45 * g.X) / 4.2 * 10), 0, 9)
     for i in range(10):
         g.put("TintB%d" % (i + 1), on & (k == i))
+    front = on & (g.Z < 0)                                             # a crescent and a dot, level with the skin; the lens stands to the left of -Z
+    g.put("TintShine", front & (np.hypot((g.X + .2) / .36, (g.Y - .35) / .52) < 1) & (np.hypot((g.X + .46) / .38, (g.Y - .2) / .52) >= 1) | front & (np.hypot(g.X + .1, g.Y + .4) < .15))
     c = m.cubes(s, *box)
     c.put("GlowCore", np.hypot(c.X, c.Z) < .62 * wide(c.Y * 1.35 - .1))
-    h = m.cubes(s, *box, at=(.03, .03, -.09))
-    skin = (np.hypot(h.X, h.Z) < wide(h.Y)) & (h.Z < 0) & (np.hypot(h.X, h.Z - s) >= wide(h.Y))
-    h.put("GlowShine", skin & (np.hypot((h.X - .6) / .22, (h.Y - .25) / .5) < 1) | skin & (np.hypot(h.X - .85, h.Y + .55) < .15))
     return m
 
 

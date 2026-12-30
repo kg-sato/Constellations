@@ -217,6 +217,7 @@ function Util.Sign(parent: Instance, title: string, sub: string, width: number, 
 	gui.Size = UDim2.fromScale(width, height)
 	gui.StudsOffset = Vector3.new(0, offsetY, 0)
 	gui.MaxDistance = Util.SIGN_DISTANCE
+	gui.DistanceLowerLimit = 22 -- from nearer it grows no more: "Launch Pad" filled the whole screen
 	gui.AlwaysOnTop = false
 	gui.LightInfluence = 0
 	label(gui, "Title", title, 0.31, 0.62, 60)

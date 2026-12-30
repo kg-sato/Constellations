@@ -492,6 +492,7 @@ local function buildLaunchPad(ctx: Ctx): Model
 	way.Color = ColorSequence.new(C.Holo, C.Holo:Lerp(Color3.new(1, 1, 1), 0.6))
 	way.LightEmission, way.LightInfluence, way.Brightness = 0.12, 0, 1.3
 	way.Width0, way.Width1, way.Segments = 7, 9, 8
+	way.FaceCamera = true -- the wind is seen from beside the hoops too (it lay flat: from there it was a few thin lines)
 	way.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.16, 0.05), NumberSequenceKeypoint.new(0.7, 0.15), NumberSequenceKeypoint.new(1, 1) })
 	way.Attachment0, way.Attachment1 = at(-13, -3.2), at(34, -2.2)
 	way.Parent = hold

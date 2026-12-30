@@ -47,6 +47,7 @@ local WorldConfig = require(Config:WaitForChild("WorldConfig", 10) :: ModuleScri
 local FlightFolder = (script.Parent :: Instance):WaitForChild("Flight", 10) :: Instance
 local LightingFx = require(FlightFolder:WaitForChild("LightingFx", 10) :: ModuleScript) :: any
 local FXKit = require(FlightFolder:WaitForChild("FXKit", 10) :: ModuleScript) :: any
+local CutsceneArt = require((script.Parent :: Instance):WaitForChild("Pets", 10):WaitForChild("CutsceneArt", 10) :: ModuleScript) :: any
 local T = FXKit.T -- Day 8 texture ids (nil until uploaded)
 
 local M = {}
@@ -105,6 +106,8 @@ local rich: { [string]: any } = {}
 local fxBudget: any = nil -- FXKit budget shared by every corridor burst
 local ambKey = -1
 local ambZone = 0
+local warm: { ParticleEmitter } = {}
+local skyAhead, SKY_LEAD = 0, 0.7 -- the section whose sky is up already; how many seconds before its gate
 local nextAmbEvent = 0
 
 -- builders -----------------------------------------------------------------------------------------------------------
@@ -337,6 +340,26 @@ local function keyFor(item: any): string
 	return "Pickup_" .. tostring(item.PickupKey)
 end
 
+-- k = how far it has melted away before the lens, 0 there .. 1 gone (stepVeils)
+local function veil(v: any, model: Model, k: number)
+	k = math.floor(k * 8 + 0.5) / 8
+	if (v.Veil or 0) == k then
+		return
+	end
+	v.Veil = k
+	if not v.Parts then
+		v.Parts = model:GetDescendants()
+	end
+	for _, d in v.Parts do
+		if d:IsA("BasePart") then
+			d.LocalTransparencyModifier = k
+		elseif d:IsA("ImageLabel") then
+			d.Visible = k < 0.5
+		elseif d:IsA("ParticleEmitter") then
+			d.Enabled = k < 0.5 and not reduced()
+		end
+	end
+end
 local function acquire(item: any)
 	local key = keyFor(item)
 	local pool = pools[key]
@@ -350,6 +373,9 @@ local function acquire(item: any)
 	vis.Base, vis.Off = CorridorMath.frameAt(item.S, item.Ox, item.Oy), Vector3.zero
 	vis.Model:PivotTo(vis.Base)
 	vis.Model.Parent = folder
+	if (vis :: any).Veil and (vis :: any).Veil > 0 then -- it comes out of the pool as it went in: melted away
+		veil(vis, vis.Model, 0)
+	end
 	if vis.Fx then
 		vis.Fx.Enabled = not reduced()
 	end
@@ -386,7 +412,21 @@ local function hideModel(model: Instance, list: { BasePart })
 	end
 end
 
+local storms: { any }? = nil -- the plan's obstacles; those that melted away before the lens; those that burst
+local stormVeils: { [string]: any }, stormGone: { [string]: boolean } = {}, {}
+local hitUntil, HIT_AHEAD = 0, 4 -- until then the burst of a hit goes with him, so many studs before him
 local function restoreWorld()
+	for id, v in stormVeils do
+		if v.Veil and v.Veil > 0 and v.Model.Parent then
+			for _, d in v.Model:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.LocalTransparencyModifier = 0
+				end
+			end
+		end
+		stormVeils[id] = nil
+	end
+	table.clear(stormGone)
 	for _, p in hiddenParts do
 		p.LocalTransparencyModifier = 0
 	end
@@ -509,7 +549,14 @@ local function buildBow()
 		bow.Air[i].Material = Enum.Material.Neon
 	end
 	for i = 1, CHUNKS do
-		bow.Chunks[i] = { Part = holderPart("CloudBlock"), On = false }
+		local src = CutsceneArt.FilmCloud(if i % 3 == 0 then "Lump1" else "Bit")
+		local p: BasePart = if src then src:Clone() else holderPart("CloudBlock")
+		if src then
+			p.Name, p.Transparency, p.Anchored, p.Material = "CloudBlock", 1, true, Enum.Material.SmoothPlastic
+			decor(p :: any)
+			p.Parent = folder
+		end
+		bow.Chunks[i] = { Part = p, Of = p.Size / math.max(p.Size.X, p.Size.Y, p.Size.Z), On = false }
 	end
 end
 local function stepBow(run: any, at: BasePart?, now: number, dt: number)
@@ -528,7 +575,7 @@ local function stepBow(run: any, at: BasePart?, now: number, dt: number)
 			c.On = run ~= nil and left > 0
 			if c.On then
 				c.P += c.V * dt
-				c.Part.Size = Vector3.one * c.S * math.min(1, left / 0.25)
+				c.Part.Size = c.Of * c.S * math.min(1, left / 0.25)
 				c.Part.CFrame = CFrame.new(c.P) * CFrame.Angles(c.A + 5 * left, c.A + 3 * left, 0)
 			else
 				c.Part.Transparency = 1
@@ -567,12 +614,13 @@ local function stepBow(run: any, at: BasePart?, now: number, dt: number)
 end
 local function blowApart(model: Instance?, pos: Vector3, speed: number)
 	if not bow then
-		return
+		buildBow()
 	end
 	local color = CLOUD_COLORS.StormAnvil
 	for name, c in CLOUD_COLORS do
-		if model and model:FindFirstChild(name, true) then
-			color = c
+		local own = model and model:FindFirstChild(name, true)
+		if own then
+			color = if own:IsA("BasePart") and own.Color ~= Color3.new(1, 1, 1) then own.Color:Lerp(c, 0.35) else c -- (Corridor's STORMS dyes some)
 		end
 	end
 	local now, turn = os.clock(), math.random() * 6
@@ -600,9 +648,15 @@ function M.ShatterCloud(item: any, harmless: boolean, wind: number?)
 		hideModel(model, hiddenParts)
 	end
 	local pos = CorridorMath.worldPos(item.S, item.Ox, item.Oy)
+	stormGone[tostring(item.Id)] = true
+	local run, root = State.Run, Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
 	if wind then -- its blocks fly on top of the mist below
 		blowApart(model, pos, wind)
 		State.Signals.CameraShake:Fire(0.25, 0.15)
+	elseif not harmless and run and root and root:IsA("BasePart") then -- 2026-12-29: the burst stood where the cloud had been, and he was past it: nobody saw that he hit something
+		pos = root.Position + CorridorMath.DIR * HIT_AHEAD
+		hitUntil = os.clock() + 0.35
+		blowApart(model, pos, run.MaxSpeed * 0.3)
 	end
 	-- Day 8: billowing flipbook smoke + dust; a hit crackles with lightning and sparks, a clear (harmless) shatter
 	-- sparkles and rings
@@ -973,6 +1027,9 @@ local eventSkyMod: any = nil -- Flight/EventSky (Start): also owns the six secti
 local function onZone(zoneId: number, first: boolean?)
 	local zone = ZonesConfig.Get(zoneId)
 	if runOn then
+		if zoneId == 1 then
+			skyAhead = 0
+		end
 		gateShatter(zoneId, first)
 		setAmbience(zoneId)
 		-- Day 12 (V3): the lines take a quarter of the section's accent
@@ -984,7 +1041,7 @@ local function onZone(zoneId: number, first: boolean?)
 	end
 	local fs = State.FlightState
 	if zone and fs ~= "Revealing" and fs ~= "Hub" then
-		LightingFx.TweenTo(zone.Lighting, 1.2)
+		LightingFx.TweenTo(zone.Lighting, 0.2) -- with its sky, behind the gate's splinters: over 1.2 s the old section's haze lay on the new one like a pink sheet
 		if eventSkyMod then
 			-- the section's own skybox, grade and clock at once, behind the gate's splinters (EventSky's own flash hid the way in
 			-- white for half a second); the first time Cine/HorizonFilm covers the swap
@@ -1007,6 +1064,42 @@ local function onFlightState(newState: string, old: string)
 end
 
 -- per frame ----------------------------------------------------------------------------------------------------------
+
+-- a ring or an obstacle he passes melts away before it is between the lens and him: right before the lens it was a bare slab over a third of the picture.
+-- z = how far off it is along the view, me = he. One that he is flying into stays until he is there
+local function veilOf(z: number, me: number, into: boolean): number
+	return 1 - math.clamp((z - me + (if into then 1 else 4)) / (if into then 1 else 14), 0, 1)
+end
+local function stepVeils(run: any, me: Vector3)
+	local cam = workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	local view = cam.CFrame
+	local mine = -view:PointToObjectSpace(me).Z
+	for _, v in active do
+		if v.Item.Kind == "Ring" and math.abs(v.Item.S - run.S) < 90 then
+			local off = Vector3.new(run.Ox - v.Item.Ox, run.Oy - v.Item.Oy, 0).Magnitude
+			veil(v, v.Model, veilOf(-view:PointToObjectSpace(v.Model:GetPivot().Position).Z, mine, off < SpawnPlan.RING_RADIUS))
+		end
+	end
+	storms = storms or SpawnPlan.StormClouds()
+	for _, item in storms do
+		local id = tostring(item.Id)
+		if math.abs(item.S - run.S) < 90 and not stormGone[id] then
+			local v = stormVeils[id]
+			local model = if v then v.Model else corridorChild("StormClouds", id)
+			if model and model:IsA("Model") then
+				if not v then
+					v = { Model = model }
+					stormVeils[id] = v
+				end
+				local off = Vector3.new(run.Ox - item.Ox, run.Oy - item.Oy, 0).Magnitude
+				veil(v, model, veilOf(-view:PointToObjectSpace(CorridorMath.worldPos(item.S, item.Ox, item.Oy)).Z, mine, off < item.Radius))
+			end
+		end
+	end
+end
 
 -- a ring near his way swings in to him over the last SWING_SECONDS, and back when he turns away. Only a ring that will count
 -- moves, and never further than its touch does (SpawnPlan.HitRadius)
@@ -1072,6 +1165,13 @@ local function step(dt: number)
 				i += 1
 			end
 		end
+		-- the next section's sky a moment before its gate, while the wall that holds the gate fills the view: the engine takes over half a second to light
+		-- the world by a new sky, and until then the new section lay under the old one's colours
+		local coming = if ambZone >= 1 and skyAhead ~= ambZone + 1 then ZonesConfig.Get(ambZone + 1) else nil
+		if coming and eventSkyMod and coming.StartS - s < SKY_LEAD * run.MaxSpeed then
+			skyAhead = ambZone + 1
+			eventSkyMod.SetSection(skyAhead, not reduced())
+		end
 		-- speed lines on a holder 45 studs ahead of the camera
 		local cam = workspace.CurrentCamera
 		local hrpSpeed = 0
@@ -1079,12 +1179,18 @@ local function step(dt: number)
 		local hrp = char and char:FindFirstChild("HumanoidRootPart")
 		if hrp and hrp:IsA("BasePart") then
 			hrpSpeed = hrp.AssemblyLinearVelocity.Magnitude
+			if now < hitUntil and rich.CloudHit then
+				rich.CloudHit.part.CFrame = CFrame.new(hrp.Position + CorridorMath.DIR * HIT_AHEAD)
+			end
 			if now < popUntil and rich.CollectRing then
 				rich.CollectRing.part.CFrame = CFrame.new(hrp.Position) * ACROSS
 				rich.CollectPickup.part.CFrame = rich.CollectRing.part.CFrame
 			end
 		end
 		stepBow(run, if hrp and hrp:IsA("BasePart") then hrp else nil, now, dt)
+		if hrp and hrp:IsA("BasePart") and not State.FilmAlone then
+			stepVeils(run, hrp.Position)
+		end
 		local holder = speedHolder
 		if cam and holder then
 			holder.CFrame = cam.CFrame * CFrame.new(0, 0, -45)
@@ -1093,6 +1199,11 @@ local function step(dt: number)
 		local flying = not reduced() and State.FlightState == "Flying"
 		-- Day 12 (V3): double rate for 0.6 s after a ring (State.Boost)
 		local boosted = now - (tonumber(State.Boost) or -10) < 0.6
+		if (warm[1] and warm[1].Enabled) ~= (State.FlightState == "Flying") then
+			for _, e in warm do
+				e.Enabled = State.FlightState == "Flying"
+			end
+		end
 		setSpeedRate(if flying then math.floor((4 + 16 * k) * (if boosted then 2 else 1)) else 0)
 		-- Day 8: air specks only past ~150 s/s (k 0.45), up to 13 / s per emitter at the cap
 		local air = if flying and k > 0.45 then math.floor(4 + 18 * (k - 0.45)) else 0
@@ -2311,19 +2422,32 @@ function M.Init(c: any)
 		-- storm cloud, hit (<= 31): slate blocks, a lightning crackle and cyan sparks
 		local slate, mid = Color3.fromRGB(150, 130, 175), Color3.fromRGB(110, 100, 140)
 		local hit: { any } = {
-			{ n = 12, spec = blocks({ 3.5, 4.5, 3 }, slate, mid) },
+			{ n = 5, spec = { tex = T.smoke or T.dust, book = if T.smoke then "once" else nil, locked = true, life = NumberRange.new(0.45, 0.7), size = FXKit.seq({ 5, 13, 16 }, 0.2), alpha = FXKit.seq({ 0.1, 0.35, 1 }), color = FXKit.cs(slate, mid), speed = NumberRange.new(14, 30), drag = 3, light = 0, influence = 0.8 } },
 		}
+		if T.impact then -- the blow itself: a star as large as his wings, and a ring that runs out from it
+			table.insert(hit, 1, { n = 1, flash = true, spec = { tex = T.impact, book = "once", locked = true, life = NumberRange.new(0.34), size = FXKit.seq({ 16, 30, 34 }), alpha = FXKit.seq({ 0, 0.05, 1 }), color = FXKit.cs(Color3.new(1, 1, 1), Color3.fromRGB(255, 226, 150)), rot = NumberRange.new(-20, 20), zoff = 2 } })
+		end
+		if T.ringHd then
+			table.insert(hit, { n = 1, flash = true, spec = { tex = T.ringHd, locked = true, life = NumberRange.new(0.32), size = FXKit.seq({ 8, 34, 46 }), alpha = FXKit.seq({ 0.1, 0.4, 1 }), color = FXKit.hot(CYAN), rot = NumberRange.new(0) } })
+		end
 		if T.lightning then
-			table.insert(hit, { n = 5, flash = true, spec = { tex = T.lightning, book = "random", fps = NumberRange.new(24, 30), life = NumberRange.new(0.18, 0.3), size = FXKit.seq({ 6, 8 }, 0.3), alpha = FXKit.seq({ 0, 0.3, 1 }), color = ColorSequence.new(Color3.fromRGB(170, 240, 255)), speed = NumberRange.new(2, 6) } })
+			table.insert(hit, { n = 6, flash = true, spec = { locked = true, tex = T.lightning, book = "random", fps = NumberRange.new(24, 30), life = NumberRange.new(0.18, 0.3), size = FXKit.seq({ 6, 8 }, 0.3), alpha = FXKit.seq({ 0, 0.3, 1 }), color = ColorSequence.new(Color3.fromRGB(170, 240, 255)), speed = NumberRange.new(2, 6) } })
 		end
 		if em then
-			table.insert(hit, { n = 14, spec = { tex = em, life = NumberRange.new(0.3, 0.6), size = FXKit.seq({ 0.9, 0.5, 0 }, 0.3), alpha = FXKit.seq({ 0, 0.05, 1 }), color = FXKit.hot(CYAN), speed = NumberRange.new(24, 44), drag = 4 } })
+			table.insert(hit, { n = 14, spec = { tex = em, locked = true, life = NumberRange.new(0.3, 0.6), size = FXKit.seq({ 0.9, 0.5, 0 }, 0.3), alpha = FXKit.seq({ 0, 0.05, 1 }), color = FXKit.hot(CYAN), speed = NumberRange.new(24, 44), drag = 4 } })
 		end
 		rich.CloudHit = FXKit.burst(fxf, "CloudHit", hit)
+		-- a hit is rare and its star lasts a third of a second: its pictures were not in the graphics memory yet when it was over. While he flies a few
+		-- specks that nobody sees keep them there
+		for _, t in { T.impact, T.ringHd, T.lightning } do
+			if rider then
+				table.insert(warm, FXKit.emitter(rider, { tex = t, life = NumberRange.new(3), size = FXKit.seq({ 0.4 }), alpha = FXKit.seq({ 0.985 }), rate = 0.7, speed = NumberRange.new(0), locked = true }))
+			end
+		end
 		-- storm cloud, cleared (<= 20): white blocks, twinkles
 		local snow = Color3.fromRGB(235, 240, 255)
 		local clear: { any } = {
-			{ n = 12, spec = blocks({ 3, 4, 2.5 }, snow, snow) },
+			{ n = 7, spec = { tex = T.smoke or T.dust, book = if T.smoke then "once" else nil, life = NumberRange.new(0.3, 0.5), size = FXKit.seq({ 1.4, 2.8, 3.2 }, 0.25), alpha = FXKit.seq({ 0.3, 0.6, 1 }), color = FXKit.cs(snow, snow), speed = NumberRange.new(20, 40), drag = 3, light = 0, influence = 0.7 } }, -- (small puffs of block cloud: bare studded cubes drifted past; he flies through them, so no large ones)
 		}
 		if tw then
 			table.insert(clear, { n = 8, spec = { tex = tw, book = "loop", life = NumberRange.new(0.6, 1), size = FXKit.seq({ 0, 1.6, 0 }, 0.3), alpha = FXKit.seq({ 0.1, 0, 1 }), color = FXKit.cs(Color3.new(1, 1, 1), PALE_GOLD), speed = NumberRange.new(8, 18), drag = 3 } })

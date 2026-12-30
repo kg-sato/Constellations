@@ -1,8 +1,8 @@
 {
  "HubWingStand": {
-  "tris": 7540,
+  "tris": 8248,
   "tris_per_object": {
-   "HubWingStand": 2948,
+   "HubWingStand": 3656,
    "HubWingStandGlow": 176,
    "HubWingStandWingL": 2208,
    "HubWingStandWingR": 2208
@@ -26,8 +26,8 @@
    ],
    "HubWingStandGlow": [
     -0.0,
-    5.875,
-    5.605
+    5.8,
+    5.5845
    ],
    "HubWingStandWingL": [
     5.5617,
@@ -68,13 +68,13 @@
   "color0": "sRGB numbers (pre-encoded like voxlib); glow white"
  },
  "HubGiftStand": {
-  "tris": 7228,
+  "tris": 10324,
   "tris_per_object": {
-   "HubGiftStand": 5296,
+   "HubGiftStand": 7512,
    "HubGiftStandGlow": 156,
    "HubGiftStandLid": 1328,
-   "HubGiftStandWingL": 224,
-   "HubGiftStandWingR": 224
+   "HubGiftStandWingL": 664,
+   "HubGiftStandWingR": 664
   },
   "size": [
    19.0,
@@ -91,7 +91,7 @@
   "centres": {
    "HubGiftStand": [
     -0.0,
-    3.8099,
+    3.8109,
     4.0
    ],
    "HubGiftStandGlow": [
@@ -105,14 +105,14 @@
     5.0325
    ],
    "HubGiftStandWingL": [
-    4.6814,
-    6.0764,
-    6.3551
+    4.8186,
+    6.3508,
+    6.4167
    ],
    "HubGiftStandWingR": [
-    -4.6814,
-    6.0764,
-    6.3551
+    -4.8186,
+    6.3508,
+    6.4167
    ]
   },
   "glow_color": [
@@ -144,18 +144,18 @@
   "color0": "sRGB numbers (pre-encoded like voxlib); glow white"
  },
  "HubSkyTree": {
-  "tris": 10716,
+  "tris": 13116,
   "tris_per_object": {
-   "HubSkyTree": 4016,
-   "HubSkyTreeGlow": 348,
-   "HubSkyTreeWingL": 3120,
-   "HubSkyTreeWingR": 3120,
+   "HubSkyTree": 4828,
+   "HubSkyTreeGlow": 216,
+   "HubSkyTreeWingL": 3980,
+   "HubSkyTreeWingR": 3980,
    "HubSkyTreeWingLGlow": 56,
    "HubSkyTreeWingRGlow": 56
   },
   "size": [
    18.0,
-   13.8,
+   14.433,
    10.5
   ],
   "objects": [
@@ -169,33 +169,33 @@
   "centres": {
    "HubSkyTree": [
     -0.0,
-    6.7998,
+    7.1164,
     3.75
    ],
    "HubSkyTreeGlow": [
-    -0.1258,
-    6.1121,
-    5.6054
+    -0.2903,
+    5.7706,
+    5.4988
    ],
    "HubSkyTreeWingL": [
-    3.9441,
-    8.7659,
-    5.8293
+    3.8076,
+    8.4531,
+    5.1999
    ],
    "HubSkyTreeWingR": [
-    -3.9441,
-    8.7659,
-    5.8293
+    -3.8105,
+    9.2207,
+    5.4267
    ],
    "HubSkyTreeWingLGlow": [
-    4.325,
-    7.255,
-    4.8
+    4.9,
+    7.53,
+    4.83
    ],
    "HubSkyTreeWingRGlow": [
-    -4.325,
-    7.255,
-    4.8
+    -5.0,
+    7.43,
+    4.88
    ]
   },
   "glow_color": [
@@ -210,14 +210,14 @@
   ],
   "bbox_max": [
    9.0,
-   13.7,
+   14.333,
    9.0
   ],
   "stud": {
    "HubSkyTree": true,
    "HubSkyTreeGlow": false,
-   "HubSkyTreeWingL": false,
-   "HubSkyTreeWingR": false,
+   "HubSkyTreeWingL": true,
+   "HubSkyTreeWingR": true,
    "HubSkyTreeWingLGlow": false,
    "HubSkyTreeWingRGlow": false
   },

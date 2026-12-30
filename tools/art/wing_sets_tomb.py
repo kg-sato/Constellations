@@ -52,12 +52,12 @@ def along(a, b, size, taper=(1, 1), z=(0, 0, 1), more=0.0, bevel=.2):
     return brick((size[0], L + more, size[1]), bevel, taper).at((a + b) / 2, np.stack([x, y, np.cross(x, y)], 1))
 
 
-def shell(outline, n, start=0.0, turn=360.0):
+def shell(outline, n, start=0.0, turn=360.0, soft=40):
     """a closed outline [(radius, height)] turned round the y axis, `turn` degrees from `start` (0 = toward +Z)"""
     whole = turn >= 360
     rings = [[(r * math.sin(t), h, r * math.cos(t)) for r, h in outline] for t in (math.radians(start + turn * i / n) for i in range(n if whole else n + 1))]
-    s = S.loft(rings, 40, closed=whole)
-    return s if S._volume(s) > 0 else S.Solid(s.v, [q[::-1] for q in s.f], 40)
+    s = S.loft(rings, soft, closed=whole)
+    return s if S._volume(s) > 0 else S.Solid(s.v, [q[::-1] for q in s.f], soft)
 
 
 # ------------------------------------------------------------------------------------------------ the hall
@@ -135,11 +135,41 @@ def TombHall():
     return m
 
 
+for n, c in (("Gilt", (250, 196, 92)), ("GiltL", (255, 232, 158)), ("GiltD", (206, 138, 60)), ("Jade", (40, 200, 186))):
+    F.tone(n, c)
+P("shine", (255, 255, 255), (255, 255, 255))
+
+
+def gilt(m, s):
+    """the outer side of a lid (s = 1 above, -1 below), carved and gilded: a rim of teeth, a ring of jade stones, a great flower of sixteen petals in two rows, its heart"""
+    c = .5 if s < 0 else .75                                             # the lower one turns its face to the lens, the upper one never does
+    g = m.cubes(c, (-13.5, 19.5 if s > 0 else -23, -13.5), (13.5, 23.25 if s > 0 else -19.5, 13.5), at=(0, .5 * s, 0))
+    r, a = np.hypot(g.X, g.Z), np.degrees(np.arctan2(g.X, g.Z)) % 360
+    h = (np.abs(g.Y) - 19.5) / c / 2                                     # how far out: a cube is .5
+    ring = lambda lo, hi, up, key: g.put(key, (r > lo) & (r < hi) & (h < up))      # noqa: E731
+    ring(0, 13, .5, "GiltD")
+    ring(11.4, 13, 1, "Gilt")
+    g.put("GiltL", (r > 11.4) & (r < 13) & (h < 1.5) & (np.floor(a / 7.5).astype(int) % 2 == 0))
+    ring(9.6, 10.1, 1, "Gilt")
+    if s > 0:
+        return ring(0, 5, 1, "Gilt")
+    stone = np.abs(a % 22.5 - 11.25) * np.radians(1) * r
+    g.put("Jade", (np.abs(r - 10.7) < .75) & (stone < .9) & (h < 1))
+    for off, long, up, body, rib in ((22.5, 9.4, 1, "Rust", "Copper"), (0, 9, 1.5, "Gilt", "GiltL")):
+        d = np.abs((a - off + 22.5) % 45 - 22.5) * np.radians(1) * r      # from the middle of the nearest petal
+        half = np.interp(r, (3, 5.5, 7.5, long), (1.2, 2.1, 1.7, .1))
+        g.put(body, (r > 3) & (r < long) & (d < half) & (h < up))
+        g.put(rib, (r > 3) & (r < long - 1) & (d < half - 1) & (h < up + .5))
+    ring(0, 3.8, 2, "Gilt")
+    ring(0, 3.1, 2.5, "Jade")
+    ring(0, 1.7, 3, "GiltL")
+
+
 @T.model
-@F.cubed(.75, keep=("glass", "sand"))
+@F.cubed(.75, keep=("glass", "sand", "shine"), grow=1.15)
 def TombGlass():
-    """its middle is the axle it turns on"""
-    m = T.Set("TombGlass", loose=True, grow=1.5, least=0)
+    """its middle is the axle it turns on. Shine = what its wall mirrors"""
+    m = F.Set("TombGlass", loose=True, grow=1.1, least=0)
     for s in (-1, 1):
         m.add(S.lathe([(12.4, 0), (13.4, .7), (13.4, 2.4), (12.6, 3.1)], n=12), "bronze2", at=(0, 17 if s > 0 else -20.1, 0))
         m.add(S.lathe([(10.4, 0), (10.8, .5), (10.4, 1)], n=12), "turq", at=(0, 16.1 if s > 0 else -17.1, 0))
@@ -148,10 +178,7 @@ def TombGlass():
             x, z = 11.3 * math.sin(t), 11.3 * math.cos(t)
             m.add(brick((2.6, 2.4, 2.6), .25), "bronze2", at=(x, s * 15.6, z))
         m.add(S.lathe([(2.2, 0), (3.6, .8), (3.6, 2.2), (2.4, 3)], n=10), "bronze2", at=(s * 10.4, 0, 0), rot=(0, 0, -90 * s))
-        for k in range(8):                                              # the sun on its outer side
-            t = math.radians(45 * k)
-            m.add(along((4.4 * math.sin(t), s * 20.1, 4.4 * math.cos(t)), (10.6 * math.sin(t), s * 20.1, 10.6 * math.cos(t)), (2.2, 1), (.5, 1), z=(0, 1, 0)), "bronze")
-        m.add(S.lathe([(3.6, 0), (3.6, .8), (2.8, 1.2)], n=10), "turq", at=(0, s * 19.9, 0), rot=(0 if s > 0 else 180, 0, 0))
+        gilt(m, s)
     for k in range(4):
         t = math.radians(45 + 90 * k)
         x, z = 11.3 * math.sin(t), 11.3 * math.cos(t)
@@ -159,10 +186,19 @@ def TombGlass():
     m.add(shell([(11.8, -1.1), (12.6, -.8), (12.6, .8), (11.8, 1.1), (10.8, 0)], 16), "bronze2")
     up = [(6.4, 16.4), (9.3, 13.6), (9.7, 9.6), (7.6, 5.4), (3, 2), (1.5, 0)]
     wall = up + [(max(r - .55, .9), h) for r, h in up[::-1]]
-    m.add(shell(wall, 16), "glass", part="Glass")
-    m.add(shell([(r, -h) for r, h in wall], 14, 26, 308), "glass", part="Glass")             # a piece is out of it, toward +Z
-    for x, y, a, w, h in ((-3.6, -13.6, 24, 2, 3.6), (3.8, -12.8, -20, 2.2, 4.6), (3.6, -7.6, -40, 1.6, 2.6)):
-        m.add(brick((w, h, .5), .3, (.3, 1)), "glass", at=(x, y, 8.9), rot=(0, 0, a), part="Glass")
+    m.add(shell(wall, 24, soft=80), "glass", part="Glass")
+    m.add(shell([(r, -h) for r, h in wall], 28, 26, 308, soft=80), "glass", part="Glass")      # it is open toward +Z
+    for sign, spots in ((-1, ((33, 5.5, 1), (44, 1.6, .8), (-36, 3.4, 1), (-46, 1.2, .7), (150, 6, 1), (164, 2, .8))), (1, ((28, 6, 1), (40, 2, .8), (-52, 4, 1), (170, 6, 1)))):
+        for mid, wide, long in spots:                                   # what it mirrors: bands of light that follow its curve and run out at both ends
+            for side in (-.62, .06) if mid in (33, 28) else (-.62,) if abs(mid) < 90 else (.06,):      # on its inner or on its outer skin
+                rows = []
+                for u in np.linspace(0, 1, 13):
+                    h = 3.6 + (13.2 - 3.6) * (.5 + (u - .5) * long)
+                    r = np.interp(h, [q for _, q in up[::-1]], [q for q, _ in up[::-1]]) + side
+                    half = math.radians(wide) / 2 * math.sin(math.pi * u) ** .6 + .002
+                    rows.append([(q * math.sin(math.radians(mid) + e * half), sign * h, q * math.cos(math.radians(mid) + e * half)) for q, e in ((r - .03, -1), (r - .03, 1), (r + .03, 1), (r + .03, -1))])
+                q = S.loft(rows, 80)
+                m.add(q if S._volume(q) > 0 else S.Solid(q.v, [k[::-1] for k in q.f], 80), "shine", part="Shine")
     m.add(S.lathe([(5.7, -16.2), (7.6, -14.9), (7.2, -13.9), (4.2, -12.3), (0, -11.4)], n=14), "sand", part="Sand")
     m.add(S.lathe([(1, .2), (2.5, 2.2), (6.7, 5.5), (8.6, 8.6), (8.7, 11), (5, 9.6), (0, 8.4)], n=14), "sand", part="Sand")
     m.add(S.lathe([(.5, -12), (.34, -7), (.5, -3), (.75, .8)], n=6), "sand", part="Stream")

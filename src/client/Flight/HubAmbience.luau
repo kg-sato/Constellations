@@ -492,6 +492,62 @@ function M.Start(state: any)
 		b.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, ray[4]), NumberSequenceKeypoint.new(0.45, ray[4] + 0.2), NumberSequenceKeypoint.new(1, 1) })
 		b.Attachment0, b.Attachment1, b.Parent = from, to, spot
 	end
+	-- The far end of what one sees over the balustrade (2026-12-30). The water under the rainbow gate runs: ribbons of light that slide down over it, spray at its foot.
+	-- And behind the first rainbows of section 2 stands a sky with clouds, its edges in the walls beside them: on a phone's graphics level nothing farther than
+	-- about 900 studs is drawn, so one saw a flat turquoise hole there with some dark storm clouds in it. Only while the camera is near the hub: a flight goes through it.
+	local CM = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CorridorMath")) :: any
+	local zones = (require(Config:WaitForChild("ZonesConfig")) :: any).List
+	local gate: CFrame = CM.frameAt(zones[1].EndS) -- +Z is toward the hub; the falls' places: tools/art/section_walls.py ValleyCliff through gate_walls.py's grid
+	local water = holder("Falls", Vector3.new(110, 8, 24), Vector3.zero, folder)
+	water.CFrame = gate * CFrame.new(0, -196, 64)
+	for i, w in { { -46, 24 }, { -23, 25 }, { 0, 26 }, { 23, 25 }, { 46, 24 }, { -17, 26, true }, { 17, 26, true } } do
+		local from, to = Instance.new("Attachment"), Instance.new("Attachment")
+		from.Parent, to.Parent = water, water
+		local high = w[3] == true -- the upper fall, over the gate
+		from.WorldCFrame = gate * CFrame.new(w[1], if high then 286 else -88, if high then 25 else 20) * CFrame.Angles(0, if high then 0 else -math.pi / 2, if high then -math.pi / 2 else 0)
+		to.WorldCFrame = gate * CFrame.new(w[1], if high then 92 else -200, if high then 25 else 51) * CFrame.Angles(0, 0, -math.pi / 2)
+		local b = Instance.new("Beam")
+		b.Texture, b.TextureMode, b.TextureLength, b.TextureSpeed = sprite("aura_ribbon", ""), Enum.TextureMode.Wrap, 64 + 9 * (i % 3), 0.5 + 0.11 * (i % 3)
+		b.Color, b.LightEmission, b.LightInfluence, b.FaceCamera = ColorSequence.new(Color3.fromRGB(236, 250, 255), Color3.fromRGB(190, 232, 255)), 0.35, 0, true
+		b.Width0, b.Width1, b.Segments = w[2], w[2], if high then 1 else 8
+		b.CurveSize0, b.CurveSize1 = if high then 0 else 20, if high then 0 else 60
+		b.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.35), NumberSequenceKeypoint.new(0.85, 0.3), NumberSequenceKeypoint.new(1, 1) })
+		b.Attachment0, b.Attachment1, b.Parent = from, to, water
+	end
+	if T.smoke then
+		emitter(water, 5, true, {
+			Texture = T.smoke, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
+			Shape = Enum.ParticleEmitterShape.Box, ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume, LightEmission = 0.1, Brightness = 1,
+			Color = ColorSequence.new(Color3.fromRGB(240, 250, 255)), Lifetime = NumberRange.new(3, 4.5), Speed = NumberRange.new(3, 7), SpreadAngle = Vector2.new(35, 35),
+			Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-12, 12),
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 16), NumberSequenceKeypoint.new(1, 36) }),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.45), NumberSequenceKeypoint.new(1, 1) }),
+		})
+	end
+	local sky = holder("SkyInTheGate", Vector3.new(500, 332, 0.2), Vector3.zero, folder)
+	sky.CFrame = CM.frameAt(zones[2].StartS + 230) * CFrame.new(0, 10, 0)
+	local picture = Instance.new("Decal")
+	picture.Face, picture.Texture, picture.Parent = Enum.NormalId.Back, sprite("tree_sky", ""), sky
+	task.spawn(function()
+		local hid = 0
+		while true do
+			local cam = workspace.CurrentCamera
+			local near = cam ~= nil and cam.CFrame.Position.Z > -260
+			picture.Transparency = if near then 0 else 1
+			-- the first storm clouds of the flights hang before it as dark lumps: they are there from the start of a flight on
+			local want = if near and (State == nil or State.FlightState == "Hub") then 1 else 0
+			local storms = workspace:FindFirstChild("SkyCorridor") and workspace.SkyCorridor:FindFirstChild("StormClouds")
+			for i = 1, if storms and want ~= hid then 6 else 0 do
+				for _, p in if storms:FindFirstChild("C" .. i) then storms["C" .. i]:GetDescendants() else {} do
+					if p:IsA("BasePart") then
+						p.LocalTransparencyModifier = want
+					end
+				end
+			end
+			hid = if storms and storms:FindFirstChild("C6") then want else hid
+			task.wait(0.25)
+		end
+	end)
 	local resting = true
 	local parts, cfs = {}, {}
 	game:GetService("RunService").RenderStepped:Connect(function()

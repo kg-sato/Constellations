@@ -4,7 +4,7 @@
   "GiftBandWall": {
    "parts": {
     "GiftBandWall_TintRib": {
-     "tris": 48,
+     "tris": 1254,
      "centre": [
       0.0,
       18.0,
@@ -18,12 +18,12 @@
      "glow": false
     }
    },
-   "tris": 48
+   "tris": 1254
   },
   "GiftBandLid": {
    "parts": {
     "GiftBandLid_TintRib": {
-     "tris": 368,
+     "tris": 4796,
      "centre": [
       0.0,
       1.5,
@@ -37,7 +37,7 @@
      "glow": false
     }
    },
-   "tris": 368
+   "tris": 4796
   },
   "GiftBow": {
    "parts": {

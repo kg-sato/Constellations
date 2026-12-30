@@ -18,6 +18,7 @@ K = T.K
 F.section(9)
 for n, c in dict(PrizeC=(172, 172, 172), PrizeM=(118, 172, 140), PrizeE=(76, 150, 116), OuterC=(130, 172, 148), OuterM=(86, 156, 122), OuterE=(52, 112, 98), LampC=(172, 138, 152), LampM=(168, 84, 126)).items():                          # what glows: from its core to its edge
     F.tone(n, [tuple(v * k for v in c) for k in (.80, .86, .95, 1)])
+F.tone("Lit", [(255, 255, 255)] * 4)
 F.tone("Joint", (34, 112, 122))
 F.tone("RoofA", (104, 88, 164))                                          # the town far below, darker the deeper
 F.tone("RoofB", (82, 72, 140))
@@ -63,11 +64,8 @@ def ArcadeStep():
     return m
 
 
-@T.model
-def ArcadeHex():
-    """a prize's frame (and, much bigger, the gate); its middle at 0, it faces +Z and -Z"""
-    m = F.Set("ArcadeHex", loose=True)
-    g = m.cubes(.25, (-4.5, -4.5, -1.25), (4.5, 4.5, 1.25))
+def hex_ring(g):
+    """the six-sided ring with its line of light and its pane, without the boxes at its corners"""
     q, z = six(g.X, g.Y), np.abs(g.Z)
     part = np.floor((np.arctan2(g.Y, g.X) / math.tau + .5) * 24).astype(int) % 2
     g.put("Plate", (q > 2.7) & (q < 3.45) & (z < .75))
@@ -75,12 +73,52 @@ def ArcadeHex():
     g.put("SlateD", (q > 2.45) & (q < 2.7) & (z < .5))
     g.put("GlowRing", (q > 2.45) & (q < 2.7) & (z > .5) & (z < .75))    # one cube wide and only on the two fronts: deeper, its inner side was a wall of light
     g.put("TintPane", (q < 2.45) & (z < .25))
+
+
+@T.model
+def ArcadeHex():
+    """a prize's frame (and, much bigger, the gate); its middle at 0, it faces +Z and -Z"""
+    m = F.Set("ArcadeHex", loose=True)
+    g = m.cubes(.25, (-4.5, -4.5, -1.25), (4.5, 4.5, 1.25))
+    z = np.abs(g.Z)
+    hex_ring(g)
     for i in range(6):
         t = math.radians(60 * i)
         a = np.maximum(np.abs(g.X - 3.62 * math.sin(t)), np.abs(g.Y - 3.62 * math.cos(t)))
         g.put("Violet", (a < .8) & (z < 1))
         g.put("SlateD", (a < .55) & (z < 1.25))
         g.put("GlowRing", (a < .17) & (z > 1) & (z < 1.25))
+    return m
+
+
+@T.model
+def ArcadeGate():
+    """the frame of an ArcadeHex as the great gate shows it, many times as large: its corner boxes have a raised rim, four plates with bolts, and between them lines of light
+    that meet in a lamp. Details only on the side that looks at us, +Z"""
+    m = F.Set("ArcadeGate", loose=True)
+    g = m.cubes(.25, (-4.5, -4.5, -1.25), (4.5, 4.5, 1.25))
+    hex_ring(g)
+    for i in range(6):
+        t = math.radians(60 * i)
+        g.cut(np.maximum(np.abs(g.X - 3.62 * math.sin(t)), np.abs(g.Y - 3.62 * math.cos(t))) < .8)
+    lo, hi = (-4.5, -4.5, -1), (4.5, 4.5, 1.25)
+    g, h = m.cubes(.125, lo, hi), m.cubes(.125, lo, hi, part="GlowRing")
+    for i in range(6):
+        t = math.radians(60 * i)
+        u, v, z = np.abs(g.X - round(28.96 * math.sin(t)) / 8), np.abs(g.Y - round(28.96 * math.cos(t)) / 8), g.Z
+        a, b = np.maximum(u, v), np.minimum(u, v)
+        body = (a < .875) & (u + v < 1.6)
+        g.put("Violet", body & (z < .75))
+        g.put("PlumD", body & (a < .75) & (z > .5) & (z < .75))
+        g.put("Violet", body & (a > .75) & (z > .75) & (z < 1.125))
+        g.put("SlateD", (a < .625) & (b > .125) & (z > .75) & (z < 1))
+        g.put("Slate", (a < .5) & (b > .25) & (z > .75) & (z < 1))
+        g.put("Plate", (np.abs(u - .4375) < .07) & (np.abs(v - .4375) < .07) & (z > 1) & (z < 1.125))
+        g.put("Deck", (a < .375) & (z > .75) & (z < 1.125))
+        line = (b < .125) & (a > .375) & (a < .75) & (z > .625) & (z < .875) | (a < .25) & (a > .125) & (z > .75) & (z < 1.25)
+        g.put("Plate", (a < .125) & (z > .75) & (z < 1.25))
+        g.cut(line)
+        h.put("Lit", line)
     return m
 
 

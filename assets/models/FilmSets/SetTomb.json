@@ -68,7 +68,7 @@
   "TombGlass": {
    "parts": {
     "TombGlass_Glass": {
-     "tris": 1392,
+     "tris": 1268,
      "centre": [
       0.0,
       0.0,
@@ -81,8 +81,22 @@
      ],
      "glow": false
     },
+    "TombGlass_Shine": {
+     "tris": 1200,
+     "centre": [
+      -0.4571,
+      0.0,
+      -0.4238
+     ],
+     "size": [
+      13.7521,
+      26.4,
+      18.5014
+     ],
+     "glow": false
+    },
     "TombGlass_Sand": {
-     "tris": 370,
+     "tris": 300,
      "centre": [
       0.0,
       -2.6,
@@ -96,7 +110,7 @@
      "glow": false
     },
     "TombGlass_Stream": {
-     "tris": 68,
+     "tris": 44,
      "centre": [
       0.0,
       -5.6,
@@ -110,21 +124,21 @@
      "glow": false
     },
     "TombGlass": {
-     "tris": 5536,
+     "tris": 9200,
      "centre": [
       0.0,
-      0.0,
+      -0.375,
       0.0
      ],
      "size": [
       27.0,
-      42.0,
+      45.25,
       27.0
      ],
      "glow": false
     }
    },
-   "tris": 7366
+   "tris": 12012
   },
   "TombPosts": {
    "parts": {

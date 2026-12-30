@@ -393,6 +393,17 @@ def ForgeHammer():
         f.put("", X.rings([ring(s * .54, .55), ring(s * .80, .62), ring(s * .87, .56), ring(s * .89, .50)], [X.lighter(steel, -.22), X.lighter(steel, .3), steel]))
         frame, light = X.panel(c + (s * .56, 0, 0), (s, 0, 0), .27, (255, 255, 255), IRON, "gold", 3)
         f.put("", frame).put("GlowGem", light)
+        # the face he strikes with: a gold rim, a sunk plate of dark iron, on it a rune that glows (GlowGem): the core, four rays and four corners, the same
+        # from every side, since he holds the hammer now head down, now head up
+        f.put("", X.rings([ring(s * .87, .45), ring(s * .93, .43), ring(s * .93, .37), ring(s * .87, .35)], [X.tones("gold")[1], X.tones("gold")[2], X.tones("gold")[1], X.tones("gold")[0]], loop=True))
+        f.put("", X.rings([ring(s * .87, .37), ring(s * .90, .37)], [mi]))
+        for i in range(-4, 5):
+            far = [sorted((abs(i), abs(j))) for j in range(-4, 5)]
+            row = [q <= 1 or p == 0 and q > 2 or p > 1 and q == 3 for p, q in far] + [False]
+            for a in range(9):
+                if row[a] and not (a and row[a - 1]):
+                    b = row.index(False, a)
+                    f.put("GlowGem", X.rings([[c + (x * .068, s * y, z * .068) for x, z in ((a - 4.5, i - .5), (b - 4.5, i - .5), (b - 4.5, i + .5), (a - 4.5, i + .5))] for y in (.89, .925)], [(255, 255, 255)]))
         for y in (-.42, .42):
             for z in (-.42, .42):
                 f.put("", X.stud(c + (s * .67, y * 1.05, z), (s, 0, 0), .07, "gold"))

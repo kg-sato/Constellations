@@ -498,12 +498,16 @@ def OrbitBeacon():
 
 @prop("mega", (255, 214, 110))
 def SkyTemple():
-    """huge grass island (4-stud cells) carrying a stepped Greek temple (16 columns, gold gable roof, glowing door and
+    """huge grass island (2-stud cells: with the 4 it had, its grass stood behind the hub as smooth boxes of 22 studs) carrying a stepped Greek temple (16 columns, gold gable roof, glowing door and
     pediment sun) and a waterfall off the front-left rim"""
     p = P({**GREEN, "Marble": (232, 228, 220), "MarbleD": (196, 190, 186), "Gold": (246, 192, 64),
            "Water": (90, 186, 250), "WaterL": (150, 218, 255), "Foam": (210, 234, 252)})
-    isl = p.grid(4.0, isle(30, 4.0, 30, seed=5, divots=8, points=6, lobes=3))
+    isl = p.grid(2.0, isle(32, 2.0, 30, seed=5, divots=8, points=6, lobes=3, tier=3))
     p.rename(isl, {"DirtC": "DirtA"})
+    for (a, b, k), key in list(isl.cells.items()):  # the grass hangs over the rim in tongues
+        if k in (-1, -2) and key.startswith("Grass") and (a, b, k - 1) not in isl.cells and any((a + q, b + r, k) not in isl.cells for q, r in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+            for d in range((0, 0, 1, 1, 2)[int(5 * hsh(a, b, 41))]):
+                isl.cells[(a, b, k - 1 - d)] = key
     t = p.grid(1.0)  # drawn in 1-stud cells, scaled 1.5x below by the cell size
     box(t, "MarbleD", (-10, -14, -1), (10, 14, 1))
     box(t, "Marble", (-9, -13, 1), (9, 13, 2))
@@ -525,17 +529,25 @@ def SkyTemple():
     # waterfall: a stream over the front-left rim, a two-tone falling slab and a foam puff
     tops = top_cells(isl)
     i = math.floor(-20 / isl.s)
-    jf = min(j for (ii, j), k in tops.items() if ii == i and k == -1)
+    fronts = [min(j for (ii, j), k in tops.items() if ii == q and k == -1) for q in (i, i + 1)]
+    jf = min(fronts)
+    for q, own in zip((i, i + 1), fronts):  # both rows of the stream end at one edge
+        for j in range(jf, own):
+            isl.cells[(q, j, -1)], isl.cells[(q, j, -2)] = "Water", "GrassA"
+            tops[(q, j)] = -1
     for (ii, j), k in tops.items():
-        if ii == i and k == -1 and j * isl.s < -18:
+        if ii in (i, i + 1) and k == -1 and j * isl.s < -18:
             isl.cells[(ii, j, k)] = "Water"
     w = p.grid(2.0)
     y1 = jf * isl.s
     box(w, "Water", (i * isl.s, y1 - 2, -34), (i * isl.s + 2, y1, 0))
-    box(w, "WaterL", (i * isl.s + 2, y1 - 2, -34), ((i + 1) * isl.s, y1, 0))
+    box(w, "WaterL", (i * isl.s + 2, y1 - 2, -34), (i * isl.s + 4, y1, 0))
     w.paint("Foam", lambda x, y, z: z > -2 or math.floor((z + x * 0.5) / 8) % 3 == 0)
-    w.ell("Foam", ((i + 0.5) * isl.s, y1 - 1, -36), (4.2, 3.2, 3.0), flat=True)
+    w.ell("Foam", (i * isl.s + 2, y1 - 1, -36), (4.2, 3.2, 3.0), flat=True)
     return p
+
+
+REG["SkyTemple"]["cap"] = 3600  # two of them, seen from the hub all the time
 
 
 @prop("mega", (230, 110, 255))
@@ -2039,7 +2051,7 @@ def check(name):
                 vs = [M @ o.data.vertices[i].co for i in poly.vertices]
                 for k in range(1, len(vs) - 1):
                     vol += vs[0].dot(vs[k].cross(vs[k + 1])) / 6.0
-    ok = (name in names and set(names) <= {name, name + "Glow"} and len(obs) <= 2 and tris <= MAX_TRIS
+    ok = (name in names and set(names) <= {name, name + "Glow"} and len(obs) <= 2 and tris <= REG[name].get("cap", MAX_TRIS)
           and all(abs(c) <= 0.1 for c in ctr) and vol > 0)
     print("CHECK %s %s objects %s tris %d centre %s volume %.0f" % (name, "PASS" if ok else "FAIL", names, tris, ctr, vol))
     return ok

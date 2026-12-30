@@ -72,7 +72,7 @@ local SEA = -74
 local BELL = V(0, 30.6, 30) -- what the great bell hangs from
 local HOOPS, STONES = 3, 14 -- the rings of his call
 local RUNS = 1.5 -- seconds each of them is on its way
-local SEAT = V(0, 0, 7) -- where he sits at the end
+local SEAT = V(0, 0, 7) -- where they are at the end, he among them
 local LATITUDE = -42 -- the evening sun stands before him and to his left: on his face, and on theirs once they are with him; straight behind the lens it glared on them
 
 function CallBack.Build(w)
@@ -130,8 +130,6 @@ function CallBack.Build(w)
 		S.lamps[i] = { p = Sets.Parts(row, "Glow" .. i)[1], z = z, k = 0 }
 	end
 	S.bell = w.Prop("HomeBell", CF(BELL))
-	S.step = w.Cloud("W14", GONE, 1, CLOUD) -- the step of cloud the pet behind him stands on in the last picture
-	S.stepSize = S.step.Size
 	-- life: leaves sail down from the crown, and motes of light rise along the way
 	-- (they begin anywhere under the crown, so the air is full of them from the first picture)
 	local leaf = Sets.Flutter(TX.cubefeather or TX.petal, 0, 1.5, 3, Color3.fromRGB(120, 204, 132))
@@ -173,13 +171,12 @@ end
 local function measure(st, src, tall)
 	local m = st.pvc.BuildPetModel(src.SpeciesId, 1, "None", true)
 	local base = m:GetPivot()
-	local half, high, front, back, chin = 0, 0, 0, 0, nil
+	local half, high, front, back = 0, 0, 0, 0
 	for _, p in m:GetDescendants() do
 		if p:IsA("BasePart") and p.Transparency < 1 then
 			local at, h = base:PointToObjectSpace(p.Position), p.Size / 2
 			half, high = math.max(half, math.abs(at.X) + h.X), math.max(high, at.Y + h.Y)
 			front, back = math.max(front, h.Z - at.Z), math.max(back, h.Z + at.Z)
-			chin = if p.Name == "Head" then at.Y - h.Y else chin
 		end
 	end
 	local flies = m:GetAttribute("Flying") == true
@@ -189,7 +186,7 @@ local function measure(st, src, tall)
 	local k = want / math.max(high, front + back, 1.5 * half, 0.1)
 	local rp = table.clone(src)
 	rp.Scale = k
-	return { rp = rp, half = half * k, tall = high * k, front = front * k, back = back * k, chin = k * (chin or 0.3 * high), flies = flies, bank = 0 }
+	return { rp = rp, half = half * k, tall = high * k, front = front * k, back = back * k, flies = flies, bank = 0 }
 end
 
 -- where a walker's feet are when it has come as far as z: on a bank, or in a leap to the next one. Returns the height, the way up or
@@ -227,25 +224,22 @@ function CallBack.Film(w)
 			end
 		end
 	end
-	-- the last picture: the two he called at his sides, each under its name, and the one he had behind him; where only one came, that
-	-- one is behind him, under the only name. Those at his sides turn a little to him. Nobody cuts anybody
-	local rows, near, deep = table.clone(w.pets), 4, 0
+	-- the last picture, from the left: the first he called, he, the one he had, the second he called: the two called stand under their names.
+	-- Where only one came, that one stands beside him. Those outside turn a little in. Nobody stands before anybody (he hid the third)
+	local rows, near = table.clone(w.pets), 4
 	local mid = if #rows > 2 then table.remove(rows, if #w.back == 1 then 1 else 3) else nil
+	local inner = 3.2 -- how far from the middle the outer ones begin: he alone, or he and the third side by side
+	w.seat = SEAT
+	if mid then
+		inner = mid.half + 2.1
+		w.seat = SEAT + V(inner - 1.9, 0, -0.6)
+		mid.out, mid.sits = mid.half, CF(SEAT + V(mid.half - inner + 0.4, 0, 1))
+	end
 	for i, p in rows do
 		local side, a = if i == 1 then 1 else -1, rad(16) -- the first name stands on the left, and the left of the picture is +X
 		p.out = p.half * math.cos(a) + math.max(p.front, p.back) * math.sin(a)
-		p.sits = CF(SEAT + V(side * (3.2 + p.out), 0, 0)) * ANG(0, side * a, 0)
-		near, deep = math.max(near, p.front), math.max(deep, p.back * math.cos(a) + p.half * math.sin(a))
-	end
-	w.Set.step.CFrame = w.Space * GONE
-	if mid then -- its chin above his hair: a low one stands on a step of cloud
-		local lift, long = math.max(0, 4.4 - mid.chin), mid.front + mid.back
-		mid.out, mid.sits = mid.half, CF(SEAT + V(0, lift, math.max(deep + 2.2, 5.2) + mid.front))
-		if lift > 0.2 then
-			local k = (long + 1.6) / 21 -- W14 is flat over 35 x 21 of its 43 x 41 studs
-			w.Set.step.Size = w.Set.stepSize * V((2 * mid.half + 2) / 35, 1.5, k)
-			w.stepAt = w.Space * CF(0, lift + 0.3 - 29, mid.sits.Z - mid.front - 0.8 + 10.9 * k) * ANG(0, PI, 0) -- it comes with the last picture: before that it lay on the court like a slab
-		end
+		p.sits = CF(SEAT + V(side * (inner + p.out), 0, 0)) * ANG(0, side * a, 0)
+		near = math.max(near, p.front)
 	end
 	-- before: those he has stand behind him, out of the way of the call and of what comes
 	local n = 0
@@ -349,7 +343,7 @@ function CallBack.Film(w)
 	local off, mark = lead.half + math.max(16.5, 1.4 * (lead.tall + 5)), math.max(4.6, 0.5 * (lead.tall + 5))
 	shot(K.see, { Cam = { V(-off, 3.6, 1), V(0.8 - off, 3.4, -1.5) }, Look = { V(-1, mark, -15), V(0, mark, 0) }, Mm = 25, Hand = 0.25, Ease = "InOut" })
 	-- 5: all of them, clear of the title above and the edge below, on every screen
-	local mm, eye, far, aim = 34, 8.6, 0, 0 -- (lower, the stair before them cut off their feet)
+	local mm, eye, far, aim = 34, 9.6, 0, 0 -- (lower, the stair before them cut off their feet)
 	local view = workspace.CurrentCamera.ViewportSize
 	local across = view.X / math.max(view.Y, 1)
 	for _, p in w.pets do
@@ -465,9 +459,9 @@ function CallBack.Step(w, film, dt)
 			x.RootMove = V(0, 0.45 * math.abs(math.sin(6.5 * (T - K.see))) * smooth(span(T, K.see, K.see + 0.3)), 0)
 		end
 	elseif T < K.sit then
-		me.Feet = w.Space * CF(0, 3.2 * over * (1 - over) * 2, 8 * over) * ANG(0, 0.4, 0) * ANG(0.5 * over, 0, 0)
+		me.Feet = w.Space * CF(w.seat.X * over, 3.2 * over * (1 - over) * 2, 8 * over) * ANG(0, 0.4, 0) * ANG(0.5 * over, 0, 0)
 	else -- he laughs: it shakes him, he rocks and kicks his legs
-		me.Feet = w.Space * CF(SEAT)
+		me.Feet = w.Space * CF(w.seat)
 		local ha, rock = math.sin(17 * now), math.sin(2.8 * now)
 		x.Waist, x.Neck = V(rad(3 * ha + 5 * rock), 0, rad(3 * rock)), V(rad(2 * ha + 6 * rock), rad(10 * math.sin(2.1 * now)), 0)
 		x.LLeg, x.RLeg = V(rad(9 * math.max(0, math.sin(6 * now)))), V(rad(9 * math.max(0, -math.sin(6 * now))))
@@ -548,7 +542,6 @@ function CallBack.Step(w, film, dt)
 	end
 	if T >= K.sit and not w.sat then
 		w.sat = true
-		S.step.CFrame = w.stepAt or w.Space * GONE
 		w.fx.Cut(true)
 		for j = 1, if w.Calm then 6 else 18 do
 			local a = PI * (j / 18 * 1.3 - 0.15)
@@ -562,7 +555,6 @@ function CallBack.Clean(w)
 	if w.lat then
 		Lighting.GeographicLatitude, w.lat = w.lat, nil
 	end
-	w.Set.step.CFrame = w.Space * GONE
 	w.Me:Bend(nil, nil)
 	for _, p in w.pets or {} do
 		if p.m then

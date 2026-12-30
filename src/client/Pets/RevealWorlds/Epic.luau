@@ -68,7 +68,6 @@ function World.Prepare(env: any)
 		y += high * 0.62
 		r.bands[i].g = set:Piece("Gleam", { Scale = k, Color = RGB(226, 176, 255) }) -- the lightning wound round it: the storm is dark, this shows its turn
 	end
-	r.high = y
 	-- what it has torn out of the plain
 	local kinds = { { "ColumnBroken", "Shared", 0.7 }, { "Drum", "Shared", 0.9 }, { "RockA", "Stage", 0.9 }, { "Column", "Shared", 0.6 }, { "RockC", "Stage", 1.3 }, { "Drum", "Shared", 0.7 }, { "RockB", "Stage", 1.1 } }
 	for i = 1, if env.Phone then 8 else 15 do
@@ -76,8 +75,28 @@ function World.Prepare(env: any)
 		r.junk[i] = { p = set:Piece(c[1], { World = c[2], Scale = c[3] * (0.8 + 0.5 * Kit.rnd(i)), Color = if c[2] == "Stage" then RGB(150, 140, 186) else RGB(196, 184, 224) }), a = i * 2.399, wide = 34 + 62 * Kit.rnd(i, 1), y = 14 + 150 * Kit.rnd(i, 2), from = 0.9 + 1.1 * Kit.rnd(i, 3),
 			turn = 1.5 + 0.9 * Kit.rnd(i, 4), roll = 2 + 3 * Kit.rnd(i, 5) }
 	end
-	r.spiral = Hero.Floor(set, { "Spiral1", "Spiral2", "Spiral3", "Spiral4" }, RGB(88, 60, 164), RGB(178, 132, 255), -0.45, 0.09)
+	-- its light burns down in the joints of the stone; over them its light lies on the floor (2026-12-29: it was a smooth flat band on top of it)
+	r.spiral = Hero.Floor(set, { "Spiral1", "Spiral2", "Spiral3", "Spiral4" }, RGB(112, 72, 210), RGB(206, 166, 255), -0.45, -0.06)
+	r.swirl, r.swirlOn = set:Picture("Swirl", Vector2.new(84, 84), 1.7) -- rings of light with soft edges that turn and die down (drawn: as pieces they were flat bands)
+	r.swirlOn[1].ImageTransparency = 1
 	r.clouds = Hero.Clouds(set, { { -64, 30, -118, 1.2 }, { 22, 46, -176, 1.7 }, { 58, 24, -108, 0.9 }, { -18, 22, -216, 1.5 } }, Takes.Tone(env, RGB(176, 128, 236))) -- what is left of it drifts away
+	-- inside, a bank of cloud lit from within hangs right over the shape that rides there, in place of the storm's dark roof, before which it was black
+	-- on black. Neon, which comes out about three times as bright as its colour; the light and shade of the blocks are painted on them
+	r.roof = {}
+	for _, p in env.Plain.Storm do
+		if env.Space:PointToObjectSpace(env.Plain.Home[p].Position).Y > 200 then
+			table.insert(r.roof, p)
+		end
+	end
+	r.heads = {}
+	for i = 1, if env.Phone then 8 else 14 do
+		local a, d = i * 2.399, 66 * math.sqrt((i - 0.5) / (if env.Phone then 8 else 14))
+		r.heads[i] = { p = set:Piece(if i % 2 == 0 then "PuffA" else "PuffB", { World = "Shared", Scale = (if env.Phone then 3 else 2.4) + 0.4 * Kit.rnd(i, 7), Material = Enum.Material.Neon, Color = DARK }), at = V(d * math.sin(a), 166 + 8 * Kit.rnd(i, 5), -d * math.cos(a)), a = a }
+	end
+	r.lumps = {} -- (as many as a phone draws beside the rest)
+	for i = 1, if env.Phone then 7 else 22 do
+		r.lumps[i] = set:Piece(if i % 2 == 0 then "PuffA" else "PuffB", { World = "Shared", Color = WHITE:Lerp(if i % 3 == 0 then VIOLET else LILAC, 0.35 + 0.5 * Kit.rnd(i, 4)) })
+	end
 	r.near = set:Piece("Drum", { World = "Shared", Scale = 0.5, Color = RGB(196, 184, 224) }) -- the one that goes by the lens
 	for i = 1, 3 do
 		r.bolts[i] = RevealBolt.New(set:Part("BoltHome", V(0.2, 0.2, 0.2), CFrame.new(EYE), { Transparency = 1 }), { Forks = if env.Phone then 1 else 3 })
@@ -228,7 +247,9 @@ function World.Film(env: any, short: boolean)
 		Shots = {
 			grow = { Mm = { 30, 22 }, Hand = 0.7, Roll = { 0, -4 }, Cam = { V(-12.5, 1.4, 12), V(-14.5, 1.8, 15), V(-17, 2.4, 21) }, Look = { V(-2, 3, -8), V(8, 22, -86), V(12, 52, -88) } },
 			tower = { Mm = 20, Hand = 0.35, Roll = { 4 * x, -3 * x }, Cam = if x > 0 then { V(-30, 2.6, 52), V(-23, 3.2, 70), V(-12, 4, 90) } else { V(30, 2.6, 44), V(22, 3, 58), V(10, 3.6, 74) }, Look = { V(6, 74, -92), V(8, 92, -92) } },
-			inside = { Mm = { 24, 20 }, Hand = 0.8, Roll = { -55, 35 }, Cam = { EYE + V(1, 5, 6), EYE + V(-2, 16, 4) }, Look = { EYE + V(4, 110, -20), EYE + V(-3, 140, -26) } },
+			inside = { Mm = { 24, 20 }, Hand = 0.8, Roll = { -55, 35 }, Cam = { EYE + V(1, 5, 6), EYE + V(-2, 16, 4) }, Look = function() -- on what rides round up there: it left the picture
+				return env.At((r.rideAt or EYE + V(0, 90, -6)) + V(0, 12, 0))
+			end },
 			cling = { Mm = { 60, 68 }, Hand = 0.9, Soft = 0.35, Cam = { f0, f1 }, Look = fl },
 			tear = { Grade = { Contrast = 0.12, Saturation = 0.06, In = 0.8 }, Mm = { 26, 22 }, Hand = 0.6, Cam = { V(-14, 1.8, 19), V(-15, 2.2, 23), V(-17, 3, 31) }, Look = { V(12, 52, -88), V(9, 33, -84), V(6, 30, -80) } },
 			strike = { Mm = 28, Hand = 0.9, Ease = "Out", Cam = { V(7.4, 1, 13), V(8.6, 1.7, 18) }, Look = { V(0, 5, -2), V(-0.8, 2.8, 0) } },
@@ -286,6 +307,14 @@ function World.Step(env: any, film: any, dt: number)
 			set:Hide(q.p)
 			continue
 		end
+		if shot == "inside" and i % 7 ~= 0 and i % 7 ~= 3 then -- the drums and the rocks are in there too, close to the wall and never right before the lens
+			local b = r.bands[math.min(5 + i % (#r.bands - 4), #r.bands)]
+			local a, wide = q.a + 2.6 * w, (30 + 2 * Kit.rnd(i, 1)) * b.k
+			set:Size(q.p, 0.2 + 0.12 * b.k)
+			set:Put(q.p, CFrame.new(EYE + V(math.sin(a) * wide, b.y + 8 * math.sin(w * 1.9 + i), -math.cos(a) * wide)) * CFrame.Angles(w * q.roll * 0.5, w * q.roll * 0.4 + i, w * 0.6))
+			continue
+		end
+		set:Size(q.p, 1)
 		local up = Kit.out(w, q.from, q.from + 1.6, 2)
 		local a = q.a + q.turn * w
 		local wide = (q.wide + 0.16 * q.y) * (1.25 - 0.25 * up) + 190 * torn
@@ -332,19 +361,49 @@ function World.Step(env: any, film: any, dt: number)
 	for i, b in r.bolts do
 		b.Show(shown[i])
 	end
-	r.lamp.Light.Brightness = (if shot == "inside" then (if env.Calm then 1.2 else 0.7) + 1.9 * lit else 0) + (if shot == "tear" and torn == 0 then 1.8 * shudder else 0)
+	r.lamp.Light.Brightness = (if shot == "inside" then (if env.Calm then 1.2 else 0.9) + 1.2 * lit else 0) + (if shot == "tear" and torn == 0 then 1.8 * shudder else 0)
 	set:Put(r.lamp, CFrame.new(EYE + (if shot == "inside" then V(0, 40, 0) else V(-6, 30, 40))))
 
 	-- what rides in it: a black shape as big as a house
 	if r.twin then
 		if shot == "inside" then
 			local a = 1.5 + 3 * (w - AT.inside)
-			local at = V(EYE.X + 15 * math.sin(a), 84 + 6 * math.sin(w * 3), EYE.Z - 15 * math.cos(a))
+			local at = V(EYE.X + 11 * math.sin(a), 92 + 5 * math.sin(w * 3), EYE.Z - 11 * math.cos(a))
+			r.rideAt = at
 			env.PetAt(CFrame.lookAt(at, at + V(math.cos(a), 0, math.sin(a))) * CFrame.Angles(0, 0, 0.5), r.twin)
 		else
 			local out = Kit.into(w, BURST - 0.1, BURST + 0.7, 2)
 			local at = V(EYE.X, 72 + 6 * math.sin(w * 2), EYE.Z + 42 * out)
 			env.PetAt(CFrame.lookAt(at, at + V(-0.3, 0, 1)), r.twin)
+		end
+	end
+
+	local within = shot == "inside"
+	if (r.roofIn ~= nil) ~= within then -- (put back before S.Open below, which takes the whole storm away once it is gone)
+		local home = r.roofIn
+		r.roofIn = if within then r.roof[1] and r.roof[1].Parent else nil
+		for _, p in r.roof do
+			p.Parent = if within then nil else home
+		end
+	end
+	for i, q in r.heads do
+		if within then
+			set:Put(q.p, CFrame.new(EYE + q.at) * CFrame.Angles(math.pi / 2 + 0.3 * math.sin(i), q.a + 0.7 * w, 0.3 * math.cos(i)))
+			if q.p.Part then
+				q.p.Part.Color = RGB(104, 78, 146):Lerp(RGB(150, 130, 184), math.clamp(0.3 + 0.3 * math.sin(i * 2 + 2 * w) + 0.35 * lit, 0, 1))
+			end
+		else
+			set:Hide(q.p)
+		end
+	end
+	for i, p in r.lumps do -- lumps of cloud that crowd the wall on the way up, so that it is no smooth slab
+		if within then
+			local b = r.bands[math.min(3 + i % (#r.bands - 2), #r.bands)]
+			local a = i * 2.399 - b.turn * w
+			set:Size(p, (0.72 + 0.4 * Kit.rnd(i, 6)) * b.k)
+			set:Put(p, CFrame.new(EYE + V(36 * b.k * math.sin(a), b.y + 12 * b.k * math.sin(i * 1.9), -36 * b.k * math.cos(a))) * CFrame.Angles(i, a, i * 0.7))
+		else
+			set:Hide(p)
 		end
 	end
 
@@ -378,7 +437,7 @@ function World.Step(env: any, film: any, dt: number)
 	Hero.Shine(set, r.blast, EYE + V(0, 95, 40), 120 + 460 * Kit.out(torn, 0, 0.7), if torn > 0 then Kit.into(torn, 0.02, 0.75, 1.3) else 1)
 	S.Open(Kit.smooth(w, BURST - 0.05, AT.strike + 0.9), LILAC)
 	S.Still = false -- the only tier whose world begins inside the storm
-	S.Glow(VIOLET, 0.18 * Kit.smooth(w, 0.3, 1.4) * (1 - Kit.smooth(w, BURST, BURST + 0.5)) + 0.4 * lit)
+	S.Glow(if within then VIOLET:Lerp(LILAC, 0.3) else VIOLET, if within then 0.82 + 0.1 * lit else 0.18 * Kit.smooth(w, 0.3, 1.4) * (1 - Kit.smooth(w, BURST, BURST + 0.5)) + 0.4 * lit)
 	S.Paint("Far", Takes.Tone(env, LILAC), Kit.smooth(w, BURST, AT.strike + 0.5))
 	S.Paint("Ground", RGB(150, 128, 206), 0.6 * Kit.smooth(w, BURST, AT.strike + 0.4))
 	S.Paint("Water", RGB(150, 110, 236), Kit.smooth(w, BURST, AT.strike + 0.4))
@@ -400,6 +459,11 @@ function World.Step(env: any, film: any, dt: number)
 	set:Rate(r.trail, if own and w > AT.strike and w < LAND then 110 else 0)
 	Hero.Drift(env, set, r.clouds, w, Kit.smooth(w, BURST + 0.2, BURST + 1.4))
 	Hero.Run(env, set, r.spiral, w, Kit.smooth(w, land - 0.02, land + 0.4)) -- its strike lights the spiral the cyclone ground into the rock
+	if w > land - 0.02 then -- it runs out from under the pet, white hot, turns, and dies down to a glow that breathes
+		local t = w - land + 0.02
+		set:Lay(r.swirl, P * V(1, 0, 1), 84 * (0.3 + 0.7 * Kit.out(t, 0, 0.5, 2.4)), if env.Calm then 0 else 0.5 * t)
+		r.swirlOn[1].ImageTransparency = 1 - Kit.seg(t, 0, 0.06) * (0.3 + 0.06 * math.sin(w * 2.6) + 0.42 * math.exp(-1.5 * t))
+	end
 	-- the player crawls away from it, towards the lens, and is dragged back all the same; faces it, is shoved back and flung
 	local push = if w < AT.tower then 2.4 * Kit.smooth(w, 0.3, AT.tower) else 1.6 + 4.6 * Kit.out(w, BURST, BURST + 0.7) - 6.2 * Kit.smooth(w, AT.strike - 0.02, AT.strike)
 	local to = if w < AT.tower then V(-2, 0, 16) elseif w < AT.strike then V(EYE.X, 0, EYE.Z) else V(0, 0, 0)

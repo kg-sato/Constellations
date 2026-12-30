@@ -136,10 +136,6 @@ function PetCard.Make(gui, name)
 end
 
 local function letGo(c)
-	if c.Stop then
-		pcall(c.Stop)
-		c.Stop = nil
-	end
 	c.Pet:ClearAllChildren()
 end
 
@@ -179,12 +175,12 @@ function PetCard.Fill(c, pet, i, n)
 	c.Count.Visible = total > 1
 	c.Count.Label.Text = string.format("%d/%d", tonumber(i) or 1, total)
 
-	-- the pet, alive: it drops in and says hello (Pets/PetMenuLife)
+	-- the pet, alive: it drops in and says hello (Kit.petAlive), its feet on the plate's foot and clear of the name
 	letGo(c)
 	if w.Id then
-		local vf = Kit.viewport(c.Pet, "View", { 0.5, 0.5, 1, 1 }, 6)
+		local vf = Kit.viewport(c.Pet, "View", { 0.47, 0.5, 0.9, 0.9 }, 6)
 		Kit.popOut(vf, { Shadow = 0.5 })
-		c.Stop = Kit.petPreview(vf, w.Id, pet.SizeTier, pet.MutMod)
+		Kit.petAlive(vf, w.Id, pet.SizeTier, pet.MutMod, 0.9)
 	end
 
 	c.Card.Visible = true

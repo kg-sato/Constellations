@@ -143,6 +143,19 @@ def gear(b, clay):
                 set_, stone = X.jewel(foot + up * high * HEAD_K * .46 + n * .12, n, .26, GREEN, SILVER, 8, long=1.35)
                 put("Head", set_)
                 put("HeadGlow", stone)
+    # scales of ice over the light inside it (2026-12-29: between two rings the bare glow lay across its belly like a lamp): seven to a row, each row half a scale
+    # further round and its ends over the next one's roots, so that the aurora burns only in the gaps
+    for name, a, z in (("Body", 19, 32), ("Chest", 32, 44)):
+        for i in range(a, z):
+            p, d, side = AXES[i]
+            q, r = np.linalg.norm(LINE[i + 1] - LINE[i]), WIDE[i] * .93
+            for k in range(7):
+                t = 2 * math.pi * (k + .5 * (i % 2)) / 7
+                o = side * math.sin(t) + UP[i] * math.cos(t)
+                x, tip = np.cross(d, o), o * .10 * r + d * q * .80         # its free end lifts, against the way of its head
+                row = lambda g, h: [p + o * (r + h) + tip * v + x * r * .395 * u for u, v in A([(-.62, -.84), (.62, -.84), (1, -.30), (.74, .52), (0, .98), (-.74, .52), (-1, -.30)]) * g]      # noqa: E731, B023
+                deep, mid, light_ = ICE[0][2 - (i + k) % 3], ICE[1][(i + 2 * k) % 3], ICE[2][(i * 2 + k) % 3]
+                put(name, X.rings([row(.96, -.10), row(1, 0), row(.72, .07 * r)], [deep, F.mix(mid, light_, .35)]))
     for name, i, light in (("Neck", 49, GREEN), ("Body", 27, None), ("Tail", 13, None)):         # collar and bands of silver
         p, d, side = AXES[i]
         up, r, h = UP[i], WIDE[i] * 1.14, .15 + .10 * WIDE[i]

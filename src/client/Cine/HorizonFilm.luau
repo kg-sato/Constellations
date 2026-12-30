@@ -3,7 +3,7 @@
 -- instead of speeding that one up, no need to intro the whole thing just indicate a new zone was reached"): a section flown into for the first
 -- time. One short moment of 2.6 seconds for all of them, and he never stops flying: the real character goes on at his own speed.
 --   to 0.3 s   the gate bursts: a slow beat, a ring of the section's blocks flies out past the lens, one hit
---   to 1.7 s   the lens has whipped round to his face. He makes one proud move, and the section's name flies in letter by letter
+--   to 1.7 s   the lens has swung out behind his shoulder: the new section lies before it, he turns round to it with one proud move, and the name flies in
 --              under "New Zone!" (UI/CineUI ZoneTitle)
 --   to 2.6 s   the lens whips back behind him, he flies through the name, and the section and the controls are his
 -- What makes the sections different is a row each in LANDS (its blocks, its sparks, its hit, its colours), and WAYS and MOVES, which
@@ -45,12 +45,15 @@ end
 
 -- the lens before him: Side = the side it goes round by, Angle = degrees off his nose and Drift = how far it steals on there, Far and High =
 -- studs from him, Arc = studs it rises or dips on the way, Round = it goes on round him instead of back; From = where the name comes from
+-- 2026-12-29: the lens stands behind his shoulder and looks ahead into the new section, and he turns to it (LOOKS); from before his face it saw only the
+-- section he had just left
 local WAYS = {
-	{ Side = 1, Angle = 26, Drift = -14, Far = 17, High = -1, Arc = 2, Roll = -6, Round = true, From = Vector2.new(1.2, 0) },
-	{ Side = -1, Angle = 30, Drift = 10, Far = 18, High = 1, Arc = 9, Roll = 5, From = Vector2.new(-1.2, 0) },
-	{ Side = 1, Angle = 16, Drift = 10, Far = 16, High = -5, Arc = -5, Roll = 4, From = Vector2.new(0, 0.8) },
-	{ Side = -1, Angle = 40, Drift = -26, Far = 20, High = 1, Arc = 3, Roll = -4, Round = true, From = Vector2.new(0.9, 0.7) },
+	{ Side = 1, Angle = 138, Drift = -12, Far = 17, High = -1, Arc = 2, Roll = -6, From = Vector2.new(1.2, 0) },
+	{ Side = -1, Angle = 142, Drift = -8, Far = 18, High = 1, Arc = 9, Roll = 5, From = Vector2.new(-1.2, 0) },
+	{ Side = 1, Angle = 132, Drift = 10, Far = 16, High = -5, Arc = -5, Roll = 4, From = Vector2.new(0, 0.8) },
+	{ Side = -1, Angle = 146, Drift = -14, Far = 20, High = 1, Arc = 3, Roll = -4, From = Vector2.new(0.9, 0.7) },
 }
+local LOOKS = math.rad(108) -- how far he turns round to the lens while his name of the section stands there
 -- his move, on top of his flight. Turn(u, side): his body against his line, u = 0..1 of it
 local MOVES = {
 	{ Pose = "horizonAwe", Turn = function(u, side) return ANG(0, 0, side * 2 * math.pi * smoother(u / 0.62)) end }, -- once round, and his arms fly open
@@ -283,7 +286,7 @@ function HorizonFilm.Play(o)
 		end,
 		Turn = if calm then nil else function(t)
 			local u = (t - FRONT - 0.06) / (BACK - FRONT - 0.02)
-			return if u <= 0 or u >= 1 then CFrame.identity else move.Turn(u, way.Side)
+			return if u <= 0 or u >= 1 then CFrame.identity else ANG(0, -way.Side * LOOKS * smooth(u / 0.22) * (1 - smooth((u - 0.8) / 0.2)), 0) * move.Turn(u, way.Side)
 		end,
 		Step = function(f)
 			local t = f.T

@@ -236,7 +236,7 @@ def yard():
 # where the tile of a species is on screen: "TILE x y" (the Pets window's tile or the Index's cell); none = scrolled away
 TILE = LP + """local sp = '%s' local i = game:GetService('GuiService'):GetGuiInset()
 for _, v in p.PlayerGui.Screens:GetDescendants() do
-	local b = if v.Name == 'Pet_' .. sp then v elseif v.Name == 'View' and v:IsA('ViewportFrame') and v:FindFirstChild(sp) then v.Parent.Parent:FindFirstChild('Tile') else nil
+	local b = if v.Name == 'Pet_' .. sp then v elseif v.Name == 'Picture' and v:GetAttribute('Species') == sp or v.Name == 'View' and v:IsA('ViewportFrame') and v:FindFirstChild(sp) then v.Parent.Parent:FindFirstChild('Tile') else nil
 	if b and b:IsA('GuiObject') and b.AbsoluteSize.X > 0 then
 		local c, s = b.AbsolutePosition + b.AbsoluteSize / 2, b:FindFirstAncestorWhichIsA('ScrollingFrame')
 		if not s or (c.Y > s.AbsolutePosition.Y and c.Y < s.AbsolutePosition.Y + s.AbsoluteSize.Y) then

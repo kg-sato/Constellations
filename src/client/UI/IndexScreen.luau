@@ -364,12 +364,7 @@ function IndexScreen.Build(body, args, api)
 		end
 	end })
 
-	local stopPreview, shownKey, shownZone = nil, nil, nil
-	bag.add(function()
-		if stopPreview then
-			stopPreview()
-		end
-	end)
+	local shownKey, shownZone = nil, nil
 
 	local function showDetail()
 		local t = S.Pet and tiles[S.Pet]
@@ -383,10 +378,6 @@ function IndexScreen.Build(body, args, api)
 		local key = def.Id .. tostring(found)
 		if shownKey ~= key then
 			shownKey = key
-			if stopPreview then
-				stopPreview()
-				stopPreview = nil
-			end
 			local old = detail:FindFirstChild("View")
 			if old then
 				old:Destroy()
@@ -401,7 +392,7 @@ function IndexScreen.Build(body, args, api)
 			local pop = TierScene.Pop(def.Rarity)
 			local vf = Kit.viewport(detail, "View", { 0.5, 0.31, 1.14 * pop, 0.62 * pop }, dz - 2)
 			if found then
-				stopPreview = Kit.petPreview(vf, def.Id, "Normal", "None")
+				Kit.petAlive(vf, def.Id, "Normal", "None")
 			else
 				Kit.petPicture(vf, def.Id, "Normal", "None", true, 1)
 			end
@@ -413,7 +404,7 @@ function IndexScreen.Build(body, args, api)
 		if found then
 			local kind = if type(best) == "table" then kindOf(best) else nil
 			dOdds.Text = if oneIn then "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(oneIn, { SpeciesId = def.Id, SizeTier = best.SizeTier, MutMod = best.MutMod })) else "FOUND"
-			dLine.Text = if kind then "BEST: " .. kind else string.format("+%s/s in your pen", UITheme.fmtShort(LuckMath.PedestalIncome({ SpeciesId = def.Id })))
+			dLine.Text = if kind then "BEST: " .. kind else string.format("+%s/s in your pen", UITheme.fmtShort(Kit.PetIncome({ SpeciesId = def.Id }, 0)))
 		else
 			dOdds.Text = "NOT FOUND YET"
 			dLine.Text = "Land in " .. z.Name

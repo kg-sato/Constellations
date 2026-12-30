@@ -33,6 +33,7 @@ WOOD = ("bark", ((158, 98, 58), (206, 138, 82)))
 DARK = ("bark", ((108, 66, 50), (150, 96, 64)))
 PLANK = [("bark", q) for q in (((204, 144, 88), (238, 184, 120)), ((192, 132, 78), (228, 172, 108)), ((212, 154, 98), (244, 194, 132)))]
 ROPE = ("ivory", ((214, 190, 146), (246, 226, 184)))
+HEMP = (("bark", ((206, 160, 96), (240, 202, 136))), ("bark", ((176, 128, 72), (214, 170, 108))))
 IVORY, GOLD, GOLD2, BLUE, SKY, VIOLET, CLOUD, NAVY = [(n, None) for n in ("ivory", "gold", "gold2", "blue", "sky", "violet", "cloud", "navy")]
 
 
@@ -91,6 +92,27 @@ def beam(m, a, b, wide, high, col, part="Hull", out=0.0, more=.08):
     pitch = -math.degrees(math.asin(d[1] / L))
     side = np.array((math.cos(math.radians(yaw)), 0, -math.sin(math.radians(yaw))))
     lay(m, (wide, high, L + more), col, tuple((a + b) / 2 + side * out), turn(y=yaw) @ turn(x=pitch), part)
+
+
+def rope(m, a, b, sag=.55, n=5, thick=.36):
+    """a rope from a to b that hangs through a little: short pieces, light and dark in turn like its strands, a knot at both ends"""
+    a, b = np.array(a, float), np.array(b, float)
+    p = [a + (b - a) * i / n - np.array((0, sag * 4 * (i / n) * (1 - i / n), 0)) for i in range(n + 1)]
+    for i, (q, r) in enumerate(zip(p, p[1:])):
+        beam(m, tuple(q), tuple(r), thick - .03 * (i % 2), thick - .03 * (i % 2), HEMP[i % 2], more=.14)
+    for q in (p[0] * .94 + p[1] * .06, p[-1] * .94 + p[-2] * .06):
+        lay(m, (thick * 1.9, thick * 1.5, thick * 1.9), HEMP[1], tuple(q))
+
+
+def rudder(m, top, foot, deep, col, strap):
+    """a sternpost along the hull's end from top to foot ((y, z) each) and on it, held by two straps, a rudder of one piece with a dark edge"""
+    (y0, z0), (y1, z1) = top, foot
+    at = lambda u, out: (0, y0 + (y1 - y0) * u, z0 + (z1 - z0) * u + out)  # noqa: E731
+    beam(m, at(0, 0), at(1, 0), .9, 1.0, strap)
+    beam(m, at(.16, .5 + deep / 2), at(.98, .5 + deep / 2), .5, deep, col)
+    beam(m, at(.13, .5 + deep), at(1.0, .5 + deep), .66, .34, strap)
+    for u in (.3, .72):
+        lay(m, (1.16, .42, deep * .8 + .9), strap, at(u, .1 + deep * .4))
 
 
 def tones(c, n=3, k=(1.0, 1.07, .92)):
@@ -189,9 +211,9 @@ def window(m, at, yaw, col, wide=1.7, high=1.9, part="Glow"):
     lay(m, (wide - .3, high - .3, .3), GOLD2, q(0, 0, .12), R, part)
     for x in (-1, 1):
         lay(m, (.34, high + .2, .5), col, q(x * wide / 2, 0, .16), R)
-    lay(m, (wide + .5, .34, .5), col, q(0, high / 2, .16), R)
-    lay(m, (wide + .9, .4, .8), col, q(0, -high / 2 - .1, .3), R)                              # the sill
-    lay(m, (.2, high - .3, .34), col, q(0, 0, .2), R)                                          # its bar
+    lay(m, (wide + .5, .34, .58), col, q(0, high / 2 + .02, .16), R)
+    lay(m, (wide + .9, .4, .88), col, q(0, -high / 2 - .1, .3), R)                              # the sill
+    lay(m, (.2, high - .1, .34), col, q(0, 0, .22), R)                                          # its bar
 
 
 def barrel(m, at, k=1.0):
@@ -402,7 +424,20 @@ def Airship1():
     S.floor(-11.0, 10.6, 0, PLANK)
     S.wall(-11.4, 10.9, 0, 1.4, oak)
     S.wall(-11.6, 11.0, 1.4, 1.8, DARK, .9, 1.02)
-    lay(m, (2 * S.w(10.9) - .3, 4.0, .7), oak, (0, .6, 10.75))                                 # the transom
+    t = tones(oak, k=(1.0, 1.1, .9))                                                           # the transom: planks in a frame, two lit windows of the cabin under the stern deck
+    for i in range(4):
+        lay(m, (2 * S.w(10.9) - .4 - .03 * (i % 2), .98, .7 - .05 * (i % 2)), t[i % 3], (0, -.9 + i, 10.75))
+    for y, w in ((2.66, .7), (-1.4, .56)):
+        lay(m, (2 * S.w(10.9) + w, .5, 1.1), DARK, (0, y, 10.85))
+    for x in (-1, 0, 1):
+        lay(m, (.62, 3.9, .86), DARK, (x * (S.w(10.9) - .15), .62, 10.92))
+    for x in (-1.72, 1.72):
+        window(m, (x, .7, 11.02), 0, pale, 1.5, 1.7)
+    S.wall(6.9, 10.7, 1.7, 2.6, oak, .76)                                                     # the cabin's sides, a window in each
+    S.wall(6.7, 10.6, 2.5, 2.84, DARK, .98, 1.03)
+    for s in (1, -1):
+        (x, y, zz), a = S.side(8.8, 1.45, -.12)
+        window(m, (s * x, y, zz), s * (90 + a), pale, 1.5, 1.5)
     S.wall(-11.2, -6.8, 1.2, 1.25, oak, .5)
     S.floor(-11.0, -6.8, 1.2, PLANK)                                                           # the bow deck and the stern deck, a step up to each
     lay(m, (2 * S.w(-6.8) - .5, 1.2, .6), pale, (0, .6, -6.7))
@@ -422,16 +457,16 @@ def Airship1():
         mast(m, z, 9.0, DARK, oak, ())
     balloon(m, 4, (0, 12.4, -.3), (3.2, 2.0, 7.6), 4.3, ((176, 182, 242), (212, 218, 255)), ((224, 228, 254), (255, 255, 255)))
     for s in (1, -1):
-        for z, z2 in ((-8.0, -6.0), (-3.0, -2.4), (2.4, 2.0), (7.4, 5.6)):
-            beam(m, (s * (S.w(z) - .3), 1.8, z), (s * 2.8, 10.2, z2), .3, .3, ROPE)
-            lay(m, (.6, .5, .6), DARK, (s * (S.w(z) - .3), 2.0, z))
+        for z, z2 in ((-8.0, -6.0), (-3.0, -2.4), (2.4, 2.0), (7.62, 5.6)):
+            top = 2.9 if z > 6.9 else 1.8
+            rope(m, (s * (S.w(z) - .3), top + .3, z), (s * 2.8, 10.4, z2))
+            lay(m, (.9, .4, .9), DARK, (s * (S.w(z) - .3), top + .1, z))
     lay(m, (1.3, 3.6, 1.5), DARK, (0, .4, -12.1), (22, 0, 0))                                  # the stem, the head on it, the lantern on a post beside it
     figurehead(m, (0, 1.2, -12.6), 2.2, dict(body=oak, beak=pale, crest=DARK), "bird")
     lamp(m, (2.2, 3.4, -9.4), 1.0, 2.2)
     barrel(m, (-2.6, 0, -1.6), .8)
     coil(m, (2.6, 0, 3.6))
-    for i in range(3):                                                                         # the rudder
-        lay(m, (.6, 2.2, 2.2 - .4 * i), DARK, (0, -1.2 - 2.0 * i, 11.9 - .1 * i))
+    rudder(m, (-.9, 11.3), (-6.9, 9.3), 2.0, pale, DARK)
     wingc = dict(bone=DARK, cov=oak, mid=canvas, prim=canvas, tip=pale)
     for s in (1, -1):
         great_wing(m, s, (S.w(-2.0) + .1, .4, -2.0), 13.0, 4.6, wingc, 32)
@@ -504,11 +539,10 @@ def Airship2():
     balloon(m, 7, (0, RF + 12.6, 9.6), (3.2, 2.1, 5.6), 4.2, ((156, 190, 252), (200, 224, 255)), ((224, 234, 255), (255, 255, 255)))
     for s in (1, -1):
         for z in (7.6, 13.9):
-            beam(m, (s * (S.w(z) - .2), RF + 1.9, z), (s * 2.4, RF + 10.6, (z + 9.6) / 2), .3, .3, ROPE)
+            rope(m, (s * (S.w(z) - .2), RF + 2.0, z), (s * 2.4, RF + 10.6, (z + 9.6) / 2))
     lay(m, (1.6, 4.6, 1.8), GOLD, (0, .2, -15.6), (22, 0, 0))
     figurehead(m, (0, 1.4, -16.0), 2.7, dict(body=white, beak=("amber", None), crest=GOLD, more=BLUE, eye=IVORY), "griffin")
-    for i in range(3):
-        lay(m, (.7, 2.6, 2.8 - .5 * i), WOOD, (0, -1.4 - 2.4 * i, 15.6 - .1 * i))
+    rudder(m, (-.9, 14.9), (-8.1, 11.9), 2.4, WOOD, GOLD)
     wingc = dict(bone=GOLD, cov=BLUE, mid=SKY, prim=white, tip=GOLD2)
     for s in (1, -1):
         great_wing(m, s, (S.w(-5.0) + .2, .4, -5.0), 21.0, 6.6, wingc, 33)

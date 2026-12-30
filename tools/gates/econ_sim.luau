@@ -434,7 +434,7 @@ local function play(seed, skill)
 			end
 			for key, ch in Events.Chests do
 				if flights >= 4 and t + away - (chest[key] or -1e9) >= ch.CooldownSeconds then
-					for _, g in Events.ChestGifts(key, if chest[key] then rng:NextInteger(1, 1e6) else 0) do
+					for _, g in Events.Chests[key].Gifts do
 						openGift(g, "chest " .. key)
 					end
 					chest[key] = t + away

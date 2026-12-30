@@ -376,12 +376,12 @@ end
 local DISC, DISC_GAP, PILL_H, PILL_SIDE = 0.062, 0.01, 0.08, 0.022 -- layout units (touch: x the text-size scale); TSR's pill is about 12 % of the screen wide
 local ISLAND_TOP, TOUCH_TEXT_PX, ROW = 0.03, 12, 4 -- ISLAND_TOP: under the top bar row; ROW = how many stand in one row at most
 local BAR_BUTTONS_Y = 12 -- px from the screen's edge to the top of Roblox's own top bar buttons
-local EVENT_SLOTS = { "icon_bolt", "icon_star", "icon_cash", "icon_luck", "icon_wingpower", "icon_cash_stack", "icon_potion", "icon_daily", "icon_frost", "icon_olympus", "sun", "corona", "icon_ship_sails" } -- the Storm, the next event, Surge, a personal boost, then SAVED_BOOSTS, Boreas, the Olympus Potion, Solar, the Eclipse, the airship's boost
+local EVENT_SLOTS = { "icon_bolt", "icon_star", "icon_cash", "icon_luck", "icon_wingpower", "icon_cash_stack", "icon_potion", "icon_daily", "icon_frost", "icon_olympus", "sun", "corona", "icon_ship_sails", "icon_save3" } -- the Storm, the next event, Surge, a personal boost, then SAVED_BOOSTS, Boreas, the Olympus Potion, Solar, the Eclipse, the airship's boost
 -- 2026-12-22 (owner: "I just got 2x training for 10 min but it didnt show up on the dynamic island"): the timed boosts saved
 -- on the profile (playtime gifts, the Shop, the Daily gift), one slot each, by the key that says when it ends
 local EVENT_SLOT = { Storm = 1, Frost = 9, Solar = 11, Eclipse = 12 } -- each running event has its own picture, the one its banner shows (UI/LuckBanner)
 -- left to right (owner, 2026-12-27: "Make sure that the events are shone on the left side of the dynamic island"): the running event, the next one, then the boosts
-local SLOT_ORDER = { 9, 11, 1, 12, 2, 3, 4, 5, 6, 7, 8, 10, 13 }
+local SLOT_ORDER = { 9, 11, 1, 12, 2, 3, 4, 5, 6, 7, 8, 10, 13, 14 }
 local SAVED_BOOSTS = {
 	{ Slot = 5, Key = "TrainBoostExpiresUnix", Sign = "pat_wing", Color = Color3.fromRGB(86, 186, 255), Title = "2x Training", Value = "x" .. ShopConfig.TrainBoost.Mult, Words = "Wing Power" },
 	{ Slot = 6, Key = "MoneyBoostExpiresUnix", Sign = "pat_money", Color = Color3.fromRGB(92, 214, 84), Title = "2x Money", Value = "x2", Words = "money" },
@@ -760,6 +760,10 @@ local function updateEvents(inLayout)
 		local x = "x" .. LuckMath.WholeOneIn(F.LuckMult)
 		want[10] = { Sign = "pat_luck", Color = C.Gold, Title = "Olympus Potion", Text = x, Rows = { { x, "luck, next rescue" } } }
 	end
+	local saves = tonumber(profile.SaveAllCredits) or 0 -- owner, 2026-12-30: he shall see that he has it. An owner of the pass always saves all three
+	if saves > 0 and not string.find("," .. (Players.LocalPlayer:GetAttribute("PassesOwned") or "") .. ",", ",MultiPet,", 1, true) then
+		want[14] = { Sign = "pat_paw", Color = Color3.fromHex("#FF6FA8"), Title = "Save All 3", Text = "x" .. saves, Rows = { { "All 3 pets", if saves == 1 then "next landing" else "next " .. saves .. " landings" } } }
+	end
 	local ship = profile.Airship
 	local waiting = if type(ship) == "table" and type(ship.Boosts) == "table" then ship.Boosts else {}
 	if waiting[1] then -- no clock either: the next flight that counts uses the first of them
@@ -958,7 +962,7 @@ local function inside(opened, money)
 			local pet = PetsConfig.Get(tostring(g.Pet.SpeciesId or ""))
 			table.insert(parts, if pet then pet.Name else "a pet")
 		elseif g.Kind == "SaveAll" then
-			table.insert(parts, "Save All 3 x" .. (tonumber(g.Count) or 1))
+			table.insert(parts, "Save All 3")
 		end
 	end
 	if dust > 0 then
@@ -1381,6 +1385,9 @@ function HUDController.Init(ctx)
 		ctx.State.Signals.FlightStateChanged:Connect(function(new)
 			M.Toasts.SetHeld(new == "Diving" or new == "Revealing", "Reveal") -- from the stamina-0 stall to the end of the reveal
 		end)
+		M.Toasts.Stale = function(kind, data) -- it waited while he bought those very wings and saw their film
+			return kind == "ClosestUpgrade" and (tonumber(data.Tier) or math.huge) <= (tonumber(Players.LocalPlayer:GetAttribute("WingTier")) or 1)
+		end
 		M.Toasts.OnTap = function(kind, data)
 			if kind == "ClosestUpgrade" then
 				if ctx.State.FlightState == "Hub" then -- in the air the window would take the steering away

@@ -153,6 +153,10 @@ local function Build(w)
 		local m = w.Prop("AccretionWall", CFrame.lookAt(at, at * V(0, 1, 1) + (if i == 3 then V(0, 0, -138) else ZERO)), q[3])
 		if i == 3 then
 			table.insert(S.behind, m)
+		elseif i == 2 then -- its blank foot stands right behind the raven: windows, sills and cracks
+			local rooms = w.Prop("RavensRooms", w.Space:ToObjectSpace(m:GetPivot()), q[3])
+			Sets.Paint(Sets.Parts(rooms, "GlowRoom"), rgb(255, 176, 66))
+			table.insert(S.behind, rooms)
 		end
 	end
 	w.Prop("RavensArcade", CF(ARCH))

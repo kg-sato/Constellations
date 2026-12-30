@@ -97,7 +97,7 @@ local function bind(row)
 		if row.Value == nil or lp:GetAttribute("DataLoaded") ~= true then
 			row.Value = v
 			UITheme.animate(row.Label, 0, function() end)
-			row.Label.Text = (row.Def.Prefix or "") .. UITheme.fmtShort(v)
+			row.Label.Text = (row.Def.Prefix or "") .. UITheme.fmtShort(v, true)
 			return
 		end
 		local old = row.Value
@@ -105,7 +105,9 @@ local function bind(row)
 			return
 		end
 		row.Value = v
-		UITheme.countTo(row.Label, old, v, 0.6, { Prefix = row.Def.Prefix })
+		UITheme.countTo(row.Label, old, v, 0.6, { Prefix = row.Def.Prefix, Format = function(n)
+			return UITheme.fmtShort(n, true) -- always "$2.0M": it jumped between "$2M" and "$2.0M" with every gain
+		end })
 		if v > old then
 			UITheme.pop(row.Icon, 0.78, 0.3) -- Day 5: the icon bounces with every gain
 			row.Pending += v - old

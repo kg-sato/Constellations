@@ -34,6 +34,8 @@ local FXKit = require(Client:WaitForChild("Flight"):WaitForChild("FXKit") :: Mod
 local CutsceneArt = require((script.Parent :: Instance):WaitForChild("CutsceneArt", 10) :: ModuleScript) :: any
 local BlockFx = require((script.Parent :: Instance):WaitForChild("BlockFx", 10) :: ModuleScript) :: any
 local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme") :: ModuleScript) :: any
+local RevealBolt = require((script.Parent :: Instance):WaitForChild("RevealBolt", 10) :: ModuleScript) :: any
+local Shine = require(Client:WaitForChild("Flight"):WaitForChild("Shine") :: ModuleScript) :: any
 
 local M = {}
 
@@ -89,6 +91,8 @@ function M.Prepare()
 	loaded = true
 	task.spawn(function()
 		preload(SKY.Solar)
+		local sets = ReplicatedStorage:FindFirstChild("Assets") and (ReplicatedStorage :: any).Assets:FindFirstChild("FilmSets")
+		FXKit.load({ sets and sets:FindFirstChild("CloudTile"), sets and sets:FindFirstChild("LandGold") })
 		FXKit.load({ UITheme.asset("vfx_nebula"), UITheme.asset("ui_cloud_bank"), UITheme.asset("tier_storm") }) -- the storm in the pick's clouds
 	end)
 end
@@ -98,7 +102,7 @@ type Piece = { p: BasePart, off: Vector3, k: Vector3, rest: CFrame, at: { [strin
 function M.New(space: CFrame, calm: boolean, look: { [string]: any }): any
 	M.Prepare()
 	local LOOKS = acts(look)
-	local GOLD, STORM, PALE, RIFT, BOLT, DAY = look.calm, look.storm, look.pale, look.rift, BlockFx.Glow(look.bolt), (look.calm :: Color3):Lerp(WHITE, 0.45)
+	local GOLD, STORM, PALE, RIFT, DAY = look.calm, look.storm, look.pale, look.rift, (look.calm :: Color3):Lerp(WHITE, 0.45)
 	local HEAD_GOLD, HEAD_STORM, HEAD_FLASH = GOLD:Lerp(mul(STORM, 1.25), 0.42), (look.deep :: Color3):Lerp(STORM, 0.15), (look.bolt :: Color3):Lerp(RIFT, 0.35)
 	local FLASH = { Ambient = mul(look.bolt, 0.76), OutdoorAmbient = mul(look.bolt, 0.86), Brightness = 1.6, ExposureCompensation = 0.25 }
 	local folder = Instance.new("Folder")
@@ -135,6 +139,12 @@ function M.New(space: CFrame, calm: boolean, look: { [string]: any }): any
 		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
 		p.Size = src.Size * k
 		p.Color = GOLD
+		-- small soft cubes laid over its great faces (2026-12-29: one bare block filled half a picture): a picture that tiles, tools/film_sets_swap.py
+		local sets = ReplicatedStorage:FindFirstChild("Assets") and (ReplicatedStorage :: any).Assets:FindFirstChild("FilmSets")
+		local skin = if trimmed and sets then sets:FindFirstChild("CloudTile") else nil
+		if skin then
+			skin:Clone().Parent = p
+		end
 		p.Parent = folder
 		local it: Piece = { p = p, off = off * k, k = k, rest = rest, at = {}, dark = 0, sea = false }
 		p.CFrame = space * rest * CFrame.new(it.off)
@@ -175,11 +185,18 @@ function M.New(space: CFrame, calm: boolean, look: { [string]: any }): any
 		end
 	end
 	-- two gates of the old sky temple across the canyon
+	local golds: { { p: BasePart, at: CFrame } } = {}
 	for _, t in { { "Arch", -190 }, { "ArchBroken", -520 } } do
 		local it = piece(t[1] :: string, Vector3.one, CFrame.new(0, -6, t[2] :: number))
 		if it then
 			it.at.canyon = it.rest
 			table.insert(pieces, it)
+			local gold = BlockFx.Piece(if t[1] == "Arch" then "LandGold" else "LandGoldB") -- its gold stones (tools/art/landing_set.py), laid over the tinted ones
+			if gold then
+				local g = gold.GlowGold
+				g.p.Parent = folder
+				table.insert(golds, { p = g.p, at = it.rest * CFrame.new(g.off) })
+			end
 		end
 	end
 	local head = piece("Thunderhead", Vector3.one, CFrame.new(0, -20, -1560), "Head1")
@@ -252,6 +269,10 @@ function M.New(space: CFrame, calm: boolean, look: { [string]: any }): any
 			local at = it.at[layout] or AWAY
 			table.insert(moveP, it.p)
 			table.insert(moveC, space * at * CFrame.new(it.off))
+		end
+		for _, g in golds do
+			table.insert(moveP, g.p)
+			table.insert(moveC, space * (if layout == "canyon" then g.at else AWAY))
 		end
 		workspace:BulkMoveTo(moveP, moveC, Enum.BulkMoveMode.FireCFrameChanged)
 		if head then
@@ -462,55 +483,46 @@ function M.New(space: CFrame, calm: boolean, look: { [string]: any }): any
 		e.Parent = p
 		return e
 	end
-	-- lightning: a jagged path with two side arms, seen twice within a third of a second
-	local rng = Random.new()
-	local bolts: { { parts: { Part }, t: number } } = {}
+	-- lightning: a white-hot thread with real bends and branches in a glow of the storm's colour (Pets/RevealBolt), a flash where it strikes;
+	-- seen twice within a third of a second. Three strokes that take turns
+	local hue, sat = (look.bolt :: Color3):ToHSV()
+	local VIVID = Color3.fromHSV(hue, math.clamp(2.6 * sat + 0.15, 0, 0.85), 1)
+	local bolts: { { hold: Part, foot: Part, b: any, halo: any, t: number } } = {}
+	local boltNo = 0
+	if not calm then
+		for i = 1, 3 do
+			local hold, foot = box(Vector3.one * 0.2), box(Vector3.one * 0.2)
+			local b = RevealBolt.New(hold, { Links = 11, Forks = 4 })
+			b.Color(VIVID)
+			local halo = Shine.Halo(foot, { Color = VIVID, Star = true, Alpha = 0.9 })
+			halo.Show(0)
+			bolts[i] = { hold = hold, foot = foot, b = b, halo = halo, t = 1 }
+		end
+	end
 	function S.Bolt(a: Vector3, b: Vector3, width: number)
-		if calm then
+		if #bolts == 0 then
 			return
 		end
-		local parts: { Part } = {}
-		local function arm(p0: Vector3, p1: Vector3, n: number, w0: number, w1: number): { Vector3 }
-			local jag, at = 0.42 * (p1 - p0).Magnitude / n, { p0 }
-			for i = 1, n do
-				local q = if i == n then p1 else p0:Lerp(p1, i / n) + Vector3.new(rng:NextNumber(-jag, jag), rng:NextNumber(-jag, jag) * 0.4, rng:NextNumber(-jag, jag) * 0.5)
-				local w = w0 + (w1 - w0) * i / n
-				local p = box(Vector3.new(w, w, (q - at[i]).Magnitude + 0.5 * w))
-				p.Material, p.Color, p.Transparency = Enum.Material.Neon, BOLT, 0
-				p.CFrame = space * CFrame.lookAt((at[i] + q) / 2, q)
-				table.insert(parts, p)
-				at[i + 1] = q
-			end
-			return at
-		end
-		local at = arm(a, b, 9, width, 0.7 * width)
-		for _, i in { 4, 6 } do
-			arm(at[i], at[i] + Vector3.new(rng:NextNumber(-1, 1), -1.1, rng:NextNumber(-0.5, 0.5)) * 0.2 * (b - a).Magnitude, 4, 0.5 * width, 0.15 * width)
-		end
-		table.insert(bolts, { parts = parts, t = 0 })
+		boltNo = boltNo % #bolts + 1
+		local o, mid, cam = bolts[boltNo], (a + b) / 2, workspace.CurrentCamera
+		o.hold.CFrame, o.foot.CFrame, o.t = space * CFrame.new(mid), space * CFrame.new(b), 0
+		o.b.At(a - mid, b - mid, 0.5 * width, if cam then space:PointToObjectSpace(cam.CFrame.Position) - mid else nil)
+		o.halo.Size(20 * width)
 	end
 	function S.Bolts0() -- none left standing when the film ends or is skipped
 		for _, o in bolts do
-			for _, p in o.parts do
-				p:Destroy()
-			end
+			o.t = 1
+			o.b.Show(0)
+			o.halo.Show(0)
 		end
-		table.clear(bolts)
 	end
 	local function flicker(dt: number)
-		for i = #bolts, 1, -1 do
-			local o = bolts[i]
-			o.t += dt
-			local over = o.t > 0.32
-			for _, p in o.parts do
-				if over then
-					p:Destroy()
-				else
-					p.Transparency = if o.t < 0.06 then 0 elseif o.t < 0.1 then 1 else math.clamp((o.t - 0.22) / 0.1, 0, 1)
-				end
-			end
-			if over then
-				table.remove(bolts, i)
+		for _, o in bolts do
+			if o.t < 1 then
+				o.t = if o.t > 0.34 then 1 else o.t + dt
+				local k = if o.t < 0.06 then 1 elseif o.t < 0.09 then 0 else 1 - math.clamp((o.t - 0.2) / 0.13, 0, 1)
+				o.b.Show(k)
+				o.halo.Show(k * math.clamp(1.4 - 5 * o.t, 0, 1))
 			end
 		end
 	end

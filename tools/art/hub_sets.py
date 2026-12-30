@@ -139,15 +139,29 @@ def HeavenPerch():
 
 # ---------------------------------------------------------------------------------------------------------------- Ribbon
 
-HEM, FLAT, MID = .5, .88, 1  # how light the hems, the band and the stripe down its middle are; the film gives the colour
+HEM, FLAT = .5, .88  # how light the hems and the plain cloth of the bow are; the film gives the colour
 
 
-def band(g, on, a, out):
-    """a ribbon of blocks: 12 wide, a cube thick, its hems a step higher, a lighter stripe down its middle. on = where it may lie, a = across it, out = up from what it lies on"""
-    a, s = abs(a), g.s
-    for m, v in ((on & (a < 6) & (out < 2 * s), FLAT), (on & (a < 6) & (a > 5) & (out < 3 * s), HEM), (on & (a < 2) & (out < 2 * s), MID)):
-        g.put("TintRib", m)
-        g.heat(m, v)
+def folds(a, v):
+    """how light the cloth is at a (across, -6 to 6) and v (along it): the slanting folds of the ribbon he pulls (vfx_ribbon_strip.png), in patches a stud wide"""
+    a, v = np.floor(a) + .5, np.floor(v) + .5
+    t = (v + 4.4 * np.sin(a / 4) + .3 * a) / 19 % 1  # a fold every 19 studs, bent like an S: dark in its valley, then light, then slowly darker
+    return np.where(t < .06, .3, np.where(t < .2, 1, np.where(t < .45, .88, np.where(t < .72, .74, .6))))
+
+
+def band(g, on, a, out, v):
+    """a ribbon of blocks, the same cloth as the one he pulls: 12 wide, a cube thick, slanting folds that stand up a cube, dark hems a step higher and a row
+    of light stitches along them. on = where it may lie, a = across it, out = up from what it lies on, v = along it"""
+    s, light = g.s, folds(a, v)
+    a = abs(a)
+    cloth = on & (a < 6) & (out < np.where((light == 1) & (a < 5), 3, 2) * s)
+    g.put("TintRib", cloth)
+    g.heat(cloth, light)
+    hem = on & (a < 6) & (a > 5.5) & (out < 3 * s)
+    g.put("TintRib", hem)
+    g.heat(hem, .36)
+    stitch = on & (a < 5.5) & (a > 5) & (out < 2 * s)
+    g.heat(stitch, np.where(np.floor(v / 1.5) % 2 == 0, 1, .55))
 
 
 @model("Ribbon")
@@ -155,7 +169,7 @@ def GiftBandWall():
     """the ribbon down one wall of the gift (film_sets.GiftWall: 44 wide, 36 tall, its outside at z -2); origin as the wall's"""
     m = F.Set("GiftBandWall", reach=1.5)
     g = m.cubes(.5, (-7, 0, -4), (7, 36, -2))
-    band(g, True, g.X, -2 - g.Z)
+    band(g, True, g.X, -2 - g.Z, g.Y)
     return m
 
 
@@ -165,8 +179,8 @@ def GiftBandLid():
     m = F.Set("GiftBandLid", reach=1.5)
     g = m.cubes(.5, (-28, -4.5, -28), (28, 8, 28))
     for a, b in ((g.X, g.Z), (g.Z, g.X)):
-        band(g, (abs(b) < 27) & (g.Y > 6), a, g.Y - 6)
-        band(g, (abs(b) > 26) & (g.Y < 7), a, abs(b) - 26)
+        band(g, (abs(b) < 27) & (g.Y > 6), a, g.Y - 6, b)
+        band(g, (abs(b) > 26) & (g.Y < 7), a, abs(b) - 26, g.Y)
     return m
 
 

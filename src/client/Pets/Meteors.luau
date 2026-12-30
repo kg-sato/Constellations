@@ -58,8 +58,8 @@ local VIOLET: Family = {
 local MANTLE = { { 1.6, 0, 5.2, 1 }, { 4.2, 1.5, 4.7, 2 }, { 4.8, -1.6, 4.3, 3 }, { 8, 0.5, 3.8, 4 } }
 
 -- where each crack of the model LandCrack lies: middle x, z, length, angle; tools/art/landing_set.py prints them
-local CRACKS = { { 28.6, -1.5, 16.3, -0.11 }, { 24.1, 10.0, 12.0, 0.31 }, { 19.1, 20.1, 16.8, 0.76 }, { -11.3, 24.9, 17.2, 1.97 }, { -20.4, 16.4, 13.1, 2.38 }, { -26.5, 9.0, 15.5, 2.71 },
-	{ -25.8, -5.5, 12.2, -3.05 }, { -21.8, -15.2, 13.7, -2.57 }, { -10.9, -22.4, 12.3, -2.11 }, { 0.8, -27.6, 18.2, -1.60 }, { 15.4, -19.5, 11.3, -0.92 }, { 25.4, -12.6, 16.5, -0.51 } }
+local CRACKS = { { 35.1, -1.7, 16.3, -0.11 }, { 29.9, 12.9, 12.0, 0.31 }, { 23.2, 25.1, 16.8, 0.76 }, { -13.9, 30.9, 17.2, 1.97 }, { -25.4, 20.6, 13.1, 2.38 }, { -32.7, 11.0, 15.5, 2.71 },
+	{ -32.1, -7.2, 12.2, -3.05 }, { -26.9, -19.3, 13.7, -2.57 }, { -13.4, -28.4, 12.3, -2.11 }, { 1.2, -34.1, 18.2, -1.60 }, { 19.3, -24.7, 11.3, -0.92 }, { 31.1, -15.7, 16.5, -0.51 } }
 
 M.FIRE, M.SPARK, M.VIOLET = FIRE, SPARK, VIOLET
 
@@ -178,7 +178,7 @@ function M.New(space: CFrame, n: number, calm: boolean, B: any): any
 		table.insert(glows, { p = p, gui = g, im = im, at = CFrame.new(c[1], 0.06, c[2]) * CFrame.Angles(0, -c[4], 0) })
 	end
 	local crackT, crackV, smokeAt = -1, Vector3.zero, 0
-	local COOL = { Color3.new(1, 1, 1), RGB(255, 236, 214), RGB(255, 186, 150), RGB(222, 112, 92), RGB(140, 52, 50), RGB(74, 26, 30) } -- laid over the vein's own colours
+	local COOL = { Color3.new(1, 1, 1), RGB(255, 240, 220), RGB(255, 206, 176), RGB(150, 92, 78), RGB(66, 36, 38), RGB(26, 16, 20) } -- laid over the vein's own colours; from orange to dark: a flat red stripe is no ember
 	local lightT, lightK = 99, 0
 	local function around(i: number, count: number, jitter: number): Vector3 -- a direction along the ground
 		local a = 2 * math.pi * (i + jitter * (dice:NextNumber() - 0.5)) / count
@@ -321,14 +321,14 @@ function M.New(space: CFrame, n: number, calm: boolean, B: any): any
 					size = { 1 + 1.4 * w, dice:NextNumber(2.4, 3.4) + 5.6 * w, 0.05 }, grow = 0.55, life = dice:NextNumber(2.3, 3), tone = if w > 0.75 then { hot = { HOT[4], HOT[5] }, cold = SMOKE.cold, glow = 0.16 } else SMOKE })
 			end
 			local k = 1 - (1 - math.min(crackT / 0.22, 1)) ^ 3
-			local cold = math.clamp(crackT / 4.2, 0, 1)
+			local cold = math.clamp(crackT / 2.5, 0, 1) -- dark before he picks: a red streak behind the eggs was all one saw of them
 			local wide = Vector3.new(k, 1, k)
 			for _, q in cracks or {} do
 				q.p.Size = q.size * wide
 				q.p.CFrame = space * CFrame.new(crackV + Vector3.new(0, 0.12, 0) + q.off * wide)
 			end
 			if vein and cold < 1 then
-				local x = cold ^ 1.7 * (#COOL - 1) -- it stays hot for a while
+				local x = cold ^ 3 * (#COOL - 1) -- it stays hot for a while, then goes out
 				local i = math.min(math.floor(x), #COOL - 2)
 				vein.Color = COOL[i + 1]:Lerp(COOL[i + 2], x - i)
 			elseif vein and vein.Material == NEON then
@@ -339,7 +339,7 @@ function M.New(space: CFrame, n: number, calm: boolean, B: any): any
 				q.gui.Enabled = cold < 1
 				q.p.CFrame = space * CFrame.new(crackV) * CFrame.new(q.at.Position * wide) * q.at.Rotation
 				q.im.ImageColor3 = RGB(255, 138, 40):Lerp(RGB(214, 48, 30), cold)
-				q.im.ImageTransparency = 1 - 0.85 * k * throb * (1 - cold ^ 2)
+				q.im.ImageTransparency = 1 - 0.85 * k * throb * (1 - cold ^ 3)
 			end
 		end
 	end

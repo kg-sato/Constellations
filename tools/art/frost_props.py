@@ -7,7 +7,10 @@ bonus for time away. Headless Blender 4.3 only.
 
 Library and contract of the models: hub_stations.py (front = Blender -Y, 1 m = 1 stud, Blender (x, y, z) -> Roblox (-x, z, y)).
   HubFrostSleigh   the event's stand: Boreas' sleigh on a drift of block snow, a snowman with a gold laurel on the coach box,
-                   the Olympus Potion as the star of the load. WingL (near), WingR (far) and Arm are moved by HubAmbience
+                   the Winter Egg large in the middle (what is sold there; until 2026-12-30 the potion stood in its place and the egg was not on the
+                   stand), the Olympus Potion in the snow before it. WingL (near), WingR (far) and Arm are moved by HubAmbience. After it the light,
+                   without the figure and the egg, which bring theirs:  blender -b --factory-startup -P tools/art/relight.py --
+                   assets/models/HubProps/HubFrostSleigh.glb grow=1.15 keep=HubFrostSleighMerchant,HubFrostSleighArm,HubFrostSleighEgg
   OlympusPotion    the bottle alone, two studs high; Cork, CorkWingL and CorkWingR are parts of their own (Cine/PotionFilm)
 Names that end in GlassGlow and IceGlow are see-through shells: Glow keeps them out of the baked light (relight.py), so that what
 is inside them is lit as if they were not there; the JSON's "glass" gives each its colour and transparency (hub_props_swap.py).
@@ -20,6 +23,7 @@ OLYMPUS = {"nectar": (255, 196, 60), "shell": (255, 246, 214, .62), "ice": (150,
 
 def models():
     import bmesh
+    import numpy as np
     import hub_stations as H
     import hub_shops as shops
     from hub_stations import M, S, Vector
@@ -27,7 +31,7 @@ def models():
     H.JSON_NAME = "hub_frost.json"
     H.PAL.update({"snow": (247, 250, 255), "snowD": (190, 216, 250), "ice": (150, 208, 250), "blue": (78, 134, 240), "blueD": (52, 92, 204),
                   "coal": (38, 44, 84), "carrot": (255, 146, 50), "rose": (240, 78, 112), "roseL": (255, 150, 176), "plush": (255, 226, 236),
-                  "twig": (150, 98, 66), "corkL": (226, 170, 112), "corkD": (190, 132, 82), "shade": (62, 98, 178), "cheek": (255, 176, 196)})
+                  "twig": (150, 98, 66), "corkL": (226, 170, 112), "corkD": (190, 132, 82), "shade": (62, 98, 178), "cheek": (255, 176, 196), "fur": (108, 150, 236), "furL": (226, 238, 255)})
     feather = shops.feather
     H.round = lambda v, n=0: round(v, max(n, 4))  # its check rounds a part's volume to a tenth: a cork's wing has less
     base, copy = H.check, H._copy
@@ -107,10 +111,23 @@ def models():
         for u, w, size in ((0, .05, .26), (-.17, -.02, .19), (.16, -.03, .17)):
             soft(part, (size * k, size * k * .8, size * k * .9), (at[0] - u * k * s, at[1] + u * k * c, at[2] + w * k), (0, 0, yaw + 90), "snow", .3 * size * k, 1)
 
-    def potion(p, cork, corkL, corkR, glass):
-        """the Olympus Potion with its foot on the floor of the present frame, 2.2 high"""
+    def potion(p, cork, corkL, corkR, glass, nectar=None):
+        """the Olympus Potion with its foot on the floor of the present frame, 2.2 high; nectar = the part that takes it in painted tones (deep amber at the
+        foot, sunny on top, a streak of light), else it glows by itself: in the bright hub that was a flat yellow ball"""
         # nectar up to a little under the shoulder, the glass round it, gold below and above
-        lathe(p.g, ((.20, .13), (.42, .24), (.55, .47), (.57, .70), (.50, .93), (.42, 1.04)), pal="white")
+        if nectar:
+            base = len(nectar.cols)
+            lathe(nectar, ((.20, .13), (.33, .17), (.42, .24), (.50, .35), (.55, .47), (.57, .58), (.57, .70), (.54, .82), (.50, .93), (.42, 1.04)), pal="white", sides=14)
+            M_ = p.pet.M.inverted()
+            for i in range(base, len(nectar.cols)):
+                q = M_ @ (sum((nectar.verts[k] for k in nectar.faces[i]), Vector()) / len(nectar.faces[i]))
+                u, turn = min(max((q.z - .13) / .91, 0), 1), math.degrees(math.atan2(q.y, q.x))
+                lo, hi = ((196, 88, 8), (255, 164, 24)) if u < .5 else ((255, 164, 24), (255, 232, 116))
+                k = (u * 2) % 1.0 if u < 1 else 1
+                shine = .55 if -128 < turn < -100 and .3 < u < .9 else 0
+                nectar.cols[i] = tuple((a + (b - a) * k) * (1 - shine) + 255 * shine for a, b in zip(lo, hi))
+        else:
+            lathe(p.g, ((.20, .13), (.42, .24), (.55, .47), (.57, .70), (.50, .93), (.42, 1.04)), pal="white")
         lathe(glass, ((.26, .06), (.50, .17), (.66, .44), (.69, .70), (.60, .97), (.42, 1.17), (.25, 1.27)), pal="white")
         lathe(p.m, ((.46, -.02), (.46, .05), (.37, .11), (.34, .20)), pal="gold")
         for ang, z in ((-68, .60), (-122, .82), (-8, .80), (48, .50), (98, .80), (158, .52), (205, .74)):
@@ -160,20 +177,42 @@ def models():
         import film_figures as FF
         FF.smooth()
         f = FF.FIGURES["FrostMerchant"]()
+        def snow(c):
+            """a film's light is its own: here his snow came out grey like stone. Greys are lifted to white, their shade stays a cold blue; colours stay"""
+            c = [float(q) for q in c]
+            grey = max(0.0, 1 - (max(c) - min(c)) / .22)
+            u = max(sum(c) / 3, .02) ** .12
+            return tuple(255 * (q + (w - q) * grey) for q, w in zip(c, (u ** 1.6, u ** 1.1, u ** .4)))
         for name, rows in f.parts.items():
-            part = p.x[name] if name else p.m
+            part = p.x[name or "Merchant"]
             for v, tris, cols, _ in rows:
-                base = len(part.verts)
-                part.verts += [Vector(q) for q in v * f.k + (x, y, z)]
-                for t in tris:
-                    part.faces.append([base + int(i) for i in t])
-                    part.uvs.append([(0.0, 0.0)] * 3)
-                    part.cols.append(tuple(float(c) * 255 for c in cols[t[0]]))
+                take(part, v * f.k + (x, y, z), tris, [snow(np.mean([cols[i] for i in t], axis=0)) for t in tris])
 
-    @H.prop(17000, (10, 11, 7.5), 0.0, OLYMPUS["nectar"], zones=[((-1.7, -1.5, .8), (2.8, .9, 9.0))], yfront=-1.5, back=True,
-            extra=("WingL", "WingR", "Arm", "GlassGlow", "IceGlow"), human=(7.6, 0, 0))
+    def take(part, v, tris, cols):
+        """a finished mesh into a part: its corners, triangles and one colour (0 to 255) a triangle"""
+        base = len(part.verts)
+        part.verts += [Vector(q) for q in v]
+        part.faces += [[base + int(i) for i in t] for t in tris]
+        part.uvs += [[(0.0, 0.0)] * 3 for _ in tris]
+        part.cols += [tuple(c) for c in cols]
+
+    def winter_egg(p, x, y, z, k):
+        """the Winter Egg as it is on its card and in its film (beasts/WinterEggSmall.py), k times its size, its foot at z; its lights go to the glow part"""
+        import relight as R
+        j, blob = R.read(os.path.join(H.ROOT, "assets", "models", "Beasts", "WinterEggSmall.glb"))
+        at = {d["mesh"]: d.get("translation", (0, 0, 0)) for d in j["nodes"] if "mesh" in d}
+        for i, m in enumerate(j["meshes"]):
+            for q in () if m["name"].startswith("Grey_") else m["primitives"]:
+                a = q["attributes"]
+                v, c, f = (R.get(j, blob, n) for n in (a["POSITION"], a["COLOR_0"], q["indices"]))
+                v, f = v + at[i], f.astype(int).reshape(-1, 3)
+                v = np.c_[v[:, 0], -v[:, 2], v[:, 1] - .86] * k + (x, y, z)
+                take(p.g if m["name"].endswith("Glow") else p.x["Egg"], v, f, 255 * c[f][:, :, :3].mean(1))
+
+    @H.prop(22500, (10, 11, 7.5), 0.0, (150, 240, 255), zones=[((-1.7, -1.5, .8), (2.8, .9, 9.0))], yfront=-1.5, back=True,
+            extra=("WingL", "WingR", "Merchant", "Arm", "Egg", "GlassGlow", "IceGlow"), human=(7.6, 0, 0))
     def HubFrostSleigh():
-        p = M("HubFrostSleigh", extra=("WingL", "WingR", "Arm", "GlassGlow", "IceGlow"))
+        p = M("HubFrostSleigh", extra=("WingL", "WingR", "Merchant", "Arm", "Egg", "GlassGlow", "IceGlow"))
         m = p.m
         # the drift: a shelf of ice, snow you walk on, and heaps of round blocks round the runners
         m.prism(shops.outline(5.0, -1.5, 6.0, 1.2), .42, at=(0, 0, .11), pal="ice", axis="z", bev=.12)
@@ -197,27 +236,40 @@ def models():
             for x in (-3.3, -.4, 2.5):
                 m.blk((.32, .28, .72), (x, MID + 1.12 * e, 1.4), pal="goldD", bev=.07, uvflat=True)
         p.B((-2.6, MID - 1.12, 3.2), (1.75, MID + 1.12, 3.6), "plush", bev=.14, uvflat=True)
-        # the load. In the middle and highest: the potion on its chest
-        soft(m, (2.0, 2.0, 1.8), (-.35, MID, 4.44), pal="blueD", r=.14, seg=1, uvflat=False)
-        for z in (3.8, 5.24):
-            soft(m, (2.16, 2.16, .28), (-.35, MID, z), pal="gold", r=.08, seg=1)
-        soft(m, (.5, .2, .54), (-.35, MID - 1.06, 4.56), pal="gold", r=.08, seg=1)
-        with p.pet.at((-.35, MID, 5.39), scale=1.98):
-            potion(p, m, m, m, p.x["GlassGlow"])
-        # a small pet asleep in a block of ice at the foot of the coach box, snow on its lid
+        # the load. In the middle and highest: the egg on its chest, on a cushion of snow
+        EGG = -.5
+        soft(m, (2.0, 2.0, 1.4), (EGG, MID, 4.24), pal="blueD", r=.14, seg=1, uvflat=False)
+        for z in (3.8, 4.84):
+            soft(m, (2.16, 2.16, .28), (EGG, MID, z), pal="gold", r=.08, seg=1)
+        soft(m, (.5, .2, .46), (EGG, MID - 1.06, 4.36), pal="gold", r=.08, seg=1)
+        for i in range(8):
+            a = 2 * math.pi * i / 8 + .2
+            soft(m, (.78, .62, .46 + .05 * (i % 3)), (EGG + .82 * math.cos(a), MID + .82 * math.sin(a), 5.1 + .03 * (i % 2)), (0, 0, math.degrees(a) + 90), "snow", .16, 1)
+        winter_egg(p, EGG, MID, 5.0, .62)
+        # and in the snow before the stern the potion
+        with p.pet.at((-3.42, -.1, .68), (0, 0, 8), scale=1.15):
+            potion(p, m, m, m, p.x["GlassGlow"], m)
+        # a small pet in a block of ice at the foot of the coach box, snow on its lid
         ix, iy, iz, yaw = 3.72, .74, -2.86, -9
         lathe(p.x["IceGlow"], ((.98, 3.52), (1.08, 3.63), (1.08, 5.32), (.98, 5.43)), at=(ix, iy, iz), rot=(0, 0, yaw), pal="white", sides=4)
         with p.pet.at((ix, iy, 3.62 + iz), (0, 0, yaw + 10)):
-            soft(m, (.80, .72, .70), (0, .04, .40), pal="shade", r=.22)
-            soft(m, (.74, .62, .62), (0, -.08, 1.0), pal="shade", r=.2)
+            soft(m, (.80, .72, .70), (0, .04, .40), pal="fur", r=.22)
+            soft(m, (.50, .2, .46), (0, -.27, .40), pal="furL", r=.09, seg=1)
+            soft(m, (.86, .66, .70), (0, -.08, 1.02), pal="fur", r=.2)
+            soft(m, (.40, .16, .26), (0, -.40, .87), pal="furL", r=.07, seg=1)  # its muzzle, a pink nose on it
+            soft(m, (.13, .1, .09), (0, -.49, .94), pal="rose", r=.03, seg=1)
             for s in p.sides():
-                soft(m, (.2, .18, .42), (.22, -.02, 1.38), rot=(0, 14, 0), pal="shade", r=.07, seg=1)
-                soft(m, (.22, .3, .18), (.22, -.36, .15), pal="shade", r=.07, seg=1)
+                soft(m, (.2, .18, .46), (.22, -.02, 1.46), rot=(0, 14, 0), pal="fur", r=.07, seg=1)
+                soft(m, (.1, .06, .28), (.23, -.12, 1.46), rot=(0, 14, 0), pal="roseL", r=.02, seg=1)
+                soft(m, (.24, .3, .18), (.22, -.36, .15), pal="furL", r=.07, seg=1)
+                soft(m, (.18, .1, .26), (.25, -.41, 1.08), pal="coal", r=.04, seg=1)  # big round eyes with a glint, red cheeks
+                m.blk((.07, .05, .09), (.215, -.47, 1.15), pal="snow")
+                soft(m, (.14, .06, .09), (.35, -.40, .90), pal="roseL", r=.02, seg=1)
         soft(m, (1.46, 1.46, .26), (ix, iy, 5.51 + iz), (0, 0, yaw + 3), "snow", .1)
         soft(m, (.7, .62, .34), (ix + .2, iy - .2, 5.66 + iz), (0, 0, -14), "snow", .13)
         # a heap of big snowflakes against the sleigh's side, and one that slid down
-        for R, at, rot, pal in ((1.08, (-3.5, .98, 1.70), (-16, 8, 4), "sky"), (.86, (-2.62, .62, 1.44), (-22, 24, -10), "white"), (.80, (-4.02, .30, 1.40), (-24, -12, 14), "white"),
-                                (.70, (-3.0, -.42, .85), (-81, 0, 20), "sky"), (.86, (-2.02, MID - .5, 4.36), (-9, 14, 6), "sky")):
+        for R, at, rot, pal in ((1.08, (-2.35, 1.3, 1.70), (-12, 8, 4), "sky"), (.82, (-1.25, 1.42, 1.42), (-12, 24, -8), "white"), (.76, (-4.1, 1.24, 1.44), (-16, -12, 12), "white"),
+                                (.58, (-2.36, -.72, .85), (-81, 0, 20), "sky"), (.80, (-2.1, MID + .75, 4.3), (-9, 14, 6), "sky")):
             flake(m, R, at, rot, pal)
         # the coach box and the merchant on it
         soft(m, (1.75, 2.4, 1.4), (2.72, MID, 4.1), pal="blueD", r=.14, seg=1, uvflat=False)
@@ -232,7 +284,7 @@ def models():
                     c, sn = math.cos(math.radians(ang)), math.sin(math.radians(ang))
                     L = min(L0 * (1 - .06 * i), (1.98 + .08 * row) / max(-c, .01))
                     feather(part, (-2.75 + .1 * c, 3.3 + .1 * sn), ang, L, w, .18, pal, MID + e * (1.80 + .215 * row + .025 * i))
-        return glassed(p, {"HubFrostSleighGlassGlow": OLYMPUS["shell"], "HubFrostSleighIceGlow": OLYMPUS["ice"]})
+        return glassed(p, {"HubFrostSleighGlassGlow": (*OLYMPUS["shell"][:3], .78), "HubFrostSleighIceGlow": (*OLYMPUS["ice"][:3], .62)})
 
     H.main(only=["HubFrostSleigh", "OlympusPotion"])
     log = os.path.join(H.OUT, H.JSON_NAME)

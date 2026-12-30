@@ -54,6 +54,10 @@ local TRAY = RGB(140, 102, 230) -- slab Tray: the cloud's smoke
 local GOLD = RGB(255, 205, 90)
 local DOUBLE = 0.38 -- seconds between two taps on one cloud that pick and clear it at once (Day 22's double click)
 local HOVER = 1 -- studs a landed cloud hovers over the ground
+local ELECTRIC = Color3.fromRGB(96, 184, 255)
+-- its stones from the front, once round: the middle of each one's face, studs at size 1 (tools/art/storm_blocks.py). The small lightning runs from one to the next
+local STONES = { Vector3.new(0.1, 2.46, -0.82), Vector3.new(1.16, 1.97, -0.74), Vector3.new(1.43, 0.96, -0.76), Vector3.new(0.82, 0.38, -1.26), Vector3.new(0, 0.3, -1.32), Vector3.new(-0.8, 0.36, -1.24), Vector3.new(-1.42, 1.04, -0.76), Vector3.new(-1.08, 2.06, -0.73) }
+local NEXT = { { 1, 2 }, { 2, 3 }, { 4, 5 }, { 5, 6 }, { 7, 8 }, { 8, 1 } } -- neighbours that lie equally far forward: between others a stroke went through a stone
 local BOLTS = 6 -- lightning slots per cloud (the board shows 2 + 4 x brightness of them)
 -- a colour stays with a cloud, then fades over to the next one: slow, a third of the pace at which light counts as flashing even
 -- without the fade (WCAG 2.3.1: three times a second); slower still under Reduced Motion
@@ -288,7 +292,7 @@ function M.New(set: CFrame, slots: { any }, places: { Vector3 }, calm: boolean, 
 		holder.Parent = model
 		local bolts = {}
 		for b = 1, BOLTS do
-			bolts[b] = { s = RevealBolt.New(holder, { Links = 5, Forks = 1, Sheath = false }), cycle = -1 }
+			bolts[b] = { s = RevealBolt.New(holder, { Links = 5, Forks = 1, Sheath = 6 }), cycle = -1 }
 		end
 		-- the hover ring on the ground under the cloud
 		local ring = Instance.new("Part")
@@ -369,8 +373,24 @@ function M.New(set: CFrame, slots: { any }, places: { Vector3 }, calm: boolean, 
 			l.Parent = gui
 			return l
 		end
+		-- it fades out before the ground: the picture hangs behind the cage, and the floor cut it off in a straight line (2026-12-29). What falls on the floor
+		-- is a pool of the same light
 		local rays, glow = light("ui_rays", 1), light("vfx_glow", 1)
 		rays.ImageColor3, glow.ImageColor3 = j.color:Lerp(WHITE, 0.3), j.color
+		local fades: { UIGradient } = {}
+		for n, im in { rays, glow } do
+			local fade = Instance.new("UIGradient")
+			fade.Rotation, fade.Transparency = 90, NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.4, 0), NumberSequenceKeypoint.new(0.6, 1), NumberSequenceKeypoint.new(1, 1) })
+			fade.Parent = im
+			fades[n] = fade
+		end
+		local floor, pool = Instance.new("Part"), Instance.new("SurfaceGui")
+		floor.Name, floor.Transparency, floor.CastShadow, floor.Size = "Pool", 1, false, Vector3.new(2 * j.art.wide, 0.05, 1.7 * j.art.wide)
+		still(floor)
+		pool.Face, pool.SizingMode, pool.CanvasSize, pool.LightInfluence = Enum.NormalId.Top, Enum.SurfaceGuiSizingMode.FixedSize, Vector2.new(128, 128), 0
+		local lit = light("vfx_glow", 1)
+		lit.ImageColor3, lit.Parent = j.color:Lerp(WHITE, 0.15), pool
+		pool.Parent, floor.Parent = floor, folder
 		gui.Parent = host
 		host.Parent = folder
 		local over, under = {}, {}
@@ -380,7 +400,7 @@ function M.New(set: CFrame, slots: { any }, places: { Vector3 }, calm: boolean, 
 		for m = 1, if UITheme.Motion.low then 0 else q[5] do
 			under[m] = piece("Cube", 0.24 * big, j.color)
 		end
-		auras[i] = { host = host, rays = rays, glow = glow, over = over, under = under, q = q }
+		auras[i] = { host = host, rays = rays, glow = glow, fade = fades[1], floor = floor, lit = lit, over = over, under = under, q = q }
 	end
 	local auraK, mix = 0, 1 -- how far they are there, and how much of them the change from cage to cage leaves
 	local auraParts: { BasePart }, auraAt: { CFrame } = {}, {}
@@ -404,6 +424,9 @@ function M.New(set: CFrame, slots: { any }, places: { Vector3 }, calm: boolean, 
 			a.glow.ImageTransparency = 1 - 0.9 * a.q[1] * s
 			a.rays.ImageTransparency = 1 - 0.75 * a.q[2] * s
 			a.rays.Rotation = 9 * turn
+			a.fade.Rotation = 90 - a.rays.Rotation -- the rays turn, what fades is always their lower half
+			a.floor.CFrame = set * CFrame.new(j.place + Vector3.new(0, 0.1, 0)) -- on the ground: the cage hovers
+			a.lit.ImageTransparency = 1 - 0.7 * a.q[1] * s
 			local k = math.floor(12 * s + 0.5) / 12
 			for ring, list in { a.over, a.under } do
 				local way, r = if ring == 1 then 1 else -1, (if ring == 1 then 0.3 else 0.36) * j.art.wide
@@ -783,7 +806,7 @@ function M.New(set: CFrame, slots: { any }, places: { Vector3 }, calm: boolean, 
 	end)
 
 	-- one bolt: the board's flicker (rate and how long it shows grow with the brightness), a new zigzag each flash
-	local function stepBolt(j: any, b: any, k: number, g: number, col: Color3, cf: CFrame, s: number, mid: number)
+	local function stepBolt(j: any, b: any, k: number, g: number, col: Color3, cf: CFrame, s: number, sy: number)
 		local shown = j.bright >= 0 -- the reveal crackles; a cloud that waits for the pick throws a small bolt now and then
 		local rate, vis = (if shown then 1.3 else 0.6) + 4 * g, 0.2 + 0.55 * g
 		local count = if shown then 2 + math.floor(4 * g + 0.5) else 1 + math.floor(3 * g)
@@ -796,19 +819,17 @@ function M.New(set: CFrame, slots: { any }, places: { Vector3 }, calm: boolean, 
 		local show = (k <= count and ph < vis) or (dent and k <= 4)
 		local alpha = 0
 		if show and j.form > 0.6 and j.popAt < 0 and not calm then
-			alpha = (0.45 + 0.55 * g) * (1 - 0.5 * ph / vis) * (1 - j.fade)
+			alpha = (0.8 + 0.2 * g) * (1 - 0.5 * ph / vis) * (1 - j.fade)
 			if dent then
 				alpha = math.max(alpha, 1 - (clock - struck) / 0.25)
 			end
 		end
 		if alpha > 0.02 and (cycle ~= b.cycle or b.cycle < 0) then
 			b.cycle = cycle
-			local a = -PI * 0.95 + rnd(cycle * 17 + k * 3.7 + j.phase) * PI * 1.9
-			local dx, dy = cos(a), -sin(a) -- the board's angle (its y points down)
-			local o = Vector3.new(dx * 0.42 * j.art.wide * s, mid + dy * 0.42 * j.art.tall * s, -0.45 * big * s)
-			local len = j.art.wide * (0.3 + 0.25 * g) * s
-			b.s.Color(col)
-			b.s.At(o, o + Vector3.new(dx, dy, 0) * len + Vector3.new(-dy, dx, 0) * (rnd(cycle * 3.1 + k) - 0.5) * 0.8 * len, 0.075 * big)
+			local pair = NEXT[math.floor(rnd(cycle * 17 + k * 3.7 + j.phase) * #NEXT) + 1] -- from stone to stone: from the edge into the air it hung there like a loose thread
+			local wide = big * Vector3.new(s, sy, s)
+			b.s.Color(ELECTRIC:Lerp(col, 0.25)) -- (in the cage's own colour it was lost on its stones)
+			b.s.At(STONES[pair[1]] * wide, STONES[pair[2]] * wide, 0.07 * big)
 		end
 		b.s.Show(alpha)
 	end
@@ -984,7 +1005,7 @@ function M.New(set: CFrame, slots: { any }, places: { Vector3 }, calm: boolean, 
 			-- the lightning
 			j.holder.CFrame = pv
 			for k, bo in j.bolts do
-				stepBolt(j, bo, k, g, col, pv, math.max(sx, 0.3), mid * sy)
+				stepBolt(j, bo, k, g, col, pv, math.max(sx, 0.3), sy)
 			end
 			local L = j.leaks
 			if L and cam then

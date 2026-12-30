@@ -7,6 +7,9 @@ A pack of setkit, "Landing":
   LandClod1..3  turf thrown up, 1 stud: grass and half a stud on top, earth and roots below (Cine/HomeWays)
   LandSod1..2   a piece of the lawn that breaks up, 2.3 studs (Cine/HomecomingFilm); its top is at y 0
   LandTrack   3 studs of a furrow that a heel has drawn, along x, turned-up turf on both sides
+  LandSlab1..3  a broken plate of the ground, 9 x 3 x 6.5: studs on top (TintTop), torn rock in layers under it (TintRock) (Pets/WakeSets)
+  LandGold, LandGoldB  the gold stones of the two gates in the cloud canyon (Pets/FallStage; film_props' arch): Neon with their light painted in, for in the
+              canyon's violet light a yellow stone looks like olive wood
   LandGrass1..2  bent blades with a fold and a light tip, 5 studs wide, on y 0 (Pets/FallEndingsStar); the film sets the colour
     python tools/art/turn.py tools/art/landing_set.py [only=...] [views]
 Game axes and studs: +X right, +Y up, -Z front."""
@@ -165,7 +168,7 @@ def LandCrack():
         if i == 3:
             continue                                          # there the lens of the third ending lies (FallEndingsStar, LIE)
         w, n = r.uniform(1.5, 2.5), 7 if i % 2 else 9
-        pts, wide = run((20.5 * math.cos(a), 18.5 * math.sin(a)), a, w, n, r.uniform(2.7, 3.7), 1)
+        pts, wide = run((27 * math.cos(a), 25 * math.sin(a)), a, w, n, r.uniform(2.7, 3.7), 1)
         p, q = np.array(pts[0]), np.array(pts[-3])
         light.append("{ %.1f, %.1f, %.1f, %.2f }" % (*((p + q) / 2), np.linalg.norm(q - p), math.atan2(*(q - p)[::-1])))
         for k in (2, 4, 5):                                   # it forks, thinner each time
@@ -224,6 +227,82 @@ def LandTrack():
             if i % 2 == (s > 0):                              # the sward, folded over outward
                 m.add(box((q * 1.5, .16, q * 1.2), .05), "turf", at=(x + .1, .2, z + s * .2), rot=(s * r.uniform(16, 34), r.uniform(-20, 20), 0))
     return m
+
+
+def slab(name, seed):
+    """its outline is broken, no two sides alike; the studs that the break went through are gone"""
+    m, r = Set(name, reach=3, grow=1.2, least=0), np.random.default_rng(seed)
+    n, W, D = 9, 4.5, 3.25
+    ring = []
+    for i in range(n):
+        a = math.tau * (i + r.uniform(-.24, .24)) / n
+        k = 1 / max(abs(math.cos(a)), abs(math.sin(a))) * r.uniform(.84, 1)
+        ring.append(np.array((W * k * math.cos(a), D * k * math.sin(a))))
+    flat = S.turn(90, 0, 0)
+
+    def layer(k, y, thick, paint, part, shift=(0, 0)):
+        pts = [tuple(q * k * r.uniform(.94, 1.04) + shift) for q in ring] if part == "TintRock" else [tuple(q) for q in ring]
+        m.add(S.plate(pts, thick, .1, 1), "tint", at=(0, y - thick / 2, 0), rot=flat, part=part, up=(0, 0, -1), tone=paint)
+    layer(1, 1.3, .75, ((206, 206, 210), (255, 255, 255)), "TintTop")
+    layer(.93, .5, .9, ((150, 150, 158), (226, 226, 230)), "TintRock", (.12, -.1))
+    layer(.76, -.35, .7, ((120, 120, 130), (196, 196, 204)), "TintRock", (-.25, .15))
+    layer(.5, -1, .5, ((104, 104, 116), (176, 176, 186)), "TintRock", (.2, 0))
+    inside = lambda x, z: all((b[0] - a[0]) * (-z - a[1]) - (b[1] - a[1]) * (x - a[0]) > 1.1 * np.linalg.norm(b - a) for a, b in zip(ring, ring[1:] + ring[:1]))  # noqa: E731
+    for x in (-3, 0, 3):
+        for z in (-1.55, 1.55):
+            if inside(x, z):
+                m.add(S.lathe([(0, 0), (1.05, 0), (1.05, .16), (.92, .26), (0, .26)], n=12, soft=40), "tint", at=(x, 1.28, z), part="TintTop")
+    for i in range(5):                                        # chips that hang at the break
+        a, q = r.uniform(0, math.tau), r.uniform(.4, .8)
+        m.add(box((q * 1.3, q, q), .12 * q), "tint", at=(.86 * W * math.cos(a), r.uniform(-.9, .2), .86 * D * math.sin(a)), rot=tuple(r.uniform(-40, 40, 3)), part="TintRock", tone=((130, 130, 140), (206, 206, 214)))
+    return m
+
+
+for _k in (1, 2, 3):
+    T.MODELS[f"LandSlab{_k}"] = lambda n=f"LandSlab{_k}", seed=30 + _k: slab(n, seed)
+
+
+METAL = ((132, 62, 12), (206, 122, 22), (246, 178, 44), (255, 214, 88), (255, 244, 184))
+
+
+def gate(name, key):
+    m, rows = Set(name), []
+    lamp = np.array((-.3, .85, .55)) / np.linalg.norm((-.3, .85, .55))          # the lens comes from +Z and from above
+
+    def stone(size, at, more=0.0, rot=(0, 0, 0), bevel=.06):
+        def of(v, n):                                         # polished: a bright upper edge, a deep foot, the sky in what looks up
+            u = (v[:, 1] - at[1]) / size[1] + .5
+            k = .34 + .42 * (n @ lamp) + .2 * u + more
+            return np.array([glow(ramp(METAL, x)) for x in k])
+        rows.append(block(size, at, S.turn(*rot), of, bevel))
+    for sx in (-1, 1):                                        # the bands on the pillars: three steps and a row of studs
+        stone((43, 5.4, 42), (69 * sx, 55.4, 0), -.05)
+        stone((45.5, 3, 44.5), (69 * sx, 59.4, 0), .1)
+        stone((41, 1.6, 40), (69 * sx, 61.6, 0), .02)
+        for i in range(5):
+            for sz in (-1, 1):
+                stone((4.6, 2.8, 1.8), (69 * sx - 17 + 8.5 * i, 55.6, 21.4 * sz), .16)
+    if key:
+        stone((34.4, 25.4, 39.4), (0, 126, 0), -.08)          # the keystone: a step at its head and foot, a frame, a sunk field, a star on it
+        stone((39, 5, 43.5), (0, 138, 0), .1)
+        stone((30, 4.4, 41.4), (0, 114.2, 0), .02)
+        for sz in (-1, 1):
+            z = 20.4 * sz
+            for sx in (-1, 1):
+                stone((3.4, 19.5, 2.6), (14.6 * sx, 125.6, z), .12)
+            stone((32.6, 2.8, 2.6), (0, 134, z), .16)
+            stone((32.6, 2.8, 2.6), (0, 117.6, z), .02)
+            for turned in (0, 45):
+                stone((8.4, 8.4, 3), (0, 125.8, z), .2 if turned else .1, (0, 0, turned), .12)
+            stone((4, 4, 4.6), (0, 125.8, z), .34, (0, 0, 45), .16)
+        for sx in (-1, 1):                                    # and studs on its head
+            for z in (-12, 0, 12):
+                stone((8, 1.8, 8), (10 * sx, 141.2, z), .22, bevel=.2)
+    return m.raw("GlowGold", rows)
+
+
+T.MODELS["LandGold"] = lambda: gate("LandGold", True)
+T.MODELS["LandGoldB"] = lambda: gate("LandGoldB", False)
 
 
 def grass(name, seed, clumps):

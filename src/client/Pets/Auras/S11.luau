@@ -31,7 +31,7 @@ return {
 		{ "spit", "Tusk", { Color = { WHITE, GOLD }, Size = 0.022 } },
 	},
 	ZeusEagle = { -- the bolt in its talons strikes from end to end and spits sparks, storm cloud under its wings
-		{ "arc", { "SparkL", "Bolt", "SparkR" }, { Color = { WHITE, BOLT }, Every = 0.8, Wide = 0.05 } },
+		{ "arc", { "SparkL", "Bolt", "SparkR" }, { Color = { WHITE, BOLT }, Every = 0.8, Wide = 0.05, Ray = 0.075 } },
 		{ "spit", "Bolt", { Color = { WHITE, BOLT }, Size = 0.026 } },
 		{ "smoke", "Wing", { Shape = "dust", Color = { CLOUD, STORM }, Size = 0.07, Fall = 0.03 } },
 	},

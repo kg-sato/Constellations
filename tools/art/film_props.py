@@ -421,7 +421,8 @@ def events():
 
     for name, foot, head in (("char", (30, 24, 32), (92, 82, 92)), ("ash", (52, 44, 52), (150, 138, 142)), ("turf", (92, 164, 54), (168, 226, 92)), ("earth", (84, 54, 42), (158, 110, 78)), ("pebble", (128, 122, 136), (206, 200, 206)),
                              ("bark", (104, 66, 50), (176, 124, 88)), ("bark2", (82, 50, 40), (140, 94, 68)), ("post", (128, 136, 196), (206, 214, 248)), ("rib", (172, 182, 230), (238, 242, 255)), ("plinth", (138, 142, 184), (214, 218, 242)),
-                             ("cloth", (112, 6, 34), (244, 46, 62)), ("patch", (236, 226, 232), (255, 252, 250))):
+                             ("cloth", (112, 6, 34), (244, 46, 62)), ("patch", (236, 226, 232), (255, 252, 250)),
+                             ("shard", (116, 62, 168), (255, 236, 255)), ("leaf1", (132, 140, 128), (186, 192, 180)), ("leaf2", (214, 220, 208), (255, 255, 250)), ("vein", (236, 240, 214), (255, 255, 236))):
         T.paint(name, foot, head)
 
     @T.model
@@ -555,7 +556,132 @@ def events():
                 m.add(along(R @ np.array((0, .22, 0)) + (.004, 0, 0), R @ np.array((0, .36, .14 * s)) + (.004, 0, 0), .07, .045, z=(1, 0, 0), bevel=0), "patch", up=(1, 0, 0))
         return m
 
+    @T.model
+    def EventShard():
+        """a splinter of the eclipse's light, 1 long (y): five sides, one half dark, one half light, its edges glow (GlowEdge)"""
+        m = T.Set("EventShard", grow=1, least=0)
+        prof, n = ((0, -.5), (.17, -.2), (.24, .08), (0, .55)), 5
+        m.add(S.lathe(prof, n=n, soft=1), "shard", up=(.8, .35, -.5))
+        for k in range(n):
+            t = math.tau * k / n
+            e = [(r * math.sin(t) * 1.02, h, r * math.cos(t) * 1.02) for r, h in prof]
+            if k % 2 == 0:
+                m.add(S.tube(e, [.012, .022, .022, .012], n=3), "glow", part="GlowEdge")
+        return m
+
+    @T.model
+    def EventLeaf():
+        """a leaf in the wind, 1.1 long (z), folded along its middle: a dark and a light half, veins, a stalk. Nearly grey: the film gives it its hue"""
+        m = T.Set("EventLeaf", grow=1, least=0, )
+        half = [(0, -.5), (.2, -.36), (.31, -.12), (.3, .1), (.2, .3), (0, .46)]
+        for s, paint in ((-1, "leaf1"), (1, "leaf2")):
+            R = S.turn(0, 0, -24 * s) @ S.turn(90, 0, 0)
+            m.add(S.plate([(s * x, y) for x, y in half][::s], .05, .02, 1), paint, rot=R, up=(s, 0, .3))
+            for y in (-.2, .02, .22):
+                a, b = R @ np.array((.02 * s, y + .06, -.032)), R @ np.array((.2 * s, y - .08, -.032))
+                m.add(along(a, b, .025, .02, bevel=0), "vein")
+        m.add(along((0, .035, -.5), (0, .035, .42), .045, .04, bevel=0), "vein")
+        m.add(along((0, .02, .4), (.03, .0, .66), .05, .05, bevel=0), "leaf1")
+        return m
+
     T.run("Event")
+
+
+def snow():
+    """the film set pack Snow (29 December): a cap of snow for each piece of scenery one sees from the hub, laid over what looks up on it, with a thick edge that
+    hangs over a little. Flight/EventArrival puts them on while Boreas is there. One model a piece, Snow_<piece>, its 0 = the middle of that piece:
+        python tools/art/turn.py tools/art/film_props.py snow"""
+    import bmesh
+    import relight as L
+    import setkit as T
+    here = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    M = os.path.join(here, "assets", "models")
+    meshes, info = [], {}
+    # file, which pieces, how thick, the least area of what gets some, how steep it may be (.72 = nearly level)
+    for path, want, thick, least, *steep in (("HubProps/HubSurround.glb", [*("HubSurround%d" % i for i in range(1, 10)), "HubSurroundN", "HubSurroundFar"], 1.0, 9), ("HubProps/HubSurroundTrees.glb", None, .6, 1.5, .3),
+                                     ("GateWalls/GateWall_2.glb", None, 3.2, 120), ("SectionWalls/ValleyCliff.glb", None, 1.8, 40), ("Vox/corridor/TieredIsle.glb", None, .8, 4), ("Vox/VoxIsland.glb", None, .8, 4),
+                                     ("Vox/VoxIslandBig.glb", None, .9, 6), ("Vox/VoxTree.glb", None, .5, 1), ("Vox/VoxTreePink.glb", None, .5, 1)):
+        j, blob = L.read(os.path.join(M, path))
+        for node in j["nodes"]:
+            if "mesh" not in node or want and node["name"] not in want or node["name"].endswith("Glow"):
+                continue
+            q = j["meshes"][node["mesh"]]["primitives"][0]
+            v = L.get(j, blob, q["attributes"]["POSITION"]) + np.array(node.get("translation", (0, 0, 0)))
+            f = L.get(j, blob, q["indices"]).astype(int).reshape(-1, 3)
+            v = v * (-1, 1, -1)                                 # as the game has it
+            v -= (v.min(0) + v.max(0)) / 2
+            _, w = np.unique(np.round(v, 3), axis=0, return_inverse=True)
+            w = w.reshape(-1)
+            c = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+            up = c[:, 1] > (steep or [.72])[0] * np.maximum(np.linalg.norm(c, axis=1), 1e-9)
+            bm = bmesh.new()
+            at = {}
+            for t in f[up]:
+                p = [at.setdefault(int(w[i]), None) or at.__setitem__(int(w[i]), bm.verts.new(v[i])) or at[int(w[i])] for i in t]
+                if len(set(p)) == 3 and bm.faces.get(p) is None:
+                    bm.faces.new(p)
+            bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(4), verts=bm.verts, edges=bm.edges)
+            small = []                                          # islands of faces: crumbs stay bare
+            left = set(bm.faces)
+            while left:
+                todo, isle = [left.pop()], []
+                while todo:
+                    a = todo.pop()
+                    isle.append(a)
+                    for e in a.edges:
+                        for b in e.link_faces:
+                            if b in left:
+                                left.discard(b)
+                                todo.append(b)
+                if sum(a.calc_area() for a in isle) < least:
+                    small += isle
+            bmesh.ops.delete(bm, geom=small, context="FACES")
+            out = {}                                            # how far each corner of a rim is pushed out over the edge
+            for e in bm.edges:
+                if len(e.link_faces) == 1:
+                    lp = e.link_loops[0]
+                    d = lp.link_loop_next.vert.co - lp.vert.co
+                    n = np.array((-d.z, 0, d.x))
+                    n = n / max(np.linalg.norm(n), 1e-9)
+                    for k in e.verts:
+                        out.setdefault(k, []).append(n)
+            push = {k: sum(n) / max(np.linalg.norm(sum(n)), .5) * .35 * thick for k, n in out.items()}
+            V, F, C, N = [], [], [], []
+
+            def quad(ps, cs, n):
+                b = len(V)
+                V.extend(ps), C.extend(cs), N.extend([n] * len(ps))
+                F.extend((b, b + i, b + i + 1) for i in range(1, len(ps) - 1))
+            top, edge, foot = (206, 220, 244), (236, 243, 255), (138, 166, 222)
+            sides = [(lp.vert, lp.link_loop_next.vert) for e in bm.edges if len(e.link_faces) == 1 for lp in e.link_loops]
+            bmesh.ops.triangulate(bm, faces=bm.faces)
+            lift = np.array((0, thick, 0))
+            for a in bm.faces:
+                quad([np.array(k.co) + push.get(k, 0) + lift for k in a.verts], [top if k not in push else edge for k in a.verts], (0, 1, 0))
+            for a, b in sides:
+                p, r = np.array(a.co) + push[a], np.array(b.co) + push[b]
+                n = np.cross(r - p, (0, 1, 0))
+                n = n / max(np.linalg.norm(n), 1e-9)
+                low = [np.array((0, -.25 * thick * (1 + 1.6 * (math.sin(12.9898 * k[0] + 78.233 * k[2]) * 43758.5453 % 1)), 0)) for k in (p, r)]
+                quad([p + lift, r + lift, r + low[1], p + low[0]][::-1], [edge, edge, foot, foot][::-1], tuple(n))
+            bm.free()
+            if not F:
+                continue
+            V, F, C, N = np.array(V), np.array(F), np.array(C, float) / 255, np.array(N, float)
+            g = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+            turn = (g * N[F[:, 0]]).sum(1) < 0
+            F[turn] = F[turn][:, ::-1]
+            name = "Snow_" + node["name"]
+            assert len(F) < 20000, (name, len(F))
+            mesh = [name, V, F, C, N]
+            meshes.append(mesh)
+            info[name] = T.about([mesh])
+            print("MODEL %-26s %6d tris of %d" % (name, len(F), len(f)), flush=True)
+    path = os.path.join(T.K.OUT, "SetSnow")
+    T.glb(path + ".glb", meshes)
+    with open(path + ".json", "w", encoding="utf-8", newline="\n") as fh:
+        json.dump({"pack": "Snow", "models": info}, fh, indent=1)
+    print("PACK Snow", os.path.getsize(path + ".glb") // 1024, "KB,", sum(m["tris"] for m in info.values()), "triangles", flush=True)
 
 
 def main():
@@ -563,12 +689,17 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     if args[:1] == ["event"]:
         return events()
+    if args[:1] == ["snow"]:
+        return snow()
     meshes = {n: MAKE[n]() for n in args or MAKE if n in MAKE}
     for n in args or PAIRS:
         if n in PAIRS:
             meshes[n], meshes[PAIRS[n][0]] = PAIRS[n][1]()
     meshes |= trimmed(args or SET)
     export("FilmProps" if not args else "Try", [{"name": n, "mesh": m} for n, m in meshes.items()])
+    if not args:                                                # places on the tile of small soft cubes for the canyon's great clouds (Pets/FallStage lays it on)
+        film_clouds.TILE = 52
+        film_clouds.tiled(os.path.join(film_clouds.OUT, "FilmProps.glb"), lambda n: n[:4] == "Wall" or n[:3] == "Sea" or n == "Head1")
 
 
 if __name__ == "__main__":

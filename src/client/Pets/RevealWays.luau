@@ -12,6 +12,7 @@
 -- A way is a function(K) -> { Open() -> 4.3, Fast(t), Shot(k, t), Dark(t, hardest), Shake(t, len), Short() -> function(at4), Hit(second, k,
 -- quick), Move(T, dt), Back() }: its pictures at those seconds, what he does on a knock, both of them each frame, and all of it put back.
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local RevealSet = require((script.Parent :: Instance):WaitForChild("RevealSet") :: ModuleScript) :: any
 local Kit = require((script.Parent :: Instance):WaitForChild("RevealWayKit") :: ModuleScript) :: any
@@ -63,6 +64,9 @@ function M.Build(way: number, K: any): number
 	end
 	for k = from, math.min(n, 6) do
 		W.Shot(k, t)
+		if k == 6 then
+			K.afar(t)
+		end
 		K.knock(t + K.HIT[k], k, math.min(K.HIT[k] - 0.04, 0.5))
 		t += K.LEN[k]
 	end
@@ -105,7 +109,8 @@ local function light(env: any, holder: BasePart, brightness: number, range: numb
 	return l
 end
 
--- 2: only his hands before the cloud, whose window has turned to him. They reach for its light, start back, and reach again
+-- 2: his hands before the cloud, whose window has turned to him. They reach for its light, start back, and reach again. (2026-12-29: from nearer it was a
+-- body without a head and the cloud's bare back; now his face is over them, lit by the window)
 local AT_EASE = V(2, 0, 4)
 local BACK = Kit.even(V(14, 20, 6), 74, AT_EASE, 0, V(2), V(10))
 local REACH = Kit.even(V(48, 0, 4), 12, AT_EASE, 0, V(-14), V(24))
@@ -113,9 +118,9 @@ local function hands(env: any, at: number, len: number, shots: { any }, cue: any
 	local r = env.Ramp
 	local place = env.Marks.Avatar.Unit * 5.3 -- (nobody sees him step up to it; the world finds him where he was)
 	local me = CFrame.lookAt(place, Vector3.zero)
-	table.insert(shots, { At = at, Mm = { 39, 43 }, Hand = 0.1, Soft = 0.35, Cam = { me * V(6.4, 4.4, -5.2), me * V(6, 4.3, -5.2) }, Look = function(): Vector3
-		local hand = me:PointToObjectSpace(env.Space:PointToObjectSpace(env.Avatar.Hand())) -- as high as his own body carries them
-		return env.At(me * V(0.1, 0.4 * hand.Y + 1.28, -3.2))
+	table.insert(shots, { At = at, Mm = { 36, 41 }, Hand = 0.1, Soft = 0.2, Cam = { me * V(7.6, 4.6, -5.6), me * V(6.9, 4.5, -5.3) }, Look = function(): Vector3
+		local head = me:PointToObjectSpace(env.Space:PointToObjectSpace(env.Avatar.Head()))
+		return env.At(me * V(0.1, head.Y - 0.95, -2.1))
 	end })
 	cue(at - 0.04, { Do = function()
 		env.Act(BACK, 0)
@@ -202,7 +207,6 @@ local function breath(env: any, at: number, len: number, shots: { any }, cue: an
 	end
 end
 
-local SKIN = RGB(92, 60, 214) -- the cloud's own violet
 local face = turn(0, -0.2915, 0) -- where its window looks
 -- close before the window
 local function window(env: any, at: number, shots: { any })
@@ -214,72 +218,75 @@ local function window(env: any, at: number, shots: { any })
 	table.insert(shots, { At = at, Mm = 85, Hand = 0.1, Soft = 0.3, Cam = { from(0.9, 0.3, 7.9), from(0.6, 0.25, 7.1) }, Look = from(0, 0.02, 0.5) })
 end
 
--- 4: an eye in the crack. It looks one way, the other, finds him, and shuts
+-- 4: an eye in the crack. It looks one way, the other, finds him, and shuts. (2026-12-29: a bare ball with a flat disc before it looked like a toy's. Now it is
+-- modelled, tools/art/reveal_sets.py Eye: the iris lies sunk in the ball and turns with it, the lids are blocks that turn about the ball's own middle)
+local TURNS = { "Ball", "Veins", "Iris", "Slit", "Clear" }
 local function eye(env: any, at: number, len: number, shots: { any }, cue: any)
 	local r = env.Ramp
 	window(env, at, shots)
 	local parts: { [string]: BasePart } = {}
-	local slit: Frame? = nil
-	local LID = SKIN:Lerp(Color3.new(), 0.42)
+	local home: { [string]: CFrame } = {}
+	local slit = Vector3.one
+	local h, sat = env.Color:ToHSV()
+	local hue = if sat < 0.2 then RGB(255, 176, 46) else Color3.fromHSV(h, math.max(sat, 0.75), 1)
 	cue(math.max(at - 0.6, 0.05), { Do = function()
-		local ball, plastic = Enum.PartType.Ball, Enum.Material.SmoothPlastic
-		parts.white = piece(env, ball, 1.16, RGB(250, 240, 222), plastic)
-		-- a creature's eye (2026-12-29: it was a bare ball with a black disc): an iris in the pet's colour with a dark rim, a slit, two glints; drawn, so that its edge is clean
-		parts.iris = piece(env, Enum.PartType.Block, 0.84, WHITE, plastic)
-		parts.iris.Size, parts.iris.Transparency = V(0.72, 0.72, 0.05), 1
-		local g = Instance.new("SurfaceGui")
-		g.Face, g.LightInfluence, g.SizingMode, g.CanvasSize = Enum.NormalId.Back, 0.25, Enum.SurfaceGuiSizingMode.FixedSize, Vector2.new(320, 320)
-		local h, sat = env.Color:ToHSV()
-		local hue = if sat < 0.2 then RGB(255, 176, 46) else Color3.fromHSV(h, math.max(sat, 0.75), 1)
-		local function round(x: number, y: number, wide: number, high: number, top: Color3, foot: Color3): Frame
-			local d, c, tone = Instance.new("Frame"), Instance.new("UICorner"), Instance.new("UIGradient")
-			d.AnchorPoint, d.Position, d.Size, d.BorderSizePixel, d.BackgroundColor3 = Vector2.new(0.5, 0.5), UDim2.fromScale(x, y), UDim2.fromScale(wide, high), 0, WHITE
-			c.CornerRadius, c.Parent = UDim.new(0.5, 0), d
-			tone.Color, tone.Rotation, tone.Parent = ColorSequence.new(top, foot), 90, d
-			d.Parent = g
-			return d
+		local dir = ReplicatedStorage:FindFirstChild("Assets")
+		dir = dir and dir:FindFirstChild("RevealWorlds")
+		dir = dir and dir:FindFirstChild("Eye")
+		for _, src in if dir then dir:GetChildren() else {} do
+			local p = (src :: any):Clone() :: MeshPart
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+			p.CFrame, p.Parent = env.AtCF(CFrame.new(0, -20, 0)), env.Folder
+			home[src.Name], parts[src.Name] = CFrame.new(-(p:GetAttribute("Pivot") or Vector3.zero)), p
 		end
-		local ink = RGB(24, 14, 40)
-		round(0.5, 0.5, 1, 1, hue:Lerp(ink, 0.8), hue:Lerp(ink, 0.7))
-		round(0.5, 0.5, 0.88, 0.88, hue:Lerp(ink, 0.45), hue:Lerp(WHITE, 0.15))
-		round(0.5, 0.54, 0.62, 0.62, hue:Lerp(ink, 0.12), hue:Lerp(WHITE, 0.6))
-		slit = round(0.5, 0.5, 0.2, 0.72, ink, ink)
-		round(0.66, 0.29, 0.2, 0.2, WHITE, WHITE)
-		round(0.35, 0.7, 0.09, 0.09, WHITE, hue:Lerp(WHITE, 0.7))
-		g.Parent = parts.iris
-		parts.lamp = piece(env, Enum.PartType.Block, 0.2, WHITE, plastic)
-		parts.lamp.Transparency = 1
-		light(env, parts.lamp, 0, 7)
-		for _, lid in { "upper", "lower" } do
-			parts[lid] = puff(env, "Shared/PuffB", LID) or piece(env, Enum.PartType.Block, 1, LID, plastic)
-			parts[lid].Size = V(1.95, 1, 1.4)
+		if not parts.Ball then
+			return
+		end
+		parts.Iris.Color = hue:Lerp(Color3.new(), 0.4) -- (neon is brighter than its colour)
+		parts.Shine.Color = RGB(150, 156, 176)
+		parts.Clear.Transparency, parts.Clear.Reflectance = 0.86, 0.12 -- the wet skin over it
+		slit = parts.Slit.Size
+		parts.back = piece(env, Enum.PartType.Block, 1, RGB(16, 9, 38), Enum.Material.SmoothPlastic) -- nothing of the cloud's room shows beside it
+		parts.back.Size = V(3.1, 2.5, 0.1)
+		for name, l in { lamp = { WHITE, 7 }, warm = { hue, 3.2 } } do -- the storm's light on it, and what glows in the cloud from below
+			parts[name] = piece(env, Enum.PartType.Block, 0.2, WHITE, Enum.Material.SmoothPlastic)
+			parts[name].Transparency = 1
+			light(env, parts[name], 0, l[2] :: number).Color = l[1] :: Color3
 		end
 	end })
 	r.hold = function()
-		local l = parts.lamp and parts.lamp:FindFirstChildWhichIsA("PointLight")
-		if l then
-			l.Brightness = 1.5
+		for name, k in { lamp = 1.5, warm = 1.6 } do
+			local l = parts[name] and parts[name]:FindFirstChildWhichIsA("PointLight")
+			if l then
+				l.Brightness = k
+			end
 		end
 	end
 	r.still = function(u: number)
-		if not parts.white then
+		if not parts.back then
 			return
 		end
 		local k = u / len
 		local open = smooth(seg(k, 0.05, 0.17)) - smooth(seg(k, 0.66, 0.7)) + smooth(seg(k, 0.72, 0.77)) - smooth(seg(k, 0.88, 0.96))
-		local side = 0.5 * smooth(seg(k, 0.2, 0.26)) - 1.16 * smooth(seg(k, 0.42, 0.48)) -- to its left, then to him
+		local side = 0.44 * smooth(seg(k, 0.2, 0.26)) - 0.94 * smooth(seg(k, 0.42, 0.48)) -- to its left, then to him
 		local found = smooth(seg(k, 0.5, 0.56))
-		local ball = CFrame.new(env.Cloud.Core()) * face * CFrame.new(0, 0.02 + 0.07 * found, 0.3)
-		local look = ball * turn(-0.16 * found, side, 0)
-		parts.white.CFrame = env.AtCF(ball)
-		parts.iris.CFrame = env.AtCF(look * CFrame.new(0, 0, 0.54))
-		if slit then
-			slit.Size = UDim2.fromScale(0.2 + 0.26 * found, 0.72) -- it opens wide at the sight of him
+		local ball = CFrame.new(env.Cloud.Core()) * face * CFrame.new(0, 0.02 + 0.03 * found, -0.02) * turn(0, 0, 0.07)
+		local look = ball * turn(-0.05 - 0.09 * found, side, 0)
+		for _, name in TURNS do
+			parts[name].CFrame = env.AtCF(look * home[name])
 		end
-		parts.upper.CFrame = env.AtCF(ball * CFrame.new(0, 0.44 + 0.62 * open, 0.18) * turn(0.25 * open, 0, 0))
-		parts.lower.CFrame = env.AtCF(ball * CFrame.new(0, -0.5 - 0.46 * open, 0.16) * turn(-0.2 * open, PI, 0))
+		local wide = 1 + 1.1 * found + 0.06 * math.sin(u * 9) -- it opens wide at the sight of him
+		parts.Slit.Size = slit * V(wide, 1, 1)
+		parts.Shine.CFrame = env.AtCF(ball * turn(-0.03, 0.5 * side, 0) * home.Shine) -- the light stays where it falls, the eye turns under it
+		parts.LidTop.CFrame = env.AtCF(ball * turn(0.12 - (0.58 + 0.14 * found) * open, 0, 0) * home.LidTop) -- (shut, their edges meet a little under the middle)
+		parts.LidLow.CFrame = env.AtCF(ball * turn(0.12 + (0.34 + 0.08 * found) * open, 0, PI) * home.LidLow)
+		parts.back.CFrame = env.AtCF(ball * CFrame.new(0, 0, -0.1))
 		parts.lamp.CFrame = env.AtCF(ball * CFrame.new(-1, 1.6, 3))
+		parts.warm.CFrame = env.AtCF(ball * CFrame.new(0.8, -1.05, 1.15))
 	end
+	cue(at - 0.05, { Do = function() -- shut, before the cut: for two pictures the window stood empty
+		r.still(0)
+	end })
 	r.after = function()
 		for _, p in parts do
 			p:Destroy()

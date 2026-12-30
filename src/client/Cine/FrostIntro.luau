@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local FlightFilm = require(script.Parent:WaitForChild("FlightFilm"))
+local CloudWall = require(script.Parent:WaitForChild("CloudWall"))
 local Flight = script.Parent.Parent:WaitForChild("Flight")
 local FXKit = require(Flight:WaitForChild("FXKit"))
 local BodyPose = require(Flight:WaitForChild("BodyPose"))
@@ -28,8 +29,8 @@ local FrostIntro = {}
 
 local V, CF, ANG, RGB, rad = Vector3.new, CFrame.new, CFrame.Angles, Color3.fromRGB, math.rad
 local U, WHITE = Vector3.yAxis, Color3.new(1, 1, 1)
-local COLD = { Brightness = 2.3, OutdoorAmbient = RGB(150, 166, 198), Ambient = RGB(112, 124, 152) }
-local SNOWY = { Brightness = 2.5, OutdoorAmbient = RGB(164, 180, 208), Ambient = RGB(124, 138, 164) }
+local COLD = { Brightness = 1.9, OutdoorAmbient = RGB(132, 150, 190), Ambient = RGB(98, 112, 146), Bloom = 0.2 }
+local SNOWY = { Brightness = 1.45, OutdoorAmbient = RGB(104, 126, 182), Ambient = RGB(78, 96, 146), Bloom = 0.12 } -- no brighter: snow, ice and his pale hair must keep their shapes
 local AMBER = RGB(255, 190, 84)
 
 -- film seconds
@@ -246,22 +247,30 @@ function FrostIntro.Play()
 
 	------------------------------------------------------------------------------------------------ snow: the wave from under the runners, then the white ground it leaves
 
-	local COLS, THROW = if k.Few then 4 else 5, TOUCH + 0.12
-	local BELLY, CREST = RGB(172, 196, 232), RGB(236, 242, 252)
+	local COLS, THROW = if k.Few then 4 else 7, TOUCH + 0.12
+	local BELLY, CREST = RGB(150, 176, 226), RGB(214, 226, 248)
 	local heaps, chunks, laid, rnd = {}, {}, false, Random.new(11)
 	local function heap(n)
 		local row, u = (n - 1) // COLS, ((n - 1) % COLS + 0.5) / COLS - 0.5 -- row 0 = the crest
-		local p = FlightFilm.Cloud(if n % 2 == 0 then "Wad1" else "Wad2", 1, CF(s(0, -60, 0)), CREST:Lerp(BELLY, row / 2))
+		local p = FlightFilm.Cloud(string.format("T%02d", 5 + 5 * n % 17), 0.3, CF(s(0, -60, 0)), CREST:Lerp(BELLY, row / 2)) -- a lump of many cubes, small ones over them all
 		if p then
+			CloudWall.Skin(p)
 			p.Parent, p.Transparency, p.CastShadow = k.Set, 1, true
 			table.insert(heaps, { P = p, Size = p.Size, N = n, Row = row, U = u, Late = 0.09 * math.abs(u) + rnd:NextNumber(0, 0.03), Out = ({ 34, 25, 14 })[row + 1], Up = ({ 25, 21, 13 })[row + 1] + rnd:NextNumber(-1.5, 1.5) })
 		end
 	end
 	local function chunk()
-		local a = rnd:NextNumber(0.45, 0.95)
-		local p = bit(V(a, a, a), CREST)
-		p.Transparency = 1
+		local a = 0.35 + 0.95 * rnd:NextNumber() ^ 2
+		local p = FlightFilm.Cloud("Bit", a, CF(s(0, -60, 0)), CREST:Lerp(BELLY, rnd:NextNumber(0, 0.5))) or bit(V(a, a, a), CREST)
+		p.Transparency, p.Parent = 1, k.Set
 		table.insert(chunks, { P = p, U = rnd:NextNumber(-1, 1), Up = rnd:NextNumber(0.7, 1.25), Out = rnd:NextNumber(0.75, 1.2), Spin = rnd:NextNumber(-6, 6) })
+	end
+	local field = k.part(V(1, 1, 1), RGB(162, 182, 226), CF(s(0, -60, 0))) -- the lawn under snow: its own studs and squares, in white
+	field.Size = V(30, 0.3, 30)
+	for _, d in if lawn then lawn.Instance:GetChildren() else {} do
+		if d:IsA("Texture") then
+			d:Clone().Parent = field
+		end
 	end
 	local function show(p, on)
 		if p.Transparency ~= (if on then 0 else 1) then
@@ -273,14 +282,15 @@ function FrostIntro.Play()
 		for _, q in heaps do
 			local x = t - THROW - q.Late
 			if rolls and x > 0 then
-				q.P.Size = q.Size * (0.35 + 0.45 * out(x / 0.3))
+				q.P.Size = q.Size * (0.28 + 0.3 * out(x / 0.3))
 				k.move(q.P, S * CF(q.U * (13 + 12 * x), math.max(q.Up * x - 33 * x * x, ground - 1), 6 - q.Out * x) * ANG(-2.4 * x, 0.9 * (q.N % 4), 0))
 				show(q.P, true)
-			elseif not rolls and not laid then -- the same heaps, once, flat: a white field from the stand to the lens
-				local wide = 28 / COLS
-				q.P.Size = V(wide + 4, 0.55 + 0.05 * (q.N % 4), 13)
-				k.move(q.P, S * CF((q.U * COLS) * wide, ground + 0.02 * q.N - 0.05, -6.5 - 9 * q.Row) * ANG(0, 0.12 * (q.N % 3 - 1), 0))
-				q.P.Color = RGB(206, 220, 246) -- (whiter it burns out, and no plate shows its edge)
+			elseif not rolls and not laid then -- once: a white field from the stand to the lens, and the same heaps, low, are its rim on three sides
+				field.CFrame = S * CF(0, ground + 0.05, -15.5)
+				q.P.Size = V(28 / COLS + 2.4, 0.8 + 0.2 * (q.N % 3), 2.6)
+				k.move(q.P, S * (if q.Row == 0 then CF(28 * q.U, ground + 0.1, -0.6) else CF(if q.Row == 1 then -15 else 15, ground + 0.1, -15.5 + 29 * q.U) * ANG(0, math.pi / 2, 0)))
+				q.P.Color = RGB(190, 206, 240) -- (whiter it burns out)
+				q.P:ClearAllChildren() -- pressed flat, its small cubes look like paving
 				show(q.P, true)
 			end
 		end
@@ -672,7 +682,7 @@ function FrostIntro.Play()
 	for i = 1, 3 * COLS do
 		table.insert(jobs, function() heap(i) end)
 	end
-	for _ = 1, if k.Few then 8 else 14 do
+	for _ = 1, if k.Few then 14 else 44 do
 		table.insert(jobs, chunk)
 	end
 	for i = 1, 8 do
@@ -729,7 +739,8 @@ function FrostIntro.Play()
 				k.move(flake.P, at * ANG(0.4 * math.sin(3 * t), 0.5 * math.cos(2.4 * t), (if t < FLICK then 1.6 else 14) * t))
 			end
 		end
-		gold(s(0.35, 7.2, 1.6), 24, 2.6 * smooth((t - TUGS[3] - 0.14) / 0.12))
+		gold(s(0.35, 7.2, 1.6), 15, 0.9 * smooth((t - TUGS[3] - 0.14) / 0.12)) -- a glow on what stands round the potion: more, and the ice behind it is only white
+		k.Dark = n > 2 and n < 6 -- the lens' own lamp would burn out his hair and his hands before the snow
 	end, function(t, dt, rig, f)
 		local n = f:Shot()
 		body(n, if calm then STILL[n] else t, dt, rig, f)

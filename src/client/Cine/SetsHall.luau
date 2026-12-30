@@ -119,6 +119,56 @@ local function pets(zoneId)
 	return list
 end
 
+-- what is carved on the giant, in shares of the part it lies on (its front is -Z): the part, the middle, the size, its tone (1 = the body's own
+-- gold, less = darker, more = paler), degrees it is turned about Z. Bare, the body was smooth slabs, the plainest thing in the hall
+local CARVED = {}
+do
+	local function on(part, x, y, z, a, b, c, tone, turn)
+		table.insert(CARVED, { Part = part, At = V(x, y, z), Size = V(a, b, c), Tone = tone, Turn = turn or 0 })
+	end
+	for _, body in { "UpperTorso", "Torso" } do
+		on(body, 0, 0.16, -0.5, 0.3, 0.7, 0.08, 1.35) -- the shirt, the tie and its knot
+		on(body, 0, 0.08, -0.54, 0.11, 0.62, 0.1, 0.55)
+		on(body, 0, 0.42, -0.55, 0.15, 0.12, 0.12, 0.5)
+		on(body, 0, -0.34, -0.52, 0.06, 0.06, 0.12, 0.5)
+		for s = -1, 1, 2 do
+			on(body, 0.2 * s, 0.2, -0.52, 0.16, 0.66, 0.12, 0.82, -14 * s) -- the lapels, the pockets, the seams of the shoulders
+			on(body, 0.3 * s, -0.22, -0.5, 0.24, 0.07, 0.1, 0.78)
+			on(body, 0.33 * s, 0.48, 0, 0.3, 0.07, 1.06, 0.82)
+		end
+		on(body, -0.31, 0.2, -0.5, 0.14, 0.1, 0.1, 1.35) -- the cloth in his breast pocket
+	end
+	on("LowerTorso", 0, 0.3, 0, 1.05, 0.34, 1.08, 0.55)
+	on("LowerTorso", 0, 0.3, -0.56, 0.16, 0.4, 0.1, 1.35)
+	for s = -1, 1, 2 do -- the tails of the jacket, open in the middle
+		on("LowerTorso", 0.3 * s, -0.1, -0.5, 0.42, 0.7, 0.1, 0.84, -5 * s)
+	end
+	for _, s in { "Left", "Right" } do
+		-- a crease down the trousers, folds at the knee, a hem. (Folds lie on the front only, sunk in: limbs grow narrow, and round them the bands stood in the air)
+		on(s .. "UpperLeg", 0, 0, -0.48, 0.1, 1, 0.1, 1.25)
+		on(s .. "UpperLeg", 0.16, -0.3, -0.45, 0.4, 0.07, 0.12, 0.78, 14)
+		on(s .. "UpperLeg", -0.16, -0.4, -0.45, 0.4, 0.07, 0.12, 0.78, -12)
+		on(s .. "LowerLeg", 0, 0.04, -0.48, 0.1, 0.8, 0.1, 1.25)
+		on(s .. "LowerLeg", 0.15, 0.36, -0.45, 0.4, 0.07, 0.12, 0.78, -14)
+		on(s .. "LowerLeg", 0, -0.42, 0, 1.12, 0.16, 1.14, 0.82)
+		on(s .. "Foot", 0, -0.36, -0.08, 1.2, 0.34, 1.3, 0.5) -- shoes: a sole, a cap, laces
+		on(s .. "Foot", 0, 0.02, -0.46, 1.08, 0.6, 0.3, 0.72)
+		on(s .. "Foot", 0, 0.42, -0.16, 0.5, 0.18, 0.1, 1.3)
+		on(s .. "Foot", 0, 0.42, 0.06, 0.5, 0.18, 0.1, 1.3)
+		on(s .. "UpperArm", 0.06, -0.1, -0.45, 0.5, 0.07, 0.12, 0.78, 16) -- folds in the sleeve, a cuff with a button
+		on(s .. "UpperArm", -0.06, -0.3, -0.45, 0.5, 0.07, 0.12, 0.78, -14)
+		on(s .. "LowerArm", 0.04, 0.26, -0.45, 0.5, 0.07, 0.12, 0.78, 14)
+		on(s .. "LowerArm", 0, -0.42, 0, 1.12, 0.18, 1.12, 1.35)
+		on(s .. "LowerArm", 0, -0.42, -0.58, 0.14, 0.1, 0.1, 0.5)
+		on(s .. " Leg", 0, 0, -0.5, 0.1, 0.9, 0.1, 1.25)
+		on(s .. " Leg", 0, -0.42, -0.06, 1.14, 0.16, 1.2, 0.5)
+		on(s .. " Arm", 0, -0.3, 0, 1.08, 0.08, 1.1, 1.35)
+	end
+end
+local function toned(c, k) -- a tone darker or paler, and never out of its colour
+	return if k < 1 then c:Lerp(Color3.new(0.24 * c.R, 0.12 * c.G, 0), 1 - k) else c:Lerp(WHITE, k - 1)
+end
+
 -- himself in stone: his parts as they stand now, without skin and clothes, both arms spread over the hall and all who stand in it
 local function giant(w)
 	local me, k = w.Me, nil
@@ -199,6 +249,22 @@ local function giant(w)
 		p.Parent = w.Folder
 		-- low = where a raised arm hangs again
 		table.insert(g.list, { p = p, y = rel.Position.Y * k, at = p.CFrame, head = head, hair = head and d ~= me.Head, skin = skin, low = if arm[d.Name] then base * (e.rel.Rotation + e.rel.Position * k) else nil })
+	end
+	for _, e in parts do -- his suit, carved: each piece goes with the part it lies on, up with a raised arm and down again
+		for _, c in CARVED do
+			if e.d.Parent == me.Model and e.d.Name == c.Part then
+				local on, size, turned = CF(c.At * e.d.Size) * CFrame.Angles(0, 0, math.rad(c.Turn)), c.Size * e.d.Size * k, arm[e.d.Name]
+				local function place(rel)
+					local at = rel * on
+					return base * (at.Rotation + at.Position * k)
+				end
+				local p = Instance.new("Part")
+				p.Name, p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = "Giant", true, false, false, false, false
+				p.TopSurface, p.BottomSurface, p.Material, p.Color = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth, Enum.Material.Marble, toned(ASLEEP, c.Tone)
+				p.Size, p.CFrame, p.Parent = size, place(if turned then turned * e.rel else e.rel), w.Folder
+				table.insert(g.list, { p = p, y = ((if turned then turned * e.rel else e.rel) * on).Position.Y * k, at = p.CFrame, head = false, tone = c.Tone, low = if turned then place(e.rel) else nil })
+			end
+		end
 	end
 	local tier = math.clamp(tonumber(State.Profile and State.Profile.EquippedWingTier) or 1, 1, 16)
 	-- his wings in relief: the pair, and before it the same pair twice more, smaller, each step in another gold. In one plain colour they were sheets
@@ -373,10 +439,10 @@ function Hall.Film(w)
 			-- before its chest: the light hides how the stone turns into fur
 			local close = s.i == 5 -- the lens stands right before this one's face: in the full glow the picture went white as it woke
 			FX.Burst(if close then "HallWakeNear" else "HallWake", function()
-				return FXKit.layers(Sets.Core(if close then 26 else 80), R.twinkles(16), R.embers(26, 80))
+				return FXKit.layers(if close then nil else Sets.Core(80), R.twinkles(16), R.embers(26, 80))
 			end, (s.cf * CF(-0.1 * s.side * s.deep, 0.42 * s.tall, 0.5 * s.deep + 6)).Position, s.color, 1)
 			-- the stone breaks off it
-			FX.Chunks({ At = mid, N = 22, R = s.tall * 0.42, Dir = V(-s.side * 0.5, 0.25, 0.7), Spread = 1.1, Speed = 74, Size = { 3, 9 }, Life = 1.5, G = 74, Colors = { STONE, ASLEEP, Color3.fromRGB(206, 208, 226) } })
+			FX.Chunks({ At = mid, N = 22, R = s.tall * 0.42, Dir = V(-s.side * 0.5, 0.25, 0.7), Spread = 1.1, Speed = 74, Size = { 2, 6 }, Near = 26, Life = 1.5, G = 74, Colors = { STONE, ASLEEP, Color3.fromRGB(206, 208, 226) } })
 			w.flash = 0.7
 			Sets.Look({ Light = light(n / #w.statues * 0.7, true) }, 0.25)
 		end })
@@ -384,6 +450,9 @@ function Hall.Film(w)
 		sound(s.at + 0.02, "RockDebris", { Volume = 0.35 })
 		cue(s.at + 0.3, { Sfx = "HitBoom", Opts = { Volume = 0.3, Pitch = 1.1 }, Do = function()
 			local p = w.Space * V(s.side * ASIDE, 36, s.z)
+			if s.i == 5 then -- the lens is at its face: any dust there is a white wall
+				return
+			end
 			FX.Dust({ At = p + V(0, 1, 0), N = 10, R = 24, Out = 24, S0 = 4, S1 = 12, Life = 1, Color = WHITE:Lerp(accent, 0.15), Alpha = 0.6, Clear = (workspace.CurrentCamera.CFrame.Position - p) * V(1, 0, 1) }) -- at its feet, none at the lens: it hid who wakes there
 		end })
 	end
@@ -474,7 +543,7 @@ function Hall.Film(w)
 	shot({ At = third.at - 0.5, Cam = { V(-third.side * 98, 5, third.z + 5), V(-third.side * 84, 9, third.z + 1) }, Look = { V(0, 54, third.z + 24), V(third.side * 44, 74, third.z) }, Mm = { 21, 25 }, Hand = 0.5 })
 	-- 4: stone turns to skin, close; he shoots past the lens
 	w.past = fourth.at - 0.12
-	shot({ At = w.past, Cam = { fourth.eyes + V(-fourth.side * 0.46, 0.16, 0.9) * (1.75 * fourth.head), fourth.eyes + V(-fourth.side * 0.38, 0.1, 0.92) * (1.35 * fourth.head) }, Look = fourth.eyes - V(0, 0.1 * fourth.head, 0), Mm = { 30, 34 }, Hand = 0.4 })
+	shot({ At = w.past, Cam = { fourth.eyes + V(-fourth.side * 0.46, 0.2, 0.9) * (2.7 * fourth.head), fourth.eyes + V(-fourth.side * 0.38, 0.14, 0.92) * (2.2 * fourth.head) }, Look = fourth.eyes + V(0, 0.04 * fourth.head, 0), Mm = { 30, 34 }, Hand = 0.4 })
 	-- 5: the last three, faster and leaning
 	local c2, l2 = chase(0.024, 3.4, 0.05)
 	shot({ At = fourth.at + 0.95, Cam = c2, Look = l2, Mm = { 20, 18 }, Roll = { -9, 9 }, Hand = 0.6, Ease = "InOut" })
@@ -498,7 +567,7 @@ function Hall.Film(w)
 	shot({ At = K.hero, Cam = function()
 		return w.Space * (way(up()))
 	end, Look = function()
-		return w.Space * V(0, 1.6, ALONE.Z):Lerp(V(x - 103, -17, -605), smooth(span(up(), 0.3, 1))) -- he on the left, the golden head on the right
+		return w.Space * V(0, 1.6, ALONE.Z):Lerp(V(x - 88, -26, -605), smooth(span(up(), 0.3, 1))) -- he on the left, the golden head on the right
 	end, Mm = if w.Calm then 19 else { 26, 19 }, Hand = 0.12, Ease = "Out", Grade = { Tint = Color3.fromRGB(255, 246, 226), Contrast = 0.08, Saturation = 0.12, In = 0.4 } })
 
 	for i, s in shots do
@@ -514,7 +583,8 @@ function Hall.Film(w)
 		Length = K.Length, Settle = K.hero + 0.6, Shots = shots, Cues = cues,
 		Track = track,
 		Slow = { { At = K.open + 0.1, Speed = 0.2, For = 1.0, In = 0.06, Out = 0.12 } },
-		Look = { Sky = d.ZoneId or 1, Turn = 0, Haze = NIGHT:Lerp(WHITE, 0.45), Cloud = Color3.fromRGB(255, 226, 160), Light = light(0) },
+		Look = { Sky = d.ZoneId or 1, Turn = if d.ZoneId == 9 then 180 else 0, -- (the ship in the ninth sky has a beam with ruler-straight white edges: it stands behind the lens)
+			 Haze = NIGHT:Lerp(WHITE, 0.45), Cloud = Color3.fromRGB(255, 226, 160), Light = light(0) },
 		Start = function()
 			w.gateLit = false
 			FX.Air({ tex = TX.feather or TX.twinkle, Box = V(110, 70, 110), rate = 14, life = NumberRange.new(3, 5), size = FXKit.seq({ 0.7, 1, 0.8 }, 0.3), alpha = FXKit.fade(0.1, 0.15, 0.6), speed = NumberRange.new(1, 5), accel = V(0, -1.4, 0), light = 0.5,
@@ -615,7 +685,7 @@ function Hall.Step(w, film, dt)
 			local u = smooth((front - e.y) / 14)
 			if u ~= e.u then
 				e.u = u
-				e.p.Color = ASLEEP:Lerp(GOLD, u):Lerp(WHITE, 0.4 * math.sin(math.pi * u))
+				e.p.Color = toned(ASLEEP:Lerp(GOLD, u):Lerp(WHITE, 0.4 * math.sin(math.pi * u)), e.tone or 1)
 				if e.skin then
 					local c = ASLEEP:Lerp(GILT, u):Lerp(WHITE, 0.4 * math.sin(math.pi * u))
 					e.skin.VertexColor = V(c.R, c.G, c.B)
@@ -652,7 +722,7 @@ function Hall.Step(w, film, dt)
 	if back then -- out of the picture its arms have come down (over a raised one the lens would see nothing of the hall) and it has bowed its head to him
 		local nod = math.rad(-3 - 17 * math.sin(math.pi * smooth(span(T, K.hero + NOD, K.hero + NOD + 0.8))))
 		if nod ~= g.nod then
-			local turn = g.neck * CFrame.Angles(0, math.rad(66), 0) * CFrame.Angles(nod, 0, 0) * g.neck:Inverse() -- half to the lens beside it: from there one saw no eye and no cheek
+			local turn = g.neck * CFrame.Angles(0, math.rad(56), 0) * CFrame.Angles(nod, 0, 0) * g.neck:Inverse() -- half to the lens beside it: from there one saw no eye and no cheek
 			for _, e in g.list do
 				if e.head then
 					e.p.CFrame = turn * e.at

@@ -5,8 +5,10 @@ film_figures.py.
     python tools/art/turn.py tools/art/wing_sets_lagoon.py [only=LagoonArch,...] [views]
 
 The surface of the water lies at y = 0; all fish look toward -Z."""
+import json
 import math
 import os
+import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -213,6 +215,136 @@ def LagoonRing():
         w = r.uniform(.9, 2)
         d = 5 + r.uniform(-.5, .5)
         m.add(brick((w, w, w), .05), "foamy", at=(d * math.sin(a), r.uniform(-.4, .4), d * math.cos(a)))
+    return m
+
+
+T.paint("shell", (196, 164, 176), (250, 236, 222))
+T.paint("shell2", (150, 122, 150), (214, 190, 200))
+T.paint("hollow", (86, 66, 108), (104, 80, 124))
+T.paint("scar", (128, 176, 226), (196, 226, 250))
+T.paint("scard", (34, 52, 122), (48, 74, 150))
+for i, (a, b) in enumerate((((64, 114, 200), (112, 172, 238)), ((52, 98, 184), (92, 150, 226)), ((80, 134, 214), (136, 194, 248)))):
+    T.paint("lid%d" % i, a, b)
+
+
+def fronts():
+    """how far the giant's body stands out toward its nose (z) over x = -26 .. 26 and y = -12 .. 18, in steps of a half; 99 where there is nothing"""
+    b = open(os.path.join(K.ROOT, "assets", "models", "FilmSets", "SetLagoon.glb"), "rb").read()
+    n = struct.unpack("<I", b[12:16])[0]
+    j = json.loads(b[20:20 + n])
+
+    def read(i, kind, w):
+        a = j["accessors"][i]
+        return np.frombuffer(b, kind, a["count"] * (w if a["type"] == "VEC3" else 1), 28 + n + j["bufferViews"][a["bufferView"]].get("byteOffset", 0) + a.get("byteOffset", 0)).reshape(-1, w)
+    p = j["meshes"][next(q for q in j["nodes"] if q["name"] == "LagoonGiant_Body")["mesh"]]["primitives"][0]
+    v, t = read(p["attributes"]["POSITION"], np.float32, 3) * (-1.0, 1.0, -1.0), read(p["indices"], np.uint32, 3)
+    xs, ys = np.arange(-26, 26, .5) + .25, np.arange(-12, 18, .5) + .25
+    out = np.full((len(xs), len(ys)), 99.0)
+    for a, b_, c in v[t]:
+        if min(a[2], b_[2], c[2]) > -20:
+            continue
+        area = (b_[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b_[1] - a[1])
+        if abs(area) < 1e-6:
+            continue
+        i0, i1 = np.searchsorted(xs, (min(a[0], b_[0], c[0]), max(a[0], b_[0], c[0])))
+        j0, j1 = np.searchsorted(ys, (min(a[1], b_[1], c[1]), max(a[1], b_[1], c[1])))
+        if i0 == i1 or j0 == j1:
+            continue
+        x, y = np.meshgrid(xs[i0:i1], ys[j0:j1], indexing="ij")
+        u = ((x - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (y - a[1])) / area
+        w = ((b_[0] - a[0]) * (y - a[1]) - (x - a[0]) * (b_[1] - a[1])) / area
+        on = (u >= 0) & (w >= 0) & (u + w <= 1)
+        z = a[2] + u * (b_[2] - a[2]) + w * (c[2] - a[2])
+        q = out[i0:i1, j0:j1]
+        q[on] = np.minimum(q, z)[on]
+    return out
+
+
+@T.model
+def LagoonSkin():
+    """what lies on the sleeper's snout, brow and lids, which are bare from close by; in the giant's own frame. Rows of scales with a pale edge, three old scars, barnacles, spots
+    of light (GlowSpots); LidR, LidL = the scales of its lids, which move with them"""
+    m = F.Set("LagoonSkin", loose=True, grow=1.02, least=0)
+    s, high = .5, fronts()
+    at = lambda x, y: high[int((x + 26) / .5), int((y + 12) / .5)]      # noqa: E731
+    r = np.random.default_rng(15)
+
+    def scale(mid, x, down, z, w, h, paint, part="", up=None):
+        """a scale: a shield that narrows downward, a little smaller in front than behind; x, down, z = the way it lies, z away from the skin"""
+        y = np.cross(z, x)
+        ring = lambda e, k_: [mid + x * w * u * k_ + y * h * v * k_ + z * e for u, v in ((-.5, -.42), (.5, -.42), (.5, .3), (.24, .56), (-.24, .56), (-.5, .3))]      # noqa: E731
+        m.add(out(S.loft([ring(-.25, 1), ring(.2, .94)], 20)), paint, part=part, up=tuple(down))
+
+    def plate(cx, cy, w, h, key):
+        """a scale on the front of its head, only where the skin under it is level"""
+        i0, i1, j0, j1 = int((cx - w * .4 + 26) / s), int((cx + w * .4 + 26) / s), int((cy - h * .45 + 12) / s), int((cy + h * .4 + 12) / s)
+        q = high[max(i0, 0):i1, max(j0, 0):j1]
+        if not q.size or np.ptp(q) > 1.2 or q.max() > 50 or cy > 8.5 and q.min() < -31.5:      # (its white brows stay bare)
+            return
+        z = np.array((0, .12, -1.0))
+        z /= np.linalg.norm(z)
+        down = np.array((0, -1.0, 0))
+        x = np.cross(down, z)
+        scale(np.array((cx, cy, q.min() - .1)), x / np.linalg.norm(x), down, z, w * 1.02, h * 1.35, key)
+    nostril = lambda x, y: .6 < abs(x) < 6.6 and -.6 < y < 4.8           # noqa: E731
+    scar = lambda x, y: abs((x - 8.2) - .55 * (y - 3)) < 2.1 and -1.5 < y < 7.4      # noqa: E731
+    for row in range(6):                                                 # the snout
+        for i in range(-4, 5):
+            x, y = 2.5 * i + 1.25 * (row % 2), 7 - 1.5 * row
+            if abs(x) < 9.6 and not nostril(x, y) and not scar(x, y):
+                plate(x, y, 2.5, 2, "lid%d" % r.choice((0, 0, 1, 2)))
+    for row in range(3):                                                 # the brow
+        for i in range(-8, 9):
+            plate(3 * i + 1.5 * (row % 2), 13 - 2 * row, 3, 2.2, "lid%d" % r.choice((0, 1, 1, 2)))
+    for side in (-1, 1):                                                 # beside the eyes and under them
+        for x, y in ((11.5, 7), (11.5, 4), (12, -1.5), (21.5, 7), (22, 4.5), (10.5, -8), (13, -9)):
+            plate(side * x, y, 2.5, 2, "lid1")
+    def slash(p, q, bow, wide, lift, paint):
+        """a cut in the skin: wide in its middle, a point at both ends"""
+        p, q, rows = np.array(p, float), np.array(q, float), []
+        d = (q - p) / np.linalg.norm(q - p)
+        n = np.array((d[1], -d[0]))
+        for u in np.linspace(0, 1, 7):
+            c = p + (q - p) * u + n * bow * math.sin(math.pi * u)
+            h, z = wide / 2 * math.sin(math.pi * (.04 + .92 * u)) ** .7, min(at(*(c + n * e)) for e in (-.4, 0, .4))
+            rows.append([(*(c + n * h * e), z + o) for e, o in ((-1, .1), (-.6, -lift), (.6, -lift), (1, .1))])
+        m.add(out(S.loft(rows, 24)), paint, up=(0, 1, 0))
+    for p, q, bow in (((6.5, -1.4), (8.6, 7.2), .5), ((7.7, -1.2), (9.7, 6), .45), ((8.9, -.9), (10.1, 4), .3)):      # three old scars, a pale edge round a dark cut
+        slash(p, q, bow, 1.05, .3, "scar")
+        slash(p, q, bow, .42, .42, "scard")
+    for cx, cy, big in ((9.6, 6.9, 1.1), (8.4, 7.6, .75), (10.1, 5.4, .6), (-8.8, -1.4, 1.2), (-9.8, .3, .8), (-7.4, -2, .65), (10, -1.8, .9), (9, -2.2, .6), (13.5, 10, 1.2), (15.2, 9.6, .8), (12.1, 9.4, .7), (-17, 10, 1.1), (-15.4, 9.5, .75),
+                        (7.4, -5, .9), (8.8, -5.6, .65), (-3, -8.6, .8), (-4.3, -8.2, .6)):
+        z = at(cx, cy)
+        if z < 50:
+            m.add(S.lathe([(big, 0), (big * .86, big * .5), (big * .62, big * .9), (big * .32, big * .92)], 7, 24).at(rot=(-90, 0, 0)), "shell" if big > .7 else "shell2", at=(cx, cy, z + .1), up=(0, 0, -1))
+            m.add(S.lathe([(big * .32, 0), (big * .32, .06)], 7, 24).at(rot=(-90, 0, 0)), "hollow", at=(cx, cy, z + .1 - big * .9), up=(0, 0, -1))
+    for x, y, big in ((-8.2, 8.1, .5), (-5.4, 8.5, .8), (-2.7, 8.2, .5), (0, 8.7, 1), (2.7, 8.2, .5), (5.4, 8.5, .8), (0, 5.6, .7), (0, 3.2, .5), (-8.6, 3.4, .7), (-8.9, 5.4, .45), (11.6, 1.5, .6), (11.4, -.4, .4), (-11.6, 1.5, .6)):
+        z = at(x, y)
+        if z < 50:
+            m.add(star(big * .8), "glow", at=(x, y, z - .35), part="GlowSpots")
+    for side, part in ((1, "LidR"), (-1, "LidL")):                       # the lids: scales in rings round the head of the dome, each row over the next
+        eye, dome = np.array((17 * side, 2.6, -25)), 8.25
+        t0 = math.radians(42 * side)                                     # they look 42 degrees out; the film turns a lid about its cross axis
+        front, cross, up_ = np.array((math.sin(t0), 0, -math.cos(t0))), np.array((math.cos(t0), 0, math.sin(t0))), np.array((0, 1.0, 0))
+        for k, deg in enumerate(range(22, 176, 17)):                     # rows across it, each over the next, down to the edge that closes
+            for i in range(-5, 6):
+                b_, a_ = math.radians(15.5 * (i + .5 * (k % 2))), math.radians(deg)
+                if abs(b_) > 1.36:
+                    continue
+                out_ = cross * math.sin(b_) + math.cos(b_) * (up_ * math.sin(a_) - front * math.cos(a_))
+                if out_[1] < .03:
+                    continue
+                down = up_ * math.cos(a_) + front * math.sin(a_)
+                down -= out_ * (down @ out_)
+                down /= np.linalg.norm(down)
+                z = out_ - down * .12                                    # its lower edge stands off
+                z /= np.linalg.norm(z)
+                x = np.cross(down, z)
+                x /= np.linalg.norm(x)
+                scale(eye + out_ * dome, x, down, z, 2.15, 2.75, "lid%d" % r.choice((0, 1, 1, 2)), part)
+        for a in range(0, 360, 60):
+            t, b = math.radians(42), math.radians(a + 30)
+            m.add(star(.42), "glow", at=tuple(eye + (dome + .35) * np.array((math.sin(t) * math.sin(b), math.cos(t), math.sin(t) * math.cos(b)))), part="Glow" + part)
     return m
 
 

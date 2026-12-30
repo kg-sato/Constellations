@@ -35,27 +35,28 @@ function RewardFx.picture(parent, name, image, rect, z, tint, alpha)
 	return l
 end
 
--- Day 25 (TSR-02: shop pets stand on the card art and break out of it): a pet's model with Kit.popOut's thick dark
--- outline and soft shadow, in a holder free to run past its card's edges. rect = { x, y, w, h } on parent. It is a still
--- picture, as four live previews took half the frame. how: "turn" = it moves for a few seconds in turn, as in the Pets and
--- Index grids; "live" = it turns all the time. Not on a phone, where one moving pet costs more than the rest of the window
--- (4 ms). stand = its feet are on the rect's foot, else it is in the middle.
+-- Day 25 (TSR-02: shop pets stand on the card art and break out of it): a pet's picture with a thick dark outline and
+-- Kit.popOut's soft shadow, in a holder free to run past its card's edges. rect = { x, y, w, h } on parent. how: "turn" = it
+-- moves for a few seconds in turn, as in the Pets and Index grids; "live" = all the time. stand = its feet are on the
+-- rect's foot, else it is in the middle.
 function RewardFx.pet(parent, speciesId, mut, rect, z, how, stand)
 	local holder = Kit.box(parent, "Pet", rect, z)
-	local vf = Kit.viewport(holder, "View", { 0.5, 0.5, 1, 1 }, z + 2)
-	if how == "live" then
-		vf.Destroying:Connect(Kit.petPreview(vf, speciesId, "Normal", mut))
-	end
+	local size = if how == "live" then 0.8 else 0.88 -- a live one hops
+	local vf = Kit.viewport(holder, "View", { 0.5, 0.5, size, size }, z + 2)
 	Kit.popOut(vf, { Shadow = 0.55, Grow = 0.04 }) -- TSR's thick dark rim
-	if how ~= "live" and Kit.petPicture(vf, speciesId, "Normal", mut, false) then
+	if how == "live" then
+		Kit.petAlive(vf, speciesId, "Normal", mut)
+	elseif Kit.petPicture(vf, speciesId, "Normal", mut, false, nil, if stand then 0.96 else nil) then
 		-- far enough for the whole pet from any side, so nothing is cut while it moves (the live preview's distance)
 		local cam, px = vf.CurrentCamera, vf.AbsoluteSize
-		local box, size = vf:FindFirstChildWhichIsA("Model"):GetBoundingBox()
-		local r, t = math.max(size.X, size.Z) * 0.575, math.tan(math.rad(cam.FieldOfView / 2))
-		local aspect = math.clamp(px.X / math.max(px.Y, 1), 0.4, 2.5)
-		local far = (math.max(r / (t * aspect), size.Y / 2 / t) + r) * 1.05
-		local up = if stand then 0.92 * far * t - 0.5 * size.Y - 0.2 * r else 0
-		cam.CFrame = CFrame.new(box.Position) * cam.CFrame.Rotation * CFrame.new(0, up, far)
+		if cam then -- (none: it is a picture)
+			local box, size = vf:FindFirstChildWhichIsA("Model"):GetBoundingBox()
+			local r, t = math.max(size.X, size.Z) * 0.575, math.tan(math.rad(cam.FieldOfView / 2))
+			local aspect = math.clamp(px.X / math.max(px.Y, 1), 0.4, 2.5)
+			local far = (math.max(r / (t * aspect), size.Y / 2 / t) + r) * 1.05
+			local up = if stand then 0.92 * far * t - 0.5 * size.Y - 0.2 * r else 0
+			cam.CFrame = CFrame.new(box.Position) * cam.CFrame.Rotation * CFrame.new(0, up, far)
+		end
 		if how == "turn" then
 			Kit.PV().RegisterTile(vf)
 		end
@@ -73,7 +74,7 @@ function RewardFx.alwaysSaves()
 	return string.find("," .. (Kit.Attr("PassesOwned") or "") .. ",", ",MultiPet,", 1, true) ~= nil
 end
 
--- the light on what a gift shows: a pet (its picture View) or Save All 3 (its paws)
+-- the light on what a gift shows: a pet (its picture View) or Save All 3 (its cards)
 function RewardFx.tint(view, color)
 	for _, d in view:GetDescendants() do
 		if d.Name == "Image" and d:IsA("ImageLabel") or d.Name == "View" and d.Parent == view then
@@ -82,15 +83,12 @@ function RewardFx.tint(view, color)
 	end
 end
 
--- Save All 3 as a gift: three of the Shop's paws (one alone reads as a pet), and how many times
-function RewardFx.saveAll(parent, count, rect, z)
+-- Save All 3 as a gift (owner, 2026-12-30: "hard to understand from just text"; three paws and "x3" until then): the three pets of a rescue
+-- as cards, each with a green tick, and its name under them
+function RewardFx.saveAll(parent, rect, z)
 	local box = Kit.box(parent, "SaveAll", rect, z)
-	for i, p in { { 0.24, 0.6, -16 }, { 0.76, 0.6, 16 }, { 0.5, 0.36, 0 } } do
-		local paw = UITheme.icon(box, "icon_pets", { Name = "Paw" .. i, Size = UDim2.fromScale(0.62, 0.62), Position = UDim2.fromScale(p[1], p[2]), ZIndex = z })
-		paw.Rotation = p[3]
-	end
-	local label = Kit.text(box, { Name = "Times", Text = "x" .. count, Rect = { 0.8, 0.88, 0.56, 0.42 }, ZIndex = z + 4, Stroke = 0.16 })
-	UITheme.gradText(label, "Gold")
+	UITheme.icon(box, "icon_save3", { Name = "Pic", Size = UDim2.fromScale(1.12, 1.12), Position = UDim2.fromScale(0.5, 0.42), ZIndex = z })
+	Kit.text(box, { Name = "What", Text = "SAVE ALL 3!", Rect = { 0.5, 0.95, 0.96, 0.24 }, ZIndex = z + 4, Stroke = 0.16 })
 	return box
 end
 

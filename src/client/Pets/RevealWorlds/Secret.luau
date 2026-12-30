@@ -111,14 +111,18 @@ function World.Prepare(env: any)
 			table.insert(r.rain, { p = set:Piece("Rain", { Alpha = 0.15 }), at = at, turn = i * 1.7 })
 		end
 	end
-	for i = 1, if env.Phone then 5 else 9 do
-		local a = i * 2.4
-		r.splash[i] = { p = set:Piece("Splash", { Scale = 0.5 + 0.5 * Kit.rnd(i, 4), Alpha = 0.2 }), at = V(A.X + math.cos(a) * (3 + i * 1.6), 0, A.Z + 3 + math.sin(a) * (3 + i * 1.3)) }
+	for i, q in { { 5.5, -4, 0.9 }, { -9, 3, 1 }, { 13, -6, 1.2 }, { 2.5, 4.5, 0.42 }, { -14, -7, 1.35 }, { -4.5, -2, 0.6 }, { 8, -11, 1.1 }, { -3, -12, 0.8 }, { 18, -14, 1.45 } } do -- crowns of all sizes, none in the lens's way round him
+		if not (env.Phone and i > 5) then
+			r.splash[i] = { p = set:Piece("Splash", { Scale = q[3], Alpha = 0.12 }), turn = i * 2.1, at = V(A.X + q[1], 0, A.Z + q[2]) }
+		end
 	end
 	r.drop = set:Piece("ShardLong", { World = "Supreme", Scale = 0.04, Color = PALE, Alpha = 0.1 }) -- the same cut as the rain's
-	for i, c in { { -250, -380, 1.35, 0.3 }, { 230, -400, 1.5, 0.95 }, { 24, -410, 1.2, 1.36 } } do
+	for i, c in { { -250, -380, 1.35, 0.3 }, { 230, -400, 1.5, 0.95 }, { 44, -128, 0.8, 1.36 } } do -- (the last one, which stays, stands before the wall of cloud: behind it both its ends were hidden, as if cut off)
 		r.bolts[i] = { p = set:Piece("Bolt", { Far = true, Scale = c[3], Color = RGB(190, 226, 255) }), at = V(c[1], -6, c[2]), t = AT.stop + c[4] }
 	end
+	r.struck = set:Part("Struck", Vector3.one, CFrame.new(44, 1.5, -126), { Transparency = 1 }) -- where it meets the ground
+	r.spot = Kit.Shine.Halo(r.struck, { Color = TEAL, Size = 34, Alpha = 0.75, Star = true })
+	r.spot.Show(0)
 	r.cracks, r.cracksOn = set:Picture("Cracks", Vector2.new(330, 330), 3)
 	r.split = set:Board(r.cracks, true) -- as long as it lies on the painted sky
 	r.eye = set:Piece("Eye", { Far = true, Scale = 5.4 })
@@ -357,6 +361,9 @@ function World.Step(env: any, film: any, dt: number)
 		else
 			set:Hide(b.p)
 		end
+		if b.at.Z > -200 then
+			r.spot.Show(if on and w < AT.crack then 1 else 0)
+		end
 	end
 
 	if w >= HALT and not r.shell then
@@ -381,7 +388,7 @@ function World.Step(env: any, film: any, dt: number)
 	end
 	for _, q in r.splash do
 		if w >= HALT and w < SNAP then
-			set:Put(q.p, CFrame.new(q.at))
+			set:Put(q.p, CFrame.new(q.at) * CFrame.Angles(0, q.turn, 0))
 		else
 			set:Hide(q.p)
 		end

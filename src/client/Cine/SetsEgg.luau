@@ -27,6 +27,7 @@ local BodyPose = require(Client:WaitForChild("Flight"):WaitForChild("BodyPose"))
 local FXKit = require(Client:WaitForChild("Flight"):WaitForChild("FXKit"))
 local PetCard = require(Client:WaitForChild("UI"):WaitForChild("PetCard"))
 local RevealPlace = require(Client:WaitForChild("Pets"):WaitForChild("RevealPlace"))
+local Shine = require(Client:WaitForChild("Flight"):WaitForChild("Shine"))
 local Sets = require(script.Parent:WaitForChild("Sets"))
 local measure = require(script.Parent:WaitForChild("SetsGift")).Kit.measure
 
@@ -50,7 +51,7 @@ for i, a in { -106, -84, -62, -41, -19, 23, 46, 69, 93 } do
 	SIDES[10][i] = V(24 * math.sin(rad(a)), 0, 1 - 17.5 * math.cos(rad(a)))
 end
 -- by the number of eggs: the size of the others, the longest side of theirs and of the rarest creature
-local ROW = { [1] = { Side = 1, Pet = 9, Star = 12 }, [3] = { Side = 0.92, Pet = 10.5, Star = 11 }, [10] = { Side = 0.72, Pet = 7.4, Star = 10.5 } }
+local ROW = { [1] = { Side = 1, Pet = 9, Star = 12 }, [3] = { Side = 0.92, Pet = 10.5, Star = 12.5 }, [10] = { Side = 0.72, Pet = 7.4, Star = 10.5 } }
 -- the seconds: his hand on it and its three answers, the light, the shot of the opening, the first egg, the next ones, the rarest, the words, the end
 local TIMES = {
 	[1] = { Near = 1.5, Taps = { 2.1, 2.58, 3.06 }, Answer = 3.45, Open = 4.65, Star = 4.85, Word = 5.5, End = 8 },
@@ -65,7 +66,7 @@ local TIMES = {
 local WORLDS = {
 	RimeWolf = { From = "Epic", Way = { { 0, "tear", 1.1, 1.6 }, { 1.4, "two", 0, 1 } }, Stand = 0, More = 0.4, Cue = "CueEpic", Air = RGB(206, 160, 255), Grade = { Tint = RGB(240, 214, 255), Contrast = 0.12, Saturation = 0.06 } },
 	SnowOwlKnight = { From = "Legendary", Way = { { 0, "stair", 0.1, 1.9 }, { 1.8, "two", 0, 1 } }, Stand = 0.1, More = 0.7, Cue = "CueLegendary", Air = RGB(255, 244, 224), Grade = { Contrast = 0.14, Saturation = 0.12, Brightness = -0.03 } },
-	KrampusRam = { From = "Mythic", Way = { { 0, "eclipse", 1, 1.1 }, { 1.6, "wings", 0.45, 1.3 }, { 2.7, "two", 0, 1 } }, Stand = 0.2, More = 1, Air = RGB(255, 140, 110), Grade = { Contrast = 0.06, Saturation = 0.04 } },
+	KrampusRam = { From = "Mythic", Way = { { 0, "eclipse", 1, 1.1 }, { 1.6, "wings", 0.45, 1.3 }, { 2.7, "two", 0, 1 } }, Stand = 0.2, More = 1, Air = RGB(255, 140, 110), Grade = { Contrast = 0.06, Saturation = 0.04 }, Dim = 0.95 }, -- (Dim: its wings of fire swallow a dark creature's outline, so the air behind its head is smoke)
 	FrozenHydra = { From = "Divine", Way = { { 0, "fall", 0.75, 1.7 }, { 1.05, "two", 0, 1 } }, Stand = 0.3, More = 1, Cue = "CueEpic", Air = RGB(255, 226, 196) },
 	BlizzardTitan = { From = "Celestial", Way = { { 0, "moonrise", 0, 1.6 }, { 1.3, "aurora", 0.2, 0.7 } }, Stand = 0.4, More = 1.2, Cue = "CueCalm", Air = RGB(150, 190, 255), Tone = { moon = RGB(92, 102, 144) } }, -- (the Titan is as pale as its moon)
 	AuroraWyrm = { From = "Secret", Way = { { -0.9, "crack", 0.2, 1.9 }, { 0, "fall", 0, 2.4 }, { 0.75, "bow", 0.7, 2.1 }, { 1.5, "pour", 0.1, 2.6 }, { 2.4, "two", 0, 1 } }, Stand = 2, More = 1.5, Air = RGB(120, 230, 220) },
@@ -261,6 +262,19 @@ function Egg.Film(w)
 		e.Stand = e.Pop + (if rare then late else 0) -- it comes out of the egg
 		e.Src = model(if n > 1 then "WinterEggSmall" else "WinterEgg") or model("WinterEgg")
 		e.Parts = build(e.Src, e.S, w.Folder)
+		-- what breaks out of it: white-hot in the middle, soft towards its edge, rays through the cracks (it was a flat patch of one colour)
+		local seed = Instance.new("Part")
+		seed.Name, seed.Anchored, seed.CanCollide, seed.CanQuery, seed.CanTouch, seed.Transparency = "EggLight", true, false, false, false, 1
+		seed.Size, seed.CFrame, seed.Parent = Vector3.one * 0.2, w.Space * CF(e.At + V(0, 3 * e.S, 0.9)), w.Folder
+		e.Seed, e.Glow, e.White, e.Rays = seed, Shine.Halo(seed, { Color = e.Color, Size = 9 * e.S, Alpha = 0.95, Star = true }), Shine.Halo(seed, { Color = e.Color:Lerp(WHITE, 0.85), Size = 4.4 * e.S, Alpha = 1 }), {}
+		e.Glow.Show(0)
+		e.White.Show(0)
+		for k = 1, if n > 3 or FXKit.DeviceScale < 1 then 0 else 6 do
+			local a = rad(60 * k + 17 * i)
+			local from = e.At + V(0.5 * math.cos(a) * e.S, 3 * e.S + 0.7 * math.sin(a) * e.S, 0.8)
+			e.Rays[k] = Shine.Shaft(w.Folder, w.Space * from, w.Space * (from + V(math.cos(a), math.sin(a), 0.25) * (5.4 + 1.6 * (k % 3)) * e.S), { Color = e.Color, Width = 0.7 * e.S, Spread = 3.4, Alpha = 0.85 })
+			e.Rays[k].Show(0)
+		end
 		e.Nest = w.Prop("EggNest", CF(e.At) * ANG(0, e.Turn, 0), if rare then 1 else 0.98 * e.S)
 		e.Scale = math.min(1, (if rare then row.Star else row.Pet) / (PetsConfig.Footprint[e.Id] or 10))
 		e.Rp = { SpeciesId = e.Id, Rarity = "Common", Scale = e.Scale, MutMod = "None" } -- (Common: no reveal effect of the landing's)
@@ -269,9 +283,20 @@ function Egg.Film(w)
 	-- the last picture: the rarest before its nest, he left of it
 	local b = measure(st, star.Rp)
 	local out = math.clamp(b.half, 2.5, 6.5)
-	local x0 = if size == 3 then 0 else 1.4
-	star.To = V(x0, TOP - b.low + (if star.Flying then 0.5 else 0), 3.2)
-	w.beside = V(x0 - out - (if size == 3 then 2.2 else 2.6), 0, 5)
+	local x0 = if size == 3 then 1 else 1.4
+	-- of three it stands in front of the others, largest and free in the middle, he at the side behind it (still on the round stone)
+	star.To = V(x0, TOP - b.low + (if star.Flying then 0.5 else 0), if size == 3 then 8.5 else 3.2)
+	w.beside = if size == 3 then V(-math.clamp(out + 5, 7.6, 8.9), 0, 3.6) else V(x0 - out - 2.6, 0, 5)
+	if W.Dim then
+		w.smoke = Instance.new("Part")
+		w.smoke.Name, w.smoke.Anchored, w.smoke.CanCollide, w.smoke.CanQuery, w.smoke.CanTouch, w.smoke.Transparency = "Smoke", true, false, false, false, 1
+		w.smoke.Size, w.smoke.CFrame, w.smoke.Parent = Vector3.one, w.Space * CF(star.To + V(0, 0.85 * (b.tall - b.low), -4)), w.Folder
+		w.dim = {}
+		for i, k in { 3.4, 2.2 } do
+			w.dim[i] = Shine.Halo(w.smoke, { Color = RGB(22, 3, 9), Size = k * (b.tall - b.low), Alpha = W.Dim })
+			w.dim[i].Show(0)
+		end
+	end
 	for _, e in eggs do
 		if e ~= star then
 			local d = CFrame.Angles(0, e.Turn, 0).LookVector * -1
@@ -485,6 +510,17 @@ local function pose(w, e, T)
 	local s = e.S
 	local base = w.Space * CF(e.At + V(0, 0.4 * s, 0)) * ANG(0, PI + e.Turn + rad(20), 0) * ANG(0, 0, if w.Calm then 0 else lean)
 	local open = rad(4) * crack + rad(96) * smooth(x / 0.5)
+	-- its light: a glimmer in the cracks, a burst as it opens, gone when the shells are
+	local shine = (if x < 0 then 0.42 * crack * smooth((x + 0.9) / 0.6) else 1 - smooth((x - 0.12) / 0.55))
+	if shine ~= e.Shone then
+		e.Shone = shine
+		e.Glow.Show(shine)
+		e.White.Show(shine)
+		e.Glow.Size((7 + 7 * smooth(x / 0.2)) * s)
+		for k, ray in e.Rays do
+			ray.Show(shine * (0.75 + 0.25 * math.sin(20 * T + 2 * k)))
+		end
+	end
 	local away = smooth((x - 0.35) / 0.5)
 	for _, q in e.Parts do
 		local cf, hide = base, false
@@ -500,9 +536,9 @@ local function pose(w, e, T)
 				q.P.Size = q.Size * math.max(1 - away, 0.02)
 			end
 		elseif q.Kind == "Core" then
-			q.P.Size = q.Size * (1 + 0.3 * smooth(x / 0.25))
-			q.P.Transparency = smooth((x - 0.05) / 0.35)
-			hide = x > 0.42
+			q.P.Size = q.Size * (1 - 0.7 * smooth(x / 0.2)) -- the glow takes over from it
+			q.P.Transparency = smooth((x + 0.02) / 0.16)
+			hide = x > 0.16
 		elseif q.Kind == "Star" then
 			cf = cf + U * (14 * math.max(x, 0) ^ 1.4 + 0.1 * math.sin(3 * T + e.I) * (if w.Calm then 0 else 1))
 			q.P.Transparency = smooth((x - 0.3) / 0.5)
@@ -551,6 +587,11 @@ function Egg.Step(w, film, dt)
 	local x = if on then T - K.Change else -1
 	local rise = if not on then 0 elseif w.Calm then 1 else RevealPlace.Rise(x)
 	turn(w, x)
+	if w.dim then
+		for _, d in w.dim do
+			d.Show(if on then smooth(x / 0.7) else 0)
+		end
+	end
 	for _, e in w.eggs do
 		pose(w, e, T)
 		local t = T - e.Stand
@@ -667,9 +708,16 @@ function Egg.Clean(w)
 		for _, q in e.Parts do
 			q.P:Destroy()
 		end
+		e.Seed:Destroy()
+		for _, ray in e.Rays do
+			ray.Destroy()
+		end
 		e.Nest:Destroy()
 	end
-	w.cards, w.eggs = nil, nil
+	if w.smoke then
+		w.smoke:Destroy()
+	end
+	w.cards, w.eggs, w.smoke, w.dim = nil, nil, nil, nil
 end
 
 return Egg

@@ -1133,7 +1133,7 @@ actions.ClaimChest = function(player: Player, p: any): (boolean, Info?)
 	end
 	data.IslandChestClaims[key] = now
 	commit(player, data, { "IslandChestClaims" })
-	local opened = openGifts(player, data, EventsConfig.ChestGifts(key, last), last, "Chest" .. key)
+	local opened = openGifts(player, data, EventsConfig.Chests[key].Gifts, last, "Chest" .. key)
 	return true, { Chest = key, Opened = opened, NextUnix = now + def.CooldownSeconds }
 end
 

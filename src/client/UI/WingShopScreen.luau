@@ -248,7 +248,7 @@ function WingShopScreen.Build(body, _args, api)
 				c.Action = "BuyWing"
 				setMode(c, "Buy", UITheme.fmtShort(def.Cost), "Lime", false, "icon_cash")
 			elseif tier == owned + 1 and best == 0 then
-				setMode(c, "Short", "NEED " .. UITheme.fmtShort(def.Cost - dust) .. " MORE", "Slate", true)
+				setMode(c, "Short", "NEED $" .. UITheme.fmtShort(def.Cost - dust) .. " MORE", "Slate", true)
 			else
 				setMode(c, "Later", UITheme.fmtShort(def.Cost), "Slate", true, "icon_cash") -- no lock: whoever has the money may skip to it
 			end

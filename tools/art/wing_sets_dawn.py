@@ -80,7 +80,39 @@ def dome(name, R, rows):
 
 @T.model
 def DawnNight():
-    return dome("DawnNight", 486, [(-50, (40, 32, 96)), (-8, (58, 46, 132)), (3, (92, 70, 168)), (14, (60, 48, 142)), (34, (36, 30, 104)), (62, (24, 20, 78)), (90, (18, 16, 64))])
+    return dome("DawnNight", 486, [(-50, (40, 32, 96)), (-8, (120, 62, 128)), (1, (196, 92, 132)), (5, (142, 76, 160)), (12, (84, 60, 158)), (22, (52, 42, 128)), (38, (34, 28, 98)), (62, (24, 20, 78)), (90, (18, 16, 64))])
+
+
+@T.model
+def DawnStars():
+    """the stars of the last night on their own dome, in two parts that twinkle by turns: most before him, a dense band of them across the sky, the large ones with four points"""
+    m = T.Set("DawnStars", loose=True, grow=1.0, least=0)
+    r = np.random.default_rng(16)
+
+    def block(c, a, b, n, w, h):                                         # a plain block that looks at the middle
+        q = [[c + a * x * w + b * y * h + n * z for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for z in (-.4, .4)]
+        s = S.loft(q, 10)
+        return s if S._volume(s) > 0 else S.Solid(s.v, [k[::-1] for k in s.f], 10)
+    for i in range(210):
+        if i < 90:                                                       # the band: from low at the left up over the sun to the right
+            u = r.uniform(-1, 1)
+            az, el = 62 * u + r.normal(0, 4), 34 + 20 * u + r.normal(0, 6)
+        else:
+            az, el = r.uniform(-85, 85), 9 + 60 * r.uniform() ** 1.2
+        if el < 7:
+            continue
+        az, el = math.radians(az), math.radians(el)
+        n = np.array((math.sin(az) * math.cos(el), math.sin(el), -math.cos(az) * math.cos(el)))
+        a = np.cross(n, (0, 1.0, 0))
+        a /= np.linalg.norm(a)
+        b, big = np.cross(a, n), r.uniform() ** 5
+        w = .8 + 1.5 * big
+        part = "GlowStar%s" % "AB"[i % 2]
+        m.add(block(n * 468, a, b, n, w, w), "glow", part=part)
+        if big > .35:
+            for q in ((w * 3.4, w * .34), (w * .34, w * 3.4)):
+                m.add(block(n * 467, a, b, n, *q), "glow", part=part)
+    return m
 
 
 @T.model
@@ -88,9 +120,39 @@ def DawnRose():
     return dome("DawnRose", 478, [(-50, (84, 36, 110)), (-8, (214, 84, 128)), (2, (255, 158, 124)), (9, (248, 116, 138)), (20, (204, 80, 160)), (38, (116, 60, 170)), (62, (58, 42, 134)), (90, (34, 30, 100))])
 
 
+def veins(m, s):
+    """cracks in the face of the sleeping sun with the last light in them, a hair over its stones, so that nothing of it shows once the film takes them off. GlowVein1 = near
+    where he will set his flame, GlowVein2, GlowVein3 further out"""
+    c = 1.5
+    g = m.cubes(c, (-81, -30, 0), (81, 81, 45), at=(0, 0, .35))
+    x, y = g.X[:, :, 0], g.Y[:, :, 0]
+    bx, by = (np.floor(x / s) + .5) * s, (np.floor(y / s) + .5) * s      # the stone each place lies on, as DawnSun builds them
+    r = np.hypot(bx, by)
+    face = np.interp(r, (0, 24, 48, 66, 77, 81), (39, 37.5, 31, 22, 12, 4))
+    tile = F.K.hash3(np.floor(bx / 9).astype(int), np.floor(by / 6).astype(int), 0, 7)
+    face = s * np.ceil((face - s * ((tile * 7 % 1 > .8) & (r > 9)) - s / 2) / s)
+    rng = np.random.default_rng(5)
+    one, two, which = np.full(x.shape, 1e9), np.full(x.shape, 1e9), np.zeros(x.shape, int)
+    for i in range(34):
+        a, q = rng.uniform(0, math.tau), 78 * math.sqrt(rng.uniform())
+        d = np.hypot(x - q * math.sin(a), y - q * math.cos(a))
+        two = np.where(d < one, one, np.minimum(two, d))
+        which = np.where(d < one, i, which)
+        one = np.minimum(one, d)
+    line = np.zeros(x.shape, bool)
+    line[:-1] |= which[:-1] != which[1:]
+    line[:, :-1] |= which[:, :-1] != which[:, 1:]
+    line &= (r < 74) & (F.K.noise(x / 13, y / 13, .5, 9) > .34)          # some of them break off
+    far = np.hypot(x - 2, y + 8)
+    for i, (lo, hi) in enumerate(((0, 30), (30, 52), (52, 200))):
+        on = (line & (far >= lo) & (far < hi))[:, :, None] & (g.Z < face[:, :, None]) & (g.Z > face[:, :, None] - c)
+        g.put("GlowVein%d" % (i + 1), on)
+        g.heat(on, np.clip(1 - r / 105, .3, 1)[:, :, None])
+
+
 @T.model
 def DawnSun():
-    """radius 80, its middle at 0, its face to +Z, out of cubes: it swells toward its middle in steps, palest there; round it straight rays, long and
+    """(its cracks: veins) radius 80, its middle at 0, its face to +Z, out of cubes: it swells toward its middle in steps, palest there; round it straight rays, long and
     short by turns, each out of blocks that grow narrow. The film makes it 0.42 as large: a cube is as large as those of the plain"""
     s = 3
     m = F.Set("DawnSun", grow=1.2)
@@ -103,6 +165,7 @@ def DawnSun():
     ring = r + 24 * (tile - .5)         # tiles in the tones of the painted sun of the section's sky
     for i, far in enumerate((26, 50, 68, 200)):
         g.put("Sun%d" % i, on & (ring < far) & ~g.has("Sun0", "Sun1", "Sun2", "Sun3"))
+    veins(m, s)
     q = m.cubes(s, (-141, -141, -6), (141, 141, 6), "Rays")
     for i in range(18):
         a = math.tau * i / 18

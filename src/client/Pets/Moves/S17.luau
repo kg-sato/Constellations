@@ -206,7 +206,7 @@ return {
 			Tail = { { 0.4, 8 }, { 1.12, -20, -18 }, { 1.75, -24, 18 }, { 2.35, -5 } },
 		},
 		Fx = {
-			{ 0.15, "flare", "TailTip", { For = 1.6, Color = WHITE } },
+			{ 0.15, "flare", "TailTip", { For = 1.6, Color = TEAL } }, -- (white burnt its whole inside out)
 			{ 0.95, "breath", "WingTip", { Shape = "nebula", Color = { GREEN, TEAL, VIOLET, ROSE }, For = 0.7, N = 20, Size = 0.26, Grow = 2.2, Long = 1.1, Cone = 14, Tilt = 90, Life = 1.3 } },
 			{ 1.05, "breath", "Crown", { Shape = "nebula", Color = { GREEN, TEAL, ROSE }, For = 0.6, N = 18, Size = 0.24, Grow = 2.2, Long = 0.9, Cone = 12, Tilt = 90, Life = 1.3 } },
 			{ 1.1, "burst", "WingTip", { Shape = "star", Color = { WHITE, TEAL, VIOLET }, N = 16, Speed = 1.2, Size = 0.07, Life = 1.1 } },

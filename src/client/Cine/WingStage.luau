@@ -269,7 +269,7 @@ function WingStage.New(d)
 		end
 		cue(K.hero, { Keep = true, Sfx = "Fanfare", Do = function(film)
 			me:Mode("idle")
-			w.St.cine.Title({ Line1 = string.upper(def.Name), Paint = "gold", At = TITLE, Size = TITLE_SIZE })
+			w.St.cine.Title({ Line1 = string.upper(def.Name), Paint = w.St.cine.WingPaint[def.Tier] or "gold", At = TITLE, Size = TITLE_SIZE })
 			if film.T > K.hero + 0.3 then -- he has skipped
 				w.deck.final()
 				for i = 1, 3 do

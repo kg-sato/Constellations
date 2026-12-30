@@ -116,10 +116,12 @@ def legs(clay):
     h, k, w, (x, y) = LEGS["FL"]                            # the raised paw: made on the ground, then lifted and turned
     clay.leg("FL", h, k, w, (x, y), fur, s=LEG, tuft=False)
     clay.forms.pop()
-    n, R, o = len(clay.all), K.turn((DIP, 0, 0)), A((x, y + .3, .3))
+    n, R, o, m = len(clay.all), K.turn((DIP, 0, 0)), A((x, y + .3, .3)), len(clay.__dict__.get("claws", ()))
     clay.paw("ShinFL", x, y, (-.30, -.10, .10, .30), .092, VOID[1], CLAW, None, **paw)
     for q in clay.all[n:]:
         q["c"], q["R"], q["bev"] = R @ (q["c"] - o) + o + (0, 0, LIFT), R @ q["R"], q["bev"] if q["k"] < n + 3 else 0
+    for _, q in clay.__dict__.get("claws", [])[m:]:          # in the look of the game the claws are pieces of their own: they had stayed on the ground
+        q["V"] = (q["V"] - o) @ R.T + o + (0, 0, LIFT)
     foot, k, w = R @ (A((x, y + .20, .34)) - o) + o + (0, 0, LIFT), A(k), A(w)
     clay.tube("ShinFL", [k - X.unit(w - k) * .16, k + (w - k) * .16, k + (w - k) * .60, w, foot], [(a * LEG, c * LEG) for a, c in ((.25, .22), (.31, .26), (.24, .21), (.25, .22), (.25, .23))], (1, 0, 0), [COAT, COAT, VOID[0], VOID[1]])
 

@@ -230,6 +230,9 @@ function PotionFilm.Play(o)
 	local size, origin = 0.85 * k, src:GetPivot()
 	local LIP, SEAT = 1.67 * size, 1.785 * size -- its mouth; the middle of the cork in it
 	local pieces, bottle, corks, nectar = {}, {}, {}, nil
+	local flask, glassLine = Instance.new("Model"), Instance.new("Highlight")
+	flask.Name, flask.Parent = "Flask", kit
+	glassLine.FillTransparency, glassLine.OutlineTransparency, glassLine.OutlineColor, glassLine.DepthMode, glassLine.Adornee, glassLine.Parent = 1, 0.25, RGB(226, 244, 255), Enum.HighlightDepthMode.Occluded, flask, kit
 	for _, d in src:GetDescendants() do
 		if d:IsA("BasePart") and d.Transparency < 1 then
 			local p, r = still(d, kit), origin:ToObjectSpace(d.CFrame)
@@ -237,7 +240,15 @@ function PotionFilm.Play(o)
 			local e = { P = p, Rest = r.Rotation + r.Position * size, Side = if r.Position.X > 0 then 1 else -1, Wing = string.find(d.Name, "CorkWing") ~= nil }
 			table.insert(if string.find(d.Name, "Cork") then corks else bottle, e)
 			table.insert(pieces, p)
-			nectar = if string.find(d.Name, "PotionGlow") then p else nectar
+			if string.find(d.Name, "GlassGlow") then -- clear glass one can see: a breath of blue, a shine, and a light line round the whole bottle
+				p.Color, p.Transparency, p.Reflectance = RGB(196, 226, 255), 0.62, 0.12
+			elseif string.find(d.Name, "PotionGlow") then
+				p.Color = RGB(255, 186, 40)
+				nectar, e.Tall, e.Home = e, p.Size.Y, e.Rest
+			end
+			if not string.find(d.Name, "Cork") then
+				p.Parent = flask
+			end
 		end
 	end
 	local spots = table.create(#pieces, AWAY)
@@ -319,7 +330,27 @@ function PotionFilm.Play(o)
 		h.Enabled, h.FillTransparency = much > 0.01, 1 - much
 	end
 	-- a colour laid over him is flat and pale: while the gold is on him he IS gold, all that he wears too, in metal that takes light and shade. His face stays drawn on it
-	local plated = nil
+	local plated, worn = nil, {}
+	local LEAF = FXKit.tex("vfx_goldleaf") or ""
+	local skin = ReplicatedStorage:FindFirstChild("Assets")
+	skin = skin and skin:FindFirstChild("FilmSets")
+	skin = skin and skin:FindFirstChild("GoldLeaf") -- what he wears takes the picture only as a surface: given as its texture it stayed white
+	if skin then
+		task.spawn(pcall, game:GetService("ContentProvider").PreloadAsync, game:GetService("ContentProvider"), { skin })
+	end
+	-- his face is drawn on his head's own picture, skin and all: a mask of the same mesh and picture, tinted, makes the skin gold and leaves the lines dark
+	local mask = nil
+	if head:IsA("MeshPart") and head.TextureID ~= "" then
+		mask = Instance.new("Part")
+		mask.Name, mask.Size, mask.Transparency, mask.Reflectance, mask.CFrame = "GoldFace", head.Size, 1, 0.08, head.CFrame
+		mask.Anchored, mask.Massless, mask.CanCollide, mask.CanTouch, mask.CanQuery, mask.CastShadow = false, true, false, false, false, false
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType, mesh.MeshId, mesh.TextureId = Enum.MeshType.FileMesh, head.MeshId, head.TextureID
+		mesh.Scale, mesh.VertexColor, mesh.Parent = head.Size / head.MeshSize, V(1, 0.7, 0.2), mask
+		local weld = Instance.new("Weld")
+		weld.Part0, weld.Part1, weld.Parent = head, mask, mask
+		mask.Parent = kit
+	end
 	local function plate(on)
 		if on == (plated ~= nil) then
 			return
@@ -329,6 +360,10 @@ function PotionFilm.Play(o)
 					(d :: any)[name] = v
 				end
 			end
+			for _, s in worn do
+				s:Destroy()
+			end
+			table.clear(worn)
 			plated = nil
 			return
 		end
@@ -343,7 +378,14 @@ function PotionFilm.Play(o)
 				plated[d] = { Color = d.Color, Material = d.Material, Reflectance = d.Reflectance }
 				if d:IsA("MeshPart") and not face then
 					plated[d].TextureID = d.TextureID
-					d.TextureID = ""
+					if d.Parent:IsA("Accessory") then
+						d.TextureID = ""
+						if skin then
+							table.insert(worn, d)
+						end
+					else
+						d.TextureID = LEAF -- polished gold: bright bands, deep ones between them
+					end
 				end
 				local hair, cloth = d.Parent:IsA("Accessory"), d:FindFirstChildWhichIsA("WrapLayer") ~= nil
 				d.Color, d.Material, d.Reflectance = if cloth then RGB(202, 142, 34) elseif hair then RGB(230, 168, 54) else RGB(222, 162, 46), Enum.Material.Metal, 0.24 -- (deep: the light makes it bright, and only where it falls)
@@ -351,13 +393,17 @@ function PotionFilm.Play(o)
 				plated[d] = { Parent = d.Parent }
 			elseif d:IsA("SpecialMesh") and not face then
 				plated[d] = { TextureId = d.TextureId, VertexColor = d.VertexColor }
-				d.TextureId, d.VertexColor = "", V(1, 1, 1)
+				d.TextureId, d.VertexColor = LEAF, V(1, 1, 1)
 			end
 		end
 		for d, was in plated do
 			if was.Parent then
 				d.Parent = nil
 			end
+		end
+		for i, d in worn do -- (their own surfaces are off by now)
+			worn[i] = skin:Clone()
+			worn[i].Parent = d
 		end
 	end
 	-- his own wings once more, as giants: they do what his do, only larger, from the same place on his back
@@ -426,7 +472,7 @@ function PotionFilm.Play(o)
 		cf = cf:Lerp(set(skull * mouth, skull:VectorToWorldSpace(V(0, -0.1, 1))), between(t, SIP + 0.08, GULP + 0.24, 0.3, 0.34))
 		cf = cf:Lerp(set(V(0.95 * k, hy - 1.4 * k + 0.17 * math.sin(50 * t) * between(t, PEEK, EYE - 0.12, 0.1, 0.1), -1.5 * k), V(0.16, -1, 0)), turn)
 		cf = cf:Lerp(set(skull * eyeAt, skull:VectorToWorldSpace(V(-0.34, -0.06, 0.93))), smooth((t - EYE + 0.14) / 0.2))
-		cf = cf:Lerp(set(V(0.75 * k, hy - k, -1.25 * k), V(0.1, 1, -0.03)), leave)
+		cf = cf:Lerp(set(V(1.25 * k, hy - 0.5 * k, -1.45 * k), V(0.16, 1, -0.03)), leave) -- out beside him: free of his legs as he draws them up
 		return CFrame.new(0, 0, -0.6 * k * (math.sin(math.pi * turn) + math.sin(math.pi * leave))) * cf -- it swings clear of his chest and his chin
 	end
 	local function twist(t) -- at his mouth and at his eye it is turned about its own axis: its wings stand over and under it and not in his cheeks
@@ -680,6 +726,9 @@ function PotionFilm.Play(o)
 	end
 	local function finish(why)
 		plate(false)
+		if mask then
+			head.LocalTransparencyModifier = 0
+		end
 		kit:Destroy()
 		if gui then
 			gui:Destroy()
@@ -744,8 +793,10 @@ function PotionFilm.Play(o)
 			State.CineWings = if t < TWO - 0.05 then nil elseif t < BIG then "hover" elseif t < THREE then "charge" elseif t < DOWN + 0.2 then "flare" else nil
 			FlightFilm.Hide(away, t < HOME)
 			putBottle(if t < THREE + 0.02 then me * held * twist(t) else nil)
-			if nectar then
-				nectar.Transparency = smooth((t - GULP) / 0.3) -- one gulp, and it is empty
+			if nectar then -- it goes down by a third with his gulp, and what is left still glows
+				local full, whole = 1 - 0.36 * smooth((t - SIP - 0.35) / 0.6), nectar.Tall
+				nectar.P.Size = V(nectar.P.Size.X, whole * full, nectar.P.Size.Z)
+				nectar.Rest = CFrame.new(nectar.Home.Position - V(0, whole * (1 - full) / 2, 0)) * nectar.Home.Rotation
 			end
 			if t < SIP or t >= DOWN and not calm then
 				putCork(corkAt(t))
@@ -770,7 +821,7 @@ function PotionFilm.Play(o)
 				b.Width0, b.Width1 = 3.4 * sun, (5.5 + i % 2 * 2.5) * sun
 			end
 			power = math.max(0, power - dt * f.Speed * 2.2)
-			lamp.Brightness = 0.35 + 2.2 * power + 1.1 * sun
+			lamp.Brightness = (0.35 + 2.2 * power + 1.1 * sun) * (if t > THREE + 0.1 and t < GRIN + 0.35 then 0.45 else 1) -- (gold burns out in it)
 			local aside = if t > THREE + 0.1 and t < GRIN then 1 else 0 -- on the gold the light comes from one side: a bright half, a dark one, folds
 			bulb.CFrame = me * CFrame.new(3.6 * aside, hy * 0.7 + 1.6 * aside, -4 + 1.2 * aside)
 			local all = between(t, THREE + 0.1, GRIN, 0.24, 0.7)
@@ -779,7 +830,11 @@ function PotionFilm.Play(o)
 			plate(t > THREE + 0.14 and t < GRIN + 0.35)
 			gold(sheen, 0.85 * flash)
 			sheen.Enabled = all > 0.01 or flash > 0
-			gold(cheek, if t > THREE + 0.14 and t < GRIN + 0.35 then 0.5 else 0)
+			local golden = t > THREE + 0.14 and t < GRIN + 0.35
+			gold(cheek, if golden and not mask then 0.62 else 0)
+			if mask then
+				mask.Transparency, head.LocalTransparencyModifier = if golden then 0 else 1, if golden then 1 else 0
+			end
 			sheen.OutlineTransparency = 1 - 0.9 * all
 			glints.Enabled = all > 0.5
 			sparkle.CFrame = me * CFrame.new(0, 0.2, 0)
@@ -826,7 +881,8 @@ function PotionFilm.Play(o)
 			-- the left one on his hip from the gulp on, then on his rumbling belly; both held out before him; on his hips
 			local wide, under = 0.56 * size + 0.3 * wrist, between(t, EYE - 0.14, ONE, 0.2, 0.25)
 			local drinks = between(t, SIP + 0.08, GULP + 0.24, 0.3, 0.34)
-			local grip = V(wide * (1 - 0.45 * drinks), (0.47 + 0.34 * drinks) * size, 0.8 * wide * drinks) -- (as he drinks his palm lies under the belly of the glass)
+			local behind = smooth((t - ONE + 0.02) / 0.3) -- then his palm holds it from behind, and one sees the glass before his hand
+			local grip = V(wide * (1 - 0.45 * drinks) * (1 - 0.8 * behind), (0.47 + 0.34 * drinks - 0.1 * behind) * size, wide * (0.8 * drinks + 0.95 * behind)) -- (as he drinks it lies under the belly of the glass)
 			local hip = V(0.98 * k, hy - 2.25 * k, -0.05)
 			grasp(rig, "R", held * grip:Lerp(V(0, 0.7 * size, 0), under), wide * under, if t < THREE then 1 else 0)
 			grasp(rig, "L", if t < SIP then held * (grip * V(-1, 1, 1)) else hip * V(-1, 1, 1), 0, if t < TWO then 1 else 0)

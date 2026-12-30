@@ -2,10 +2,10 @@
 way to implement a similar look?"): what makes the clouds between two places look good is a render's soft light on every block. This
 puts it into the colours of the world's own models, where it costs the game nothing: gaps, corners and the undersides of ledges
 go darker and a little violet, every big face runs from light to shade instead of being one flat colour.
-    blender -b --factory-startup -t 4 -P tools/art/relight.py -- <model.glb ...> [out=<folder>] [grow=2.5] [least=1800] [apart=1] [look=<png>]
+    blender -b --factory-startup -t 4 -P tools/art/relight.py -- <model.glb ...> [out=<folder>] [grow=2.5] [least=1800] [apart=1] [keep=<part,part>] [look=<png>]
 Rewrites each .glb in place (or into out): same parts, names, places and sizes, up to `grow` times the triangles, since light needs
 corners to lie on. Parts called ...Glow shine by themselves and stay as they are; apart = the parts are models of their own, which
-do not shade each other (a film's set pieces in one file). A model that has been through here is marked and
+do not shade each other (a film's set pieces in one file); keep = parts that have their light already (a figure out of a film). A model that has been through here is marked and
 left alone; the scripts that make the models start again from flat colours, so run it after them. look = before beside after."""
 import json
 import os
@@ -109,7 +109,7 @@ def light(meshes, reach):
     return out
 
 
-def relight(path, out, grow, least=1800, apart=False):
+def relight(path, out, grow, least=1800, apart=False, keep=()):
     j, blob = read(path)
     if j["asset"].get("extras", {}).get("light"):
         return print("lit already", os.path.basename(path))
@@ -121,7 +121,7 @@ def relight(path, out, grow, least=1800, apart=False):
             place[j["meshes"][d["mesh"]]["name"]] = np.array(d.get("translation", (0, 0, 0)))
     parts = []
     for name, q in prims:
-        if name.endswith("Glow"):
+        if name.endswith("Glow") or name in keep:
             continue
         at = q["attributes"]
         v, n, c, f = (get(j, blob, i) for i in (at["POSITION"], at["NORMAL"], at["COLOR_0"], q["indices"]))
@@ -200,7 +200,7 @@ if __name__ == "__main__":
     pairs = []
     for p in (a for a in args if "=" not in a):
         to = os.path.join(opt["out"], os.path.basename(p)) if "out" in opt else p
-        relight(p, to, float(opt.get("grow", 2.5)), int(opt.get("least", 1800)), "apart" in opt)
+        relight(p, to, float(opt.get("grow", 2.5)), int(opt.get("least", 1800)), "apart" in opt, opt.get("keep", "").split(","))
         pairs.append((p, to))
     if "look" in opt:
         look(pairs, opt["look"])

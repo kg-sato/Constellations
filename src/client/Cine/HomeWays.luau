@@ -379,7 +379,7 @@ HomeWays[3] = function(c)
 
 	local function beside() -- beside it as it trots, a little slower than it is
 		local u = smooth(film.T / STOP)
-		return h(18 - 14.5 * u, 1.7, 12.6 + 3.4 * u)
+		return h((18 - 14.5 * u) * 1.12, 1.7, (12.6 + 3.4 * u) * 1.28) -- (from further off with a longer lens: the bare beam of the ruins stays over the picture)
 	end
 	local function besideLook()
 		return trot(film.T).Position + V(0, 3.9)
@@ -391,7 +391,7 @@ HomeWays[3] = function(c)
 	end
 	local function spotLook()
 		local x = film.T - K
-		return h(2.2, 4.3, 5.8):Lerp(h(1, 6.6, 2), smooth((x + 0.4) / 0.2)):Lerp(h(0.3, 2.9, 0), smooth((x + 0.1) / 0.3)) -- up with him, down with him
+		return h(2.2, 2.5, 5.8):Lerp(h(1, 4.8, 2), smooth((x + 0.4) / 0.2)):Lerp(h(0.3, 2.9, 0), smooth((x + 0.1) / 0.3)) -- up with him, down with him
 	end
 	local UPP = K + 0.34
 	local round = rise(c, UPP, { near, h(-3.6, 3.6, 11.6), c.Behind })
@@ -416,7 +416,7 @@ HomeWays[3] = function(c)
 	return {
 		Cues = cues,
 		Shots = {
-			{ At = 0, Cam = beside, Look = besideLook, Mm = { 22, 24 }, Hand = 0.2, Ease = "Linear", Grade = WARM },
+			{ At = 0, Cam = beside, Look = besideLook, Mm = { 36, 34 }, Hand = 0.2, Ease = "Linear", Grade = WARM },
 			close,
 			{ At = UPP, Cam = function() return round(film.T) end, Look = function()
 				return h(0.3, 2.9, 0):Lerp(c.Ahead, smooth((film.T - UPP) / (L - 0.12 - UPP)))

@@ -4,7 +4,7 @@
   "GiftFloor": {
    "parts": {
     "GiftFloor": {
-     "tris": 1012,
+     "tris": 328,
      "centre": [
       -0.0,
       -3.0,
@@ -32,8 +32,23 @@
      ],
      "glow": true
     },
+    "GiftFloor_TintOrn": {
+     "tris": 532,
+     "centre": [
+      -0.0,
+      -2.0,
+      0.0
+     ],
+     "size": [
+      52.0,
+      4.0,
+      52.0
+     ],
+     "glow": false,
+     "stud": "tinted"
+    },
     "GiftFloor_TintRib": {
-     "tris": 134,
+     "tris": 1230,
      "centre": [
       -0.0,
       -5.0,
@@ -47,39 +62,68 @@
      "glow": false
     },
     "GiftFloor_TintWrap": {
-     "tris": 246,
+     "tris": 248,
      "centre": [
       -0.0,
       0.0,
       0.0
      ],
      "size": [
-      44.0,
+      48.0,
       4.0,
-      44.0
+      48.0
      ],
      "glow": false,
      "stud": "tinted"
     }
    },
-   "tris": 1518
+   "tris": 2464
   },
   "GiftWall": {
    "parts": {
     "GiftWall": {
-     "tris": 316,
+     "tris": 96,
      "centre": [
       -0.0,
-      18.0,
-      -1.0
+      20.0,
+      0.0
      ],
      "size": [
       44.0,
-      36.0,
-      6.0
+      32.0,
+      4.0
      ],
      "glow": false,
      "stud": "painted"
+    },
+    "GiftWall_TintGem": {
+     "tris": 40,
+     "centre": [
+      -0.0,
+      17.0,
+      -3.0
+     ],
+     "size": [
+      32.0,
+      22.0,
+      2.0
+     ],
+     "glow": false
+    },
+    "GiftWall_TintOrn": {
+     "tris": 196,
+     "centre": [
+      -0.0,
+      15.0,
+      -2.0
+     ],
+     "size": [
+      44.0,
+      30.0,
+      4.0
+     ],
+     "glow": false,
+     "stud": "tinted"
     },
     "GiftWall_TintWrap": {
      "tris": 140,
@@ -97,12 +141,27 @@
      "stud": "tinted"
     }
    },
-   "tris": 456
+   "tris": 472
   },
   "GiftLid": {
    "parts": {
     "GiftLid": {
-     "tris": 112,
+     "tris": 50,
+     "centre": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      38.0,
+      0.0,
+      40.0
+     ],
+     "glow": false,
+     "stud": "painted"
+    },
+    "GiftLid_TintOrn": {
+     "tris": 62,
      "centre": [
       -0.0,
       1.0,
@@ -114,7 +173,7 @@
       52.0
      ],
      "glow": false,
-     "stud": "painted"
+     "stud": "tinted"
     },
     "GiftLid_TintWrap": {
      "tris": 204,
@@ -151,15 +210,15 @@
      "glow": false
     },
     "GiftChute_TintRib": {
-     "tris": 1414,
+     "tris": 1606,
      "centre": [
       -0.0,
-      28.9276,
+      28.9673,
       0.0
      ],
      "size": [
       48.0,
-      58.145,
+      58.065,
       48.0
      ],
      "glow": false
@@ -179,7 +238,7 @@
      "glow": false
     }
    },
-   "tris": 2714
+   "tris": 2906
   },
   "GiftIsle": {
    "parts": {

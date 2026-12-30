@@ -442,6 +442,7 @@ local function followOn(on)
 	end
 end
 
+local stHit = 0 -- until then the bar is red from a hit. It takes no stamina (owner, 2026-12-25: "a tumble, and no way lost"), so no piece of it goes
 local function updateStamina(run)
 	local mx = tonumber(run.StaminaMax) or 0
 	local f = if mx > 0 then (tonumber(run.Stamina) or 0) / mx else 1
@@ -455,7 +456,7 @@ local function updateStamina(run)
 		el.StBar.Fill.Size = ST_FILL[i]
 		el.StBar.Fill.Visible = i > 0
 	end
-	local kind = if f < LOW_STAMINA then "Red" elseif f < 0.5 then "Gold" else "Lime"
+	local kind = if os.clock() < stHit or f < LOW_STAMINA then "Red" elseif f < 0.5 then "Gold" else "Lime"
 	if kind ~= stKind then
 		stKind = kind
 		el.StBar.SetKind(kind)
@@ -693,7 +694,13 @@ function DynamicHUD.Init(ctx)
 			UITheme.pop(el.StHolder, 0.25, 0.3) -- a ring refills stamina
 		end
 	end)
-	S.CloudHit:Connect(wake)
+	S.CloudHit:Connect(function()
+		wake()
+		if flightShown then
+			stHit = os.clock() + 0.45
+			UITheme.pop(el.StHolder, 1.7, 0.5)
+		end
+	end)
 	S.StaminaLow:Connect(wake)
 	S.HubActionResult:Connect(function(_, ok)
 		if not ok then

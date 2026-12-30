@@ -12,7 +12,7 @@ return {
 	},
 	GravitonHippo = { -- gravity fails round it: crumbs rise from its stones, the hole in its maw draws the light in
 		{ "rise", { "Stone1", "Stone2", "Stone3" }, { Shape = "block", Color = { ORANGE, SLATE }, Size = 0.026, Grow = 0.4 } },
-		{ "pulse", { "Stone1Glow", "Stone2Glow", "Stone3Glow", "BodyGlow", "HeadGlow", "HoleGlow" }, { Color = WHITE, Time = 2.6 } },
+		{ "pulse", { "Stone1Glow", "Stone2Glow", "Stone3Glow", "WhirlLGlow", "WhirlRGlow", "HeadGlow", "HoleGlow" }, { Color = WHITE, Time = 2.6 } },
 	},
 	VortexOctopus = { -- light goes down into its whirl, drops fly off the arm tips, stars hang over the vortex
 		{ "pulse", { "HeadGlow", "BodyGlow", "WhirlGlow" }, { Color = PINK, Time = 2.2 } },

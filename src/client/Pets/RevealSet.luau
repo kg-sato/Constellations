@@ -14,6 +14,7 @@
 --                              one (k from 0.6) lights the wet stones too
 --   S.Pebbles(k)               a knock runs through the ground: the small stones hop k studs
 --   S.Open(u, color?)          the storm parts to the horizon and is gone at 1 (from film time, so a skip lands right)
+--   S.Shafts(k)                the soft beams of the day behind the plain, 0..1 (1 unless told: something great stands behind them)
 --   S.Paint(group, color, k)   a group of the plain takes on another colour (Columns = all of the temple's stone, its floor with it)
 --   S.Room(radius)             how far the grown pet reaches: the stones the crater threw up sink out of a big one's way
 --   Plain.Free(x, z, r)        nothing of the garden, nor a big pet, stands within r studs of that spot
@@ -352,8 +353,16 @@ function M.New(space: CFrame, calm: boolean, phone: boolean): any
 		end
 	end
 
+	local dry, away = 0, false -- it rains only while the storm is there, and on the plain itself
+	local wet: (() -> ())? = nil
 	local groupOf: { [string]: boolean } = {}
 	function Plain.Show(on: boolean, group: string?)
+		if group == nil and away == on then
+			away = not on
+			if wet then
+				wet()
+			end
+		end
 		for _, g in groups do
 			if group == nil or group == g then
 				groupOf[g] = on
@@ -419,6 +428,13 @@ function M.New(space: CFrame, calm: boolean, phone: boolean): any
 	-- the roof slides away over it; `color` = what the cloud turns to as the light gets in
 	local opened, openTo, restorm = 0, WHITE, false
 	local low: ParticleEmitter? = nil -- the low clouds that drift by: storm too
+	local beams = 1
+	function S.Shafts(k: number)
+		beams = k
+		for _, b in shafts do
+			b.Brightness = math.clamp(2 * opened - 1, 0, 1) * k
+		end
+	end
 	function S.Room(radius: number)
 		wide = radius
 	end
@@ -432,7 +448,11 @@ function M.New(space: CFrame, calm: boolean, phone: boolean): any
 			low.LocalTransparencyModifier, low.Enabled = u, u < 0.5
 		end
 		for _, b in shafts do
-			b.Brightness = math.clamp(2 * u - 1, 0, 1)
+			b.Brightness = math.clamp(2 * u - 1, 0, 1) * beams
+		end
+		dry = math.clamp(1.6 * u, 0, 1)
+		if wet then
+			wet()
 		end
 		for _, p in laid do -- the floor dries
 			p.Reflectance = WET * (1 - u)
@@ -470,18 +490,17 @@ function M.New(space: CFrame, calm: boolean, phone: boolean): any
 	end
 
 	------------------------------------------------------------------------------------------------ rain
-	-- the drops fill a box round the camera, so a cut never shows an empty sky
+	-- the drops fill a box before the lens, so a cut never shows an empty sky. It begins well in front of it: a drop close by is a glass tube
 	local rainPart = Instance.new("Part")
 	still(rainPart)
-	rainPart.Name, rainPart.Transparency, rainPart.Size = "Rain", 1, V(70, 44, 70)
+	rainPart.Name, rainPart.Transparency, rainPart.Size = "Rain", 1, V(92, 44, 58)
 	rainPart.Parent = folder
 	local rain: ParticleEmitter? = nil
 	local mist: ParticleEmitter? = nil
-	local drop = FXKit.tex("vfx_cubestreak") -- (owner, 2026-12-22: one blocky cartoon style; the drops were thin lines) little rows of blocks
-	if drop or T.rain then
-		rain = FXKit.emitter(rainPart, { tex = drop or T.rain, life = NumberRange.new(0.34, 0.5), size = FXKit.seq({ 1.5, 1.5 }), alpha = FXKit.fade(0.35, 0.12, 0.8),
-			color = ColorSequence.new(RGB(176, 200, 232)), speed = NumberRange.new(78, 96), spread = Vector2.new(2, 2), rot = NumberRange.new(if drop then -90 else 0), light = 0.25, influence = 0.3,
-			orient = Enum.ParticleOrientation.VelocityParallel, dir = Enum.NormalId.Bottom, shape = Enum.ParticleEmitterShape.Box, squash = FXKit.seq({ 1.1 }), name = "Drops" })
+	if T.streak then -- (2026-12-29: rows of blocks, they read as pale bars with notches) thin streaks that fade at both ends
+		rain = FXKit.emitter(rainPart, { tex = T.streak, life = NumberRange.new(0.34, 0.5), size = FXKit.seq({ 1.1, 1.1 }, 0.3), alpha = FXKit.fade(0.4, 0.3, 0.6),
+			color = ColorSequence.new(RGB(176, 200, 232)), speed = NumberRange.new(78, 96), spread = Vector2.new(2, 2), rot = NumberRange.new(0), light = 0.45, influence = 0.3,
+			orient = Enum.ParticleOrientation.VelocityParallel, dir = Enum.NormalId.Bottom, shape = Enum.ParticleEmitterShape.Box, squash = FXKit.seq({ -1.8 }), name = "Drops" })
 	end
 	if T.smoke then
 		-- a haze over the whole plain, and low clouds that drift by behind them
@@ -504,13 +523,18 @@ function M.New(space: CFrame, calm: boolean, phone: boolean): any
 	function Plain.Rain(r: number, time: number?, up: boolean?)
 		rate, flow = math.clamp(r, 0, 1), math.clamp(time or 1, 0, 1)
 		if rain then
-			local n = math.floor((if phone then 190 else 320) * rate * (if calm then 0.5 else 1))
+			local n = math.floor((if phone then 190 else 320) * rate * (if calm then 0.5 else 1) * (if away then 0 else 1 - dry))
 			rain.Rate, rain.Enabled = n, n > 0
 			rain.TimeScale = flow
 			if rising ~= (up == true) then
 				rising = up == true
 				rain.EmissionDirection = if rising then Enum.NormalId.Top else Enum.NormalId.Bottom
 			end
+		end
+	end
+	wet = function()
+		if rate > 0 then
+			Plain.Rain(rate, flow, rising)
 		end
 	end
 
@@ -889,8 +913,10 @@ function M.New(space: CFrame, calm: boolean, phone: boolean): any
 		if cam and rain and rate > 0 then
 			-- a box ahead of the lens; a cut fills it at once
 			local ahead = cam.LookVector * V(1, 0, 1)
-			local at = cam.Position + (if ahead.Magnitude > 0.1 then ahead.Unit * 24 else Vector3.zero)
-			rainPart.CFrame = CFrame.new(at.X, math.max(at.Y, space.Y + 14), at.Z)
+			local to = if ahead.Magnitude > 0.1 then ahead.Unit else V(0, 0, -1)
+			local at = cam.Position + to * 47
+			at = V(at.X, math.max(at.Y, space.Y + 14), at.Z)
+			rainPart.CFrame = CFrame.lookAt(at, at + to)
 			if (not seen or (seen.Position - cam.Position).Magnitude > 12) and flow > 0.5 then
 				rain:Emit(math.floor(rain.Rate * 0.35))
 			end

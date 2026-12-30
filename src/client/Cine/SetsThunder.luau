@@ -10,6 +10,7 @@ local FXKit = require(Cine.Parent:WaitForChild("Flight"):WaitForChild("FXKit"))
 local Shine = require(Cine.Parent:WaitForChild("Flight"):WaitForChild("Shine"))
 local Sets = require(Cine:WaitForChild("Sets"))
 local WingStage = require(Cine:WaitForChild("WingStage"))
+local RevealBolt = require(Cine.Parent:WaitForChild("Pets"):WaitForChild("RevealBolt"))
 
 local TX, R = FXKit.T, FXKit.recipe
 local V, CF, ANG, rad, rgb = Vector3.new, CFrame.new, CFrame.Angles, math.rad, Color3.fromRGB
@@ -17,7 +18,7 @@ local smooth, span = Sets.Smooth, Sets.Span
 local WHITE, UP = Color3.new(1, 1, 1), Vector3.yAxis
 local ICE, ZAP, DEAD = rgb(206, 238, 255), rgb(64, 164, 255), rgb(50, 42, 74)
 local HOT, RING, EDGE = rgb(196, 224, 244), rgb(28, 92, 222), rgb(24, 74, 206) -- the light in the stone: white-hot deep in the cracks, blue on the ledges and at the edges (neon shows half as bright again)
-local AIR = Sets.Section(3, { Brightness = 2.3, Ambient = rgb(142, 122, 152), OutdoorAmbient = rgb(160, 138, 172) }) -- the light of Thunder Spire, mauve also where the sun does not come; before the tower burns there is less of it
+local AIR = Sets.Section(3, { Brightness = 2, Ambient = rgb(142, 122, 152), OutdoorAmbient = rgb(160, 138, 172) }) -- the light of Thunder Spire, mauve also where the sun does not come; before the tower burns there is less of it
 local NIGHT = Sets.Section(3, { Brightness = 1.7, Ambient = rgb(108, 96, 126), OutdoorAmbient = rgb(122, 108, 144), AtmosphereColor = rgb(118, 140, 200) }).Light
 
 WingStage.Poses({
@@ -30,7 +31,7 @@ WingStage.Poses({
 	-- bent down to the bolt, his head away from it; then his hand jumps back
 	thunderTouch = { RootDrop = 0.2, Root = { -10 }, Waist = { -12, 20 }, Neck = { 22, -10, -8 }, LArm = { -10, 0, -44 }, RArm = { 88, 0, 4 }, LElbow = { 50 }, RElbow = { 8 }, LLeg = { 48, 0, -12 }, RLeg = { 4, 0, 10 }, LKnee = { -64 }, RKnee = { -36 } },
 	thunderNip = { Root = { 8 }, Waist = { 10, -12 }, Neck = { 6, 10 }, LArm = { 46, 0, -70 }, RArm = { 128, 0, 38 }, LElbow = { 30 }, RElbow = { 56 }, LLeg = { 22, 0, -14 }, RLeg = { -20, 0, 14 }, LKnee = { -20 }, RKnee = { -14 } },
-	thunderHang = { Waist = { 16, 10 }, Neck = { 16, -8 }, LArm = { -18, 0, -62 }, RArm = { 150, 0, 30 }, LElbow = { 20 }, RElbow = { 10 }, LLeg = { 40, 0, -8 }, RLeg = { -14, 0, 9 }, LKnee = { -80 }, RKnee = { -24 } },
+	thunderHang = { Waist = { 16 }, Neck = { 16 }, LArm = { -18, 0, -62 }, RArm = { 150, 0, 30 }, LElbow = { 20 }, RElbow = { 10 }, LLeg = { 40, 0, -8 }, RLeg = { -14, 0, 9 }, LKnee = { -80 }, RKnee = { -24 } },
 })
 
 ------------------------------------------------------------------------------------------------------------ the place, in set space
@@ -48,9 +49,10 @@ for i, h in { 46, 62, 50, 67, 54, 60, 86 } do
 end
 local STRIKES = { { 1, 2 }, { 2, 3 }, { 3, 4 }, { 4, 5 }, { 5, 6 }, { 6, 7 } } -- from rod to rod, up to the middle one
 local BRANCHES = { { 7, -26, 50 }, { 7, 30, 44 }, { 7, 4, 62 }, { 2, 20, 42 }, { 5, -36, 24 }, { 4, -14, 40 } } -- out of a head: how far aside, how far up
--- the soft light over the cracks: the columns of ThunderSpire that have one (x, z, height), and where the great zigzags of StormWall run (its own axes)
+-- the soft light over the cracks: the columns of ThunderSpire that have one (x, z, height)
 local COLUMNS = { { -23.75, 7.5, 20 }, { -26.25, 13.75, 12.5 }, { 25, 3.75, 13.75 } }
-local ZIGZAGS = { { V(-115, -55, -3), V(-105, 15, -3) }, { V(-80, -35, -13), V(-68, 60, -13) }, { V(-34, -20, -28), V(-26, 100, -28) }, { V(19, -35, -8), V(29, 35, -8) }, { V(65, 5, -21), V(71, 117, -21) }, { V(92, -50, -1), V(109, 45, -1) } }
+-- the great strokes over the rock behind (StormWall's own axes): from the tip of a needle down to the top of the step before it, nothing stands in their way
+local STROKES = { { { V(26, 56, -5), V(26, -53, -20) }, { V(64, 146, -16), V(64, -23, -34) }, { V(109, 71, -5), V(108, -55, -20) } }, { { V(-113, 37, 5), V(-113, -67, -14) }, { V(-74, 91, -4), V(-70, -43, -24) }, { V(-29, 126, -20), V(-28, -20, -40) } } }
 local CLOUDS = { { 48, 112, 34, 5.4 }, { -50, 106, 20, 6 }, { 8, 134, -30, 6.8 }, { -40, 126, -44, 5.8 }, { 66, 100, -26, 5.4 }, { -74, 92, -30, 5 } } -- round its top
 local WALLS = { { 66, 205, 0.85 }, { -40, 200, 0.9 }, { 118, 190, 0.8 }, { -101, 190, 0.8 }, { 156, 200, 0.8 }, { -160, 200, 0.8 } } -- section 3's own: degrees round the cliff (0 = behind the tower), how far, scale
 
@@ -86,7 +88,7 @@ local function lay(w, b, from, to, k)
 end
 
 local function build(w)
-	local S = { stone = {}, clouds = {}, rings = {}, seams = {}, edges = {}, cores = {}, glows = {}, bolts = {}, halos = {}, wing = {}, ahead = {}, behind = {} } -- (the last two: walls that only some pictures see)
+	local S = { stone = {}, clouds = {}, rings = {}, seams = {}, edges = {}, cores = {}, glows = {}, bolts = {}, strokes = {}, halos = {}, wing = {}, ahead = {}, behind = {} } -- (the last two: walls that only some pictures see)
 	local few = FXKit.DeviceScale < 1
 	local function cracks(m) -- the light in a model's stone
 		for name, list in { GlowSeam = S.seams, GlowEdge = S.edges, GlowCore = S.cores } do
@@ -128,6 +130,8 @@ local function build(w)
 		stone(w.Prop("ThunderSea", CF((i % 2 - 0.5) * 1184, SEA, (i // 2 - 0.5) * 1184), 1.9))
 	end
 	-- the storm: the spires of section 3 all round, with the light in their seams, and a wreath of clouds round the tower's top that goes round
+	local hold = w.Light(0).Parent
+	hold.CFrame = w.Space
 	for i, q in WALLS do
 		local a = rad(q[1])
 		local at = V(math.sin(a) * q[2], 36, -20 - math.cos(a) * q[2])
@@ -138,11 +142,19 @@ local function build(w)
 		end
 		for _, p in Sets.Parts(wall) do
 			if p.Name:find("Glow", 1, true) then
-				table.insert(S.cores, p)
+				p:Destroy() -- its own lightning is a flat strip: made for a flight past it
 			end
 		end
-		for _, z in if i < 3 then ZIGZAGS else {} do
-			glow(cf * (z[1] * q[3]), cf * (z[2] * q[3]), 17)
+		for _, z in STROKES[i] or {} do
+			local top, foot = cf * (z[1] * q[3]), cf * (z[2] * q[3])
+			local s = { a = top, z = foot, b = RevealBolt.New(hold, { Links = if few then 6 else 8, Forks = if few then 0 else 2, Sheath = not few }) }
+			s.b.Color(ZAP)
+			for _, at in { top, foot } do -- where it hits
+				local spot = Instance.new("Attachment")
+				spot.Position, spot.Parent = at, hold
+				table.insert(s, Shine.Halo(spot, { Color = ZAP, Size = 26, Alpha = 0.8 }))
+			end
+			table.insert(S.strokes, s)
 		end
 	end
 	local at = V(118, 46, -196) -- pale behind him at the end, so that his blue wings stand out
@@ -273,6 +285,9 @@ return WingStage.New({
 	Step = function(w, T, K)
 		local S, me = w.Set, w.Me
 		me.Look = if T >= K.touch and T < K.grab then w.P(SPEAR.X, 3, SPEAR.Z) else nil
+		if T >= K.up then -- the lens of the last picture stands far aside: he turns to it, so that both his wings are open to us
+			me.Feet *= ANG(0, -rad(30) * smooth(span(T, K.up, K.hero)), 0)
+		end
 		local back = T < K.cross or T >= K.touch and T < K.answer - 0.14 -- the lens looks at him from the tower
 		w.Show(S.ahead, not back)
 		w.Show(S.behind, back)
@@ -302,6 +317,16 @@ return WingStage.New({
 				q.last = T + 0.03 * (i % 4)
 				q.b.Again()
 			end
+		end
+		for i, q in S.strokes do -- the same on the rock all round
+			local u = smooth((T - K.answer - 0.1 - 0.07 * i) / 0.1)
+			if u > 0 and math.abs(T - (q.last or -9)) > (if w.Calm then 99 else 0.5) then
+				q.last = T + 0.05 * i
+				q.b.At(q.a, q.z, 1.5, V(-4, 6, 16) - (q.a + q.z) / 2)
+			end
+			q.b.Show(u)
+			q[1].Show(u)
+			q[2].Show(u)
 		end
 		for i, r in S.rings do
 			local u = smooth((T - K.answer - 0.06 * (i - 1)) / 0.12)
@@ -334,10 +359,10 @@ return WingStage.New({
 		-- his own light: a cold rim from behind, a soft one on his face from the lens' side; and what the lightning gives
 		local c, eye = me.Torso.Position, workspace.CurrentCamera.CFrame
 		local off = if (c - eye.Position).Magnitude > 0.1 then (c - eye.Position).Unit else -Vector3.zAxis
-		S.rim.Parent.Position, S.rim.Brightness = c + off * 5 + UP * 5 + eye.RightVector * 3, 1.1
-		S.key.Parent.Position, S.key.Brightness = c - off * 9 + UP * 4 - eye.RightVector * 5, 0.8
+		S.rim.Parent.Position, S.rim.Brightness = c + off * 5 + UP * 5 + eye.RightVector * 3, 0.35
+		S.key.Parent.Position, S.key.Brightness = c - off * 9 + UP * 4 - eye.RightVector * 5, 0.2
 		S.zap.Parent.Position = if T < K.answer then w.P(SPEAR.X + 1.5, 2.2, SPEAR.Z - 1.5) else c + V(0, 8, -12)
-		S.zap.Brightness, S.zap.Range = if T < K.answer then 1 + nip else 0.4, if T < K.answer then 15 else 60
+		S.zap.Brightness, S.zap.Range = if T < K.answer then 0.5 + 0.6 * nip else 0, if T < K.answer then 15 else 60
 	end,
 
 	Clean = function(w)

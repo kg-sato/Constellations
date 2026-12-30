@@ -49,6 +49,6 @@ return {
 	RelicPlesio = { -- water runs out of the drowned temple, bubbles leave the star signs, the heart of light beats through neck and flippers
 		{ "drip", "Temple", { Color = { WHITE, TEAL }, Size = 0.034, Cone = 40 } },
 		{ "rise", { "Sign1", "Sign2" }, { Shape = "bubble", Color = { WHITE, TEAL }, Size = 0.03 } },
-		{ "pulse", { "CoreGlow", "BodyGlow", "NeckGlow", "Neck2Glow", "HeadGlow", "FinLGlow", "FinRGlow" }, { Color = WHITE, Time = 3.4 } },
+		{ "pulse", { "CoreGlow", "BodyGlow", "NeckGlow", "Neck2Glow", "CrownGlow", "FinLGlow", "FinRGlow" }, { Color = WHITE, Time = 3.4 } },
 	},
 }

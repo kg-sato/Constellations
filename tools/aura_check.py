@@ -51,7 +51,7 @@ print("%(id)s",if #bad==0 then "OK" else "WRONG: "..table.concat(bad,"; "),strin
 def main():
     code = C.MOCK.replace("script=inst", "TIERS={%s} script=inst" % ",".join("%s={Tier=%d}" % (r, i + 1) for i, r in enumerate(RARITY))) + MOCK
     code += "SAID={} warn=function(...) table.insert(SAID,(...)) end SECTION={} MIX={}\n"
-    code += "OPTION={%s}\n" % ",".join(o + "=true" for o in "Shape Color Size Speed Share Life Grow Fall Cone Way Every N Wide Sag Tex Time".split())
+    code += "OPTION={%s}\n" % ",".join(o + "=true" for o in "Shape Color Size Speed Share Life Grow Fall Cone Way Every N Wide Sag Tex Time Ray".split())
     for f in sorted((PETS / "Auras").glob("*.luau")):
         code += f"do local s=inst('ModuleScript','{f.stem}') s.Parent=af MODS.{f.stem}=(function()\n{C.module(f)}\nend)() table.insert(SECTION,MODS.{f.stem}) end\n"
     code += "Moves=(function()\n" + C.module(PETS / "CreatureMoves.luau") + "\nend)() MODS.CreatureMoves=Moves\n"

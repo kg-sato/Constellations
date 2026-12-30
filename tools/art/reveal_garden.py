@@ -843,9 +843,38 @@ def tree(near):
     return join(*out)
 
 
+MOSS = (((58, 92, 52), (118, 158, 78)), ((52, 98, 62), (104, 156, 88)), ((74, 96, 48), (142, 164, 80)))      # foot and head of a cushion
+
+
+def grown(x, y, w, high, q):
+    """what grows on a cushion of moss and round its edge: tufts of grass, and on some a few small flowers (2026-12-29: bare green slabs filled
+    the lower half of the picture)"""
+    out, turn = [], q.uniform(0, 7)
+    for i in range(4 + int(w * 1.6)):
+        a = turn + i * 2.39996
+        on = i % 3 == 0
+        r = w * (q.uniform(.1, .4) if on else q.uniform(.7, .84))
+        cx, cy, z = x + r * math.cos(a), y + r * math.sin(a) * .9, high * .8 if on else 0
+        for k in range(3):
+            b = a + (k - 1) * 1.1 + q.uniform(-.3, .3)
+            stalk = []
+            blade(stalk, cx + .1 * math.cos(b), cy + .1 * math.sin(b), b, q.uniform(.5, .95) * (.75 + .25 * w), q.uniform(.15, .22), q.uniform(.15, .45), ((132, 178, 84), (104, 158, 78), (160, 184, 96))[(i + k) % 3])
+            out += [moved(m, (0, 0, z)) for m in stalk]
+    if q.random() < .5:
+        petal = ((255, 250, 240), (255, 214, 120), (238, 200, 255))[q.integers(0, 3)]
+        for i in range(2 + int(q.random() * 2)):
+            a, r = q.uniform(0, 7), w * q.uniform(.15, .5)
+            cx, cy, z, k = x + r * math.cos(a), y + r * math.sin(a) * .9, high + q.uniform(.12, .3), q.uniform(.15, .21)
+            out.append(loft([(ngon(4, .035) + (cx, cy), high * .7), (ngon(4, .03) + (cx, cy), z)], [(92, 140, 70), (120, 168, 84)], (False, False)))
+            star = np.array([(math.cos(t) * k * (1 if j % 2 else .5), math.sin(t) * k * (1 if j % 2 else .5)) for j, t in enumerate(np.arange(10) * math.tau / 10)])
+            out.append(loft([(star * .8 + (cx, cy), z - .03), (star + (cx, cy), z + .06)], [np.array(petal) * .82, petal]))
+            out.append(loft([(ngon(5, .34 * k) + (cx, cy), z + .05), (ngon(5, .24 * k) + (cx, cy), z + .12)], [(236, 170, 60), (255, 214, 100)], (False, True)))
+    return out
+
+
 def cushion(x, y, w, high, q):
     """moss between the stones: a soft low block with up to two smaller ones grown to it"""
-    h = Heap(((172, 184, 170), (255, 255, 246)), .3)
+    h = Heap(MOSS[q.integers(0, 3)], .3)
     turn = q.uniform(0, 90)
     h.add((x, y, high * .5 - .3), (1.62 * w, 1.4 * w, high + .6), (0, 0, turn), bevel=min(.46 * high, .3 * w))
     for i in range((w > 1.25) + (w > 1.9)):
@@ -859,8 +888,13 @@ def toadstool(x, y, high, w, q):
     lean, a = high * q.uniform(.05, .22), q.uniform(0, 2 * math.pi)
     c = np.array((x + lean * math.cos(a), y + lean * math.sin(a)))
     stem = loft([(ngon(4, .2) + (x, y), 0), (ngon(4, .13) + c, high)], [(104, 112, 100), (178, 186, 168)], (False, False))
-    cap = loft([(ngon(6, k * w) + c, high + z * w) for k, z in ((.6, -.08), (1, .1), (.84, .44), (.42, .68))], [(146, 150, 162), (206, 210, 220), (244, 246, 250), (255, 255, 255)])
-    return join(stem, cap)
+    cap = loft([(ngon(6, k * w) + c, high + z * w) for k, z in ((.6, -.08), (1, .1), (.84, .44), (.42, .68))], [(58, 62, 70), (92, 98, 106), (122, 130, 136), (138, 148, 150)])
+    spots = []                                                                          # pale spots on it, or from above it is one bare green hexagon
+    for i, (r, k, z) in enumerate(((.0, .2, .69), (.62, .15, .56), (.6, .17, .57), (.66, .13, .54), (.58, .15, .575))):
+        b = a + i * 1.6 + .4 * i * i
+        at = c + r * w * np.array((math.cos(b), math.sin(b)))
+        spots.append(loft([(ngon(6, k * w) + at, high + (z - .06) * w), (ngon(6, .8 * k * w) + at, high + (z + .05) * w)], [(200, 206, 206), (255, 255, 255)], (False, True)))
+    return join(stem, cap, *spots)
 
 
 def blade(out, x, y, a, high, wide, lean, tone):
@@ -898,6 +932,36 @@ def bloom(seed=5):
         parts.append(loft([(ngon(6, .3 * r), -.08), (ngon(6, .34 * r), .16), (ngon(6, .2 * r), .34)], [(214, 140, 40), (255, 200, 70), (255, 228, 120)]))
         out += [moved(p, (x, y, z), (tip, tip * .6, seed * 20)) for p in parts]
     return out
+
+
+def plume(L, W, bands):
+    """a great white feather that hangs from its root at the origin, face to -y, L long and W wide (the wings of Sacred): fine bands of barbs, each
+    slanting down to its edges and a little darker where the next one lies on it, two splits where barbs have parted, a vane cupped to the
+    back, a slim gold quill on both faces, a gold tip"""
+    rings, tones = [], []
+    zs = L * (.02 + .98 * (np.arange(bands + 1) / bands) ** .92)
+    half = lambda z: W / 2 * np.clip((z / L - .005) / .06, 0, 1) ** .6 * (.82 + .18 * math.sin(math.pi * np.clip((z / L - .1) / .75, 0, 1))) * (1 - np.clip((z / L - .76) / .24, 0, 1) ** 2.2)     # noqa: E731
+    lean, t = .5 * W, .05 * W
+    for i in range(bands):
+        a, b = zs[i], zs[i + 1]
+        tone = np.array((255, 240, 206) if i >= bands * .84 else (252, 252, 255) if i % 2 else (244, 247, 255), float)
+        parted = (.8 if i == bands * 4 // 9 else .86 if i == bands * 6 // 9 else 1)
+        for z, k, c in ((a, parted, 1.0), (b, 1, .87)):
+            w = max(half(min(z, L * .985)) * k, .02 * W)
+            r = w * .88                                                                      # one vane narrower, as on a real one
+            back = .22 * W * np.array((1, .3, .3, 1, .34, .34)) * (w / (W / 2)) - .1 * W
+            x = np.array((-w, -w * .5, r * .5, r, r * .5, -w * .5)) + .1 * W * (z / L) ** 2
+            y = back + np.array((0, -t, -t, 0, t, t))
+            drop = lean * np.array((1, .42, .42, 1, .42, .42)) * min(1, (L - z) / (.3 * L))
+            rings.append((np.c_[x, y], -np.minimum(z + drop, L)))
+            tones.append(tone * c)
+    vane = loft(rings[::-1], tones[::-1])
+    out = [vane]
+    for face in (-1, 1):
+        s = [(z, max(.027 * W * (1 - .75 * z / L), .007 * W)) for z in np.linspace(-.02, .88, 6) * L]
+        out.append(loft([(ngon(4, k, 0) * (1, .8) + (.1 * W * (max(z, 0) / L) ** 2, -.1 * W + .3 * .22 * W * min(1, half(max(z, 1)) / (W / 2)) + face * t * .9), -z) for z, k in s][::-1],
+                        [mix((250, 240, 214), (240, 214, 158), 1 - i / 5) for i in range(6)]))
+    return join(*out)
 
 
 def feather():
@@ -1243,6 +1307,50 @@ def temple():
             w.add((sx * (12 + L / 2), -19, z + L / 2 * math.sin(math.radians(a))), (L, 7, 8.4), (0, -sx * a, 0), bevel=1.6)
     w.add((0, -19, 231), (30, 8, 30), (0, 45, 0), bevel=3)
     return join(*out, w.mesh(one=False), moved(slab([ngon(12, 14)], 0, 27, 2, GOLD[1], GOLD, under=False), (0, 0, 231), (90, 0, 0)))
+
+
+def crust():
+    """dry ground broken into slabs with dark seams between them, 33 to 205 studs out, larger the farther (2026-12-29: from above, and from a
+    low lens in flight, the bare plain is one blurred smear): (slabs with stones on them, what shines up through the seams)"""
+    q, n = np.random.default_rng(17), 520
+    cut, room = middle()[1], [((25, 36), 17)]                                          # the pool of the garden stays free
+    r = 33 * (205 / 33) ** ((np.arange(n) + .5) / n)
+    a = np.arange(n) * 2.39996 + q.uniform(-.05, .05, n)
+    p = np.c_[r * np.cos(a), r * np.sin(a)] * q.uniform(.985, 1.015, (n, 1))
+    keep = ~inside(p, cut) & np.all([np.hypot(*(p - c).T) > d for c, d in room], axis=0)
+    high = swell(p, cut)
+    tint, worn = rough(23, 40), rough(29, 8)
+    slabs, seams = [], []
+    for i in np.flatnonzero(keep & (r < 178)):                                      # the last ones would hang over the island's edge
+        s = .2 * r[i]
+        lp = p[i] + np.array([(-1, -1), (1, -1), (1, 1), (-1, 1)], float) * 1.3 * s
+        d = np.hypot(*(p - p[i]).T)
+        for j in np.argsort(d)[1:22]:
+            w = p[j] - p[i]
+            lp = cut_to(lp, *w, float(w @ (p[i] + p[j]) / 2))
+        lp = lp[np.linalg.norm(lp - np.roll(lp, 1, 0), axis=1) > .16 * s]
+        if len(lp) < 3:
+            continue
+        hot = np.clip(worn(lp) * 1.5 - .25, 0, 1)[:, None]
+        k = len(lp)
+        seams.append((np.c_[lp, np.full(k, high[i] + .1)], np.array([(0, j, j + 1) for j in range(1, k - 1)]), np.array((104, 20, 10)) * (1 - hot) + np.array((255, 138, 44)) * hot, np.tile((0., 0., 1.), (k, 1))))
+        if q.random() < .04:
+            continue                                                                    # one is gone here and there
+        body = inset(lp, .05 * s)
+        body = body[np.linalg.norm(body - np.roll(body, 1, 0), axis=1) > .12 * s]
+        if len(body) < 3 or signed(body) < .2 * s * s:
+            continue
+        tone = (np.array((255, 248, 236)) * (1 - tint(p[i:i + 1])[0] * .5) + np.array((226, 214, 214)) * tint(p[i:i + 1])[0] * .5) * q.uniform(.8, 1.0)
+        top = high[i] + .3 + .013 * s + q.uniform(0, .3)
+        body = slab([body], -.6, top, min(.035 * s + .1, .5), lambda v, tone=tone: np.minimum(tone * (.84 + .3 * worn(v)[:, None]), 255), (tone * .4, tone * .66), under=False)
+        slabs.append(body)
+        if q.random() < .3:                                                             # loose stones on some
+            for _ in range(q.integers(1, 4)):
+                at, w = p[i] + q.uniform(-.3, .3, 2) * s, q.uniform(.045, .085) * s
+                m = q.integers(5, 7)
+                ring = ngon(m, w, q.uniform(0, 1)) * q.uniform(.75, 1, (m, 1))
+                slabs.append(loft([(ring + at, top - .1), (ring * .94 + at, top + .55 * w), (ring * .5 + at, top + .95 * w)], [tone * .55, tone * .86, np.minimum(tone * 1.06, 255)], (False, True)))
+    return join(*slabs), join(*seams)
 
 
 def Legendary():

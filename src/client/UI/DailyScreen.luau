@@ -288,7 +288,7 @@ function DailyScreen.Build(body, _args, api)
 		UITheme.corner(dim, corner)
 		local amountY = if grand then S.Amount7[1] else 1 - chipS / 2 - amountS / 2 - 0.02
 		local amount = Kit.text(face, { Name = "Amount", Rect = { 0.5, amountY, 0.92, if grand then S.Amount7[2] else amountS }, ZIndex = z + 6, Stroke = 0.14 })
-		local picY, petName, state7 = nil, nil, nil
+		local picY, petName, state7, saveView = nil, nil, nil, nil
 		if grand then
 			-- the hero: the pet stands on a cloud and rises out over the card's top edge; its name, the amount and a row
 			-- for CLAIM! / the countdown / the padlock under it (a bubble over it would sit on the pet's head)
@@ -317,7 +317,7 @@ function DailyScreen.Build(body, _args, api)
 			Fx.spin(picture(face, "Beams", "ray_soft", { 0.5, picY, r, r / k }, z + 2, nil, 0.35), 44 + i)
 			UITheme.glow(face, UDim2.fromScale(0.5, picY), UDim2.fromScale(0.95, 0.95 / k), C.White, 0.45, z + 2)
 			if saveGift and saveGift.Kind == "SaveAll" then
-				Fx.saveAll(face, saveGift.Count, { 0.5, picY, 0.94, S.Pic }, z + 3)
+				saveView = Fx.saveAll(face, { 0.5, picY, 0.94, S.Pic }, z + 3)
 			elseif saveGift then
 				UITheme.icon(face, "icon_potion", { Name = "Pic", Size = UDim2.fromScale(0.94, S.Pic), Position = UDim2.fromScale(0.5, picY), ZIndex = z + 3 })
 			elseif not petGift then
@@ -411,6 +411,9 @@ function DailyScreen.Build(body, _args, api)
 			dim.Visible = state == "done" or (state == "locked" and not grand)
 			dim.BackgroundTransparency = if state == "done" then 0.6 else 0.7
 			mark.Visible, chip.Visible = state == "done", state ~= "done"
+			if saveView then
+				saveView.Visible = state ~= "done" -- its words shone through the stamp
+			end
 			if badge then
 				badge.Visible = state == "locked"
 			end
@@ -446,6 +449,9 @@ function DailyScreen.Build(body, _args, api)
 				claimDay()
 			elseif day.State ~= "done" and UITheme.shake then
 				UITheme.shake(col) -- not yet
+				if saveGift and saveGift.Kind == "SaveAll" then
+					Kit.Toast("Info", { Text = "On one landing you save all 3 pets!" })
+				end
 			end
 		end)
 		days[i] = day
@@ -660,16 +666,14 @@ function DailyScreen.Build(body, _args, api)
 		local time = Kit.text(wait, { Name = "Time", Rect = if roomy then { (1 + wk * 1.1) / 2, 0.5, beside, 0.7 } else { 0.5, 0.5, 0.9, 0.7 }, ZIndex = z + 2, Stroke = 0.12 })
 		local e = { Key = c.Key, Def = EventsConfig.Chests[c.Key], Slab = slab, Shrine = shrine, Time = time, Hold = 0, Open = nil, NextHop = 0, X = x / W, Y = (foot - stand - 0.55 * ch) / H, Sun = 3.2 * ch }
 		local view, holds, resting = nil, nil, false
-		-- what lies in it now (EventsConfig.ChestGifts): the pet with its mutation, and each boost's picture and minutes. gift = tick's
+		-- what lies in it: the pet with its mutation, and each boost's picture and minutes. gift = tick's
 		function e.Fit(zone, last, pays, gift)
-			local pet, save, boosts, luck = nil, nil, {}, 0
-			for _, d in EventsConfig.ChestGifts(c.Key, last) do
+			local pet, boosts, luck = nil, {}, 0
+			for _, d in e.Def.Gifts do
 				local g = EventsConfig.GiftFor(d, Fx.alwaysSaves())
 				luck += if g.Kind == "Potion" then g.Minutes else 0
 				if g.Kind == "Pet" then
 					pet = g
-				elseif g.Kind == "SaveAll" then
-					save = g
 				elseif g.Kind == "Potion" and luck > g.Minutes then -- the second one runs on after the first: one picture, both minutes
 					for _, b in boosts do
 						b[2] = if b[1] == BOOST.Potion.Icon then luck .. "m" else b[2]
@@ -679,7 +683,7 @@ function DailyScreen.Build(body, _args, api)
 				end
 			end
 			local id = if pet then EventsConfig.GiftPet(pet, zone) else nil
-			local now = tostring(id) .. (if save then "save" .. save.Count else "")
+			local now = tostring(id)
 			for _, b in boosts do
 				now ..= b[2]
 			end
@@ -691,16 +695,12 @@ function DailyScreen.Build(body, _args, api)
 				view:Destroy()
 				view = nil
 			end
-			local aside = UDim2.fromScale(if id or save then 0.45 else 0.5, 0.5)
+			local aside = UDim2.fromScale(if id then 0.45 else 0.5, 0.5)
 			back.Position, front.Position = aside, aside
 			if id then
 				local tall = math.min(if phone then 0.85 * ch else ch, 0.36 * aw) -- px
 				view = Fx.pet(slab, id, pet.Mut, at(0.3 * aw, stand + 0.47 * tall, tall, tall), z + 1, if phone then nil else "turn", true)
 				view.View.ImageColor3 = if resting then RESTING else C.White
-			elseif save then
-				local tall = math.min(0.62 * ch, 0.3 * aw) -- px
-				view = Fx.saveAll(slab, save.Count, at(0.33 * aw, stand + 0.55 * tall, tall, tall), z + 1)
-				Fx.tint(view, if resting then RESTING else C.White)
 			end
 			inside:ClearAllChildren()
 			local share, tall = 1 / #boosts, 0.44 * ph / (0.49 * pw)

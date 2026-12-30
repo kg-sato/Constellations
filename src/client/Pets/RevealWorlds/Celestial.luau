@@ -86,8 +86,14 @@ function World.Prepare(env: any)
 	local r: any = { set = set }
 	env.Rare = r
 	local P = env.Marks.Pet
-	r.moon = set:Piece("Moon", { Far = true, Scale = 2.05, Material = Enum.Material.Neon, Color = Color3.fromRGB(128, 136, 156) }) -- neon comes out about three times as bright as its colour: more than this burns the craters away
-	r.moon2 = set:Piece("Moon", { Far = true, Scale = 2.05, Material = Enum.Material.Neon, Color = Color3.fromRGB(74, 86, 128) })
+	r.moon = set:Piece("Moon", { Far = true, Scale = 2.05, Material = Enum.Material.Neon, Color = Color3.fromRGB(122, 124, 134) }) -- neon comes out about three times as bright as its colour: more than this burns the light painted on it away
+	r.moon2 = set:Piece("Moon", { Far = true, Scale = 2.05, Material = Enum.Material.Neon, Color = Color3.fromRGB(74, 82, 112) })
+	-- where it stands in the sea: block foam heaped along its foot and a band of light behind that (a bare cut there looked like a ruler's edge)
+	r.foam = {}
+	for i = 1, if env.Phone then 9 else 15 do
+		r.foam[i] = { p = set:Piece(if i % 2 == 0 then "PuffA" else "PuffB", { World = "Shared", Far = true, Scale = 4.2 + 1.7 * Kit.rnd(i, 4), Material = Enum.Material.Neon, Color = Color3.fromRGB(78, 88, 118):Lerp(Color3.fromRGB(96, 116, 128), Kit.rnd(i, 9)) }), a = i, k = Kit.rnd(i, 2) }
+	end
+	r.shore = set:Ribbon(V(-640, 14, -1160), V(-220, 14, -1130), V(220, 14, -1130), V(640, 14, -1160), { Far = true, Texture = T.beamSoft, Width = 170, Bright = 1.1, Glow = 0.8, Face = true, Segments = 10, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, TEAL), ColorSequenceKeypoint.new(0.5, SILVER), ColorSequenceKeypoint.new(1, TEAL) }) })
 	r.water = { Part = set:Part("Water", V(2040, 1, 2040), nil, { Material = Enum.Material.Glass, Color = Color3.fromRGB(28, 44, 112), Transparency = 0.32, Reflectance = 0.06 }), Pivot = Vector3.zero, Hidden = true }
 	r.peaks = {}
 	for i, at in { V(-760, -30, -760), V(820, -40, -880), V(-1180, -30, -260) } do
@@ -292,6 +298,18 @@ function World.Step(env: any, film: any, dt: number)
 			set:Put(r.moon2, CFrame.new(at.X, -at.Y, at.Z) * CFrame.Angles(0, 0, math.pi) * CFrame.Angles(0.1, -0.3, -0.2 - w * 0.012))
 		end
 	end
+	-- its light and its foam at the waterline, while it stands in the sea
+	local foot = MOON.Y - (1 - up) * 1250
+	local wide = if r.flood and shot ~= "hero" and shot ~= "two" then math.sqrt(math.max(656 * 656 - foot * foot, 0)) else 0
+	for i, f in r.foam do
+		if wide > 150 then
+			local a = math.rad(172 * ((i - 0.5) / #r.foam - 0.5) + 5 * (f.k - 0.5))
+			set:Put(f.p, CFrame.new((wide + 26) * math.sin(a), -16 + 9 * f.k + 5 * math.sin(w * 1.3 + i * 1.7), MOON.Z + (wide + 26) * math.cos(a)) * CFrame.Angles(0, i * 1.3, 0))
+		else
+			set:Hide(f.p)
+		end
+	end
+	set:Unroll(r.shore, if wide > 150 then 1 else 0)
 	if r.flood then
 		for _, k in r.peaks do
 			set:Put(k.a, CFrame.new(k.at) * CFrame.Angles(0, k.turn, 0))
@@ -367,6 +385,7 @@ function World.Step(env: any, film: any, dt: number)
 	-- on the film's black bars the moon runs through its months while the stars wheel, and light stands up from them
 	set:Grow(0.9 * Kit.out(w, AT.wheel + 0.3, AT.wheel + 1.1) + 0.05 * math.sin(w * 1.7) + 0.8 * Kit.Surge(w, AT.aurora + 0.9, 0.7, 1.1), Kit.Ride(w, RIDE))
 	set.Reach = if r.flood then 480 else 760 -- until then the stones of the plain stand in front of the moon
+	set.Near.Sky = if r.flood then 0.25 else 0.45 -- and the aurora behind it: nearer, it ran across the moon's face as if that were glass
 	set:Flush(film)
 end
 

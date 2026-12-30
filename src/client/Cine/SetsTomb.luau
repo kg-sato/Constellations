@@ -10,6 +10,7 @@ local Flight = script.Parent.Parent:WaitForChild("Flight")
 local BodyPose = require(Flight:WaitForChild("BodyPose"))
 local FXKit = require(Flight:WaitForChild("FXKit"))
 local Sets = require(script.Parent:WaitForChild("Sets"))
+local WingStage = require(script.Parent:WaitForChild("WingStage"))
 
 local X = { Slot = "Tomb", Once = true }
 local TX, R = FXKit.T, FXKit.recipe
@@ -125,7 +126,7 @@ function X.Build(w)
 		table.insert(S.wheels, k)
 	end
 	S.glass = kit(w, "TombGlass")
-	S.glass.Glass.p.Transparency = 0.78
+	S.glass.Glass.p.Transparency, S.glass.Shine.p.Transparency = 0.84, 0.62
 	S.rope, S.knots, S.tail = {}, {}, kit(w, "TombRopeEnd")
 	for i = 1, 30 do
 		local e = kit(w, "TombRope")[""]
@@ -367,7 +368,7 @@ function X.Film(w)
 	cue(K.hero, { Keep = true, Sfx = "Fanfare", Do = function(film)
 		local skipped = film.T > K.hero + 0.3
 		me:Mode("idle")
-		w.St.cine.Title({ Line1 = string.upper(def.Name), Paint = "gold", At = UDim2.fromScale(0.655, 0.735), Size = UDim2.fromScale(0.52, 0.16) })
+		w.St.cine.Title({ Line1 = string.upper(def.Name), Paint = w.St.cine.WingPaint[def.Tier] or "gold", At = UDim2.fromScale(0.655, 0.735), Size = UDim2.fromScale(0.52, 0.16) })
 		if skipped then
 			w.deck.final()
 			for i = 1, 3 do
@@ -385,9 +386,9 @@ function X.Film(w)
 		shot({ At = K.creep, Cam = { V(9, 11, 60), V(6.5, 8.4, 52) }, Look = { V(-1, 17, -30), V(-1, 15, -30) }, Mm = { 19, 21 }, Hand = 0.1 }) -- the hall, and he is small in it
 	end
 	shot({ At = math.max(K.glass, 0), Cam = { V(-3.6, 16.4, -44.6), V(-2.9, 15.9, -43.9) }, Look = { V(0.4, 13.6, -38), V(0.2, 13.9, -36.6) }, Mm = { 20, 25 }, Hand = 0.12 }) -- out of the glass at his face, over the feather in its sand
-	shot({ At = K.turn - 0.14, Cam = { V(-13, 3, 6), V(-9, 4.2, 14) }, Look = { V(0, 21, -42), V(0, 19, -40) }, Mm = { 19, 21 }, Hand = 0.3 }) -- all of it turns
+	shot({ At = K.turn - 0.14, Cam = { V(-5, 3, -1), V(-3, 4.2, 6) }, Look = { V(0.5, 21, -42), V(0.5, 19, -40) }, Mm = { 19, 21 }, Hand = 0.3 }) -- all of it turns
 	shot({ At = K.grow - 0.12, Cam = { V(-6, 2.6, -4), V(-1.6, 3.6, 0) }, Look = { V(0, 5.4, -19), V(0, 6.8, -19) }, Mm = { 25, 20 }, Hand = 0.12 }) -- his wings grow
-	shot({ At = K.up - 0.05, Cam = { V(-8, 21, 12), V(-8.8, 24, 15) }, Look = { V(-4.4, 15, -16), V(-5.6, 32.6, -14), V(-5.6, 32.6, -14) }, Mm = { 24, 26 }, Hand = 0.1, Ease = "Out" })
+	shot({ At = K.up - 0.05, Cam = { V(-8, 21, 12), V(-8.8, 24, 15) }, Look = WingStage.Up(w, K, V(-3.6, 11, -17), V(-5.6, 34.4, -14)), Mm = { 24, 26 }, Hand = 0.1, Ease = "Out" })
 
 	return {
 		Length = K.Length, Settle = K.hero + 1.6, Shots = shots, Cues = cues, Pace = 1, Track = track,

@@ -42,6 +42,8 @@ local K, L = 1.5, 2.5 -- scene seconds: his feet hit the ground; the end
 local FROM = 0.6 -- the scene second it begins at: the way there lies behind the clouds
 local ROUND, TURN = K + 0.22, K + 0.3 -- the lens goes up behind him; he turns to the pad
 local HOME = 12.5 -- studs the player's own camera stands behind him
+local STAY = 2.4 -- seconds his pets stand beside the way before they go to the pen
+local DAWN = 5 -- seconds from the film's low sun to the hub's own light, once he has the stick: at the cut it was a jump from rich colours to pale ones
 local SPOT = V(0, 0, 13) -- where he comes down, from WorldConfig.ReturnPoint: the pad and its wings stand clear behind him
 local LOWSUN = { ClockTime = 17.2, Brightness = 2.6, OutdoorAmbient = Color3.fromRGB(150, 122, 128), Ambient = Color3.fromRGB(100, 84, 96), AtmosphereDensity = 0.2,
 	AtmosphereDecay = Color3.fromRGB(255, 176, 120), ExposureCompensation = -0.38, Haze = 0, Glare = 0, Bloom = 0.2 } -- darker than the hub: a white pet had no face left in this sun; haze laid one flat colour over the painted sky
@@ -178,6 +180,26 @@ end
 local BANK = 0.45
 local function bank(g, skipped)
 	local l = g:FindFirstChild("Money")
+	local signs, lit = {}, {} -- the launch pad's sign hangs where the number stands: it waits until that is gone
+	for _, b in workspace:QueryDescendants("BillboardGui") do
+		local at = b.Adornee or b.Parent
+		if at and at:IsA("BasePart") and (at.Position - WorldConfig.Hub.LaunchPad).Magnitude < 40 then
+			table.insert(signs, b)
+		end
+	end
+	local hold = RunService.RenderStepped:Connect(function() -- (every frame: WorldBillboards shows its signs again by its own rules, a few times a second)
+		for _, b in signs do
+			if b.Enabled then
+				b.Enabled, lit[b] = false, true
+			end
+		end
+	end)
+	task.delay(if skipped then 1.9 else 0.3 + BANK, function()
+		hold:Disconnect()
+		for b in lit do
+			b.Enabled = true
+		end
+	end)
 	if skipped then
 		l.Position = UDim2.fromScale(0.5, 0.76)
 	end
@@ -292,21 +314,25 @@ function HomecomingFilm.Play(o)
 	end)
 	-- Where a pet of half width r stands, x beside him and z behind him, so that the last picture (the player's own view) holds all of
 	-- them whole: the larger the further back, none on another or before him; on his pen's side, huge ones on the other too.
-	local spots = {}
+	-- 2026-12-29: ahead of him beside the way to the pad, and in the part of the picture that is free: on its left stand the buttons and numbers, and his
+	-- own wings fill the middle
+	local spots, crowd = {}, 1 -- crowd = how many come
+	local screen = workspace.CurrentCamera.ViewportSize
 	local function place(r)
-		local list = { V(3.2 + r, 0, math.clamp(7.5 - 1.5 * r, -14, 4.5)) } -- before his spread wings, which hid a small one
-		for _, side in { { -20, -45, 5 }, { 172, 188, 205, 222 } } do
-			for ring = 0, 2 do
-				for _, a in side do
-					table.insert(list, V(math.cos(a * D), 0, math.sin(a * D)) * (3.4 + r + 3.6 * ring))
-				end
+		local list = {}
+		for _, z in if crowd > 1 then { -12, -15, -19, -23 } else { -3, -6.5, -10, -14, -18, -23 } do -- (further off two of them have room side by side)
+			local half = 0.7 * screen.X / math.max(screen.Y, 1) * (12.2 - z) -- half the picture's width there, studs
+			for _, at in { 0.46 * half + r, 0.88 * half - r, -0.5 * half + r } do -- beside his wing, at the right edge, beside the buttons
+				table.insert(list, V(at * sx, 0, z))
 			end
 		end
-		local best = list[#list]
+		local best = list[#list - 1]
 		for _, p in list do
-			local free = math.abs(p.X) < 1.25 * (12.2 - p.Z) and math.abs(p.X) - r > 1.6
-			for _, q in spots do
-				free = free and (p - q[1]).Magnitude > r + q[2] + 0.4
+			local half, x = 0.7 * screen.X / math.max(screen.Y, 1) * (12.2 - p.Z), p.X * sx
+			local free = x + r < 0.89 * half and x - r > -0.51 * half and math.abs(x) - r > 2
+			for _, q in spots do -- none on another, and none before another in the picture
+				local a, b = 12.2 - p.Z, 12.2 - q[1].Z
+				free = free and (p - q[1]).Magnitude > r + q[2] + 0.4 and math.abs(p.X / a - q[1].X / b) > 0.8 * (r / a + q[2] / b)
 			end
 			if free then
 				best = p
@@ -330,6 +356,7 @@ function HomecomingFilm.Play(o)
 				new[i].Scale = Players.LocalPlayer:GetAttribute("QAHomeScale")
 			end
 		end
+		crowd = #new
 		penModels(hidden, new, plot)
 		for i, data in new do
 			if i <= 3 then
@@ -411,7 +438,7 @@ function HomecomingFilm.Play(o)
 			pvc.StepReveal(dt)
 		end
 	end
-	local function sendHome() -- they go on by themselves (the pet controller steps them); the player has the stick
+	local function walkHome() -- they go on by themselves (the pet controller steps them); the player has the stick
 		local last = 0
 		for i, p in pets do
 			if p.model.Parent then
@@ -425,6 +452,9 @@ function HomecomingFilm.Play(o)
 			end
 		end
 		task.delay(last, hide, hidden, false)
+	end
+	local function sendHome() -- they stay a moment where he sees them whole
+		task.delay(STAY, walkHome)
 	end
 
 	local function me()
@@ -452,8 +482,10 @@ function HomecomingFilm.Play(o)
 	local function groundEye()
 		return off(low:Lerp(high, out((film.T - K) / 0.3)))
 	end
-	local function groundLook()
-		return me():Lerp(both(), smooth((film.T - K + 0.1) / 0.3))
+	local function groundLook() -- aimed below him as he comes: a bare beam of the ruins lies over the top of the picture otherwise
+		local eye, at = groundEye(), me():Lerp(both(), smooth((film.T - K + 0.1) / 0.3))
+		local d = at - eye
+		return eye + CFrame.fromAxisAngle(d:Cross(Vector3.yAxis).Unit, -math.rad(10) * (1 - smooth((film.T - K + 0.3) / 0.3))):VectorToWorldSpace(d)
 	end
 	local function roundU()
 		return smooth((film.T - ROUND) / (L - 0.12 - ROUND))
@@ -485,8 +517,8 @@ function HomecomingFilm.Play(o)
 		shots = own.Shots
 	else
 		shots = {
-			{ At = 0, Cam = groundEye, Look = groundLook, Mm = { 20, 24 }, Hand = 0.2, Ease = "Linear", Grade = WARM },
-			{ At = ROUND, Cam = roundEye, Look = roundLook, Mm = { 24, 17.1 }, Ease = "InOut", Grade = { In = 1 } },
+			{ At = 0, Cam = groundEye, Look = groundLook, Mm = { 28, 26 }, Hand = 0.2, Ease = "Linear", Grade = WARM }, -- (any wider, and the bare beam of the ruins lies over the whole top)
+			{ At = ROUND, Cam = roundEye, Look = roundLook, Mm = { 26, 17.1 }, Ease = "InOut", Grade = { In = 1 } },
 		}
 	end
 
@@ -544,9 +576,6 @@ function HomecomingFilm.Play(o)
 				State.PlaySfx("PetGreet", { Volume = 0.35 })
 			end
 		end })
-		if not o.Tour then
-			cue({ At = K, Do = function() HomecomingFilm.Noon(L - K) end })
-		end
 	end
 	FlightFilm.GroundRing("HomeDust", 5, true)
 	FlightFilm.Fx("HomeHit", FXKit.layers(FXKit.recipe.embers(18, 42), FXKit.recipe.twinkles(6),
@@ -667,7 +696,7 @@ function HomecomingFilm.Play(o)
 					return
 				end
 			end
-			HomecomingFilm.Noon(if why == "End" then 0.2 else 0.5)
+			HomecomingFilm.Noon(if why == "End" and not (calm or film.Skipped) then DAWN else 0.5)
 			if why == "End" then
 				local t, flying = L, nil -- he has the stick, and those still in the air come down behind him (the pet controller steps them now)
 				local function over()

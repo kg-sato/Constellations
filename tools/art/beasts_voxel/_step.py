@@ -341,7 +341,7 @@ for _n, _k in dict(SunScarab=dict(smooth="Head|Jaw"), WishingStarfish=dict(smoot
                    CometTadpole=dict(smooth=".", wide=1), CloverLadybug=dict(smooth=".", wide=1)).items():
     OWN[_n] = {**OWN.get(_n, {}), "crisp": 1, **_k}
 for _n in ("CloudSlime CoilSnail OrbitDrone MechaDog AlienJelly GalaxyShark CyberAlien IcefallKoi SaucerSquid LureAngler VortexOctopus PiscesTwins NovaCaterpillar BlizzardTitan SunrayLionfish PendulumAnkylo "
-           "TwinkleSeahorse RelicPlesio LavaTortoise SeleneSwan LanternFirefly LeafsailAnt SingularitySerpent GravitonHippo TeslaEel StarclawCrab CapricornSeagoat WindBunny QuasarPangolin").split():
+           "TwinkleSeahorse RelicPlesio LavaTortoise SeleneSwan LanternFirefly LeafsailAnt SingularitySerpent GravitonHippo TeslaEel StarclawCrab CapricornSeagoat WindBunny QuasarPangolin LoomSpider").split():
     OWN[_n] = {**OWN.get(_n, {}), "smooth": ".", "wide": 1}
 OWN["BalloonPiglet"] = dict(OWN.get("BalloonPiglet", {}), smooth="Balloon")
 OWN["BlizzardTitan"]["eye"] = 1.25
@@ -1724,7 +1724,7 @@ def unflicker(parts, near=.005, off=.013, rounds=7):
 
 
 DOG, FOX = dict(long=1.24, nose=.80), dict(long=1.20, nose=.62)
-LIONS = dict(SnowLeopard={}, SabreCub={}, AstroCat={}, LaserPanther={}, RimeWolf=DOG, SparkWolf={**DOG, "size": .83}, MagmaHound={**DOG, "tusk": (1.35, 1.2)}, CloudPuppy=dict(nose=.95, tusk=(1, 2.4)), MarbleCerberus=DOG, PrismFox=FOX, VoidKitsune=FOX)
+LIONS = dict(SnowLeopard={}, SabreCub={}, AstroCat={}, LaserPanther={}, RimeWolf=DOG, LunarWolf={**DOG, "size": .80}, SparkWolf={**DOG, "size": .83}, MagmaHound={**DOG, "tusk": (1.35, 1.2)}, CloudPuppy=dict(nose=.95, tusk=(1, 2.4)), MarbleCerberus=DOG, PrismFox=FOX, VoidKitsune=FOX)
 FACES = []                  # which creatures get the measured face of the lion (_face.py), and where; asked for with cat=1, or in LIONS
 
 
@@ -1924,6 +1924,7 @@ def run(own, mode, out):
     parts = b.pet.parts
     v = np.vstack([A([tuple(q) for q in p.verts]) for p in parts.values() if p.kind != "lid" and p.verts])
     low, top = v.min(0), v.max(0)
+    off, air, new, spots = A([(low[0] + top[0]) / 2, (low[1] + top[1]) / 2, low[2]]), {}, {}, None
     carved = {n: [list(q) for q in (p.verts, p.faces, p.cols)] for n, p in parts.items()}
     for p in parts.values():
         if p.kind == "part" and p.pivot is None and p.verts:
@@ -1954,6 +1955,7 @@ def run(own, mode, out):
                 K.empty(p)
     for p in parts.values():                                # pictures of the skin only where write() lays them
         p.uvs = [[(0.0, 0.0)] * 3 for _ in p.faces]
+    kept = {n: len(p.faces) for n, p in parts.items()}
     n = clay.put(b, (150, 150, 156) if grey else None)
     print("STEPS %.3f, triangles %d" % (STEP[0], sum(n.values())), dict(sorted(n.items())), flush=True)
     if grey:
@@ -1968,6 +1970,17 @@ def run(own, mode, out):
                 setattr(parts[n], w, q[:a] + q[z:])
         stout_gear(b, clay, own)
         draw_eyes(b)
+        import _hover
+        a = _hover.Air(b, clay, kept)
+        if "pieces" in ARGS:
+            _hover.show(a)
+            sys.exit()
+        _hover.ALL.get(pid, lambda a: None)(a)              # what hovers over or beside it leaves it here: neither the box of the carved twin nor the narrow head nor the new face touches it
+        air, new, spots = a.done()
+        if air:                                             # where a thing was the outermost of the creature, the rest is not drawn out to its place
+            v = np.vstack([A([tuple(p.verts[i]) for f in p.faces for i in f]) for p in parts.values() if p.kind != "lid" and p.faces])
+            loose = a.lo < low + .05, a.hi > top - .05
+            low, top = np.where(loose[0], np.maximum(low, v.min(0)), low), np.where(loose[1], np.minimum(top, v.max(0)), top)
         for n, p in parts.items() if abs(low[2]) < .05 else ():     # all soles stand in one plane, nothing reaches into the ground
             for q in p.verts if n.startswith(("Shin", "Leg", "Foot", "Talon")) else ():
                 if q[2] < .035:
@@ -1986,7 +1999,7 @@ def run(own, mode, out):
             write(b, n, [([q[i] for i in f], (190, 90, 100), 0) for f in ((0, 1, 2), (0, 3, 1), (0, 2, 3), (1, 3, 2))])
     bare = {n for n, p in parts.items() if not p.faces}
     for n, (v, f, c) in carved.items() if not grey else ():
-        if f and not parts[n].faces and not (HOW.get("gentle") and re.match(r"(Head|Jaw)(Face)?$", n)):            # what the new body has swallowed whole comes back as it was carved
+        if n in parts and f and not parts[n].faces and not (HOW.get("gentle") and re.match(r"(Head|Jaw)(Face)?$", n)):            # what the new body has swallowed whole comes back as it was carved
             print("STAYS CARVED:", n)
             parts[n].verts, parts[n].faces, parts[n].cols, parts[n].uvs = v, f, c, [[(0.0, 0.0)] * 3 for _ in f]
     for name, p in parts.items():
@@ -1994,7 +2007,8 @@ def run(own, mode, out):
             p.glow = tuple(deeper(p.glow))
     if not grey:
         unflicker(parts)
-    off = A([(low[0] + top[0]) / 2, (low[1] + top[1]) / 2, low[2]])
+        if air:
+            unflicker(air)
     places = None
     if not grey and moved:
         w = A([tuple(q) for p in parts.values() if p.kind != "lid" for f in p.faces for q in (p.verts[i] for i in f)])
@@ -2005,7 +2019,11 @@ def run(own, mode, out):
         faces = lion_faces(own, b, parts, bare, clay)      # it also moves what sits on the head
         done = {n: q for n, q in ((n, pieces_of(p)) for n, p in parts.items()) if q}
         done.update(faces)
-    return FI.save(pid, done, off, out, not grey, {n: p.parent for n, p in parts.items()}, free=bool(HOW.get("gentle")) or any("tones" in q for q in FACES), places=places)
+    if not grey:
+        import _manes
+        done.update(_manes.ALL.get(pid, dict)())
+        done.update({n: pieces_of(p) for n, p in air.items()})
+    return FI.save(pid, done, off, out, not grey, {n: p.parent for n, p in parts.items()}, free=bool(HOW.get("gentle")) or any("tones" in q for q in FACES), places=places, new=new, **(dict(spots=spots, loose=loose) if air else {}))
 
 
 def deeper(c):

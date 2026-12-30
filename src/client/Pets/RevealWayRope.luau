@@ -6,7 +6,8 @@
 -- 2026-12-29 (owner: "the lightning / string you pull on in the cutscenes still needs a little work"): it was one flat white strip of even kinks,
 -- held by one hand, with a stick for an end. Now it is a cord of lightning: a white-hot core in a sheath of the knock's colour, which strikes
 -- anew eleven times a second, fine arcs and a glow along all of it, forks that leap off, sparks where it leaves the cloud and where he holds
--- it; it runs through both his hands and its end whips about beside him, thinner and thinner.
+-- it; it runs through both his hands and its end whips about beside him, thinner and thinner. (Later that night, two reviewers: its side branches
+-- were bars with a square cut, its end a stick. All of it is Beams now: every end thins to a point and fades, the tail curls like a whip.)
 local RevealStage = require((script.Parent :: Instance):WaitForChild("RevealStage") :: ModuleScript) :: any
 local Kit = require((script.Parent :: Instance):WaitForChild("RevealWayKit") :: ModuleScript) :: any
 local FXKit = require(((script.Parent :: Instance).Parent :: Instance):WaitForChild("Flight"):WaitForChild("FXKit") :: ModuleScript) :: any
@@ -83,14 +84,16 @@ return function(K: any): any
 	end
 
 	-- the cord: N links at most from the cloud to his front hand (as many as its length asks for), two between his hands, TAIL behind them; every
-	-- link has a core and a sheath. FORKS leap off it, two links each
-	local N, TAIL, FORKS = if env.Phone then 9 else 14, 4, if env.Phone then 2 else 4
-	local LINKS = N + 2 + TAIL
+	-- link has a core and a sheath. FORKS leap off it (three links and a twig of two), ARCS jump along it from one bend to another
+	local N, TAIL, FORKS, ARCS = if env.Phone then 13 else 22, if env.Phone then 7 else 10, if env.Phone then 2 else 4, if env.Phone then 1 else 3
+	local FORK, ARC = 5, 4 -- links of one
 	local AWAY = CFrame.new(0, -20, 0)
 	local ELECTRIC = RGB(96, 176, 255) -- while no knock has a colour yet
 	local blocks: { BasePart }, places: { CFrame } = {}, {}
 	local stones: { any } = {}
-	local ends: { Attachment }, arcs: { Beam }, sparks: { ParticleEmitter } = {}, {}, {}
+	local ends: { Attachment }, sparks: { ParticleEmitter } = {}, {}
+	local links: { { Core: Beam, Sheath: Beam?, A: Attachment, B: Attachment, Color: Color3? } } = {}
+	local glow: Beam? = nil
 	local knots: { { i: number, halo: any } } = {} -- a small knot of light at each fist: the cord goes in there, it is not cut off on the hand
 	local function build()
 		local function piece(name: string, material: Enum.Material, size: Vector3): BasePart
@@ -106,16 +109,6 @@ return function(K: any): any
 			places[#blocks] = p.CFrame
 			return #blocks
 		end
-		for k = 1, 2 do
-			for _ = 1, LINKS do
-				local p = piece("Rope", Enum.Material.Neon, V(0.2, 0.2, 1))
-				p.Transparency = if k == 1 then 0 else 0.5
-				moves(p)
-			end
-		end
-		for _ = 1, 2 * FORKS do
-			moves(piece("Fork", Enum.Material.Neon, V(0.1, 0.1, 1)))
-		end
 		for i = 1, if env.Phone then 5 else 9 do -- what his heels throw up
 			local s = 0.16 + 0.07 * (i % 4)
 			local p = piece("Stone", Enum.Material.SmoothPlastic, V(s * 1.3, s, s))
@@ -123,26 +116,54 @@ return function(K: any): any
 			table.insert(stones, { p = p, at = -9, i = moves(p) })
 		end
 		for k = 1, 2 do
-			local p = piece("RopeKnot", Enum.Material.Neon, V(0.17, 0.17, 0.17))
-			p.Shape = Enum.PartType.Ball
+			local p = piece("RopeKnot", Enum.Material.SmoothPlastic, V(0.17, 0.17, 0.17))
+			p.Transparency = 1 -- (its halo is all of it: as a ball it was a hard white dot)
 			knots[k] = { i = moves(p), halo = Shine.Halo(p, { Color = ELECTRIC, Size = 1.7, Alpha = 0.85, Star = true }) }
 		end
-		-- its light: a glow and two arcs from end to end, sparks at both
+		-- its links, a glow from end to end, sparks at both
 		local hold = piece("RopeLight", Enum.Material.SmoothPlastic, V(0.2, 0.2, 0.2))
 		hold.Transparency, hold.CFrame = 1, env.AtCF(CFrame.new(-6, 2, 0))
-		for i = 1, 6 do
+		local function spot(): Attachment
 			local e = Instance.new("Attachment")
 			e.Parent = hold
-			ends[i] = e
+			return e
 		end
-		for i, look in { { FXKit.T.glow, 3.4, 0.45, 0 }, { FXKit.tex("vfx_bolt_long"), 1.7, 0.1, 2.2 }, { FXKit.tex("vfx_bolt_long"), 1.2, 0.25, -3.1 } } do
-			local b = Instance.new("Beam")
-			b.Texture, b.Width0, b.Width1, b.Transparency, b.TextureSpeed = look[1] or "", look[2], look[2], NumberSequence.new(look[3]), look[4]
-			b.TextureMode, b.TextureLength = if i == 1 then Enum.TextureMode.Stretch else Enum.TextureMode.Wrap, if i == 1 then 1 else 10 -- (an arc keeps its size however long the cord is)
-			b.LightEmission, b.LightInfluence, b.FaceCamera, b.Segments = 1, 0, true, if env.Phone then 8 else 14
-			b.Attachment0, b.Attachment1, b.Parent = ends[2 * i - 1], ends[2 * i], hold
-			arcs[i] = b
+		local function beam(a: Attachment, b: Attachment, texture: string?, segments: number, clear0: number, clear1: number): Beam
+			local x = Instance.new("Beam")
+			x.Texture, x.TextureMode, x.TextureLength, x.TextureSpeed = texture or "", Enum.TextureMode.Stretch, 1, 0
+			x.LightEmission, x.LightInfluence, x.FaceCamera, x.Segments = 1, 0, true, segments
+			x.Transparency = NumberSequence.new(clear0, clear1)
+			x.Attachment0, x.Attachment1, x.Parent = a, b, hold
+			return x
 		end
+		-- clear0, clear1 = how much of it has faded away at its two ends
+		local function link(clear0: number, clear1: number, sheath: boolean)
+			local a, b = spot(), spot()
+			table.insert(links, { A = a, B = b, Core = beam(a, b, FXKit.tex("aura_ray") or FXKit.T.beamSoft, 1, clear0, clear1),
+				Sheath = if sheath then beam(a, b, FXKit.T.beamSoft, 1, 1 - 0.8 * (1 - clear0), 1 - 0.8 * (1 - clear1)) else nil })
+		end
+		for _ = 1, N + 2 do
+			link(0, 0, true)
+		end
+		for i = 1, TAIL do
+			link(((i - 1) / TAIL) ^ 1.8, (i / TAIL) ^ 1.8, true)
+		end
+		for _ = 1, FORKS do
+			link(0, 0.1, true)
+			link(0.1, 0.35, true)
+			link(0.35, 1, true)
+			link(0.2, 0.4, true) -- the twig
+			link(0.4, 1, true)
+		end
+		for _ = 1, ARCS do
+			for i = 1, ARC do
+				link(if i == 1 then 0.8 else 0.25, if i == ARC then 0.8 else 0.25, false)
+			end
+		end
+		ends[1], ends[2] = spot(), spot()
+		local g = beam(ends[1], ends[2], FXKit.T.glow, if env.Phone then 8 else 14, 0.45, 0.45)
+		g.Width0, g.Width1 = 3.4, 3.4
+		glow = g
 		for i = 1, 2 do -- at the cloud, at his hands
 			local e = Instance.new("ParticleEmitter")
 			e.Texture, e.LightEmission, e.LightInfluence = FXKit.T.spark or FXKit.T.star4 or "", 1, 0
@@ -187,65 +208,83 @@ return function(K: any): any
 		local sag = (1 - pull) * (0.35 + 1.1 * held)
 		local span = b - a
 		local long = math.max(span.Magnitude, 0.1)
-		local n = math.clamp(math.ceil(long / 0.85), 4, N)
-		local link = long / n
+		local n = math.clamp(math.ceil(long / 0.55), 5, N)
 		local flip = math.floor(T * 11) -- it strikes anew: a new shape, held for a moment
 		local age = T - changed
 		local front = age / 0.15 -- a knock runs along it into his hands
 		local ring = pull * math.exp(-5 * age) * math.sin(age * 52) * 0.42 -- and it hums like a string after it
-		local kink = math.min(0.44 * link, 0.2 + 0.16 * (1 - pull) + 0.2 * bright)
+		local kink = math.min(0.09 * long, 0.2 + 0.16 * (1 - pull) + 0.2 * bright)
 		local up = span.Unit:Cross(at(0, 0, 1))
 		up = if up.Magnitude > 0.05 then up.Unit else V(0, 1, 0)
 		local side = span.Unit:Cross(up)
 		local function pulse(u: number): number
 			return math.exp(-((u - front) * 5) ^ 2)
 		end
+		local function wander(x: number, seed: number): number -- a slow swing under the sharp bends: a row of even teeth is a saw, not lightning
+			local i = math.floor(x)
+			return hash(i, seed) + (hash(i + 1, seed) - hash(i, seed)) * smooth(x - i)
+		end
 		local function node(i: number): Vector3
 			local u = i / n
 			if i > 0 and i < n then
-				u += 0.3 * hash(i, flip) / n
+				u += 0.36 * hash(i, flip) / n
 			end
 			local p = a:Lerp(b, u) + V(0, ring * math.sin(math.pi * u) - 4 * sag * u * (1 - u), 0)
 			if i == 0 or i == n then
 				return p
 			end
-			local k = kink * (0.7 + 0.5 * hash(i, flip + 0.5)) * (1 + 0.8 * pulse(u)) * (if (i + flip) % 2 == 0 then 1 else -1)
-			p += up * k + side * (0.6 * kink * hash(i + 40, flip))
+			local k = kink * (1.15 * wander(i / 3, flip + 0.5) + 0.75 * hash(i, flip + 0.5)) * (1 + 0.8 * pulse(u))
+			p += up * k + side * (0.7 * kink * hash(i + 40, flip))
 			return V(p.X, math.max(p.Y, 0.18), p.Z)
 		end
 		local new, old = vivid(seen), vivid(was)
 		local lens = (workspace.CurrentCamera :: Camera).CFrame.Position
-		-- one link: its core white-hot, its sheath in the colour; thin = how much of its full width
-		local function draw(i: number, from: Vector3, to: Vector3, thin: number, u: number)
-			local len = (to - from).Magnitude
-			if len < 0.02 or thin < 0.02 then
-				places[i], places[LINKS + i] = env.AtCF(AWAY), env.AtCF(AWAY)
+		-- one link: its core white-hot, its sheath in the colour; thin0, thin1 = how much of its full width at its two ends
+		local function draw(i: number, from: Vector3, to: Vector3, thin0: number, thin1: number, u: number)
+			local l = links[i]
+			local on = (to - from).Magnitude > 0.02 and thin0 + thin1 > 0.02
+			l.Core.Enabled = on
+			if l.Sheath then
+				l.Sheath.Enabled = on
+			end
+			if not on then
 				return
 			end
-			local p = pulse(u)
-			local cf = env.AtCF(CFrame.lookAt((from + to) / 2, to, if math.abs((to - from).Unit.Y) > 0.98 then V(1, 0, 0) else V(0, 1, 0)))
-			local w = thin * (0.13 + 0.04 * bright + 0.06 * p) * math.clamp((lens - cf.Position).Magnitude / 9, 0.3, 1) -- thinner close to the lens: its bends stay to be seen
+			local wa, wb = env.At(from), env.At(to)
+			l.A.WorldPosition, l.B.WorldPosition = wa, wb
+			local full = 0.12 + 0.04 * bright + 0.06 * pulse(u)
+			local w0 = thin0 * full * math.clamp((lens - wa).Magnitude / 9, 0.3, 1) -- thinner close to the lens: its bends stay to be seen
+			local w1 = thin1 * full * math.clamp((lens - wb).Magnitude / 9, 0.3, 1)
+			l.Core.Width0, l.Core.Width1 = 2.4 * w0, 2.4 * w1
 			local color = if u <= front then new else old
-			local core, sheath = blocks[i], blocks[LINKS + i]
-			core.Size, sheath.Size = V(w, w, len + 0.55 * w), V(2.5 * w, 2.5 * w, len + 1.1 * w)
-			core.Color, sheath.Color = color:Lerp(WHITE, 0.82), color:Lerp(WHITE, 0.15 * p)
-			sheath.Transparency = 0.52 - 0.12 * p
-			places[i], places[LINKS + i] = cf, cf
+			if l.Color ~= color then
+				l.Color = color
+				l.Core.Color = ColorSequence.new(color:Lerp(WHITE, if l.Sheath then 0.86 else 0.5))
+				if l.Sheath then
+					l.Sheath.Color = ColorSequence.new(color)
+				end
+			end
+			if l.Sheath then
+				l.Sheath.Width0, l.Sheath.Width1 = 7 * w0, 7 * w1
+			end
 		end
 		local nodes = { [0] = node(0) }
+		local function thick(i: number): number -- free it ends in a point; held it narrows into the fist
+			return if held < 0.5 then 1.1 * (1 - i / n) else 1.25 - 0.6 * i / n
+		end
 		for i = 1, N do
 			if i <= n then
 				nodes[i] = node(i)
-				draw(i, nodes[i - 1], nodes[i], if held < 0.5 then 1 - 0.75 * i / n elseif i == n then 0.62 else 1 + 0.3 * (1 - i / n), i / n) -- (free it ends in a point; held it narrows into the fist)
+				draw(i, nodes[i - 1], nodes[i], thick(i - 1), thick(i), i / n)
 			else
-				draw(i, b, b, 0, 1)
+				draw(i, b, b, 0, 0, 1)
 			end
 		end
 		-- through his other hand, and the end whips about on the lens's side of him
 		local rear = b:Lerp(two, won)
 		local bend = b:Lerp(rear, 0.5 + 0.2 * hash(3, flip)) + (up * (if flip % 2 == 0 then 0.16 else -0.16) + side * (0.1 * hash(4, flip))) * won
-		draw(N + 1, b, bend, 0.6 * won, 1)
-		draw(N + 2, bend, rear, 0.6 * won, 1)
+		draw(N + 1, b, bend, 0.65 * won, 0.65 * won, 1)
+		draw(N + 2, bend, rear, 0.65 * won, 0.65 * won, 1)
 		for k, knot in knots do
 			local p, on = if k == 1 then b else rear, if k == 1 then held else won
 			local toLens = env.Space:PointToObjectSpace(lens) - p
@@ -253,44 +292,62 @@ return function(K: any): any
 			knot.halo.Color(new)
 			knot.halo.Show(on * (0.75 + 0.25 * hash(k, flip)))
 		end
-		local from = rear
+		-- the tail: it hangs down behind his fists, whips, and rolls up tighter towards its end
+		local from, bow = rear, -1 + 0.4 * math.sin(T * 4.3)
 		for i = 1, TAIL do
-			local beat = 0.5 + 0.12 * i
-			local to = from + at(-0.42 + 0.2 * math.sin(T * 9 - i), -0.5 + 0.34 * math.sin(T * 13 - 1.3 * i), -0.36 + 0.3 * math.sin(T * 7 - 0.8 * i)) * beat + up * (0.16 * (if (i + flip) % 2 == 0 then 1 else -1))
+			bow += (0.62 * i / TAIL + 0.34 * math.sin(T * 9 - 7 * i / TAIL)) * 10 / TAIL
+			local way = at(-math.cos(bow), math.sin(bow), -0.4 - 0.25 * math.sin(T * 5 - i))
+			local to = from + (way.Unit * (3.3 / TAIL) + (up * hash(i, flip) + side * hash(i + 9, flip)) * 0.07) * won
 			to = V(to.X, math.max(to.Y, 0.15), to.Z)
-			draw(N + 2 + i, from, from:Lerp(to, won), won * (1 - 0.2 * i), 1)
+			draw(N + 2 + i, from, to, 0.62 * won * (1 - (i - 1) / TAIL), 0.62 * won * (1 - i / TAIL), 1)
 			from = to
 		end
-		-- forks
+		-- forks: each bends twice, has a twig, and goes out again before the next stroke
+		local along, burn = span.Unit, 1 - 0.75 * (T * 11 - flip)
+		local first = N + 2 + TAIL
 		for f = 1, FORKS do
-			local first = 2 * LINKS + 2 * f - 1
-			local root_ = nodes[math.clamp(1 + math.floor((0.5 + 0.5 * hash(f, flip + 9)) * (n - 1)), 1, n - 1)]
-			local on = hash(f + 20, flip) > -0.35 and long > 2
-			local way = (up * (if hash(f, flip + 3) > 0 then 1 else -1) + side * (0.8 * hash(f + 5, flip)) + span.Unit * (0.5 + 0.5 * hash(f + 7, flip))).Unit
-			local size = (0.45 + 0.3 * (1 + hash(f + 9, flip))) * (1 + 0.6 * bright)
-			local mid = root_ + way * (0.55 * size)
-			local tip = mid + (way + span.Unit * 0.9 + side * (0.5 * hash(f, flip + 6))).Unit * (0.6 * size)
-			for k, pair in { { root_, mid }, { mid, tip } } do
-				local p = blocks[first + k - 1]
-				local d = pair[2] - pair[1]
-				local w = if k == 1 then 0.085 else 0.05
-				p.Size, p.Color = V(w, w, d.Magnitude + 0.5 * w), new:Lerp(WHITE, 0.45)
-				places[first + k - 1] = if on then env.AtCF(CFrame.lookAt((pair[1] + pair[2]) / 2, pair[2], if math.abs(d.Unit.Y) > 0.98 then V(1, 0, 0) else V(0, 1, 0))) else env.AtCF(AWAY)
+			local k = math.clamp(1 + math.floor((0.5 + 0.5 * hash(f, flip + 9)) * 0.85 * (n - 1)), 1, n - 1) -- (none before his chest)
+			local p0 = nodes[k]
+			local w = if hash(f + 20, flip) > -0.35 and long > 2 then 0.6 * burn else 0
+			local function off(j: number): Vector3
+				return up * hash(f + 5 * j, flip + 6) + side * hash(f + 7 * j, flip + 2)
 			end
+			local way = (up * (if hash(f, flip + 3) > 0 then 1 else -1) + side * (0.8 * hash(f + 5, flip)) + along * (0.5 + 0.5 * hash(f + 7, flip))).Unit
+			local size = (0.6 + 0.35 * (1 + hash(f + 9, flip))) * (1 + 0.5 * bright) * math.clamp((lens - env.At(p0)).Magnitude / 8, 0.35, 1)
+			local p1 = p0 + (way + 0.3 * off(1)).Unit * (0.42 * size)
+			local p2 = p1 + (way + 0.7 * along + 0.6 * off(2)).Unit * (0.4 * size)
+			local p3 = p2 + (way + 0.7 * off(3)).Unit * (0.45 * size)
+			local t1 = p1 + (way - 0.6 * along + 0.7 * off(4)).Unit * (0.3 * size)
+			local t2 = t1 + (way + 0.7 * off(5)).Unit * (0.3 * size)
+			for j, l in { { p0, p1, 1, 0.7 }, { p1, p2, 0.7, 0.4 }, { p2, p3, 0.4, 0 }, { p1, t1, 0.45, 0.25 }, { t1, t2, 0.25, 0 } } :: { any } do
+				draw(first + j, l[1], l[2], l[3] * w, l[4] * w, 0)
+			end
+			first += FORK
 		end
-		-- the glow and the arcs hang through as it does, and the arcs leap about it
-		for i, beam in arcs do
-			local swing = if i == 1 then Vector3.zero else (up * hash(i, flip + 1) + side * hash(i, flip + 2)) * (0.5 + 0.35 * bright)
-			local p1, p2 = span / 3 + V(0, -4 / 3 * sag, 0) + swing, span / 3 + V(0, 4 / 3 * sag, 0) + swing * hash(i, flip + 4)
-			for k, e in { { a, p1 }, { b, p2 } } do
-				local x = env.Space:VectorToWorldSpace(e[2])
-				ends[2 * i - 2 + k].WorldCFrame = CFrame.lookAlong(env.At(e[1]), x, if math.abs(x.Unit.Y) > 0.98 then V(1, 0, 0) else V(0, 1, 0)) * turn(0, PI / 2, 0) -- (a beam leaves along X)
+		-- arcs that leap from one bend to another
+		for f = 1, ARCS do
+			local reach = 3 + (flip + f) % 3
+			local k = math.clamp(math.floor((0.5 + 0.5 * hash(f + 3, flip + 1)) * (n - reach)), 0, math.max(n - reach, 0))
+			local p0, p1 = nodes[k], nodes[math.min(k + reach, n)]
+			local out = (up * hash(f, flip + 1) + side * hash(f, flip + 5)) * (0.55 + 0.3 * bright)
+			local was_ = p0
+			for j = 1, ARC do
+				local u = j / ARC
+				local p = p0:Lerp(p1, u) + if j < ARC then out * math.sin(PI * u) + (up * hash(j + f, flip + 7) + side * hash(j + 5 * f, flip + 8)) * 0.1 else Vector3.zero
+				draw(first + j, was_, p, 0.5 * burn, 0.5 * burn, 0)
+				was_ = p
 			end
-			beam.CurveSize0, beam.CurveSize1 = p1.Magnitude, p2.Magnitude
-			beam.Color = ColorSequence.new(if i == 1 then new else new:Lerp(WHITE, 0.35))
-			if i == 1 then
-				beam.Transparency = NumberSequence.new(0.5 + 0.38 * bright) -- while the cloud itself flares up its glow would only wash the picture out
-			end
+			first += ARC
+		end
+		-- the glow hangs through as it does
+		for k, e in { { a, span / 3 + V(0, -4 / 3 * sag, 0) }, { b, span / 3 + V(0, 4 / 3 * sag, 0) } } do
+			local x = env.Space:VectorToWorldSpace(e[2])
+			ends[k].WorldCFrame = CFrame.lookAlong(env.At(e[1]), x, if math.abs(x.Unit.Y) > 0.98 then V(1, 0, 0) else V(0, 1, 0)) * turn(0, PI / 2, 0) -- (a beam leaves along X)
+		end
+		if glow then
+			glow.CurveSize0, glow.CurveSize1 = (span / 3 + V(0, -4 / 3 * sag, 0)).Magnitude, (span / 3 + V(0, 4 / 3 * sag, 0)).Magnitude
+			glow.Color = ColorSequence.new(new)
+			glow.Transparency = NumberSequence.new(0.5 + 0.38 * bright) -- while the cloud itself flares up its glow would only wash the picture out
 		end
 		for _, e in sparks do
 			e.Color = ColorSequence.new(new:Lerp(WHITE, 0.5), new)

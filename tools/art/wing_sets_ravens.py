@@ -165,7 +165,44 @@ def RavensSky():
     return m
 
 
+@T.model
+def RavensRooms():
+    """windows, sills and cracks for the two blank walls at the foot of section 10's wall (AccretionWall), which stand right behind the raven; in that wall's own frame. GlowRoom =
+    the rooms where there is still light"""
+    m = F.Set("RavensRooms", grow=1.2)
+    c = 1.25
+    g = m.cubes(c, (-126.25, -117.5, -33.75), (-43.75, -92.5, -22.5))
+    x, y, z = g.X, g.Y, g.Z
+    r = np.random.default_rng(12)
+    for x0, x1, front, n in ((-125, -80, -27.5, 5), (-80, -45, -25, 4)):
+        pitch = (x1 - x0) / n
+        wall = (x > x0) & (x < x1)
+        g.put("RockL", wall & (y > -97.5) & (y < -95) & (z < front) & (z > front - 2.5))      # a ledge over them, a plinth with blocks under them
+        g.put("RockD", wall & (y > -115) & (y < -112.5) & (z < front) & (z > front - 1.25 - 1.25 * (np.floor(x / 5).astype(int) % 2)))
+        for i in range(n):
+            mid = c * round((x0 + pitch * (i + .5)) / c)
+            a, half, dead = np.abs(x - mid), 2.5, i == 2
+            arch = (y > -110) & (y < -100) & ((y < -102.5) | (a < 1.25))
+            g.put("Mauve", (a < half + 1.25) & (y > -111.25) & (y < -98.75) & (z < front) & (z > front - 2.5) & (((y < -101.25) | (a < half))))
+            g.put("Dark", (a < half) & arch & (z < front) & (z > front - 1.25))
+            g.cut((a < half) & arch & (z < front - 1.25))
+            g.put("RockL", (a < half + 2.5) & (y > -112.5) & (y < -111.25 + 1.25) & (z < front) & (z > front - 3.75))      # the sill
+            if not dead:
+                g.put("Mauve", (((a < c / 2 + .01) & (y < -100)) | (np.abs(y + 105.6) < c / 2 + .01)) & (a < half) & arch & (z < front - 1.25) & (z > front - 2.5))
+            if r.uniform() < .8 and not dead:
+                g.put("GlowRoom", (a > c / 2) & (a < half) & (y > -110) & (y < -106.25) & (z < front - 1.25) & (z > front - 2.5) & (((x - mid) * r.choice((-1, 1)) > 0) | (i % 3 == 0)))
+        for _ in range(3):                                               # cracks that climb from the plinth
+            q, v = r.uniform(x0 + 4, x1 - 4), -112.5
+            while v < -96.25:
+                step = c * r.integers(1, 4)
+                g.put("Hollow", (np.abs(x - q) < c * .6) & (y > v) & (y < v + step + c) & (z < front) & (z > front - c) & ~g.solid)
+                q, v = q + c * r.choice((-1, 1)), v + step
+    return m
+
+
 VOID = ((172, 110, 230), (148, 94, 210), (126, 80, 190), (108, 70, 170), (94, 62, 154), (82, 56, 140))      # the sun from its rim to its middle
+F.tone("Dark", (70, 58, 104))                                            # behind the glass, and in the cracks
+F.tone("Hollow", (98, 84, 128))
 for i, c in enumerate(VOID):
     F.tone("Void%d" % i, c)
 

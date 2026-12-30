@@ -3,6 +3,9 @@
 -- like a hen; he goes after it on tiptoe, pounces, sits on it, and every knock from inside throws him higher. The lens is low and in front.
 local RevealStage = require((script.Parent :: Instance):WaitForChild("RevealStage") :: ModuleScript) :: any
 local Kit = require((script.Parent :: Instance):WaitForChild("RevealWayKit") :: ModuleScript) :: any
+local Flight = ((script.Parent :: Instance).Parent :: Instance):WaitForChild("Flight")
+local Shine = require(Flight:WaitForChild("Shine") :: ModuleScript) :: any
+local FXKit = require(Flight:WaitForChild("FXKit") :: ModuleScript) :: any
 
 local V, RGB, turn = Vector3.new, Color3.fromRGB, CFrame.Angles
 local smooth, seg, linear, even, but, track, stage, struck = Kit.smooth, Kit.seg, Kit.linear, Kit.even, Kit.but, Kit.track, Kit.stage, Kit.struck
@@ -120,6 +123,72 @@ return function(K: any): any
 		local u = seg(since, 0, b.For)
 		return 4 * b.High * u * (1 - u), u, b
 	end
+	-- high up he is alone before the dark roof (2026-12-29: a black lump in empty blue): a light of the knock's colour stands behind him, its rim
+	-- falls on his wings, and streaks of the air run down past him
+	local sky = Instance.new("Part")
+	sky.Name, sky.Anchored, sky.CanCollide, sky.CanQuery, sky.CanTouch, sky.CastShadow = "SkyLight", true, false, false, false, false
+	sky.Transparency, sky.Size, sky.CFrame, sky.Parent = 1, V(22, 3, 9), env.AtCF(CFrame.new(0, -40, 0)), env.Folder
+	table.insert(H.parts, sky)
+	local halo, rimmed = Shine.Halo(sky, { Size = 17, Alpha = 0.6 }), nil :: Color3?
+	halo.Show(0)
+	local rim = Instance.new("PointLight")
+	rim.Brightness, rim.Range, rim.Shadows, rim.Parent = 0, 13, false, sky
+	local air = if FXKit.T.streak then FXKit.emitter(sky, { tex = FXKit.T.streak, rot = NumberRange.new(0), life = NumberRange.new(0.3, 0.45), size = FXKit.seq({ 2, 2 }, 0.3), alpha = FXKit.fade(0.45, 0.25, 0.6), speed = NumberRange.new(46, 70), spread = Vector2.new(2, 2),
+		light = 0.7, orient = Enum.ParticleOrientation.VelocityParallel, dir = Enum.NormalId.Bottom, shape = Enum.ParticleEmitterShape.Box, squash = FXKit.seq({ -1.7 }), name = "Air" }) else nil
+	-- and up there small clouds hang between the pillars, with lightning in them
+	local clouds: { { p: Model, tint: BasePart } } = {}
+	local bolts, struckAt = {}, -9
+	for i, c in if short or n < 6 then {} else { { -30, 60, -34, 1.7 }, { 27, 72, -40, 2 }, { -6, 88, -58, 2.4 }, { 40, 48, -66, 1.8 }, { -44, 84, -70, 2.2 } } do
+		local m = if env.Phone and i > 3 then nil else env.Prop(if i % 2 == 0 then "Shared/PuffA" else "Shared/PuffB", CFrame.new(c[1], c[2], c[3]) * turn(0.3 * i, i, 0), c[4])
+		local p = m and m:FindFirstChildWhichIsA("BasePart", true)
+		if m and p then
+			m.Parent = nil
+			table.insert(clouds, { p = m, tint = p })
+			table.insert(H.parts, m)
+		end
+	end
+	for i = 1, if #clouds > 0 then 2 else 0 do
+		bolts[i] = Shine.Bolt(env.Folder, env.At(V(0, 60, -30)), env.At(V(0, 61, -30)), { Width = 7, Forks = 3 })
+		table.insert(H.parts, bolts[i])
+	end
+	local function strike(j: number) -- from cloud to cloud behind him
+		if #clouds < 3 then
+			return
+		end
+		struckAt = r.clock or 0
+		for i, b in bolts do
+			local a, z = clouds[(j + i) % #clouds + 1].tint.Position, clouds[(j + 2 * i + 1) % #clouds + 1].tint.Position
+			b.Color(r.color:Lerp(Color3.fromRGB(150, 190, 255), 0.4))
+			b.At(a, if (a - z).Magnitude < 1 then a - V(0, 50, 0) else z)
+			b.Strike(0.5)
+		end
+	end
+	local function high(at: Vector3, y: number)
+		local k = smooth(seg(y, 5, 11))
+		if k == 0 and rim.Brightness == 0 then
+			return
+		end
+		if rimmed ~= r.color then
+			rimmed = r.color
+			halo.Color(r.color)
+			rim.Color = r.color:Lerp(Color3.new(1, 1, 1), 0.35)
+			if air then
+				air.Color = ColorSequence.new(r.color:Lerp(Color3.new(1, 1, 1), 0.55))
+			end
+		end
+		local middle = env.At(at + V(0, 0.8, 0)) -- behind him as the lens sees him
+		sky.CFrame = env.Space.Rotation + middle + (middle - (workspace.CurrentCamera :: Camera).CFrame.Position).Unit * 5
+		halo.Show(k)
+		rim.Brightness = 3 * k
+		local flash = math.max(0, 1 - 2.2 * ((r.clock or 0) - struckAt))
+		for _, c in clouds do
+			c.p.Parent = if k > 0 then env.Folder else nil
+			c.tint.Color = RGB(128, 134, 196):Lerp(r.color, 0.18):Lerp(Color3.new(1, 1, 1), 0.7 * flash)
+		end
+		if air then
+			air.Rate, air.Enabled = 34 * k, k > 0.05
+		end
+	end
 	function W.Move(T: number)
 		local c = cloudAt(T)
 		env.Cloud.At(c)
@@ -139,6 +208,7 @@ return function(K: any): any
 		local y, u, b = height(T)
 		local k = if b then b.K else 0
 		hips += V(0, y, 0)
+		high(hips, y)
 		if u < 1 and k > 0 then
 			if k == 4 then -- once over
 				rot *= turn(-2 * PI * smooth(u), 0, 0)
@@ -181,6 +251,13 @@ return function(K: any): any
 				act(second + 0.2, DOWN, 0.1)
 			end
 			return
+		end
+		if k >= 6 then -- the sky he flies up to answers
+			for j = 0, math.floor((b.For - 0.45) / 0.42) do
+				cue(second + 0.26 + 0.42 * j, { Do = function()
+					strike(j)
+				end })
+			end
 		end
 		local land = second + b.For
 		if quick or k <= 2 then

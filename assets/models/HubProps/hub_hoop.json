@@ -3,15 +3,15 @@
   "objects": [
    "CloudHoop"
   ],
-  "tris": 1757,
+  "tris": 1984,
   "tris_per_object": {
-   "CloudHoop": 1757
+   "CloudHoop": 1984
   },
   "centres": {
    "CloudHoop": [
-    0.1361,
-    -0.0934,
-    -0.0601
+    0.0,
+    0.0,
+    -0.0
    ]
   },
   "stud": {

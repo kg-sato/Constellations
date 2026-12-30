@@ -116,6 +116,39 @@
    },
    "tris": 480
   },
+  "RavensRooms": {
+   "parts": {
+    "RavensRooms": {
+     "tris": 822,
+     "centre": [
+      -85.0,
+      -103.75,
+      -28.125
+     ],
+     "size": [
+      80.0,
+      22.5,
+      6.25
+     ],
+     "glow": false
+    },
+    "RavensRooms_GlowRoom": {
+     "tris": 22,
+     "centre": [
+      -85.0,
+      -108.125,
+      -28.75
+     ],
+     "size": [
+      75.0,
+      3.75,
+      2.5
+     ],
+     "glow": true
+    }
+   },
+   "tris": 844
+  },
   "RavensSun": {
    "parts": {
     "RavensSun_Disc": {

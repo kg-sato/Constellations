@@ -194,9 +194,14 @@ class Mesh:
     per face corner (None = no texture). round = (a colour, a normal) for every vertex: light and colour run smoothly over it"""
     def __init__(self, verts=(), faces=(), cols=(), uvs=None, round=None):
         self.verts, self.faces, self.cols, self.uvs, self.round = list(verts), list(faces), list(cols), uvs, round
+        self.corners = {}
 
-    def add(self, verts, faces, cols):
+    def add(self, verts, faces, cols, corners=None):
+        """corners = for every face a colour at each of its corners (or None): a flat facet with light running over it"""
         k = len(self.verts)
+        for i, c in enumerate(corners or ()):
+            if c is not None:
+                self.corners[len(self.faces) + i] = c
         self.verts += [tuple(v) for v in verts]
         self.faces += [tuple(i + k for i in f) for f in faces]
         self.cols += [tuple(c) for c in cols]
@@ -259,6 +264,10 @@ def _object(name, m):
     n = np.array([len(f) for f in m.faces])
     flat = np.ones((int(n.sum()), 4), np.float32)
     flat[:, :3] = np.repeat(col, n, 0)
+    if m.corners:
+        first = np.concatenate([[0], np.cumsum(n)])
+        for i, c in m.corners.items():
+            flat[first[i]:first[i + 1], :3] = np.array(c, np.float32)[:, :3] / 255.0
     if m.round:
         flat[:, :3] = np.array(m.round[0], np.float32)[np.concatenate([np.array(f) for f in m.faces])] / 255.0
     ca.data.foreach_set("color", flat.ravel())

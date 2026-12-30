@@ -607,5 +607,15 @@
   "file": "vfx_halo_ring.png",
   "name": "vfx_halo_ring",
   "use": "256: soft ring of light, middle line at 0.62 of the half. The glow round the gold rings of the sky (CorridorVFXClient). tools/art/vfx_halo_ring.py"
+ },
+ {
+  "file": "vfx_cloudtile.png",
+  "name": "vfx_cloudtile",
+  "use": "Tile 1024, 18 studs: soft cubes heaped side by side, near white. Over the clouds of the films (Cine/CloudWall). tools/art/vfx_film_tiles.py"
+ },
+ {
+  "file": "vfx_goldleaf.png",
+  "name": "vfx_goldleaf",
+  "use": "Tile 512: polished gold with bright bands. The golden player (Cine/PotionFilm). tools/art/vfx_film_tiles.py"
  }
 ]

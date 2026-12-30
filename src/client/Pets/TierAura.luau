@@ -968,12 +968,12 @@ function frame(dt)
 				a.rate, a.light.Rate, a.light.Enabled = rate, rate, rate > 0
 			end
 		end
-		if a.dawn then -- on the far side of the pet, its foot on the ground, facing who looks
+		if a.dawn then -- on the far side of the pet, facing who looks: its middle on the ground, which hides the lower half, or behind the body of one that flies
 			local away = off * V3(1, 0, 1)
 			away = if away.Magnitude > 0.1 then away.Unit else cf.LookVector
 			local tall = def.Tall * a.h * (1 + 0.02 * breath + 0.12 * swell)
-			local mid = V3(p.X, at.Y + tall / 2, p.Z) + away * (0.36 * a.wide)
-			lay(a.dawn, CFrame.lookAt(mid, mid + away) * ANG(math.pi / 2, 0, 0), 2 * tall, (0.8 + 0.04 * breath + 0.16 * swell) * a.see * a.on * (if d < EVENTS then 1 else 0), tall)
+			local mid = V3(p.X, at.Y + 0.4 * tall * min(1, a.hang / 3), p.Z) + away * (0.36 * a.wide)
+			lay(a.dawn, CFrame.lookAt(mid, mid + away) * ANG(math.pi / 2, 0, 0), 2 * tall, (0.8 + 0.04 * breath + 0.16 * swell) * a.see * a.on * (if d < EVENTS then 1 else 0))
 		end
 		draw(a.ribbon, cf * CF(0, 0.45 * a.h, 0.3 * a.wide), 0.16 * a.h, full and not a.gy and a.sp > 4 and a.see > 0.4, a.sp, 0.9 * a.wide)
 	end

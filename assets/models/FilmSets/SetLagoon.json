@@ -119,6 +119,95 @@
    },
    "tris": 888
   },
+  "LagoonSkin": {
+   "parts": {
+    "LagoonSkin": {
+     "tris": 2441,
+     "centre": [
+      0.75,
+      2.444,
+      -34.8487
+     ],
+     "size": [
+      52.56,
+      23.5295,
+      9.992
+     ],
+     "glow": false
+    },
+    "LagoonSkin_LidR": {
+     "tris": 2096,
+     "centre": [
+      17.1687,
+      6.2483,
+      -25.1891
+     ],
+     "size": [
+      17.0888,
+      9.9931,
+      17.0381
+     ],
+     "glow": false
+    },
+    "LagoonSkin_LidL": {
+     "tris": 2096,
+     "centre": [
+      -17.1687,
+      6.2483,
+      -25.1891
+     ],
+     "size": [
+      17.0888,
+      9.9931,
+      17.0381
+     ],
+     "glow": false
+    },
+    "LagoonSkin_GlowSpots": {
+     "tris": 104,
+     "centre": [
+      0.0,
+      4.39,
+      -33.4334
+     ],
+     "size": [
+      24.16,
+      10.22,
+      6.8277
+     ],
+     "glow": true
+    },
+    "LagoonSkin_GlowLidR": {
+     "tris": 48,
+     "centre": [
+      17.0,
+      8.991,
+      -25.0
+     ],
+     "size": [
+      12.349,
+      0.84,
+      10.8072
+     ],
+     "glow": true
+    },
+    "LagoonSkin_GlowLidL": {
+     "tris": 48,
+     "centre": [
+      -17.0,
+      8.991,
+      -25.0
+     ],
+     "size": [
+      12.349,
+      0.84,
+      10.8072
+     ],
+     "glow": true
+    }
+   },
+   "tris": 6833
+  },
   "LagoonFry": {
    "parts": {
     "LagoonFry": {

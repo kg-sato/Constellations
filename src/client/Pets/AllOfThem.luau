@@ -39,8 +39,9 @@ local SHUT, SHARP, FIRST, EACH, OVER = 1.44, 2.06, 2.5, 0.8, 0.9 -- seconds: beh
 local LIDS = { { 1.26, 1 }, { 1.42, 0 }, { 1.5, 0 }, { 1.66, 0.36 }, { 1.84, 0.3 }, { 1.97, 0 }, { SHARP, 0 }, { 2.32, 1 } } -- second, how far open
 local BLUR = { { 1.2, 0 }, { 1.42, 22 }, { 1.84, 18 }, { SHARP, 12 }, { 2.36, 0 } }
 local TAN = 12 / 30 -- half the picture's height, one stud away: a 30 mm lens
-local EYE, FEET = 2.1, 0.585 -- how high his eyes are, for he sits; where in the picture the pets' front feet stand
-local WIDE, TALL = 0.86, 0.41 -- how much of the picture the row may take across, and the tallest pet upward
+local EYE, FEET = 1.4, 0.585 -- how high his eyes are, for he sits; where in the picture the pets' front feet stand
+local WIDE, TALL = 0.86, 0.47 -- how much of the picture the row may take across, and the tallest pet upward
+local ALONE = { Wide = 0.94, Tall = 0.62, Feet = 0.8 } -- before the cards come they have the whole picture: the lens is close and low (2026-12-29: small pets over empty paving)
 local NEAR, FAR = 7.4, 13 -- studs from one pet to the next
 local ROOM = 60 -- no longer row: the smallest floor of the worlds is 70 studs across
 local AT_ONCE = 4
@@ -138,6 +139,7 @@ function AllOfThem.New(o: any): any
 	local built, placed, still, shown, skipped = 0, false, false, 0, false
 	local most = ROOM / math.max(n - 1, 1) -- studs from one to the next that the floor has room for
 	local cell, high = NEAR, 1
+	local feet = ALONE.Feet
 	local lensX, sees, punch, cheer = 0, 10, 0, math.huge -- the lens: its place along the row, how many studs it sees from top to bottom
 	local function spawn(data: any): Model?
 		return pvc.SpawnAerialPet(data, SPACE * BELOW, 0, { Walk = true, GroundY = SPACE.Y, MinSpan = 3.6 })
@@ -173,6 +175,9 @@ function AllOfThem.New(o: any): any
 			else
 				x = (math.clamp(shown, 2.5, n - 1.5) - (n + 1) / 2) * cell
 			end
+		end
+		if shown == 0 then
+			return x, math.max(cell * (cells - 0.25) / (ALONE.Wide * aspect()), high / ALONE.Tall)
 		end
 		return x, math.max(cell * cells / (WIDE * aspect()), high / TALL)
 	end
@@ -321,8 +326,10 @@ function AllOfThem.New(o: any): any
 		beat(0, function()
 			D.Act("rubTwice")
 		end)
-		beat(0.1, function()
-			D.Mark("shock")
+		beat(0.42, function() -- once he sits: over his head as he jumped they were cut off by the film's bar
+			D.Mark("shock", function(): Vector3
+				return D.HeadAt() - V(0, 0.6, 0)
+			end)
 		end)
 		sound(0.34, "BodyThud", 0.32, 1.25)
 		beat(0.62, function()
@@ -345,10 +352,10 @@ function AllOfThem.New(o: any): any
 			local u = math.clamp(T / SHUT, 0, 1)
 			local far = env.Dist(0.72 * tall, 45, 0.62) * (1 - 0.07 * u * (2 - u))
 			local at = SEAT + V(math.sin(ACROSS) * far, 0.44 * tall, math.cos(ACROSS) * far)
-			return SPACE * CFrame.lookAt(at, SEAT + V(0, 0.36 * tall, 0)), math.deg(2 * math.atan(12 / 45))
+			return SPACE * CFrame.lookAt(at, SEAT + V(0, 0.44 * tall, 0)), math.deg(2 * math.atan(12 / 45)) -- (air over his head for the strokes)
 		end
 		local at = lens()
-		return SPACE * CFrame.new(at) * CFrame.Angles(math.atan(2 * (FEET - 0.5) * TAN) - math.atan(EYE / at.Z), 0, 0), math.deg(2 * math.atan(TAN)) * (1 - punch)
+		return SPACE * CFrame.new(at) * CFrame.Angles(math.atan(2 * (feet - 0.5) * TAN) - math.atan(EYE / at.Z), 0, 0), math.deg(2 * math.atan(TAN)) * (1 - punch)
 	end
 
 	function row.Step(dt: number)
@@ -393,6 +400,7 @@ function AllOfThem.New(o: any): any
 		local k = 1 - math.exp(-dt * 7)
 		lensX += (x - lensX) * k
 		sees += (s - sees) * k
+		feet += ((if shown == 0 then ALONE.Feet else FEET) - feet) * k
 		punch *= math.exp(-dt * 8)
 		arrange()
 		if not calm then

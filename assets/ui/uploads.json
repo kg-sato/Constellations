@@ -1725,9 +1725,9 @@
   "time": "2026-12-27 11:00"
  },
  "mark_eternal": {
-  "id": "rbxassetid://99093980271928",
-  "stamp": "200960:1798392243",
-  "time": "2026-12-27 12:24"
+  "id": "rbxassetid://79221422069315",
+  "stamp": "215233:1798604679",
+  "time": "2026-12-30 00:03"
  },
  "mark_supreme": {
   "id": "rbxassetid://134944175648215",
@@ -1745,19 +1745,19 @@
   "time": "2026-12-27 11:00"
  },
  "mark_primordial": {
-  "id": "rbxassetid://73493131805898",
-  "stamp": "330330:1798387153",
-  "time": "2026-12-27 11:00"
+  "id": "rbxassetid://80381191555429",
+  "stamp": "346735:1798604666",
+  "time": "2026-12-30 00:03"
  },
  "mark_dawn_ascended": {
-  "id": "rbxassetid://110072939439620",
-  "stamp": "235932:1798388920",
-  "time": "2026-12-27 11:28"
+  "id": "rbxassetid://71611436493618",
+  "stamp": "274296:1798604666",
+  "time": "2026-12-30 00:03"
  },
  "mark_dawn_primordial": {
-  "id": "rbxassetid://114414010013827",
-  "stamp": "236114:1798388921",
-  "time": "2026-12-27 11:28"
+  "id": "rbxassetid://122686341544833",
+  "stamp": "278332:1798604667",
+  "time": "2026-12-30 00:03"
  },
  "icon_eggs_1": {
   "id": "rbxassetid://89945185649764",
@@ -1783,5 +1783,1435 @@
   "id": "rbxassetid://89873500137501",
   "stamp": "14548:1798594343",
   "time": "2026-12-29 20:33"
+ },
+ "vfx_cloudtile": {
+  "id": "rbxassetid://72897555483507",
+  "stamp": "209050:1798604707",
+  "time": "2026-12-29 23:27"
+ },
+ "vfx_goldleaf": {
+  "id": "rbxassetid://140701021948465",
+  "stamp": "123202:1798603878",
+  "time": "2026-12-29 23:14"
+ },
+ "pet_AngelCapybara": {
+  "id": "rbxassetid://102135377894308",
+  "stamp": "149862:1798612521",
+  "time": "2026-12-30 01:36"
+ },
+ "petg_AngelCapybara": {
+  "id": "rbxassetid://117236521656180",
+  "stamp": "138249:1798612522",
+  "time": "2026-12-30 01:36"
+ },
+ "pet_SkyChick": {
+  "id": "rbxassetid://127855954029391",
+  "stamp": "133431:1798612498",
+  "time": "2026-12-30 01:36"
+ },
+ "pet_AlienJelly": {
+  "id": "rbxassetid://115027057918573",
+  "stamp": "203787:1798606078",
+  "time": "2026-12-29 23:53"
+ },
+ "pet_AshVulture": {
+  "id": "rbxassetid://106211030974145",
+  "stamp": "139560:1798606082",
+  "time": "2026-12-29 23:53"
+ },
+ "pet_AstroCat": {
+  "id": "rbxassetid://134445363230247",
+  "stamp": "220029:1798606085",
+  "time": "2026-12-29 23:53"
+ },
+ "pet_AuroraStag": {
+  "id": "rbxassetid://130823306764664",
+  "stamp": "161440:1798606088",
+  "time": "2026-12-29 23:53"
+ },
+ "pet_BalloonPiglet": {
+  "id": "rbxassetid://133800441626017",
+  "stamp": "235326:1798612499",
+  "time": "2026-12-30 01:36"
+ },
+ "pet_BeamCow": {
+  "id": "rbxassetid://126252257527030",
+  "stamp": "214587:1798606094",
+  "time": "2026-12-29 23:53"
+ },
+ "pet_BlazePanda": {
+  "id": "rbxassetid://82921096470903",
+  "stamp": "208770:1798606097",
+  "time": "2026-12-29 23:53"
+ },
+ "pet_CinderSalamander": {
+  "id": "rbxassetid://138989071141479",
+  "stamp": "194754:1798606100",
+  "time": "2026-12-29 23:53"
+ },
+ "pet_CircuitCobra": {
+  "id": "rbxassetid://104958525667513",
+  "stamp": "226807:1798606103",
+  "time": "2026-12-29 23:53"
+ },
+ "pet_DuneCamel": {
+  "id": "rbxassetid://70579058316065",
+  "stamp": "231793:1798611559",
+  "time": "2026-12-30 01:21"
+ },
+ "pet_DustArmadillo": {
+  "id": "rbxassetid://111334244206620",
+  "stamp": "203751:1798611540",
+  "time": "2026-12-30 01:21"
+ },
+ "pet_EmberWyrm": {
+  "id": "rbxassetid://108538822510971",
+  "stamp": "173341:1798612510",
+  "time": "2026-12-30 01:36"
+ },
+ "pet_FrostYeti": {
+  "id": "rbxassetid://106014553183617",
+  "stamp": "252235:1798606139",
+  "time": "2026-12-29 23:54"
+ },
+ "pet_GalaxyShark": {
+  "id": "rbxassetid://79658803121197",
+  "stamp": "144023:1798611556",
+  "time": "2026-12-30 01:21"
+ },
+ "pet_GlacierOx": {
+  "id": "rbxassetid://134484094558748",
+  "stamp": "199035:1798606144",
+  "time": "2026-12-29 23:54"
+ },
+ "pet_GoldenRobin": {
+  "id": "rbxassetid://100150589426394",
+  "stamp": "137688:1798606146",
+  "time": "2026-12-29 23:54"
+ },
+ "pet_GravitonHippo": {
+  "id": "rbxassetid://132365558384675",
+  "stamp": "258144:1798611569",
+  "time": "2026-12-30 01:21"
+ },
+ "pet_GumdropFrog": {
+  "id": "rbxassetid://115533554663218",
+  "stamp": "217046:1798606153",
+  "time": "2026-12-29 23:54"
+ },
+ "pet_HollyCardinal": {
+  "id": "rbxassetid://109188829433860",
+  "stamp": "194863:1798606156",
+  "time": "2026-12-29 23:54"
+ },
+ "pet_HopliteBoar": {
+  "id": "rbxassetid://78295854294496",
+  "stamp": "237068:1798611583",
+  "time": "2026-12-30 01:21"
+ },
+ "pet_HoverBot": {
+  "id": "rbxassetid://70669739568628",
+  "stamp": "189448:1798606164",
+  "time": "2026-12-29 23:54"
+ },
+ "pet_IcefallKoi": {
+  "id": "rbxassetid://104016469786104",
+  "stamp": "192130:1798606167",
+  "time": "2026-12-29 23:54"
+ },
+ "pet_KaleidoChameleon": {
+  "id": "rbxassetid://84629154453819",
+  "stamp": "185206:1798612503",
+  "time": "2026-12-30 01:36"
+ },
+ "pet_LaserPanther": {
+  "id": "rbxassetid://139938392998019",
+  "stamp": "172386:1798606175",
+  "time": "2026-12-29 23:54"
+ },
+ "pet_LavaTortoise": {
+  "id": "rbxassetid://110218447792745",
+  "stamp": "211930:1798611561",
+  "time": "2026-12-30 01:21"
+ },
+ "pet_LightningGriffin": {
+  "id": "rbxassetid://121570288672944",
+  "stamp": "192104:1798611532",
+  "time": "2026-12-30 01:21"
+ },
+ "pet_LunaMoth": {
+  "id": "rbxassetid://122114974903941",
+  "stamp": "253380:1798611544",
+  "time": "2026-12-30 01:21"
+ },
+ "pet_LunarWolf": {
+  "id": "rbxassetid://115102945378340",
+  "stamp": "191775:1798611547",
+  "time": "2026-12-30 01:21"
+ },
+ "pet_LureAngler": {
+  "id": "rbxassetid://87935762013750",
+  "stamp": "204736:1798606192",
+  "time": "2026-12-29 23:54"
+ },
+ "pet_MagmaHound": {
+  "id": "rbxassetid://99424405438960",
+  "stamp": "200683:1798606195",
+  "time": "2026-12-29 23:54"
+ },
+ "pet_MechaDog": {
+  "id": "rbxassetid://139947535998349",
+  "stamp": "163159:1798606199",
+  "time": "2026-12-29 23:54"
+ },
+ "pet_MeteorManta": {
+  "id": "rbxassetid://78609726166357",
+  "stamp": "165299:1798606202",
+  "time": "2026-12-29 23:54"
+ },
+ "pet_MoonRabbit": {
+  "id": "rbxassetid://107076506483906",
+  "stamp": "183232:1798606205",
+  "time": "2026-12-29 23:54"
+ },
+ "pet_NebulaDragon": {
+  "id": "rbxassetid://70708687668249",
+  "stamp": "202105:1798612507",
+  "time": "2026-12-30 01:36"
+ },
+ "pet_NeonAxolotl": {
+  "id": "rbxassetid://93583515074262",
+  "stamp": "235838:1798606211",
+  "time": "2026-12-29 23:54"
+ },
+ "pet_NovaCaterpillar": {
+  "id": "rbxassetid://132010333752574",
+  "stamp": "199229:1798606214",
+  "time": "2026-12-29 23:54"
+ },
+ "pet_OrbitDrone": {
+  "id": "rbxassetid://103627548431057",
+  "stamp": "184344:1798606217",
+  "time": "2026-12-29 23:54"
+ },
+ "pet_PhotonMantis": {
+  "id": "rbxassetid://81568538562554",
+  "stamp": "203056:1798606220",
+  "time": "2026-12-29 23:54"
+ },
+ "pet_PlanetOtter": {
+  "id": "rbxassetid://130393948742230",
+  "stamp": "204745:1798606223",
+  "time": "2026-12-29 23:54"
+ },
+ "pet_PlasmaRex": {
+  "id": "rbxassetid://131535609827548",
+  "stamp": "149550:1798606227",
+  "time": "2026-12-29 23:55"
+ },
+ "pet_PrismFox": {
+  "id": "rbxassetid://88907968109609",
+  "stamp": "210230:1798611520",
+  "time": "2026-12-30 01:21"
+ },
+ "pet_QuasarPangolin": {
+  "id": "rbxassetid://109034578424598",
+  "stamp": "219584:1798606233",
+  "time": "2026-12-29 23:55"
+ },
+ "pet_RadarBat": {
+  "id": "rbxassetid://131013751107684",
+  "stamp": "205370:1798606237",
+  "time": "2026-12-29 23:55"
+ },
+ "pet_RainbowPegasus": {
+  "id": "rbxassetid://131980766339255",
+  "stamp": "162255:1798612501",
+  "time": "2026-12-30 01:36"
+ },
+ "pet_RingletSeal": {
+  "id": "rbxassetid://77879595609001",
+  "stamp": "166904:1798611564",
+  "time": "2026-12-30 01:21"
+ },
+ "pet_SaucerSquid": {
+  "id": "rbxassetid://73793593517617",
+  "stamp": "206352:1798606246",
+  "time": "2026-12-29 23:55"
+ },
+ "pet_SeleneSwan": {
+  "id": "rbxassetid://139253992903174",
+  "stamp": "167515:1798611550",
+  "time": "2026-12-30 01:21"
+ },
+ "pet_SherbetMacaw": {
+  "id": "rbxassetid://71622281730099",
+  "stamp": "207738:1798606251",
+  "time": "2026-12-29 23:55"
+ },
+ "pet_SingularitySerpent": {
+  "id": "rbxassetid://131609075815305",
+  "stamp": "199055:1798611573",
+  "time": "2026-12-30 01:21"
+ },
+ "pet_StormDragon": {
+  "id": "rbxassetid://90552466801250",
+  "stamp": "210230:1798606292",
+  "time": "2026-12-29 23:56"
+ },
+ "pet_SunrisePeacock": {
+  "id": "rbxassetid://121054715462203",
+  "stamp": "193096:1798611518",
+  "time": "2026-12-30 01:22"
+ },
+ "pet_TempestRhino": {
+  "id": "rbxassetid://86404524944311",
+  "stamp": "263928:1798606299",
+  "time": "2026-12-29 23:56"
+ },
+ "pet_TeslaEel": {
+  "id": "rbxassetid://85012176745349",
+  "stamp": "173972:1798612505",
+  "time": "2026-12-30 01:36"
+ },
+ "pet_ThunderOwl": {
+  "id": "rbxassetid://85253271330200",
+  "stamp": "173905:1798606305",
+  "time": "2026-12-29 23:56"
+ },
+ "pet_TwinkleSeahorse": {
+  "id": "rbxassetid://122393801700588",
+  "stamp": "166824:1798606308",
+  "time": "2026-12-29 23:56"
+ },
+ "pet_UmbraRaven": {
+  "id": "rbxassetid://92300064283207",
+  "stamp": "179580:1798611575",
+  "time": "2026-12-30 01:22"
+ },
+ "pet_VoidKitsune": {
+  "id": "rbxassetid://87619392244924",
+  "stamp": "228057:1798611580",
+  "time": "2026-12-30 01:22"
+ },
+ "pet_VortexOctopus": {
+  "id": "rbxassetid://77916816791734",
+  "stamp": "223431:1798606316",
+  "time": "2026-12-29 23:56"
+ },
+ "pet_VoyagerAlbatross": {
+  "id": "rbxassetid://130858536935265",
+  "stamp": "166537:1798606319",
+  "time": "2026-12-29 23:56"
+ },
+ "petg_CircuitCobra": {
+  "id": "rbxassetid://116484673558198",
+  "stamp": "213029:1798608186",
+  "time": "2026-12-30 00:28"
+ },
+ "petg_CloudPuppy": {
+  "id": "rbxassetid://94739906368552",
+  "stamp": "192505:1798608043",
+  "time": "2026-12-30 00:28"
+ },
+ "petg_CloudSlime": {
+  "id": "rbxassetid://79009098923642",
+  "stamp": "209794:1798608052",
+  "time": "2026-12-30 00:28"
+ },
+ "petg_CloverLadybug": {
+  "id": "rbxassetid://74869960177335",
+  "stamp": "157851:1798608039",
+  "time": "2026-12-30 00:28"
+ },
+ "petg_CoilSnail": {
+  "id": "rbxassetid://123939177904094",
+  "stamp": "193722:1798611530",
+  "time": "2026-12-30 01:22"
+ },
+ "petg_CometTadpole": {
+  "id": "rbxassetid://105475600271812",
+  "stamp": "158526:1798611539",
+  "time": "2026-12-30 01:22"
+ },
+ "petg_CosmicLion": {
+  "id": "rbxassetid://98258016373147",
+  "stamp": "201130:1798608137",
+  "time": "2026-12-30 00:28"
+ },
+ "petg_CraterGolem": {
+  "id": "rbxassetid://92450733997715",
+  "stamp": "218230:1798608120",
+  "time": "2026-12-30 00:28"
+ },
+ "petg_CrystalWhale": {
+  "id": "rbxassetid://74801916101820",
+  "stamp": "148169:1798608173",
+  "time": "2026-12-30 00:28"
+ },
+ "petg_CyberAlien": {
+  "id": "rbxassetid://126588564226852",
+  "stamp": "170917:1798608182",
+  "time": "2026-12-30 00:28"
+ },
+ "petg_DipperPelican": {
+  "id": "rbxassetid://99864789104458",
+  "stamp": "157056:1798611555",
+  "time": "2026-12-30 01:22"
+ },
+ "petg_DuneCamel": {
+  "id": "rbxassetid://74552699358794",
+  "stamp": "205413:1798611560",
+  "time": "2026-12-30 01:22"
+ },
+ "petg_DustArmadillo": {
+  "id": "rbxassetid://107392846471977",
+  "stamp": "178949:1798611542",
+  "time": "2026-12-30 01:22"
+ },
+ "petg_EmberWyrm": {
+  "id": "rbxassetid://81248652071902",
+  "stamp": "165729:1798612511",
+  "time": "2026-12-30 01:36"
+ },
+ "petg_FrostYeti": {
+  "id": "rbxassetid://90573711871057",
+  "stamp": "232588:1798608171",
+  "time": "2026-12-30 00:28"
+ },
+ "petg_GalaxyShark": {
+  "id": "rbxassetid://126564378599652",
+  "stamp": "137553:1798611557",
+  "time": "2026-12-30 01:22"
+ },
+ "petg_GlacierOx": {
+  "id": "rbxassetid://87989162370931",
+  "stamp": "176154:1798608164",
+  "time": "2026-12-30 00:28"
+ },
+ "petg_GoldenRobin": {
+  "id": "rbxassetid://119811999076790",
+  "stamp": "141046:1798608044",
+  "time": "2026-12-30 00:28"
+ },
+ "petg_GravitonHippo": {
+  "id": "rbxassetid://99364032834380",
+  "stamp": "228332:1798611571",
+  "time": "2026-12-30 01:22"
+ },
+ "petg_GumdropFrog": {
+  "id": "rbxassetid://71201813704598",
+  "stamp": "204255:1798608054",
+  "time": "2026-12-30 00:28"
+ },
+ "petg_HollyCardinal": {
+  "id": "rbxassetid://83756476092333",
+  "stamp": "194141:1798608161",
+  "time": "2026-12-30 00:29"
+ },
+ "petg_HopliteBoar": {
+  "id": "rbxassetid://103280276299421",
+  "stamp": "216064:1798611584",
+  "time": "2026-12-30 01:22"
+ },
+ "petg_HoverBot": {
+  "id": "rbxassetid://86731633891448",
+  "stamp": "174288:1798608177",
+  "time": "2026-12-30 00:29"
+ },
+ "petg_IcefallKoi": {
+  "id": "rbxassetid://79060098968275",
+  "stamp": "176040:1798608166",
+  "time": "2026-12-30 00:29"
+ },
+ "petg_KaleidoChameleon": {
+  "id": "rbxassetid://74577780500054",
+  "stamp": "168594:1798612504",
+  "time": "2026-12-30 01:36"
+ },
+ "petg_LaserPanther": {
+  "id": "rbxassetid://75155964717752",
+  "stamp": "176214:1798608184",
+  "time": "2026-12-30 00:29"
+ },
+ "petg_LavaTortoise": {
+  "id": "rbxassetid://83505077119894",
+  "stamp": "190473:1798611563",
+  "time": "2026-12-30 01:22"
+ },
+ "petg_LightningGriffin": {
+  "id": "rbxassetid://73076623682724",
+  "stamp": "181154:1798611533",
+  "time": "2026-12-30 01:22"
+ },
+ "petg_LunaMoth": {
+  "id": "rbxassetid://80775301877190",
+  "stamp": "231423:1798611545",
+  "time": "2026-12-30 01:22"
+ },
+ "petg_LunarWolf": {
+  "id": "rbxassetid://136415208392105",
+  "stamp": "169820:1798611549",
+  "time": "2026-12-30 01:22"
+ },
+ "petg_PlanetOtter": {
+  "id": "rbxassetid://110532217668854",
+  "stamp": "198887:1798608097",
+  "time": "2026-12-30 00:30"
+ },
+ "petg_PlasmaRex": {
+  "id": "rbxassetid://72981546528916",
+  "stamp": "155800:1798608155",
+  "time": "2026-12-30 00:30"
+ },
+ "petg_PrismFox": {
+  "id": "rbxassetid://81639087445953",
+  "stamp": "194411:1798611522",
+  "time": "2026-12-30 01:22"
+ },
+ "petg_QuasarPangolin": {
+  "id": "rbxassetid://114214868390760",
+  "stamp": "201911:1798608211",
+  "time": "2026-12-30 00:30"
+ },
+ "petg_RadarBat": {
+  "id": "rbxassetid://73176069058580",
+  "stamp": "195622:1798608084",
+  "time": "2026-12-30 00:30"
+ },
+ "petg_RainbowPegasus": {
+  "id": "rbxassetid://74634719861330",
+  "stamp": "146380:1798612503",
+  "time": "2026-12-30 01:36"
+ },
+ "petg_RingletSeal": {
+  "id": "rbxassetid://110690569917276",
+  "stamp": "154767:1798611565",
+  "time": "2026-12-30 01:22"
+ },
+ "petg_SaucerSquid": {
+  "id": "rbxassetid://72118306156771",
+  "stamp": "189398:1798608193",
+  "time": "2026-12-30 00:30"
+ },
+ "petg_SeleneSwan": {
+  "id": "rbxassetid://108271364081639",
+  "stamp": "159581:1798611552",
+  "time": "2026-12-30 01:22"
+ },
+ "petg_SherbetMacaw": {
+  "id": "rbxassetid://112449875364443",
+  "stamp": "195167:1798608060",
+  "time": "2026-12-30 00:30"
+ },
+ "petg_SingularitySerpent": {
+  "id": "rbxassetid://99810939177025",
+  "stamp": "190176:1798611574",
+  "time": "2026-12-30 01:22"
+ },
+ "petg_SkyChick": {
+  "id": "rbxassetid://116515824384288",
+  "stamp": "129271:1798612499",
+  "time": "2026-12-30 01:36"
+ },
+ "petg_SkyUnicorn": {
+  "id": "rbxassetid://99018303608696",
+  "stamp": "181914:1798611525",
+  "time": "2026-12-30 01:22"
+ },
+ "petg_SlumberKoala": {
+  "id": "rbxassetid://125514594131603",
+  "stamp": "190915:1798608108",
+  "time": "2026-12-30 00:30"
+ },
+ "petg_SnowPenguin": {
+  "id": "rbxassetid://88979807603752",
+  "stamp": "217574:1798611568",
+  "time": "2026-12-30 01:22"
+ },
+ "petg_SparkWolf": {
+  "id": "rbxassetid://85338830800333",
+  "stamp": "187383:1798608071",
+  "time": "2026-12-30 00:30"
+ },
+ "petg_SpectrumGlider": {
+  "id": "rbxassetid://99189048183202",
+  "stamp": "146094:1798608065",
+  "time": "2026-12-30 00:30"
+ },
+ "petg_SpiralNautilus": {
+  "id": "rbxassetid://78411077275391",
+  "stamp": "177866:1798611579",
+  "time": "2026-12-30 01:22"
+ },
+ "petg_StarclawCrab": {
+  "id": "rbxassetid://78984036181180",
+  "stamp": "197990:1798608237",
+  "time": "2026-12-30 00:30"
+ },
+ "petg_StarHamster": {
+  "id": "rbxassetid://88434976128543",
+  "stamp": "217871:1798608092",
+  "time": "2026-12-30 00:30"
+ },
+ "petg_StarlightPhoenix": {
+  "id": "rbxassetid://108916613878843",
+  "stamp": "165569:1798608138",
+  "time": "2026-12-30 00:30"
+ },
+ "petg_StaticHedgehog": {
+  "id": "rbxassetid://129400560087884",
+  "stamp": "205173:1798608067",
+  "time": "2026-12-30 00:30"
+ },
+ "petg_StormDragon": {
+  "id": "rbxassetid://132619590220821",
+  "stamp": "200185:1798608079",
+  "time": "2026-12-30 00:30"
+ },
+ "petg_SunrisePeacock": {
+  "id": "rbxassetid://84676072125759",
+  "stamp": "177889:1798611519",
+  "time": "2026-12-30 01:22"
+ },
+ "petg_TempestRhino": {
+  "id": "rbxassetid://125993003102119",
+  "stamp": "241838:1798608077",
+  "time": "2026-12-30 00:30"
+ },
+ "petg_TeslaEel": {
+  "id": "rbxassetid://107556171793590",
+  "stamp": "156936:1798612506",
+  "time": "2026-12-30 01:36"
+ },
+ "petg_ThunderOwl": {
+  "id": "rbxassetid://72555079375544",
+  "stamp": "166748:1798608073",
+  "time": "2026-12-30 00:30"
+ },
+ "petg_TwinkleSeahorse": {
+  "id": "rbxassetid://121309528729278",
+  "stamp": "147513:1798608127",
+  "time": "2026-12-30 00:30"
+ },
+ "petg_UmbraRaven": {
+  "id": "rbxassetid://112913324214725",
+  "stamp": "187005:1798611577",
+  "time": "2026-12-30 01:22"
+ },
+ "petg_VoidKitsune": {
+  "id": "rbxassetid://80568209608724",
+  "stamp": "222449:1798611582",
+  "time": "2026-12-30 01:22"
+ },
+ "petg_VortexOctopus": {
+  "id": "rbxassetid://128657022762875",
+  "stamp": "204776:1798608202",
+  "time": "2026-12-30 00:31"
+ },
+ "petg_VoyagerAlbatross": {
+  "id": "rbxassetid://75347878601784",
+  "stamp": "154136:1798608102",
+  "time": "2026-12-30 00:31"
+ },
+ "petg_WindBunny": {
+  "id": "rbxassetid://101096325777429",
+  "stamp": "184136:1798608041",
+  "time": "2026-12-30 00:31"
+ },
+ "petg_ZephyrDragonfly": {
+  "id": "rbxassetid://72007568188737",
+  "stamp": "185826:1798608050",
+  "time": "2026-12-30 00:31"
+ },
+ "pet_AuroraWyrm": {
+  "id": "rbxassetid://74269679732166",
+  "stamp": "204082:1798607185",
+  "time": "2026-12-30 00:07"
+ },
+ "pet_ZeusEagle": {
+  "id": "rbxassetid://129059423814024",
+  "stamp": "163071:1798607028",
+  "time": "2026-12-30 00:07"
+ },
+ "pet_FrostMammoth": {
+  "id": "rbxassetid://125154499932107",
+  "stamp": "187322:1798607164",
+  "time": "2026-12-30 00:07"
+ },
+ "pet_SunScarab": {
+  "id": "rbxassetid://75046988641607",
+  "stamp": "222720:1798607162",
+  "time": "2026-12-30 00:07"
+ },
+ "pet_WinterEgg": {
+  "id": "rbxassetid://98721639319107",
+  "stamp": "192786:1798607187",
+  "time": "2026-12-30 00:07"
+ },
+ "pet_CloudPuppy": {
+  "id": "rbxassetid://118378575251393",
+  "stamp": "203796:1798606106",
+  "time": "2026-12-30 00:07"
+ },
+ "pet_CloudSlime": {
+  "id": "rbxassetid://123414577615263",
+  "stamp": "220742:1798606109",
+  "time": "2026-12-30 00:07"
+ },
+ "pet_CloverLadybug": {
+  "id": "rbxassetid://98612041012256",
+  "stamp": "161254:1798606112",
+  "time": "2026-12-30 00:07"
+ },
+ "pet_CoilSnail": {
+  "id": "rbxassetid://72308103606698",
+  "stamp": "219421:1798611529",
+  "time": "2026-12-30 01:21"
+ },
+ "pet_CometTadpole": {
+  "id": "rbxassetid://112309865472921",
+  "stamp": "173805:1798611537",
+  "time": "2026-12-30 01:21"
+ },
+ "pet_CosmicLion": {
+  "id": "rbxassetid://105118932710738",
+  "stamp": "223704:1798606119",
+  "time": "2026-12-30 00:07"
+ },
+ "pet_CraterGolem": {
+  "id": "rbxassetid://105133434584850",
+  "stamp": "225577:1798606122",
+  "time": "2026-12-30 00:07"
+ },
+ "pet_CrystalWhale": {
+  "id": "rbxassetid://102523278975086",
+  "stamp": "157204:1798606124",
+  "time": "2026-12-30 00:07"
+ },
+ "pet_CyberAlien": {
+  "id": "rbxassetid://105369784961609",
+  "stamp": "185895:1798606126",
+  "time": "2026-12-30 00:07"
+ },
+ "pet_DipperPelican": {
+  "id": "rbxassetid://83395322205280",
+  "stamp": "174266:1798611553",
+  "time": "2026-12-30 01:21"
+ },
+ "pet_SkyUnicorn": {
+  "id": "rbxassetid://75992140255153",
+  "stamp": "199841:1798611523",
+  "time": "2026-12-30 01:21"
+ },
+ "pet_SlumberKoala": {
+  "id": "rbxassetid://97651916298287",
+  "stamp": "205157:1798606264",
+  "time": "2026-12-30 00:07"
+ },
+ "pet_SnowPenguin": {
+  "id": "rbxassetid://117608637073300",
+  "stamp": "235087:1798611567",
+  "time": "2026-12-30 01:21"
+ },
+ "pet_SparkWolf": {
+  "id": "rbxassetid://86616167587304",
+  "stamp": "187683:1798606271",
+  "time": "2026-12-30 00:07"
+ },
+ "pet_SpectrumGlider": {
+  "id": "rbxassetid://75566792656435",
+  "stamp": "154161:1798606274",
+  "time": "2026-12-30 00:07"
+ },
+ "pet_SpiralNautilus": {
+  "id": "rbxassetid://139732569274107",
+  "stamp": "200197:1798611578",
+  "time": "2026-12-30 01:22"
+ },
+ "pet_StarclawCrab": {
+  "id": "rbxassetid://118773766758412",
+  "stamp": "207613:1798606281",
+  "time": "2026-12-30 00:07"
+ },
+ "pet_StarHamster": {
+  "id": "rbxassetid://108600202504797",
+  "stamp": "230958:1798606284",
+  "time": "2026-12-30 00:07"
+ },
+ "pet_StarlightPhoenix": {
+  "id": "rbxassetid://90009843648507",
+  "stamp": "178784:1798606287",
+  "time": "2026-12-30 00:07"
+ },
+ "pet_StaticHedgehog": {
+  "id": "rbxassetid://107188940772831",
+  "stamp": "221420:1798606289",
+  "time": "2026-12-30 00:07"
+ },
+ "pet_WindBunny": {
+  "id": "rbxassetid://134874045826772",
+  "stamp": "193188:1798606322",
+  "time": "2026-12-30 00:07"
+ },
+ "pet_ZephyrDragonfly": {
+  "id": "rbxassetid://76535112141022",
+  "stamp": "201937:1798606325",
+  "time": "2026-12-30 00:07"
+ },
+ "petg_AlienJelly": {
+  "id": "rbxassetid://101334348139863",
+  "stamp": "191722:1798608111",
+  "time": "2026-12-30 00:27"
+ },
+ "petg_AshVulture": {
+  "id": "rbxassetid://91689863286658",
+  "stamp": "133131:1798608145",
+  "time": "2026-12-30 00:27"
+ },
+ "petg_AstroCat": {
+  "id": "rbxassetid://89520735404755",
+  "stamp": "212950:1798608100",
+  "time": "2026-12-30 00:27"
+ },
+ "petg_AuroraStag": {
+  "id": "rbxassetid://91073135745475",
+  "stamp": "152237:1798608175",
+  "time": "2026-12-30 00:27"
+ },
+ "petg_BalloonPiglet": {
+  "id": "rbxassetid://125176855859113",
+  "stamp": "207509:1798612501",
+  "time": "2026-12-30 01:36"
+ },
+ "petg_BeamCow": {
+  "id": "rbxassetid://113522503106692",
+  "stamp": "193785:1798608191",
+  "time": "2026-12-30 00:27"
+ },
+ "petg_BlazePanda": {
+  "id": "rbxassetid://106164752261158",
+  "stamp": "204517:1798608147",
+  "time": "2026-12-30 00:27"
+ },
+ "petg_CinderSalamander": {
+  "id": "rbxassetid://115477656956235",
+  "stamp": "193607:1798608143",
+  "time": "2026-12-30 00:27"
+ },
+ "petg_LureAngler": {
+  "id": "rbxassetid://72226524171824",
+  "stamp": "185822:1798608196",
+  "time": "2026-12-30 00:29"
+ },
+ "petg_MagmaHound": {
+  "id": "rbxassetid://114185772022813",
+  "stamp": "197556:1798608151",
+  "time": "2026-12-30 00:29"
+ },
+ "petg_MechaDog": {
+  "id": "rbxassetid://90670184394202",
+  "stamp": "151145:1798608094",
+  "time": "2026-12-30 00:29"
+ },
+ "petg_MeteorManta": {
+  "id": "rbxassetid://130397545910232",
+  "stamp": "148899:1798608133",
+  "time": "2026-12-30 00:29"
+ },
+ "petg_MoonRabbit": {
+  "id": "rbxassetid://80824486798815",
+  "stamp": "163716:1798608117",
+  "time": "2026-12-30 00:29"
+ },
+ "petg_NebulaDragon": {
+  "id": "rbxassetid://125640949633971",
+  "stamp": "192619:1798612509",
+  "time": "2026-12-30 01:36"
+ },
+ "petg_NeonAxolotl": {
+  "id": "rbxassetid://94326651656471",
+  "stamp": "224277:1798608180",
+  "time": "2026-12-30 00:29"
+ },
+ "petg_NovaCaterpillar": {
+  "id": "rbxassetid://110591182655266",
+  "stamp": "184547:1798608131",
+  "time": "2026-12-30 00:29"
+ },
+ "petg_OrbitDrone": {
+  "id": "rbxassetid://127770841069421",
+  "stamp": "164980:1798608089",
+  "time": "2026-12-30 00:29"
+ },
+ "petg_PhotonMantis": {
+  "id": "rbxassetid://114757589876592",
+  "stamp": "194494:1798608189",
+  "time": "2026-12-30 00:29"
+ },
+ "pet_AmbrosiaBee": {
+  "id": "rbxassetid://121614066676436",
+  "stamp": "216870:1798607013",
+  "time": "2026-12-30 00:07"
+ },
+ "pet_HeraldRooster": {
+  "id": "rbxassetid://107138466250055",
+  "stamp": "197998:1798607017",
+  "time": "2026-12-30 00:07"
+ },
+ "pet_HalcyonKingfisher": {
+  "id": "rbxassetid://117458062593912",
+  "stamp": "158597:1798607020",
+  "time": "2026-12-30 00:07"
+ },
+ "pet_HerculesBeetle": {
+  "id": "rbxassetid://76153937565390",
+  "stamp": "177159:1798607024",
+  "time": "2026-12-30 00:07"
+ },
+ "pet_OracleDolphin": {
+  "id": "rbxassetid://135781784063998",
+  "stamp": "160980:1798607032",
+  "time": "2026-12-30 00:07"
+ },
+ "pet_MarbleCerberus": {
+  "id": "rbxassetid://97278204029262",
+  "stamp": "272567:1798612514",
+  "time": "2026-12-30 01:36"
+ },
+ "pet_PiscesTwins": {
+  "id": "rbxassetid://122323027593739",
+  "stamp": "215270:1798607040",
+  "time": "2026-12-30 00:08"
+ },
+ "pet_ScorpioScorpion": {
+  "id": "rbxassetid://136192383507141",
+  "stamp": "230646:1798607044",
+  "time": "2026-12-30 00:08"
+ },
+ "pet_TaurusBull": {
+  "id": "rbxassetid://126242078829624",
+  "stamp": "223030:1798612516",
+  "time": "2026-12-30 01:36"
+ },
+ "pet_PolarisBear": {
+  "id": "rbxassetid://111232894342221",
+  "stamp": "199940:1798607051",
+  "time": "2026-12-30 00:08"
+ },
+ "pet_CapricornSeagoat": {
+  "id": "rbxassetid://84655393721910",
+  "stamp": "174001:1798607054",
+  "time": "2026-12-30 00:08"
+ },
+ "pet_AriesRam": {
+  "id": "rbxassetid://83878641501493",
+  "stamp": "234687:1798611592",
+  "time": "2026-12-30 01:24"
+ },
+ "pet_ZenithGiraffe": {
+  "id": "rbxassetid://107701689536059",
+  "stamp": "167233:1798611595",
+  "time": "2026-12-30 01:24"
+ },
+ "pet_ClockworkCuckoo": {
+  "id": "rbxassetid://79856694963383",
+  "stamp": "242799:1798611598",
+  "time": "2026-12-30 01:24"
+ },
+ "pet_BygoneDodo": {
+  "id": "rbxassetid://120513423315392",
+  "stamp": "197807:1798611600",
+  "time": "2026-12-30 01:24"
+ },
+ "pet_PendulumAnkylo": {
+  "id": "rbxassetid://139445308759103",
+  "stamp": "166054:1798607068",
+  "time": "2026-12-30 00:08"
+ },
+ "pet_DialTriceratops": {
+  "id": "rbxassetid://113287628270129",
+  "stamp": "223157:1798607071",
+  "time": "2026-12-30 00:08"
+ },
+ "pet_SabreCub": {
+  "id": "rbxassetid://125093453295339",
+  "stamp": "229646:1798611602",
+  "time": "2026-12-30 01:24"
+ },
+ "pet_MillenniumCrane": {
+  "id": "rbxassetid://83148620161694",
+  "stamp": "199015:1798607076",
+  "time": "2026-12-30 00:08"
+ },
+ "pet_ParadoxPtero": {
+  "id": "rbxassetid://91668608849326",
+  "stamp": "194655:1798607079",
+  "time": "2026-12-30 00:08"
+ },
+ "pet_EpochMammoth": {
+  "id": "rbxassetid://119517083490467",
+  "stamp": "183021:1798607081",
+  "time": "2026-12-30 00:08"
+ },
+ "pet_RelicPlesio": {
+  "id": "rbxassetid://115818216809949",
+  "stamp": "161234:1798611604",
+  "time": "2026-12-30 01:24"
+ },
+ "pet_SapdropGecko": {
+  "id": "rbxassetid://93291060281475",
+  "stamp": "188928:1798607087",
+  "time": "2026-12-30 00:08"
+ },
+ "pet_DewdropCapybara": {
+  "id": "rbxassetid://128659479826215",
+  "stamp": "207277:1798611606",
+  "time": "2026-12-30 01:24"
+ },
+ "pet_FruitbeakToucan": {
+  "id": "rbxassetid://127722826390647",
+  "stamp": "194656:1798607093",
+  "time": "2026-12-30 00:08"
+ },
+ "pet_CoralFlamingo": {
+  "id": "rbxassetid://104290083226785",
+  "stamp": "173126:1798607124",
+  "time": "2026-12-30 00:09"
+ },
+ "pet_WishingStarfish": {
+  "id": "rbxassetid://122186938524984",
+  "stamp": "212836:1798607127",
+  "time": "2026-12-30 00:09"
+ },
+ "pet_HarlequinShrimp": {
+  "id": "rbxassetid://75629720343156",
+  "stamp": "222704:1798607130",
+  "time": "2026-12-30 00:09"
+ },
+ "pet_SunrayLionfish": {
+  "id": "rbxassetid://108511939155625",
+  "stamp": "235277:1798607133",
+  "time": "2026-12-30 00:09"
+ },
+ "pet_SirenManatee": {
+  "id": "rbxassetid://95260834473261",
+  "stamp": "255632:1798607137",
+  "time": "2026-12-30 00:09"
+ },
+ "pet_DaybreakSunfish": {
+  "id": "rbxassetid://83606882316284",
+  "stamp": "138798:1798611615",
+  "time": "2026-12-30 01:23"
+ },
+ "pet_EarthdiverBeaver": {
+  "id": "rbxassetid://93846638538660",
+  "stamp": "197876:1798607143",
+  "time": "2026-12-30 00:09"
+ },
+ "pet_LoomSpider": {
+  "id": "rbxassetid://94313921204721",
+  "stamp": "219960:1798612520",
+  "time": "2026-12-30 01:36"
+ },
+ "pet_NectarHummingbird": {
+  "id": "rbxassetid://88468833123299",
+  "stamp": "233424:1798607148",
+  "time": "2026-12-30 00:09"
+ },
+ "pet_DawnFalcon": {
+  "id": "rbxassetid://72814918497527",
+  "stamp": "179940:1798611616",
+  "time": "2026-12-30 01:23"
+ },
+ "petg_HeraldRooster": {
+  "id": "rbxassetid://117818068157027",
+  "stamp": "190469:1798608221",
+  "time": "2026-12-30 00:31"
+ },
+ "petg_HalcyonKingfisher": {
+  "id": "rbxassetid://88310766312799",
+  "stamp": "156111:1798608223",
+  "time": "2026-12-30 00:31"
+ },
+ "petg_HerculesBeetle": {
+  "id": "rbxassetid://101092797033583",
+  "stamp": "170017:1798608224",
+  "time": "2026-12-30 00:31"
+ },
+ "petg_ZeusEagle": {
+  "id": "rbxassetid://113165202104200",
+  "stamp": "159174:1798608228",
+  "time": "2026-12-30 00:31"
+ },
+ "petg_OracleDolphin": {
+  "id": "rbxassetid://116698154055867",
+  "stamp": "143404:1798608231",
+  "time": "2026-12-30 00:31"
+ },
+ "petg_MarbleCerberus": {
+  "id": "rbxassetid://120259824154854",
+  "stamp": "244056:1798612515",
+  "time": "2026-12-30 01:36"
+ },
+ "petg_PiscesTwins": {
+  "id": "rbxassetid://102239247499857",
+  "stamp": "193332:1798608234",
+  "time": "2026-12-30 00:33"
+ },
+ "petg_ScorpioScorpion": {
+  "id": "rbxassetid://126859716923482",
+  "stamp": "214569:1798608239",
+  "time": "2026-12-30 00:33"
+ },
+ "petg_TaurusBull": {
+  "id": "rbxassetid://137302062630269",
+  "stamp": "203403:1798612517",
+  "time": "2026-12-30 01:36"
+ },
+ "petg_PolarisBear": {
+  "id": "rbxassetid://112391917608077",
+  "stamp": "191582:1798608242",
+  "time": "2026-12-30 00:33"
+ },
+ "petg_CapricornSeagoat": {
+  "id": "rbxassetid://118746984587401",
+  "stamp": "167444:1798608244",
+  "time": "2026-12-30 00:33"
+ },
+ "petg_AriesRam": {
+  "id": "rbxassetid://83865975041428",
+  "stamp": "220863:1798611594",
+  "time": "2026-12-30 01:23"
+ },
+ "petg_ZenithGiraffe": {
+  "id": "rbxassetid://116033369178914",
+  "stamp": "151704:1798611596",
+  "time": "2026-12-30 01:25"
+ },
+ "petg_ClockworkCuckoo": {
+  "id": "rbxassetid://131457203373493",
+  "stamp": "228178:1798611599",
+  "time": "2026-12-30 01:25"
+ },
+ "petg_BygoneDodo": {
+  "id": "rbxassetid://112885459564790",
+  "stamp": "175200:1798611601",
+  "time": "2026-12-30 01:25"
+ },
+ "petg_PendulumAnkylo": {
+  "id": "rbxassetid://106441779465904",
+  "stamp": "146107:1798608255",
+  "time": "2026-12-30 00:33"
+ },
+ "petg_DialTriceratops": {
+  "id": "rbxassetid://127174939617818",
+  "stamp": "200827:1798608257",
+  "time": "2026-12-30 00:33"
+ },
+ "petg_SabreCub": {
+  "id": "rbxassetid://99019059564580",
+  "stamp": "205170:1798611603",
+  "time": "2026-12-30 01:25"
+ },
+ "petg_MillenniumCrane": {
+  "id": "rbxassetid://90868968934707",
+  "stamp": "194665:1798608262",
+  "time": "2026-12-30 00:33"
+ },
+ "petg_ParadoxPtero": {
+  "id": "rbxassetid://134026763328576",
+  "stamp": "182482:1798608264",
+  "time": "2026-12-30 00:33"
+ },
+ "petg_RunetailSquirrel": {
+  "id": "rbxassetid://129843146373694",
+  "stamp": "148586:1798608287",
+  "time": "2026-12-30 00:32"
+ },
+ "petg_BubblePuffer": {
+  "id": "rbxassetid://100680991265446",
+  "stamp": "172784:1798608289",
+  "time": "2026-12-30 00:32"
+ },
+ "petg_TidepoolPlatypus": {
+  "id": "rbxassetid://133864332057290",
+  "stamp": "188504:1798608291",
+  "time": "2026-12-30 00:32"
+ },
+ "petg_DeepjawCroc": {
+  "id": "rbxassetid://122335852001128",
+  "stamp": "180765:1798611614",
+  "time": "2026-12-30 01:25"
+ },
+ "petg_LanceSwordfish": {
+  "id": "rbxassetid://122233537276660",
+  "stamp": "172046:1798608296",
+  "time": "2026-12-30 00:32"
+ },
+ "petg_CoralFlamingo": {
+  "id": "rbxassetid://94709876912469",
+  "stamp": "157917:1798608298",
+  "time": "2026-12-30 00:32"
+ },
+ "petg_WishingStarfish": {
+  "id": "rbxassetid://109540424180427",
+  "stamp": "181223:1798608301",
+  "time": "2026-12-30 00:32"
+ },
+ "petg_HarlequinShrimp": {
+  "id": "rbxassetid://129097960292121",
+  "stamp": "201854:1798608302",
+  "time": "2026-12-30 00:32"
+ },
+ "petg_SunrayLionfish": {
+  "id": "rbxassetid://128360614493369",
+  "stamp": "203672:1798608304",
+  "time": "2026-12-30 00:32"
+ },
+ "petg_SirenManatee": {
+  "id": "rbxassetid://74231922035209",
+  "stamp": "235809:1798608307",
+  "time": "2026-12-30 00:32"
+ },
+ "petg_DaybreakSunfish": {
+  "id": "rbxassetid://140368966096856",
+  "stamp": "122597:1798611615",
+  "time": "2026-12-30 01:24"
+ },
+ "petg_EarthdiverBeaver": {
+  "id": "rbxassetid://88633216443600",
+  "stamp": "178294:1798608311",
+  "time": "2026-12-30 00:32"
+ },
+ "petg_LoomSpider": {
+  "id": "rbxassetid://120891478711215",
+  "stamp": "205421:1798612521",
+  "time": "2026-12-30 01:36"
+ },
+ "petg_NectarHummingbird": {
+  "id": "rbxassetid://130016449287158",
+  "stamp": "216070:1798608316",
+  "time": "2026-12-30 00:32"
+ },
+ "petg_DawnFalcon": {
+  "id": "rbxassetid://132342751534268",
+  "stamp": "160251:1798611617",
+  "time": "2026-12-30 01:24"
+ },
+ "petg_StarhopKangaroo": {
+  "id": "rbxassetid://71994824604294",
+  "stamp": "182677:1798608320",
+  "time": "2026-12-30 00:33"
+ },
+ "petg_SunbaskIguana": {
+  "id": "rbxassetid://106582439995767",
+  "stamp": "185608:1798608322",
+  "time": "2026-12-30 00:33"
+ },
+ "petg_RadiantLlama": {
+  "id": "rbxassetid://127179067420544",
+  "stamp": "179463:1798608325",
+  "time": "2026-12-30 00:33"
+ },
+ "petg_SunScarab": {
+  "id": "rbxassetid://127216456839549",
+  "stamp": "196954:1798608328",
+  "time": "2026-12-30 00:33"
+ },
+ "petg_FrostMammoth": {
+  "id": "rbxassetid://138678600990997",
+  "stamp": "174976:1798608333",
+  "time": "2026-12-30 00:33"
+ },
+ "petg_SnowLeopard": {
+  "id": "rbxassetid://88986091188825",
+  "stamp": "215247:1798608335",
+  "time": "2026-12-30 00:33"
+ },
+ "petg_RimeWolf": {
+  "id": "rbxassetid://85818656589979",
+  "stamp": "208272:1798611619",
+  "time": "2026-12-30 01:24"
+ },
+ "petg_SnowOwlKnight": {
+  "id": "rbxassetid://100201129786926",
+  "stamp": "170056:1798608340",
+  "time": "2026-12-30 00:33"
+ },
+ "petg_KrampusRam": {
+  "id": "rbxassetid://121435968088821",
+  "stamp": "248087:1798608342",
+  "time": "2026-12-30 00:33"
+ },
+ "petg_FrozenHydra": {
+  "id": "rbxassetid://76568119867412",
+  "stamp": "171713:1798612524",
+  "time": "2026-12-30 01:36"
+ },
+ "petg_BlizzardTitan": {
+  "id": "rbxassetid://139346069599829",
+  "stamp": "207047:1798608348",
+  "time": "2026-12-30 00:33"
+ },
+ "petg_AuroraWyrm": {
+  "id": "rbxassetid://114902660415688",
+  "stamp": "184264:1798608351",
+  "time": "2026-12-30 00:33"
+ },
+ "pet_BlossomSloth": {
+  "id": "rbxassetid://118703659798324",
+  "stamp": "203458:1798607096",
+  "time": "2026-12-30 00:12"
+ },
+ "pet_SunfurMonkey": {
+  "id": "rbxassetid://91244705834141",
+  "stamp": "178611:1798612518",
+  "time": "2026-12-30 01:36"
+ },
+ "pet_LanternFirefly": {
+  "id": "rbxassetid://102016003384105",
+  "stamp": "219364:1798607102",
+  "time": "2026-12-30 00:12"
+ },
+ "pet_LeafsailAnt": {
+  "id": "rbxassetid://73072569103072",
+  "stamp": "206245:1798611609",
+  "time": "2026-12-30 01:23"
+ },
+ "pet_CrownQuetzal": {
+  "id": "rbxassetid://93166089199527",
+  "stamp": "185944:1798611611",
+  "time": "2026-12-30 01:23"
+ },
+ "pet_RunetailSquirrel": {
+  "id": "rbxassetid://99313750257137",
+  "stamp": "153531:1798607110",
+  "time": "2026-12-30 00:12"
+ },
+ "pet_BubblePuffer": {
+  "id": "rbxassetid://81057089131718",
+  "stamp": "194392:1798607112",
+  "time": "2026-12-30 00:12"
+ },
+ "pet_TidepoolPlatypus": {
+  "id": "rbxassetid://112618235530320",
+  "stamp": "203496:1798607115",
+  "time": "2026-12-30 00:12"
+ },
+ "pet_DeepjawCroc": {
+  "id": "rbxassetid://122997782174006",
+  "stamp": "182970:1798611613",
+  "time": "2026-12-30 01:23"
+ },
+ "pet_LanceSwordfish": {
+  "id": "rbxassetid://72990812057006",
+  "stamp": "198466:1798607120",
+  "time": "2026-12-30 00:12"
+ },
+ "petg_EpochMammoth": {
+  "id": "rbxassetid://119499300675213",
+  "stamp": "160697:1798608266",
+  "time": "2026-12-30 00:33"
+ },
+ "petg_RelicPlesio": {
+  "id": "rbxassetid://126235572493975",
+  "stamp": "149455:1798611605",
+  "time": "2026-12-30 01:25"
+ },
+ "petg_SapdropGecko": {
+  "id": "rbxassetid://132201898900016",
+  "stamp": "189096:1798608270",
+  "time": "2026-12-30 00:33"
+ },
+ "petg_DewdropCapybara": {
+  "id": "rbxassetid://138950778762139",
+  "stamp": "183621:1798611607",
+  "time": "2026-12-30 01:25"
+ },
+ "petg_FruitbeakToucan": {
+  "id": "rbxassetid://102488062669185",
+  "stamp": "175808:1798608274",
+  "time": "2026-12-30 00:33"
+ },
+ "petg_BlossomSloth": {
+  "id": "rbxassetid://133763497838024",
+  "stamp": "184772:1798608276",
+  "time": "2026-12-30 00:32"
+ },
+ "petg_SunfurMonkey": {
+  "id": "rbxassetid://99236148393245",
+  "stamp": "167136:1798612519",
+  "time": "2026-12-30 01:36"
+ },
+ "petg_LanternFirefly": {
+  "id": "rbxassetid://76154802708283",
+  "stamp": "199905:1798608280",
+  "time": "2026-12-30 00:32"
+ },
+ "petg_LeafsailAnt": {
+  "id": "rbxassetid://94510658096669",
+  "stamp": "197930:1798611611",
+  "time": "2026-12-30 01:25"
+ },
+ "petg_CrownQuetzal": {
+  "id": "rbxassetid://89172444660925",
+  "stamp": "181877:1798611612",
+  "time": "2026-12-30 01:25"
+ },
+ "pet_StarhopKangaroo": {
+  "id": "rbxassetid://126611298097888",
+  "stamp": "200399:1798607154",
+  "time": "2026-12-30 00:13"
+ },
+ "pet_SunbaskIguana": {
+  "id": "rbxassetid://112351371587388",
+  "stamp": "210220:1798607156",
+  "time": "2026-12-30 00:13"
+ },
+ "pet_RadiantLlama": {
+  "id": "rbxassetid://108029524287860",
+  "stamp": "201453:1798607159",
+  "time": "2026-12-30 00:13"
+ },
+ "pet_SnowLeopard": {
+  "id": "rbxassetid://89515613732388",
+  "stamp": "220719:1798607167",
+  "time": "2026-12-30 00:13"
+ },
+ "pet_RimeWolf": {
+  "id": "rbxassetid://128863715683784",
+  "stamp": "226805:1798611618",
+  "time": "2026-12-30 01:23"
+ },
+ "pet_SnowOwlKnight": {
+  "id": "rbxassetid://86587201681805",
+  "stamp": "185460:1798607173",
+  "time": "2026-12-30 00:13"
+ },
+ "pet_KrampusRam": {
+  "id": "rbxassetid://101319407861085",
+  "stamp": "262509:1798607176",
+  "time": "2026-12-30 00:13"
+ },
+ "pet_FrozenHydra": {
+  "id": "rbxassetid://113828978357466",
+  "stamp": "174823:1798612523",
+  "time": "2026-12-30 01:36"
+ },
+ "pet_BlizzardTitan": {
+  "id": "rbxassetid://89079920681342",
+  "stamp": "220613:1798607182",
+  "time": "2026-12-30 00:13"
+ },
+ "petg_AmbrosiaBee": {
+  "id": "rbxassetid://133758493249881",
+  "stamp": "193023:1798608218",
+  "time": "2026-12-30 00:31"
+ },
+ "icon_save3": {
+  "id": "rbxassetid://136378172800749",
+  "stamp": "267471:1798608315",
+  "time": "2026-12-30 00:25"
  }
 }

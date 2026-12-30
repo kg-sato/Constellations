@@ -24,7 +24,7 @@ CELL = 0.1                                          # studs, in the film
 VOID = -99.0                                       # nothing there
 STANDS_ON = re.compile(r"(Body|Chest|Shell|Roof|Neck|Head|Crown|Arm|Fore|Case)\d?[LR]?$")
 COST = {"Head": 0.35, "Crown": 0.35, "Neck": 0.15, "Arm": 0.5, "Fore": 0.8}      # against the back
-PART = {"RelicPlesio": "Roof", "AuroraWyrm": "Neck", "HollyCardinal": "Head", "RunetailSquirrel": "Head", "ScorpioScorpion": "Tail", "HerculesBeetle": "Wing", "CoralFlamingo": "Wing"}      # chosen by eye
+PART = {"RelicPlesio": "Roof", "AuroraWyrm": "Neck", "HollyCardinal": "Head", "RunetailSquirrel": "Head", "ScorpioScorpion": "Tail", "HerculesBeetle": "Wing", "CoralFlamingo": "Wing", "SunfurMonkey": "Mane", "DawnFalcon": "Wing"}      # chosen by eye
 LENS = np.array([-0.68, 0.12, -0.72])               # from the creature to the last lens
 FEET = {4: 0.64, 14: 1}                             # degrees his legs are apart: how far each foot, a stud wide, is from the middle then
 # he: the boxes of a man with his arms held out (centre, half size), his feet at 0, his front -Z; the first two are his legs
@@ -89,6 +89,8 @@ def measure(pid):
     s = min(5.4 / high, 7.2 / max(wide, long))      # as in FusionWays: begin
     least = 2.1 * s
     b = (least * max(least, min(12 / high, 20 / max(wide, long)))) ** 0.5
+    info = json.loads((DIR / f"{pid}.json").read_text())
+    aloft = {p["name"] for p in info["parts"] if p["name"] in info.get("own", ()) and p.get("motion") in ("reign", "float", "spin", "orbit", "sway")}       # what hovers carries nobody (_hover.py)
     names, tris = list(parts), np.concatenate(list(parts.values())) * b
     owner = np.repeat(np.arange(len(names)), [len(t) for t in parts.values()])
     top, who, low = raster(tris[:, :, [0, 2, 1]])
@@ -120,7 +122,7 @@ def measure(pid):
         if len(near) == 0:
             continue
         part = re.sub("(Glow|Face)$", "", names[np.bincount(near).argmax()])
-        if not (part.startswith(PART[pid]) if pid in PART else STANDS_ON.match(part)):
+        if part in aloft or not (part.startswith(PART[pid]) if pid in PART else STANDS_ON.match(part)):
             continue
         gap = np.clip(ground - feet, 0, 1.5).mean()                                      # what is under his soles is not there
         up = lambda a, over: np.clip(a - ground - over, 0, 3).mean()                      # noqa: E731  what stands up into him

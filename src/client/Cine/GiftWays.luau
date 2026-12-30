@@ -78,8 +78,9 @@ local function pack(w, kit, K)
 	w.rare, w.reveal = Sets.RarityColor(best and best.Rarity), rarity(best).Reveal
 	w.power, w.extra, w.acts, w.mine, w.now, w.real = 0, {}, {}, {}, 0, 0
 	w.tug = { k = 0, jerk = 0, power = 0, at = -9, side = 1, taps = 0, seen = 0, hop = 0, up = 0, open = 0, far = 0, real = 0, from = 0, peak = 0, gone = false }
-	Sets.Paint(S.wrap, skin[1])
-	Sets.Paint(S.rib, skin[2])
+	for i, list in { S.wrap, S.rib, S.orn, S.gem } do
+		Sets.Paint(list, skin[i])
+	end
 	Sets.Paint(S.star, skin[2]:Lerp(WHITE, 0.2))
 	for _, b in S.cloth do
 		b.Color, b.Enabled = ColorSequence.new(skin[2]:Lerp(WHITE, 0.08)), true
@@ -143,13 +144,13 @@ local function book()
 end
 
 -- the prompt, as in SetsGift: as many presses, as long
-local function ask(w, cue)
+local function ask(w, cue, at) -- at = where on the screen, else as in SetsGift
 	local K, PULL = w.K, w.kit.PULL
 	cue(0, { Sfx = "CueGift", Real = true, Opts = { Land = K.pull + K.burst - w.hold + PULL * FilmSpeed.Rate() } }) -- as if nobody pressed; it is aimed again when the ribbon gives
 	cue(K.pull, { Sfx = "RibbonUnwrap", Do = function(film)
 		local g = w.tug
 		g.from = film.Real
-		g.q = QteUI.Start({ Kind = "Mash", At = UDim2.fromScale(0.5, 0.74), Seconds = PULL, Need = 10, OnTap = function()
+		g.q = QteUI.Start({ Kind = "Mash", At = at or UDim2.fromScale(0.5, 0.74), Seconds = PULL, Need = 10, OnTap = function()
 			g.taps += 1
 		end })
 	end })
@@ -225,7 +226,7 @@ local function tell(w, cue, cheer)
 			end
 		end
 		w.FX.Burst("GiftCheer", function()
-			return FXKit.layers(R.confetti(30, w.skin[1], w.skin[2], 40), R.twinkles(10))
+			return FXKit.layers(w.kit.paper(30, w.skin[1], w.skin[2]), R.twinkles(10))
 		end, cheer(), w.rare, 1)
 	end })
 	local length = K.Length + named - K.named
@@ -605,7 +606,7 @@ function Run.Film(w, kit)
 	local function stage(v)
 		return w.Space * STAGE2 * v
 	end
-	ask(w, cue)
+	ask(w, cue, UDim2.fromScale(0.8, 0.7)) -- (beside him and clear of who looks out under the lid)
 	sound(0, "BedSky")
 	sound(0.1, "CrowdPets", { Volume = 0.5 })
 	sound(K.over - 0.1, "WhooshBig", { Volume = 0.8 })
@@ -662,7 +663,7 @@ function Run.Film(w, kit)
 	end })
 	sound(K.bow, "PillowPat", { Pitch = 1.4 })
 	local named, length, settle = tell(w, cue, function()
-		return stage(V((right - left) / 2, H + 3, -1))
+		return stage(V((right - left) / 2, 2, -9)) -- (behind them)
 	end)
 	w.named0, w.free = named, named + 0.86 -- the rarest pulls the ribbon off him
 	sound(named + 0.02, "RibbonUnwrap")
@@ -701,7 +702,7 @@ function Run.Film(w, kit)
 			return w.Space * (base * (a:Lerp(b, u) + V(0, (if w.hangs then hop(w, w.Film.T, far) else LIFT) + 44 + 52 * math.sin(AJAR * (1 + u)), SEAT.Z)))
 		end
 	end
-	shot(K.pull - 0.05, { Cam = behind(V(0.6, 2.8, 10.5), V(5, -2.5, 28)), Look = behind(V(0.9, 2.5, 0), V(5, -4.5, 0)), Mm = 18, Hand = 0.4 })
+	shot(K.pull - 0.05, { Cam = behind(V(0.8, 2.8, 9.5), V(4.6, 0.6, 15.5)), Look = behind(V(1.6, 2.2, 0), V(4.4, -0.9, 0)), Mm = 18, Hand = 0.4 }) -- (from twice as far he was a dot over a pillar of gold)
 	-- 4: it comes at the lens, trips and falls on its face; he whirls past
 	shot(K.trip, { Cam = { V(-35, 2.4, -50), V(-31, 3.4, -53) }, Look = { V(6, 40, 40), V(14, 22, 0), V(10, 14, -20) }, Mm = 19, Hand = 0.6, Ease = "Linear" })
 	-- 5: the mouth of the box, and who comes out of it
@@ -1024,19 +1025,16 @@ local OVER, PAST = V(8, 23, 17), V(3.4, -4, -6) -- the lens and its aim at the e
 -- the bunch, from the middle of the box: at both sides of him, behind him, over him. They go in the order of BANG, three stay
 local BUNCH = { V(-10, 84, 0), V(-4.5, 88.5, -6), V(5.5, 87.5, -6), V(11, 83.5, -1), V(-8.5, 75.5, -7), V(8.5, 75, -7), V(0.5, 79, -9), V(-7.5, 94.5, 2), V(1.5, 97, -2), V(9, 94, 2), V(-13, 92.5, 7), V(14, 92, 7), V(-3, 104.5, -3), V(5.5, 105, -3), V(1, 111, 1) }
 local BANG = { 4, 11, 5, 12, 1, 6, 10, 2, 7, 8, 3, 9 }
--- the cords of these swing out to the side on their way down: straight ones ran through the balloons under them (reckoned out beforehand)
-local ROUND = { [2] = V(1.9, 0, 0.5), [3] = V(-2, 0, 3.5), [8] = V(7.1, 0, 7.1), [10] = V(-3, 0, 5.2), [13] = V(-2.8, 0, 2.8), [14] = V(3.5, 0, 2), [15] = V(-1.6, 0, 5.8) }
+-- how far each cord swings out on its way down: round the balloons under it, and never between him and the lens (reckoned out beforehand)
+local ROUND = { V(-6, 0, -2), V(3.9, 0, 1), V(-4, 0, 0), V(6, 0, -2), V(-6, 0, -3), V(6, 0, -3), V(5, 0, -4), V(13, 0, 0), V(4, 0, 0), V(-10, 0, 0), V(-7, 0, -3), V(7, 0, -3), V(-3.5, 0, 3.5), V(3.5, 0, 2), V(-6.9, 0, 4) }
 -- a shine in three steps, each let into the face of the blocks it lies on: size, place
 local SHINE = { { V(1, 2, 0.3), V(-1.5, 2, 3.95), 0.8 }, { V(1, 1, 0.3), V(-1.5, 3.5, 2.95), 0.9 }, { V(1, 1, 0.3), V(-2.5, 2.5, 2.95), 0.6 } }
-local TIE = V(0, 56, 0) -- where all cords are tied, over the lid
+local TIE = V(0, 51.5, 0) -- where all cords are tied: the knot of its bow
 
 -- a cord from its balloon's knot to TIE, both in the bunch's space: it leaves the knot downwards, and the bow takes the rest
 local function cord(b, knot)
 	local long = (knot - TIE).Magnitude
 	local out, into = V(0, -0.33 * long, 0) + b.round, V(0, -0.3 * long, 0) - 0.6 * b.round
-	if b.round == Vector3.zero then -- nothing in its way: hardly a bend
-		out, into = out:Lerp((TIE - knot) / 3, 0.65), into:Lerp((TIE - knot) / 3, 0.65)
-	end
 	local a, z = b.cord.Attachment0, b.cord.Attachment1
 	a.CFrame, z.CFrame = CFrame.lookAlong(knot, out, V(1, 0, 0)) * ANG(0, PI / 2, 0), CFrame.lookAlong(TIE, into, V(1, 0, 0)) * ANG(0, PI / 2, 0)
 	b.cord.CurveSize0, b.cord.CurveSize1 = out.Magnitude, into.Magnitude
@@ -1175,13 +1173,13 @@ function Float.Film(w, kit)
 			q.Material, q.Color, q.Size, q.CFrame, q.Parent = Enum.Material.SmoothPlastic, e[2], e[1], w.Space * GONE, w.Folder
 			table.insert(w.parts, q)
 		end
-		b.round, b.cord = ROUND[i] or V(0, 0, 0), Instance.new("Beam")
+		b.round, b.cord = ROUND[i], Instance.new("Beam")
 		for k = 0, 1 do
 			local a = Instance.new("Attachment")
 			a.Parent = w.cords
 			b.cord["Attachment" .. k] = a
 		end
-		b.cord.Width0, b.cord.Width1, b.cord.FaceCamera, b.cord.Segments, b.cord.LightInfluence = 0.2, 0.13, true, 14, 0
+		b.cord.Width0, b.cord.Width1, b.cord.FaceCamera, b.cord.Segments, b.cord.LightInfluence = 0.15, 0.1, true, 18, 0
 		b.cord.Color, b.cord.Transparency, b.cord.Parent = ColorSequence.new(color:Lerp(WHITE, 0.55), Color3.fromRGB(214, 200, 236)), NumberSequence.new(0), w.cords
 		w.bunch[i] = b
 	end
@@ -1267,7 +1265,7 @@ function Float.Film(w, kit)
 		end })
 	end
 	local named, length, settle = tell(w, cue, function()
-		return at3(V(mid + 4, H + 1, EDGE + 6))
+		return at3(V(mid + 9, 2, EDGE - 9)) -- (behind them)
 	end)
 	w.sees = named - 0.4 -- he opens his eyes, looks up, looks at who carries it
 	if star then

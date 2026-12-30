@@ -25,6 +25,19 @@ function M.Place(env: any, at: Vector3, dir: Vector3?, spin: CFrame?)
 	env.PetAt(cf)
 end
 
+-- how much of a small thing that flies about may be there, 0..1, at a set point: nothing within `least` studs of the lens, and with `faces`
+-- nothing nearer to it than the pet and the player either (2026-12-29: leaves and petals lay over the picture and over their faces)
+function M.Clear(env: any, at: Vector3, least: number, faces: boolean?): number
+	local eye = env.Space:PointToObjectSpace((workspace.CurrentCamera :: Camera).CFrame.Position)
+	local d = (at - eye).Magnitude
+	local from = least
+	if faces then
+		local pet = (env.Rare.petAt or env.Marks.Pet) - eye
+		from = math.max(from, math.min(pet.Magnitude, 40), math.min((env.Marks.Avatar - eye).Magnitude, 40))
+	end
+	return math.clamp((d - from) / 3, 0, 1)
+end
+
 -- the little bounces after it lands at second `land`: how high it is off the ground
 function M.Bounce(w: number, land: number, high: number): number
 	local a, b = Kit.seg(w, land, land + 0.34), Kit.seg(w, land + 0.34, land + 0.55)

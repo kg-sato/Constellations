@@ -269,8 +269,8 @@ function Bundle.Film(w)
 			st.pvc.SetRevealPose(pet.m, "hop")
 		end
 		FX.Burst("BundleCheer", function()
-			return FXKit.layers(R.confetti(30, GOLD, WHITE, 40), R.twinkles(12))
-		end, w.Space * (STONE + V(w.mid, 9, 3)), GOLD, 1)
+			return FXKit.layers(Kit.paper(30, GOLD, WHITE), R.twinkles(12))
+		end, w.Space * (STONE + V(w.mid, 1, -9)), GOLD, 1) -- (behind them)
 	end })
 	sound(named + 0.1, "PetJoy", { Volume = 0.6 })
 	w.named = named

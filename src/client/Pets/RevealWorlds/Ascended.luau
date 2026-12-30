@@ -77,9 +77,12 @@ function World.Prepare(env: any)
 		r.puffs[i] = { p = set:Piece(if i % 2 == 0 then "PuffA" else "PuffB", { World = "Shared", Scale = 2.6 + 2.4 * Kit.rnd(i, 2), Color = RGB(214, 228, 255) }), at = V(math.sin(a) * d, -46 - 16 * Kit.rnd(i, 3), math.cos(a) * d), a = i * 1.3 }
 	end
 	r.gate = {}
-	for i = 1, 5 do -- the lid of the storm he comes out through
-		local a = i / 5 * math.tau
-		r.gate[i] = { p = set:Piece(if i % 2 == 0 then "PuffA" else "PuffB", { World = "Shared", Scale = 1.5, Color = RGB(196, 208, 238) }), at = V(math.sin(a) * 27, 66 + 3 * (i % 3), math.cos(a) * 27), a = i * 2.1 }
+	-- the lid of the storm he comes out through: heaps of soft blocks well under the lens (five large lumps right beside it showed one bare blue side each)
+	local lid = if env.Phone then 12 else 21
+	for i = 1, lid do
+		local a = (i + 0.5 * Kit.rnd(i, 5)) / lid * math.tau
+		local d, k = 25 + 9 * Kit.rnd(i, 6) + 5 * (i % 2), Kit.rnd(i, 7)
+		r.gate[i] = { p = set:Piece(if i % 2 == 0 then "PuffA" else "PuffB", { World = "Shared", Scale = 0.55 + 0.45 * k, Material = Enum.Material.Neon, Color = RGB(100, 110, 138):Lerp(RGB(124, 132, 154), Kit.rnd(i, 8)) }), at = V(math.sin(a) * d, 45 + 9 * k + 3 * (i % 2), math.cos(a) * d), a = i * 2.1 }
 	end
 	local plumes = if env.Phone then 5 else 7
 	for pair = 1, 3 do
@@ -320,7 +323,7 @@ function World.Step(env: any, film: any, dt: number)
 	end
 	for _, q in r.gate do
 		if shot == "climb" then
-			set:Put(q.p, CFrame.new(q.at) * CFrame.Angles(0, q.a, 0))
+			set:Put(q.p, CFrame.new(q.at + V(0, 0.8 * math.sin(w * 1.1 + q.a), 0)) * CFrame.Angles(0, q.a, 0))
 		else
 			set:Hide(q.p)
 		end

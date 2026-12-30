@@ -25,6 +25,8 @@ local POSES: { [string]: { [string]: Vector3 } } = {
 	punch = { Waist = V(8, 26), Neck = V(38, -18), LArm = V(-34, 0, -18), RArm = V(174, 0, 2), LElbow = V(108), RElbow = V(0), LLeg = V(-6, 0, -4), RLeg = V(20, 0, 4), LKnee = V(-10), RKnee = V(-64) },
 	-- on his back, falling away from what he reaches for
 	lost = { Waist = V(-14, 8), Neck = V(14), LArm = V(62, 0, -58), RArm = V(98, 0, 10), LElbow = V(38), RElbow = V(4), LLeg = V(44, 0, -16), RLeg = V(20, 0, 12), LKnee = V(-52), RKnee = V(-22) },
+	-- the same from the front: the right hand up to them, clear of his face, the other one clutching at the air
+	reaching = { Waist = V(-8, 0, 6), Neck = V(6, 0, -4), LArm = V(46, 0, -74), RArm = V(158, 0, 26), LElbow = V(52), RElbow = V(4), LLeg = V(40, 0, -18), RLeg = V(12, 0, 14), LKnee = V(-58), RKnee = V(-30) },
 	-- burning: forearms before his face, then one look past them
 	brace = { Waist = V(-6), Neck = V(18), LArm = V(138, 0, 26), RArm = V(130, 0, -28), LElbow = V(66), RElbow = V(70), LLeg = V(4, 0, -12), RLeg = V(-16, 0, 12), LKnee = V(-30), RKnee = V(-52) },
 	-- after: down on one knee, a fist in the ground, head hanging

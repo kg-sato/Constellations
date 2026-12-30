@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 
-from blockkit import Heap, export, lit, split  # noqa: E402
+from blockkit import OUT, Heap, export, lit, split  # noqa: E402
 
 DAY = ((160, 172, 242), (216, 226, 254), (222, 229, 255), (255, 255, 255))      # foot low, foot high, head low, head high
 DUSK = ((150, 120, 224), (206, 184, 246), (214, 194, 250), (255, 254, 255))     # under a golden light: rose and violet below
@@ -187,7 +187,7 @@ def wall(D=26.0, seed=4):
     r = np.random.default_rng(seed)
     ring_of = np.repeat(range(5), (4, 8, 9, 10, 13))             # he and the lens come close to the second and third ring: no big cubes there
     lumps = []                                                  # (x, y, z, size, cubes round it, small ones among those)
-    for ring, (rx, rz, n, s, y, m, few) in enumerate(((8, 7, 4, 17, -8, 8, 24), (27, 22, 8, 21, -4, 9, 30), (54, 43, 9, 33, 0, 14, 25), (92, 74, 10, 48, 2, 12, 9), (142, 110, 13, 60, 4, 7, 4))):
+    for ring, (rx, rz, n, s, y, m, few) in enumerate(((8, 7, 4, 17, -8, 8, 26), (27, 22, 8, 21, -4, 9, 42), (54, 43, 9, 33, 0, 14, 42), (92, 74, 10, 48, 2, 12, 9), (142, 110, 13, 60, 4, 7, 4))):
         for i in range(n):
             a = (i + .5 * (ring % 2)) / n * 2 * np.pi + .6 + r.uniform(-.07, .07)
             k = r.uniform(.96, 1.04)
@@ -239,6 +239,34 @@ def walled(w, most=26):
     return both
 
 
+TILE = 18                                                       # studs that vfx_cloudtile covers (tools/art/vfx_film_tiles.py)
+
+
+def tiled(path, mine):
+    """gives the pieces of the pack for which mine(name) holds a place on the tile of small soft cubes: laid on from the three sides, a corner for each.
+    Without the picture they look as before; a film lays it on (MeshPart.TextureID)"""
+    import relight as L
+    j, blob = L.read(path)
+    for i, node in enumerate(j["nodes"]):
+        if "mesh" not in node or not mine(node["name"]):
+            continue
+        for q in j["meshes"][node["mesh"]]["primitives"]:
+            a = q["attributes"]
+            keys = [k for k in a if not k.startswith("TEXCOORD")]
+            data, kinds = {k: L.get(j, blob, a[k]) for k in keys}, {k: j["accessors"][a[k]]["type"] for k in keys}
+            f = L.get(j, blob, q["indices"]).astype(int).reshape(-1, 3)
+            v = data["POSITION"]
+            n = np.abs(np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]))
+            side = np.repeat(n.argmax(1), 3)                    # which way the triangle looks: x, y (up) or z
+            both, at = np.unique(np.c_[f.reshape(-1), side], axis=0, return_inverse=True)
+            p, s = v[both[:, 0]], both[:, 1]
+            uv = np.c_[np.where(s == 0, p[:, 2], p[:, 0]), np.where(s == 1, p[:, 2], -p[:, 1])] / TILE + (.37 * i, .61 * i)
+            q["attributes"] = {k: L.put(j, blob, data[k][both[:, 0]], 5126, kinds[k], 34962) for k in keys}
+            q["attributes"]["TEXCOORD_0"] = L.put(j, blob, uv, 5126, "VEC2", 34962)
+            q["indices"] = L.put(j, blob, at.reshape(-1, 1), 5125, "SCALAR", 34963)
+    L.write(path, j, L.pack(j, blob))
+
+
 MAKE = {"Sea": lambda: sea(), "SeaFar": lambda: sea(seed=9, mounds=5, small=0, low=1, n=(4, 0)), "Tower1": lambda: tower(3), "Tower2": lambda: tower(8),
         "Bank": lambda: cumulus(215, 56, 46, 8), "Puff1": lambda: cumulus(43, 15, 13.2, 3), "Puff2": lambda: cumulus(30.5, 9.5, 7.6, 6, flip=True),
         "Thunderhead": thunderhead, "Wad1": lambda: wad(1), "Wad2": lambda: wad(2), "W14": step}
@@ -260,6 +288,7 @@ def main():
     if len(names) == len(MAKE):
         w = wall()
         export("FilmClouds", parts + [{"name": n, "mesh": m} for (n, _), m in zip(w, walled(w))])
+        tiled(os.path.join(os.path.dirname(OUT), "Cutscene", "FilmClouds.glb"), lambda n: n[1:].isdigit() or n[:3] == "Sea")
 
 
 if __name__ == "__main__":

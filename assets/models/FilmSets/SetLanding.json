@@ -39,42 +39,42 @@
     "LandCrack_Edge": {
      "tris": 872,
      "centre": [
-      2.0417,
+      2.1982,
       0.0,
-      -1.5307
+      -1.7843
      ],
      "size": [
-      80.2287,
+      92.9085,
       0.0,
-      80.5801
+      93.0536
      ],
      "glow": false
     },
     "LandCrack_GlowVein": {
      "tris": 872,
      "centre": [
-      2.0442,
+      2.2006,
       0.05,
-      -1.5271
+      -1.7806
      ],
      "size": [
-      80.1963,
+      92.876,
       0.0,
-      80.5716
+      93.0451
      ],
      "glow": true
     },
     "LandCrack_TintChips": {
      "tris": 3388,
      "centre": [
-      1.0451,
+      1.1602,
       0.02,
-      -2.0958
+      -2.3494
      ],
      "size": [
-      74.6242,
+      87.3866,
       0.9163,
-      76.2699
+      88.7434
      ],
      "glow": false
     }
@@ -194,6 +194,143 @@
     }
    },
    "tris": 930
+  },
+  "LandSlab1": {
+   "parts": {
+    "LandSlab1_TintTop": {
+     "tris": 234,
+     "centre": [
+      -0.1841,
+      1.045,
+      -0.0087
+     ],
+     "size": [
+      8.6086,
+      0.99,
+      5.661
+     ],
+     "glow": false
+    },
+    "LandSlab1_TintRock": {
+     "tris": 426,
+     "centre": [
+      -0.1339,
+      -0.4648,
+      -0.1092
+     ],
+     "size": [
+      8.3572,
+      2.0704,
+      5.3639
+     ],
+     "glow": false
+    }
+   },
+   "tris": 660
+  },
+  "LandSlab2": {
+   "parts": {
+    "LandSlab2_TintTop": {
+     "tris": 244,
+     "centre": [
+      0.0107,
+      1.045,
+      0.0154
+     ],
+     "size": [
+      8.3626,
+      0.99,
+      6.4404
+     ],
+     "glow": false
+    },
+    "LandSlab2_TintRock": {
+     "tris": 421,
+     "centre": [
+      0.319,
+      -0.4789,
+      -0.0254
+     ],
+     "size": [
+      8.0462,
+      2.0421,
+      6.5275
+     ],
+     "glow": false
+    }
+   },
+   "tris": 665
+  },
+  "LandSlab3": {
+   "parts": {
+    "LandSlab3_TintTop": {
+     "tris": 230,
+     "centre": [
+      0.0189,
+      1.045,
+      -0.0597
+     ],
+     "size": [
+      8.3409,
+      0.99,
+      6.1442
+     ],
+     "glow": false
+    },
+    "LandSlab3_TintRock": {
+     "tris": 384,
+     "centre": [
+      0.2814,
+      -0.5,
+      -0.2901
+     ],
+     "size": [
+      8.3075,
+      2.0,
+      5.6974
+     ],
+     "glow": false
+    }
+   },
+   "tris": 614
+  },
+  "LandGold": {
+   "parts": {
+    "LandGold_GlowGold": {
+     "tris": 2156,
+     "centre": [
+      0.0,
+      97.4,
+      0.0
+     ],
+     "size": [
+      183.5,
+      89.4,
+      45.4
+     ],
+     "glow": true
+    }
+   },
+   "tris": 2156
+  },
+  "LandGoldB": {
+   "parts": {
+    "LandGoldB_GlowGold": {
+     "tris": 1144,
+     "centre": [
+      0.0,
+      57.55,
+      0.0
+     ],
+     "size": [
+      183.5,
+      9.7,
+      44.6
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1144
   },
   "LandGrass1": {
    "parts": {

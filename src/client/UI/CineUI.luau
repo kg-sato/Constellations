@@ -153,6 +153,18 @@ function CineUI.HideTitle()
 	end
 end
 
+-- a wing film's name in the colour of its wings, by tier, where gold letters would sink into a gold picture or a dark one asks for more
+CineUI.WingPaint = {
+	[2] = hex("#2FB4FF"),
+	[7] = hex("#FFF36B"),
+	[9] = hex("#35F5A0"),
+	[10] = hex("#FF62F2"),
+	[11] = hex("#EE2A44"),
+	[13] = hex("#19DCD0"),
+	[14] = hex("#35D62E"),
+	[16] = hex("#FF3FB4"),
+}
+
 -- o: Line1, Line2, Pair, Beats
 function CineUI.Title(o)
 	if not gui then

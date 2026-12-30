@@ -458,7 +458,7 @@ function AirshipScreen.Build(body, _args, api)
 	local bh = math.max(tapPx, 0.12 * H)
 	local bw = math.min(3.1 * bh, 0.4 * sw)
 	WindowScene.Veil(scene, hex("#0B1030"), 0.05, 90, { 0, 0.45, 0.26, 1, 0.66, 1, 1, 0.3 }) -- the words and the bar stand out on every sky
-	local ship = shipView(scene, { 0.53, 0.49, 0.94, 0.86 }, 0.94 * sw / (0.86 * H), bag)
+	local ship = shipView(scene, { 0.53, 0.55, 0.94, 0.8 }, 0.94 * sw / (0.8 * H), bag) -- under the words
 	local nameText = words(scene, "Trip", at(sw, H, 2 * m, 1.6 * m, 0.72 * sw, 0.115 * H), true, true)
 	local whatText = words(scene, "What", at(sw, H, 2 * m, 1.6 * m + 0.12 * H, 0.66 * sw, math.max(0.062 * H, 15)), nil, true)
 	local openB = button(scene, "Open", at(sw, H, sw - 2 * m - bw, H - 2 * m - bh, bw, bh))
@@ -562,8 +562,10 @@ function AirshipScreen.Build(body, _args, api)
 		local gw = 0.975 * pw
 		local cols = math.max(3, gw // math.clamp(0.24 * H, 74, 128))
 		local places, cell = Kit.cellGrid(grid, cols, 1, gw, 0.95 * gh), (gw - 6) / cols
-		local none = words(back, "Empty", { 0.5, 0.5, 0.86, math.min(0.3, 34 / gh) })
-		none.Text = "No spare pets. Fly and save some!"
+		local none = words(back, "Empty", { 0.5, 0.34, 0.86, math.min(0.3, 0.09 * H / gh) }, true)
+		none.Text = "No spare pets"
+		local goB = button(back, "Go", { 0.5, 0.64, 0.6, headH / gh }) -- nothing to choose from: the one thing to do is to fly for some
+		paint(goB, "Go fly!", api.Close)
 		local own, made, ownKey = {}, {}, nil
 
 		local function place(c, i, e) -- what stands on place i: the pet e, an empty place, or the level that opens it
@@ -652,7 +654,8 @@ function AirshipScreen.Build(body, _args, api)
 			paint(bestB, "Best crew", if better then function()
 				setCrew(best)
 			end else nil)
-			none.Visible = #rest == 0
+			none.Visible, goB.Holder.Visible = #rest == 0, #rest == 0
+			bestB.Holder.Visible = better or #rest > 0
 			local key = table.concat(keys, "|")
 			if key ~= ownKey then
 				ownKey, own = key, rest

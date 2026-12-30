@@ -498,34 +498,72 @@
   "OlympusKingFore": {
    "parts": {
     "OlympusKingFore": {
-     "tris": 3758,
+     "tris": 780,
      "centre": [
       0.0,
-      -9.715,
+      -7.125,
       0.0
      ],
      "size": [
-      13.0228,
-      26.7036,
-      13.4278
+      12.4,
+      18.75,
+      12.4
      ],
      "glow": false
     }
    },
-   "tris": 3758
+   "tris": 780
+  },
+  "OlympusKingFist": {
+   "parts": {
+    "OlympusKingFist": {
+     "tris": 722,
+     "centre": [
+      -0.6946,
+      1.4599,
+      -1.1534
+     ],
+     "size": [
+      7.4491,
+      9.8802,
+      7.7069
+     ],
+     "glow": false
+    }
+   },
+   "tris": 722
+  },
+  "OlympusKingFistL": {
+   "parts": {
+    "OlympusKingFistL": {
+     "tris": 721,
+     "centre": [
+      0.6946,
+      1.4599,
+      -1.1534
+     ],
+     "size": [
+      7.4491,
+      9.8802,
+      7.7069
+     ],
+     "glow": false
+    }
+   },
+   "tris": 721
   },
   "OlympusKingSword": {
    "parts": {
     "OlympusKingSword": {
-     "tris": 2074,
+     "tris": 1850,
      "centre": [
       0.0,
-      20.2,
+      17.75,
       0.0
      ],
      "size": [
       18.2,
-      65.6,
+      70.5,
       5.6
      ],
      "glow": false
@@ -643,7 +681,7 @@
      "glow": true
     }
    },
-   "tris": 2434
+   "tris": 2210
   }
  }
 }

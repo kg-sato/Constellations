@@ -101,7 +101,18 @@ function World.Prepare(env: any)
 		r.wall[i] = { p = set:Piece(if (i + j) % 2 == 0 then "WaveA" else "WaveB", { Alpha = 0.2 }), side = side, j = j, x = side * (j * 58 - 29) }
 	end
 	r.crown = set:Piece("Crown", { Scale = 0.44, Alpha = 0.15, Color = RGB(172, 214, 240) })
-	env.Prop("RainbowArch", CFrame.new(0, -30, -560), 3.1)
+	r.bow = set:Piece("Rainbow", { Color = RGB(150, 150, 150) }) -- (Neon comes out brighter than its colour)
+	-- cloud high up behind the leap, and the pillar that stood in its way a little to the side
+	r.banks = {}
+	for i, c in { { -150, 40, -250, 0.46 }, { 128, 74, -270, 0.5 }, { -20, 148, -300, 0.4 }, { -150, 190, -290, 0.5 }, { 150, 206, -300, 0.52 }, { 236, 20, -230, 0.36 } } do
+		r.banks[i] = { p = set:Piece(if i % 2 == 0 then "BankA" else "BankB", { World = "Shared", Scale = c[4], Color = Takes.Tone(env, WHITE) }), at = V(c[1], c[2], c[3]), v = 5 - 2 * (i % 3) }
+	end
+	for _, p in env.Plain.Columns do
+		local at = env.Space:PointToObjectSpace(env.Plain.Home[p].Position)
+		if math.abs(at.X + 8) < 12 and math.abs(at.Z + 168) < 12 then
+			r.post = p
+		end
+	end
 	local spray = { tex = T.smoke, book = "once", life = NumberRange.new(1, 1.8), size = FXKit.seq({ 8, 22, 30 }), alpha = FXKit.fade(0.35, 0.1, 0.5), speed = NumberRange.new(10, 34), drag = 1, accel = V(0, -10, 0), spread = Vector2.new(40, 30),
 		color = FXKit.cs(WHITE, FOAM), light = 0.35, influence = 0.6, shape = Enum.ParticleEmitterShape.Box }
 	r.foot = set:Stream("Foot", V(300, 6, 26), spray)
@@ -256,6 +267,21 @@ function World.Step(env: any, film: any, dt: number)
 	-- the wall stands up out of the water behind the plain, then opens
 	S.Open(Kit.smooth(w, UP, AT.leap + 0.15), RGB(226, 242, 255))
 	S.Paint("Far", Takes.Tone(env, RGB(206, 234, 255)), Kit.smooth(w, UP, AT.leap))
+	if w > AT.leap - 0.4 then
+		set:Put(r.bow, CFrame.new(52, -26, -560))
+		if r.post and not r.moved then
+			r.moved = true
+			set:Move(r.post, r.post.CFrame + env.Space:VectorToWorldSpace(V(-74, 0, 0)))
+		end
+	end
+	for _, q in r.banks do -- their faces to the lens
+		if w > UP then
+			local at = q.at + V(if env.Calm then 0 else q.v * w, 0, 0)
+			set:Put(q.p, CFrame.lookAt(at, V(at.X * 2, at.Y * 2, at.Z * 2)))
+		else
+			set:Hide(q.p)
+		end
+	end
 	S.Paint("Columns", WHITE, Kit.smooth(w, UP + 0.1, AT.leap + 0.2))
 	S.Paint("Water", RGB(82, 148, 184), Kit.smooth(w, UP + 0.1, AT.leap + 0.2))
 	local pool = Kit.out(w, UP, AT.leap, 2)

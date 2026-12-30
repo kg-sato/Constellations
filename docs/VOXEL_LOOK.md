@@ -94,5 +94,12 @@ For another kind of animal: mark its places in its picture of `qa/refs_voxel/lar
 - **It is the animal of its name**: CloverLadybug is a ladybird, OracleDolphin a dolphin. `MOVED` in a recipe lets a creature stand otherwise than its carved twin, with its own joints, effect places and size.
 - `python tools/art/beasts_voxel/_beside.py <name> <Id>[:pattern] ...` shows old beside new.
 
+## 8e. What does not sit well hovers (the owner, 30 December: "If it dosnt look correct attached just take it off and hover like how you did with the capybara")
+- A thing that would stand on one point, be stuck into the skin or cut through fur, ears, horns or wings is a part of its own and hovers: clear of everything also while it moves (.1 of a unit at the least), centred where the eye expects it, near enough to belong to its creature. Its mounts, posts, straps and links go.
+- Motions: `reign` for what hangs over a head, for one banner or one spear, `float` for pairs and for what hangs beside the body, `spin` only for what is round from above.
+- Spears and arrows never stick in an animal: they hover beside the place, their point to the outside.
+- What is truly worn (collar, girdle, shield on the breast, plates on a shoulder) lies on the skin all round. A band of which only pieces look out of the coat is made larger.
+- `tools/art/beasts_voxel/_hover.py` holds it, one function for each creature; `_step.py <Id> pieces` lists the pieces of a creature with their boxes.
+
 ## 9. What stays ours
 Our 141 creatures with their ideas, moves and effects (docs/CREATURES.md), never the animals of the references; imposing, never cute, also the Commons. Our ladder from Common to Ascended with its heights. Every thing they already wear, finely cut as now. Part names, hinges, effect places and at most 30,000 triangles for the near model (owner, 28 December: "not using enough detail / triangles"; one part under 20,000) as in the brief. No runes, no religious signs.

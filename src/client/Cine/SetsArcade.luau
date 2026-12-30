@@ -99,8 +99,8 @@ local function Build(w)
 	-- the gate: a ring that turns, and a smaller one in it that turns the other way
 	S.rings = {}
 	for i, s in { 9, 4.6 } do
-		local k = WingStage.Kit(w, "ArcadeHex")
-		S.rings[i] = { kit = k, size = s, color = if i == 1 then rgb(116, 38, 122) else MINT } -- darker than the other lamps: his green wings hang before it
+		local k = WingStage.Kit(w, if i == 1 then "ArcadeGate" else "ArcadeHex")
+		S.rings[i] = { kit = k, size = s, color = if i == 1 then rgb(168, 60, 140) else MINT } -- as Neon it shines magenta, as bright as the green
 		k.TintPane.p.Transparency = i - 1
 	end
 	local function hexagon(ring, pane)

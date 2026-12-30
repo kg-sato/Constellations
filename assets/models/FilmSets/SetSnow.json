@@ -1,0 +1,461 @@
+{
+ "pack": "Snow",
+ "models": {
+  "Snow_HubSurround1": {
+   "parts": {
+    "Snow_HubSurround1": {
+     "tris": 2245,
+     "centre": [
+      0.0122,
+      23.6118,
+      0.3286
+     ],
+     "size": [
+      245.0366,
+      81.7888,
+      143.9474
+     ],
+     "glow": false
+    }
+   },
+   "tris": 2245
+  },
+  "Snow_HubSurround2": {
+   "parts": {
+    "Snow_HubSurround2": {
+     "tris": 2043,
+     "centre": [
+      0.0605,
+      27.7582,
+      -0.1718
+     ],
+     "size": [
+      164.9525,
+      80.6294,
+      124.9696
+     ],
+     "glow": false
+    }
+   },
+   "tris": 2043
+  },
+  "Snow_HubSurround3": {
+   "parts": {
+    "Snow_HubSurround3": {
+     "tris": 2106,
+     "centre": [
+      0.1176,
+      27.9297,
+      -0.1278
+     ],
+     "size": [
+      171.9412,
+      85.3729,
+      138.7101
+     ],
+     "glow": false
+    }
+   },
+   "tris": 2106
+  },
+  "Snow_HubSurround4": {
+   "parts": {
+    "Snow_HubSurround4": {
+     "tris": 1994,
+     "centre": [
+      0.2624,
+      28.4314,
+      -0.119
+     ],
+     "size": [
+      143.5192,
+      64.6571,
+      175.589
+     ],
+     "glow": false
+    }
+   },
+   "tris": 1994
+  },
+  "Snow_HubSurround5": {
+   "parts": {
+    "Snow_HubSurround5": {
+     "tris": 1759,
+     "centre": [
+      -2.8559,
+      26.1857,
+      -7.7122
+     ],
+     "size": [
+      124.6628,
+      63.2395,
+      149.873
+     ],
+     "glow": false
+    }
+   },
+   "tris": 1759
+  },
+  "Snow_HubSurround6": {
+   "parts": {
+    "Snow_HubSurround6": {
+     "tris": 3198,
+     "centre": [
+      -0.2304,
+      31.5801,
+      -0.1047
+     ],
+     "size": [
+      161.3165,
+      82.3104,
+      178.6899
+     ],
+     "glow": false
+    }
+   },
+   "tris": 3198
+  },
+  "Snow_HubSurround7": {
+   "parts": {
+    "Snow_HubSurround7": {
+     "tris": 2064,
+     "centre": [
+      -0.1174,
+      27.1373,
+      -0.1326
+     ],
+     "size": [
+      172.1006,
+      65.786,
+      157.3789
+     ],
+     "glow": false
+    }
+   },
+   "tris": 2064
+  },
+  "Snow_HubSurround8": {
+   "parts": {
+    "Snow_HubSurround8": {
+     "tris": 2093,
+     "centre": [
+      -0.0376,
+      29.2948,
+      -0.1216
+     ],
+     "size": [
+      157.5886,
+      69.4622,
+      123.9817
+     ],
+     "glow": false
+    }
+   },
+   "tris": 2093
+  },
+  "Snow_HubSurround9": {
+   "parts": {
+    "Snow_HubSurround9": {
+     "tris": 2196,
+     "centre": [
+      -0.4609,
+      22.894,
+      0.246
+     ],
+     "size": [
+      223.1135,
+      81.2263,
+      145.2153
+     ],
+     "glow": false
+    }
+   },
+   "tris": 2196
+  },
+  "Snow_HubSurroundN": {
+   "parts": {
+    "Snow_HubSurroundN": {
+     "tris": 2104,
+     "centre": [
+      0.0173,
+      18.2079,
+      0.3752
+     ],
+     "size": [
+      361.924,
+      47.2975,
+      133.3319
+     ],
+     "glow": false
+    }
+   },
+   "tris": 2104
+  },
+  "Snow_HubSurroundFar": {
+   "parts": {
+    "Snow_HubSurroundFar": {
+     "tris": 1291,
+     "centre": [
+      -0.1061,
+      15.6335,
+      0.0173
+     ],
+     "size": [
+      784.2348,
+      59.833,
+      785.6275
+     ],
+     "glow": false
+    }
+   },
+   "tris": 1291
+  },
+  "Snow_HubTreeRound": {
+   "parts": {
+    "Snow_HubTreeRound": {
+     "tris": 189,
+     "centre": [
+      0.0909,
+      6.6176,
+      0.1048
+     ],
+     "size": [
+      16.8033,
+      8.6658,
+      14.4483
+     ],
+     "glow": false
+    }
+   },
+   "tris": 189
+  },
+  "Snow_HubTreeTall": {
+   "parts": {
+    "Snow_HubTreeTall": {
+     "tris": 302,
+     "centre": [
+      0.131,
+      7.1069,
+      -0.0011
+     ],
+     "size": [
+      11.4327,
+      16.0075,
+      10.2286
+     ],
+     "glow": false
+    }
+   },
+   "tris": 302
+  },
+  "Snow_HubTreePine": {
+   "parts": {
+    "Snow_HubTreePine": {
+     "tris": 378,
+     "centre": [
+      0.0,
+      3.689,
+      0.0
+     ],
+     "size": [
+      13.9724,
+      17.7565,
+      13.9433
+     ],
+     "glow": false
+    }
+   },
+   "tris": 378
+  },
+  "Snow_HubTreeBlossom": {
+   "parts": {
+    "Snow_HubTreeBlossom": {
+     "tris": 270,
+     "centre": [
+      0.1648,
+      3.615,
+      0.0004
+     ],
+     "size": [
+      18.5817,
+      13.9255,
+      14.3717
+     ],
+     "glow": false
+    }
+   },
+   "tris": 270
+  },
+  "Snow_HubTreeOlive": {
+   "parts": {
+    "Snow_HubTreeOlive": {
+     "tris": 238,
+     "centre": [
+      0.0012,
+      3.1393,
+      0.0216
+     ],
+     "size": [
+      17.5088,
+      10.2701,
+      11.3411
+     ],
+     "glow": false
+    }
+   },
+   "tris": 238
+  },
+  "Snow_GateWall_2L": {
+   "parts": {
+    "Snow_GateWall_2L": {
+     "tris": 2094,
+     "centre": [
+      0.164,
+      21.6154,
+      -0.164
+     ],
+     "size": [
+      361.912,
+      809.1691,
+      121.912
+     ],
+     "glow": false
+    }
+   },
+   "tris": 2094
+  },
+  "Snow_GateWall_2R": {
+   "parts": {
+    "Snow_GateWall_2R": {
+     "tris": 3010,
+     "centre": [
+      -37.664,
+      21.6225,
+      0.0
+     ],
+     "size": [
+      536.912,
+      749.155,
+      122.24
+     ],
+     "glow": false
+    }
+   },
+   "tris": 3010
+  },
+  "Snow_ValleyCliff": {
+   "parts": {
+    "Snow_ValleyCliff": {
+     "tris": 2998,
+     "centre": [
+      0.0,
+      5.3241,
+      2.5
+     ],
+     "size": [
+      261.26,
+      285.4519,
+      76.26
+     ],
+     "glow": false
+    }
+   },
+   "tris": 2998
+  },
+  "Snow_TieredIsle": {
+   "parts": {
+    "Snow_TieredIsle": {
+     "tris": 756,
+     "centre": [
+      0.0,
+      2.6727,
+      0.0
+     ],
+     "size": [
+      34.56,
+      23.2547,
+      20.56
+     ],
+     "glow": false
+    }
+   },
+   "tris": 756
+  },
+  "Snow_VoxIsland": {
+   "parts": {
+    "Snow_VoxIsland": {
+     "tris": 926,
+     "centre": [
+      0.0,
+      13.1445,
+      0.0
+     ],
+     "size": [
+      40.56,
+      9.3111,
+      42.56
+     ],
+     "glow": false
+    }
+   },
+   "tris": 926
+  },
+  "Snow_VoxIslandBig": {
+   "parts": {
+    "Snow_VoxIslandBig": {
+     "tris": 3156,
+     "centre": [
+      0.0,
+      22.1576,
+      0.0
+     ],
+     "size": [
+      72.63,
+      13.4849,
+      72.63
+     ],
+     "glow": false
+    }
+   },
+   "tris": 3156
+  },
+  "Snow_VoxTree": {
+   "parts": {
+    "Snow_VoxTree": {
+     "tris": 424,
+     "centre": [
+      0.0,
+      4.0884,
+      0.0
+     ],
+     "size": [
+      8.35,
+      3.8233,
+      8.35
+     ],
+     "glow": false
+    }
+   },
+   "tris": 424
+  },
+  "Snow_VoxTreePink": {
+   "parts": {
+    "Snow_VoxTreePink": {
+     "tris": 458,
+     "centre": [
+      0.0256,
+      5.089,
+      0.0
+     ],
+     "size": [
+      9.2987,
+      1.822,
+      6.35
+     ],
+     "glow": false
+    }
+   },
+   "tris": 458
+  }
+ }
+}

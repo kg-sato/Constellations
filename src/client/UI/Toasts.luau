@@ -29,6 +29,7 @@ local hitH = HIT_H
 local wide = 1 -- the stack's own width over the one it has now: in a narrow lane a notice takes more of it, so its letters keep their size
 
 Toasts.OnTap = nil -- fn(kind, data)
+Toasts.Stale = nil -- fn(kind, data) -> true when the notice is no longer true (HUDController)
 
 local gui, stack = nil, nil
 local items = {} -- newest first
@@ -126,6 +127,9 @@ function Toasts.Push(kind, data)
 		return
 	end
 	data = if type(data) == "table" then data else {}
+	if Toasts.Stale and Toasts.Stale(kind, data) then
+		return
+	end
 	if waits(kind) then
 		table.insert(pending, { kind, data })
 		if #pending > MAX then

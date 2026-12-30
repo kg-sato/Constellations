@@ -3,8 +3,9 @@ ReplicatedStorage.Assets.FilmSets.<Model>, which src/client/Cine/Sets.luau clone
 
   python tools/film_sets_swap.py [Far Forge Fusion Hall Gift]  (no names = every pack)   --no-upload reuses the last id
 
-Each run also makes FilmSets.Stone: a SurfaceAppearance with the plain picture vfx_stone (tools/vfx_upload.py), because a
-script in the game may not give one its ColorMap. The Hall's statues sleep in it.
+Each run also makes FilmSets.Stone, CloudTile and GoldLeaf: SurfaceAppearances with the plain pictures vfx_stone, vfx_cloudtile and vfx_goldleaf
+(tools/vfx_upload.py), because a script in the game may not give one its ColorMap. The Hall's statues sleep in the one, the films' great clouds
+wear the other (Cine/CloudWall).
 
 One asset per pack. Each model's WorldPivot is its own origin, named in film_sets.py. <Model>_Glow* parts are Neon and
 <Model>_Tint* parts near white: the films give both their colours. Meshes with places for it (filmkit's stud) get the classic studs:
@@ -40,6 +41,9 @@ for id, info in game:GetService("HttpService"):JSONDecode(__INFO__) do
 		part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = false, false, false, false
 		part.Material = if p.glow then Enum.Material.Neon else Enum.Material.SmoothPlastic
 		part.Color = Color3.new(1, 1, 1)
+		if string.find(id, "King") or string.find(id, "ForgeSmith") or string.find(id, "ForgeArm") then -- giants near the lens: the engine's simpler copies fray at the edges
+			part.RenderFidelity = Enum.RenderFidelity.Precise
+		end
 		if p.stud == "painted" then
 			part.TextureID = "rbxassetid://__RELIEF__"
 		elseif p.stud then -- a TextureID would hide the part's own colour, which the film sets
@@ -61,13 +65,13 @@ return "OK " .. table.concat(rep, " ")
 
 SKIN = r"""
 local folder = game:GetService("ReplicatedStorage").Assets.FilmSets
-local old = folder:FindFirstChild("Stone")
+local old = folder:FindFirstChild("__SKIN__")
 if old then
 	old:Destroy()
 end
 local s = Instance.new("SurfaceAppearance")
-s.Name, s.ColorMap, s.AlphaMode, s.Parent = "Stone", "__ID__", Enum.AlphaMode.Overlay, folder
-return "OK Stone " .. s.ColorMap
+s.Name, s.ColorMap, s.AlphaMode, s.Parent = "__SKIN__", "__ID__", Enum.AlphaMode.Overlay, folder
+return "OK __SKIN__ " .. s.ColorMap
 """
 
 
@@ -121,9 +125,10 @@ def main():
         print("insert", pack, aid, "->", str(out)[-120:])
         time.sleep(1)
         print("stage", pack, "->", stage(pack, aid)[-300:])
-    stone = json.loads((ROOT / "assets" / "ui" / "uploads.json").read_text(encoding="utf-8")).get("vfx_stone")
-    if stone:
-        print(studio.run(SKIN.replace("__ID__", stone["id"])))
+    log = json.loads((ROOT / "assets" / "ui" / "uploads.json").read_text(encoding="utf-8"))
+    for skin, name in (("Stone", "vfx_stone"), ("CloudTile", "vfx_cloudtile"), ("GoldLeaf", "vfx_goldleaf")):
+        if name in log:
+            print(studio.run(SKIN.replace("__ID__", log[name]["id"]).replace("__SKIN__", skin)))
 
 
 if __name__ == "__main__":

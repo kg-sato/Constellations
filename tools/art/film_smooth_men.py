@@ -46,7 +46,12 @@ class Man(FF.Figure):
         class Taker:
             def put(_, part, skin, studs=False):            # noqa: N805
                 me.put(names.get(part, part), skin, **k)
-        self.clay.put(Taker())
+        kit = sys.modules["_voxel"]                         # its faces lap .004 of a unit over their edges; on a giant of 12 studs a unit that stood out at every edge like
+        was, kit.LAP = kit.LAP, kit.LAP / self.k            # the teeth of a postage stamp: here it is .004 of a stud
+        try:
+            self.clay.put(Taker())
+        finally:
+            kit.LAP = was
         self.clay = K.Clay(self.middle, self.rise)
         return self
 

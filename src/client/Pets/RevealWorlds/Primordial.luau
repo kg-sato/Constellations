@@ -89,8 +89,13 @@ function World.Prepare(env: any)
 			table.insert(r.back, q)
 		end
 	end
-	r.stone = set:Piece("RockB", { World = "Stage", Scale = 0.09, Color = RGB(96, 98, 112) })
-	r.flint = set:Piece("RockA", { World = "Stage", Scale = 0.07, Color = RGB(82, 84, 98) })
+	r.stone, r.flint = set:Piece("FlintA", { Scale = 0.68 }), set:Piece("FlintB", { Scale = 0.68 })
+	-- the cave round them, and the night's blue at its mouth: before plain black his dark clothes were gone and one hand hung there alone
+	r.cave = set:Piece("CaveRim", { Material = Enum.Material.Neon }) -- (its light is painted on)
+	r.dusk = set:Ribbon(V(-210, 15, -165), V(-70, 15, -190), V(70, 15, -190), V(210, 15, -165), { Texture = T.beamSoft, Width = 104, Bright = 0.9, Glow = 0.6, Face = true, Segments = 12, Color = FXKit.cs(RGB(34, 40, 120), RGB(88, 128, 236), RGB(34, 40, 120)) })
+	r.mouth = set:Part("Mouth", Vector3.one, nil, { Transparency = 1 })
+	r.night = Kit.Shine.Halo(r.mouth, { Color = RGB(70, 104, 224), Size = 170, Alpha = 0.62 })
+	r.night.Show(0)
 	r.ember = set:Piece("EmberGlow", { Color = RGB(255, 232, 196), Middle = true }) -- white-hot: it is the only light there is
 	local tail = set:Trail(r.ember, 0.6, 0.26, FXKit.cs(PALE, EMBER)) -- a thin line of fire: a broad one hung before him like a brown cloth
 	if tail then
@@ -123,7 +128,7 @@ function World.Prepare(env: any)
 	r.sparks = set:Stream("Sparks", V(84, 3, 60), { tex = T.ember, life = NumberRange.new(3, 5.5), size = FXKit.seq({ 0, 0.62, 0.4, 0 }), alpha = FXKit.fade(0, 0.1, 0.4), speed = NumberRange.new(4, 9), accel = V(0, 1.2, 0), dir = Enum.NormalId.Top, spread = Vector2.new(18, 18),
 		color = FXKit.cs(PALE, EMBER), brightness = 2.2 })
 	r.key = set:Lamp(48, RGB(255, 214, 172), 0)
-	r.rim = set:Lamp(30, EMBER, 0)
+	r.rim, r.rim2 = set:Lamp(30, EMBER, 0), set:Lamp(12, RGB(150, 180, 255), 0)
 	Kit.Preload(env, { "Unlit", "FirstFire" }, { "RimPrimordial" })
 	set:Edge("Primordial")
 end
@@ -153,7 +158,7 @@ function World.Film(env: any, short: boolean)
 	r.behind.hero = Kit.Behind(env, hero1, hero0)
 	r.behind.two = Kit.Behind(env, two)
 	local lap = A + V(0.9, 2.2, 1.6) -- where the two stones meet
-	local NIGHT = { Brightness = 0.35, Ambient = RGB(26, 30, 44), OutdoorAmbient = RGB(32, 38, 56), AtmosphereDensity = 0, AtmosphereColor = RGB(20, 24, 40) }
+	local NIGHT = { Brightness = 0.45, Ambient = RGB(40, 46, 74), OutdoorAmbient = RGB(50, 58, 94), AtmosphereDensity = 0, AtmosphereColor = RGB(20, 24, 40) }
 	local LIT = { Brightness = 1.5, Ambient = RGB(104, 66, 50), OutdoorAmbient = RGB(150, 98, 70) }
 	local GLOW = { Brightness = 0.9, Ambient = RGB(66, 46, 46), OutdoorAmbient = RGB(92, 64, 60), AtmosphereDensity = 0 }
 	local cues: { any } = {
@@ -167,7 +172,7 @@ function World.Film(env: any, short: boolean)
 		{ "dark", 0.85, Sfx = "CandleOut", Opts = { Speed = 0.86 }, Light = { { Brightness = 0.45, Ambient = RGB(30, 34, 50), OutdoorAmbient = RGB(40, 46, 64), AtmosphereColor = RGB(14, 16, 26) }, 0.18 }, Do = function()
 			env.Plain.Rain(0)
 		end },
-		{ "dark", 1.4, Sfx = "CandleOut", Opts = { Speed = 0.72, Volume = 1.2 }, Light = { { Brightness = 0.1, Ambient = RGB(4, 5, 8), OutdoorAmbient = RGB(5, 6, 10), AtmosphereDensity = 0 }, 0.05 }, Do = function()
+		{ "dark", 1.4, Sfx = "CandleOut", Opts = { Speed = 0.72, Volume = 1.2 }, Light = { { Brightness = 0.1, Ambient = RGB(14, 16, 28), OutdoorAmbient = RGB(18, 20, 36), AtmosphereDensity = 0 }, 0.05 }, Do = function()
 			env.Cloud.Show(COAL, 0)
 		end, Sky = "Unlit" },
 		{ "dark", 1.45, Do = function()
@@ -314,9 +319,14 @@ function World.Step(env: any, film: any, dt: number)
 	local strikes = shot == "strike" or shot == "again" or shot == "stays"
 	if strikes then
 		local left, right = Kit.Hand(env, true), Kit.Hand(env)
-		r.strikeAt = left:Lerp(right, 0.5) + V(0, 0.15, 0)
-		set:Put(r.stone, CFrame.new(left + V(0, 0.15, 0)) * CFrame.Angles(0.4, 0.7, 0.2))
-		set:Put(r.flint, CFrame.new(right) * CFrame.Angles(1.1, 0.2, 0.9))
+		-- each lies in its fist by the blunt end and points at the other: edge meets edge, and both hands stay to be seen
+		local across = right - left
+		local way = if across.Magnitude > 0.05 then across.Unit else V(1, 0, 0)
+		local up1, up2 = (0.9 * way + V(0, 0.42, 0.3)).Unit, (-0.9 * way + V(0, 0.3, 0.3)).Unit -- (flat enough to leave his face free)
+		local a, b = left + V(0, 0.2, 0.1), right + V(0, 0.2, 0.1)
+		r.strikeAt = (a + 0.95 * up1):Lerp(b + 0.8 * up2, 0.5)
+		set:Put(r.stone, CFrame.lookAlong(a, up1, V(0, 0, 1)) * CFrame.Angles(-math.pi / 2, 0, 0))
+		set:Put(r.flint, CFrame.lookAlong(b, up2, V(0, 0, 1)) * CFrame.Angles(-math.pi / 2, 0, 0))
 	else
 		set:Hide(r.stone)
 		set:Hide(r.flint)
@@ -406,13 +416,16 @@ function World.Step(env: any, film: any, dt: number)
 	end
 
 	-- light: an edge from behind in the dark, the spark, the ember, and after the fire a warm one from the lens' side
-	local key, rim = r.key.Light, r.rim.Light
+	local key, rim, rim2 = r.key.Light, r.rim.Light, r.rim2.Light
+	local near = shot == "dark" or shot == "strike" or shot == "again" -- the lens lies low there: a lamp that reaches the floor before it draws a blurred streak on it
+	key.Range, rim.Range = if near then 12 else 48, if near then 12 else 30
 	local flicker = 1 + 0.12 * math.sin(w * 13) + 0.08 * math.sin(w * 29)
 	if w > FIRE and stage then
 		set:Put(r.key, CFrame.new(P + V(-5, 6 + env.PetSize.Y, 13 + env.PetSize.Z)))
 		set:Put(r.rim, CFrame.new(P + V(2, 7 + env.PetSize.Y, -9 - env.PetSize.Z)))
 		key.Color, key.Brightness = RGB(196, 222, 255), if r.lit then 0.6 else 0.1 -- cool, or the fire turns every pet to cream
 		rim.Color, rim.Brightness = COAL, 2.2 * flicker
+		rim2.Brightness = 0
 	else
 		local spark = 0
 		for _, name in { "strike", "again", "stays" } do
@@ -421,9 +434,23 @@ function World.Step(env: any, film: any, dt: number)
 		set:Put(r.key, CFrame.new((if strikes then r.strikeAt else r.emberAt or P + V(0, 5, 0)) + V(0, 1, 2.2)))
 		key.Color = COAL
 		key.Brightness = if strikes then 5 * spark + (if r.alight then 2.2 * flicker else 0) elseif shot == "ember" or shot == "hops" then 1.6 * flicker elseif shot == "arch" then 2 * flicker else 0
-		set:Put(r.rim, CFrame.new(A + V(-3, 7, -5)))
-		rim.Color, rim.Brightness = RGB(150, 180, 255), if r.black then 1.7 else 0
+		set:Put(r.rim, CFrame.new(A + V(-3, 6, -4)))
+		set:Put(r.rim2, CFrame.new(A + V(4, 3.4, -3.4)))
+		rim.Color, rim.Brightness = RGB(150, 180, 255), if r.black then (if near then 2.6 else 1.5) else 0
+		rim2.Brightness = if r.black then 2 else 0
+		if r.cave.Part then -- each spark lights the rock for a moment
+			r.cave.Part.Color = RGB(132, 140, 166):Lerp(RGB(240, 140, 76), 0.9 * spark)
+		end
 	end
+	local dusk = if r.black and w < FIRE then Kit.smooth(w, OUT, OUT + 0.5) * (1 - 0.45 * Kit.smooth(w, AT.hops, AT.hops + 0.8)) else 0
+	if dusk > 0 then
+		set:Put(r.cave, CFrame.new())
+		r.mouth.CFrame = env.AtCF(CFrame.new(-8, 26, -158))
+	else
+		set:Hide(r.cave)
+	end
+	r.night.Show(dusk)
+	set:Unroll(r.dusk, if dusk > 0 then 1 else 0)
 
 	set:Put(r.sparks, CFrame.new(0, -1, -12))
 	set:Rate(r.sparks, if w > FIRE and stage then 26 else 0)

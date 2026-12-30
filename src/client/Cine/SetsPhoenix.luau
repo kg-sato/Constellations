@@ -3,6 +3,7 @@
 -- He slides out of a tunnel on his seat, walks up to an egg as large as a house, and lays his warm hand on it. Behind the ice an eye opens and looks at
 -- him, and a warm light goes on in the egg. It bursts: the grown phoenix stands up out of it with wide wings and cries. Its feathers of ice come onto
 -- his back.
+local Lighting = game:GetService("Lighting")
 local Flight = script.Parent.Parent:WaitForChild("Flight")
 local FXKit = require(Flight:WaitForChild("FXKit"))
 local Shine = require(Flight:WaitForChild("Shine"))
@@ -70,18 +71,24 @@ local function build(w)
 			end
 		end
 	end
-	-- the pane, clear enough to see the eye dimly behind it; what it mirrors; the cracks, which come later; and what his warm hand melts
-	for name, clear in { Ice = 0.64, IceShine = 0.5, Crack = 1 } do
+	-- the pane, clear enough to see the eye dimly behind it; what it mirrors; the light of the cracks, which come later; and what his warm hand melts
+	for name, clear in { Ice = 0.64, IceShine = 0.5 } do
 		S.egg[name].p.Transparency = clear
 	end
 	S.egg.Ice.p.Reflectance = 0.06
 	S.egg.GlowPrint.p.Color = rgb(226, 146, 62)
+	S.behindCracks = {}
+	for i, q in { { 66, 4.4 }, { 24, 4.2 }, { 104, 2.8 }, { -16, 3.4 } } do -- the longest ones: their way in degrees, how far
+		local b = w.Flow({ From = Vector3.zero, To = V(1, 0, 0), W0 = 1.5, W1 = 0.4, Speed = 0, Tile = 60, Tex = TX.beamSoft })
+		b.Color, b.Enabled = ColorSequence.new(WARM), false
+		S.behindCracks[i] = { b = b, way = V(math.cos(rad(q[1])), math.sin(rad(q[1])), 0) * q[2] }
+	end
 	S.print = Shine.Halo(S.egg.GlowPrint.p, { Color = rgb(255, 146, 50), Size = 6, Alpha = 1 })
 	S.print.Show(0)
 	-- where the pieces of the shell fall: on both sides of his way, half sunk in the snow
 	local rng = Random.new(5)
 	for i, e in S.egg.all do
-		if e ~= S.egg.Cup and e ~= S.egg.GlowCore and e ~= S.egg.GlowPrint then
+		if e ~= S.egg.Cup and e ~= S.egg.GlowCore and e ~= S.egg.GlowPrint and not e.p.Name:find("GlowCrack", 1, true) then
 			local flat = V(e.pos.X, 0, e.pos.Z)
 			e.out = if flat.Magnitude > 1 then flat.Unit else UP
 			local a = math.atan2(e.out.X, e.out.Z)
@@ -93,7 +100,7 @@ local function build(w)
 			table.insert(S.bits, e)
 		end
 	end
-	for _, name in { "Ice", "IceShine", "Crack" } do -- the pane stays in its frame
+	for _, name in { "Ice", "IceShine" } do -- the pane stays in its frame
 		local e, frame = S.egg[name], S.egg.Window
 		e.mid, e.out, e.fall, e.turn, e.high = frame.pos, frame.out, frame.fall, frame.turn, frame.high
 	end
@@ -135,6 +142,14 @@ local function egg(w, T)
 	local melt = if t > 0 then 0 else 0.35 * smooth(span(T, K.touch - 0.1, K.touch + 0.5)) + 0.65 * smooth(span(T, K.grab - 0.1, K.answer))
 	S.print.Show(melt)
 	k.GlowPrint.p.Transparency = if melt > 0 then 0 else 1
+	local run = if t > 0 then 0 else span(T, K.grab + 0.2, K.answer - 0.12) -- the cracks run out from his hand
+	for i = 1, 5 do
+		local e = k["GlowCrack" .. i]
+		e.p.Transparency, e.p.Color = if run * 5 > i - 1 then 0 else 1, rgb(236, 210, 170)
+	end
+	for _, q in S.behindCracks do
+		q.b.Enabled = run > 0
+	end
 	if melt > 0 then
 		local hand = w.Me.Model:FindFirstChild("LeftHand") or w.Me.Model:FindFirstChild("Left Arm")
 		local p = if hand then at:PointToObjectSpace(hand.CFrame * V(0, if hand.Name == "LeftHand" then 0 else -0.8, 0)) / SIZE - PANE else V(-1.75, -1.5, 0)
@@ -144,8 +159,15 @@ local function egg(w, T)
 		end
 		WingStage.Put(k.GlowPrint, at * CF((PANE + p) * SIZE), SIZE * (0.28 + 0.44 * melt)) -- hot in the middle, and a wide glow round it
 		S.print.Size(4 + 5 * melt)
+		for i = 1, 5 do
+			WingStage.Put(k["GlowCrack" .. i], at * CF((PANE + p - V(0, 0, 0.06)) * SIZE), SIZE)
+		end
+		for _, q in S.behindCracks do
+			local from = EGG + (PANE + p - V(0, 0, 0.5)) * SIZE
+			q.b.Attachment0.Position, q.b.Attachment1.Position = from, from + q.way * SIZE * math.max(run, 0.05)
+			q.b.Transparency = NumberSequence.new(0.25, 0.9)
+		end
 	end
-	k.Crack.p.Transparency = if T >= K.grab + 0.28 then 0 else 1
 	w.Show(S.eye.box, t < 0)
 	eye(S.eye, at * CF(-EGG) * EYE, 1.5 * SIZE, 18 + 82 * smooth(span(T, K.grab - 0.2, K.grab + 0.1)))
 	S.glow.Parent.CFrame = w.Space * CF(if t < 0 then V(-1, 15, 20) else V(-3, 16, 14))
@@ -256,5 +278,10 @@ return WingStage.New({
 		egg(w, T)
 		bird(w, T)
 		WingStage.Settle()
+	end,
+	Late = function(w, T, K) -- across this sky goes a road of ice between two golden lines, and straight pieces of it hung in the corners: it is turned so that it stays outside
+		if T >= K.touch then
+			Lighting.FilmSky.SkyboxOrientation = if T < K.answer - 0.14 then V(0, 20, 0) elseif T < K.grow - 0.12 then V(14.8, -10.3, 2.7) elseif T < K.up - 0.05 then V(13.7, -32, 8.4) else V(9, 0, 0)
+		end
 	end,
 })

@@ -19,7 +19,7 @@ import hybrid_check as C  # noqa: E402
 import mix_all as M  # noqa: E402
 
 C.B = ROOT / "assets/models/BeastsVoxel"
-HAND = {f.stem for f in pathlib.Path(__file__).parent.glob("[A-Z]*.py")}         # made by hand: never written over
+HAND = {f.stem for f in pathlib.Path(__file__).parent.glob("[A-Z]*.py")} - {"LunarWolf"}         # made by hand: never written over; the wolf comes from _step.py with a mane of its own (_manes.py)
 
 
 def build(pid):

@@ -118,14 +118,16 @@ def celestial():            # night on the ground: stars, and a moon that goes r
     return over(over(p, lit(np.ones((N, N, 3)) * (190, 200, 255), halo)), lit(np.ones((N, N, 3)) * (255, 252, 226), moon))
 
 
-def eternal():              # a loop without an end
-    q = (x ** 2 + (y * 1.25) ** 2) ** 2 - .80 * (x ** 2 - (y * 1.25) ** 2)
-    line = np.abs(q) / np.maximum(np.hypot(4 * x * (x ** 2 + (y * 1.25) ** 2) - 1.6 * x, 1.25 * (4 * y * 1.25 * (x ** 2 + (y * 1.25) ** 2) + 1.6 * y * 1.25)), .25)
-    glow = np.clip(np.exp(-(line / .15) ** 2) * 1.15 - .15, 0, 1) * (1 - step(.88, 1, R))
-    core = np.exp(-(line / .045) ** 2) * (1 - step(.95, 1, R))
-    p = lit(ink([(0, (150, 0, 30)), (1, (240, 14, 44))], glow), np.clip(glow * 1.5, 0, 1))
-    return over(over(p, lit(np.ones((N, N, 3)) * (255, 176, 160), core * .9)), flecks(18, .3, .9, .010, (255, 206, 196)))
-
+def eternal():              # a loop without an end: a pool of rose light, the loop burns white-hot in it (a thin red line alone read as a scribble on the lawn)
+    q = (x ** 2 + (y * 1.12) ** 2) ** 2 - .62 * (x ** 2 - (y * 1.12) ** 2)
+    line = np.abs(q) / np.maximum(np.hypot(4 * x * (x ** 2 + (y * 1.12) ** 2) - 1.24 * x, 1.12 * (4 * y * 1.12 * (x ** 2 + (y * 1.12) ** 2) + 1.24 * y * 1.12)), .25)
+    r = np.hypot(x, y * 1.35)
+    p = lit(ink([(0, (255, 150, 120)), (.45, (250, 60, 76)), (1, (170, 0, 60))], r), .62 * (1 - step(.25, .96, r)))
+    glow = np.exp(-(line / .17) ** 2) * (1 - step(.42, .98, r))
+    p = over(p, lit(ink([(0, (220, 0, 50)), (1, (255, 70, 60))], glow), glow * .95))
+    p = over(p, lit(np.ones((N, N, 3)) * (255, 206, 120), np.exp(-(line / .085) ** 2) * (1 - step(.9, .99, R))))
+    p = over(p, lit(np.ones((N, N, 3)) * (255, 252, 236), np.exp(-(line / .042) ** 2) * (1 - step(.9, .99, R))))
+    return over(p, flecks(22, .25, .9, .011, (255, 236, 200)))
 
 def supreme():              # white light broken into its seven colours, in twelve fans
     seven = [(255, 52, 78), (255, 140, 22), (255, 224, 36), (48, 216, 86), (24, 196, 255), (78, 92, 255), (204, 66, 255)]
@@ -182,27 +184,23 @@ def ascended():             # feathers of light in two crowns, white in a rim of
     return over(over(over(p, lit(np.ones((N, N, 3)) * 255, quill)), q), flecks(20, .5, .95, .010, (255, 255, 255)))
 
 
-def primordial():           # the first ground: black glass over fire, the first star signs burn in it
+def primordial():           # the first ground: fire under glass, the first star signs burn in it (its rim was brown-black: on the lawn that read as a patch of dirt)
     f = .5 + .5 * np.cos(24 * G + 3 * np.sin(5 * G))
-    p = pool([(0, (255, 226, 130)), (.35, (255, 120, 30)), (.62, (110, 24, 6)), (.86, (24, 8, 8)), (1, (12, 4, 4))], .84 + .15 * f, .95, .9)
+    p = pool([(0, (255, 252, 214)), (.30, (255, 214, 84)), (.55, (255, 128, 24)), (.78, (232, 38, 40)), (1, (150, 0, 70))], .84 + .15 * f, .96, .95)
+    p = over(p, lit(np.ones((N, N, 3)) * (255, 246, 190), .75 * rays(24, 5, .1, .62)))
     rim = np.exp(-((R - (.80 + .13 * f)) / .022) ** 2)
-    p = over(p, lit(np.ones((N, N, 3)) * (255, 150, 40), rim * .95))
-    return heaven((255, 176, 60), (255, 246, 206), over(p, flecks(30, .3, .8, .009, (255, 206, 110))), 6, .62, .34)
-
+    p = over(p, lit(np.ones((N, N, 3)) * (255, 222, 110), rim * .95))
+    return heaven((255, 214, 110), (255, 255, 236), over(p, flecks(30, .3, .8, .009, (255, 240, 170))), 6, .62, .34)
 
 def dawn(stops, ray, most):
-    """a sun that comes up at the lower edge: half a disc, long soft rays, no hard border"""
-    u, v = x, (1 - y) / 2                                 # v = 0 at the foot, 1 at the top
-    r, g = np.hypot(u, v * 1.06), np.arctan2(u, v)
+    """a sun with long soft rays, its middle in the middle of the picture: on the grass the ground hides its lower half, and behind a creature that flies
+    it is whole and soft on all sides (until 2026-12-30 the picture ended in a straight line at its foot, which hung in the air there)"""
+    r, g = R * 1.03, np.arctan2(x, np.abs(y))
     fan = .5 + .5 * np.cos(g * 18 + 1.2 * np.sin(g * 5))
     a = most * (1 - step(.40, .99, r + .20 * (1 - fan)))
     p = lit(ink(stops, r), a)
     p = over(p, lit(np.ones((N, N, 3)) * ray, .6 * fan ** 4 * step(.2, .36, r) * (1 - step(.5, .95, r))))
-    disc = 1 - step(.27, .285, r)
-    p = over(p, lit(ink([(0, (255, 255, 250)), (.28, stops[0][1])], r), disc * .95))
-    p[..., 3] *= step(0, .05, v)
-    return p
-
+    return over(p, lit(ink([(0, (255, 255, 250)), (.30, stops[0][1])], r), .95 * (1 - step(.10, .34, r))))
 
 def dawn_ascended():
     return dawn([(.0, (255, 240, 200)), (.36, (255, 176, 170)), (.62, (150, 160, 255)), (1, (60, 96, 226))], (255, 255, 255), .92)

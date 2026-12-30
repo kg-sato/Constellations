@@ -130,8 +130,8 @@ T.paint("pane", (84, 150, 236), (150, 212, 255))
 @T.model
 def PhoenixEgg():
     """26 high, a shell of cubes in blocks of one to three tones that stand out or lie back by a cube. Its pieces: Cup, Mid1 to 6, Up1 to 5, Hat, Window (a
-    wreath, frost at its edge, and the feathers round the eye deep in it); before it the pane: Ice (the film makes it clear), IceShine (what it mirrors), Crack (from
-    PALM on, where his hand lies); GlowPrint = what his hand melts, its 0, 0, 0 is the hand. GlowCore shines through when they part"""
+    wreath, frost at its edge, and the feathers round the eye deep in it); before it the pane: Ice (the film makes it clear), IceShine (what it mirrors), GlowCrack1 .. 5
+    = the cracks, from his hand outwards; GlowPrint = what his hand melts. For these the hand is 0, 0, 0; it lies about at PALM. GlowCore shines through when they part"""
     cell = .8
     m = F.Set("PhoenixEgg", loose=True)
     ts = np.linspace(-90, 90, 181)
@@ -182,7 +182,7 @@ def PhoenixEgg():
     lo, hi = (-4.8, WINDOW - 4.8, 6), (4.8, WINDOW + 4.8, 11.2)
     lay = np.floor((win[2] - .1) / c) * c                              # the back of the pane
     disc = lambda r, n, wave=0: [(r * (1 + wave * math.sin(3 * t + 1) + wave * math.sin(5 * t)) * math.cos(t), r * (1 + wave * math.sin(3 * t + 1) + wave * math.sin(5 * t)) * math.sin(t)) for t in np.arange(n) * math.tau / n]      # noqa: E731
-    m.add(S.plate(disc(3.6, 20), .3, .04), "pane", part="Ice", at=(0, WINDOW, lay + .22))
+    m.add(S.plate(disc(3.6, 20), .3, .04, 1), "pane", part="Ice", at=(0, WINDOW, lay + .22))
     flat = lambda g, z: (g.Z > z) & (g.Z < z + c)                      # noqa: E731
     frost = m.cubes(c, lo, hi, "Window", at=(0, 0, .13))
     x, y = frost.X, frost.Y - WINDOW
@@ -193,17 +193,22 @@ def PhoenixEgg():
     frost.put("IceL", (q > reach + .1) & (q < 3.9) & flat(frost, lay + c) & (q > 2.9) & (far > 1.3))
     for a0, a1, b0, b1 in ((-.5, .5, -1.0, 2.5), (.95, 1.35, -1.3, 2.1)):    # two slanting streaks of light
         m.add(S.plate([(a0 - .45 * b0, b0), (a1 - .45 * b0, b0), (a1 - .45 * b1, b1), (a0 - .45 * b1, b1)], .03, .01), "snow", part="IceShine", at=(.5, WINDOW, lay + c + .02))
-    for i, (deg, long) in enumerate(((66, 4.4), (24, 4.0), (104, 2.7), (-16, 3.2), (152, 1.5), (-62, 1.3))):
-        pts, t = [np.array((*PALM, 0.0))], math.radians(deg)
-        for k in range(5):                                             # a crooked line, thinner towards its end
-            pts.append(pts[-1] + long / 5 * np.array((math.cos(t + (.5 if k % 2 else -.4)), math.sin(t + (.5 if k % 2 else -.4)), 0)))
-            if k == 2 and i < 2:                                       # and a twig of it
-                e = pts[-1] + .8 * np.array((math.cos(t + (1 if i % 2 else -1)), math.sin(t + (1 if i % 2 else -1)), 0))
-                m.add(S.tube([p + (0, WINDOW, lay + c + .06) for p in (pts[-1], e)], [.045, .012], 3, soft=20), "snow", part="Crack")
-        pts = [p for p in pts if math.hypot(p[0], p[1]) < 3.2]
-        if len(pts) > 1:
-            m.add(S.tube([p + (0, WINDOW, lay + c + .06) for p in pts], list(np.linspace(.085, .02, len(pts))), 3, soft=20), "snow", part="Crack")
-    m.add(S.plate(disc(.95, 24, .09), .1, .04), "glow", part="GlowPrint")
+    r = np.random.default_rng(4)
+    crack = lambda a, b, k, far: m.add(S.tube([a, b], [.052 * (1 - k / far) + .007, .052 * (1 - (k + 1) / far) + .004], 3, soft=20), "glow", part="GlowCrack%d" % min(1 + k * 5 // 8, 5))      # noqa: E731
+    for i, (deg, long) in enumerate(((66, 4.7), (24, 4.5), (104, 3.0), (-16, 3.6), (152, 1.5), (-62, 1.3), (45, 3.2), (4, 2.6))):
+        p, t = np.zeros(3), math.radians(deg)
+        for k in range(8):                                             # crooked lines from his hand, thinner and thinner; piece by piece, so that they can run
+            q = p + long / 8 * np.array((math.cos(t + (.42 if k % 2 else -.36) * r.uniform(.5, 1.5)), math.sin(t + (.42 if k % 2 else -.36) * r.uniform(.5, 1.5)), 0))
+            if math.hypot(q[0] + PALM[0], q[1] + PALM[1]) > 3.1:
+                break
+            crack(p, q, k, 8)
+            if k in (2, 4) and i < 5:                                  # and a twig
+                s = t + (.9 if (i + k) % 2 else -.9)
+                e = q + .34 * np.array((math.cos(s), math.sin(s), 0))
+                crack(q, e, k + 1, 8)
+                crack(e, e + .3 * np.array((math.cos(s + .5), math.sin(s + .5), 0)), k + 3, 8.5)
+            p = q
+    m.add(S.plate(disc(.95, 16, .09), .1, .04, 1), "glow", part="GlowPrint")
     return m
 
 

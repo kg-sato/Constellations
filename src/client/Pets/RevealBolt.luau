@@ -3,7 +3,8 @@
 -- branches, for the storm of the pet reveals: on the cloud wall, in Epic's cyclone, on the cloud itself. (Flight/Shine.Bolt draws one long picture of a spark:
 -- on a short stroke that is squeezed together and looks like a scribbled spring.) A white-hot core, a soft sheath in its colour, thinner and thinner to
 -- its ends, a glow round all of it. Beams on the holder's own attachments, so it goes where its holder goes.
---   RevealBolt.New(holder, o) -> bolt    o: Links (9 bends), Forks (3 branches), Sheath (true; false = the glow alone colours it: for small ones)
+--   RevealBolt.New(holder, o) -> bolt    o: Links (9 bends), Forks (3 branches), Sheath (true; false = the glow alone colours it: for small ones; a number =
+--                                        how many times as wide as its core it is, 7)
 --     bolt.At(a, b, width, out?)   a new shape from a to b, points in the holder's space; width = its core at the root, studs; out = where the lens is
 --     bolt.Show(k)                 0 dark (switched off) .. 1; as it dies it gets thinner, it never stands there as see-through tape
 --     bolt.Color(c)                it goes with its holder: nothing to destroy
@@ -17,6 +18,7 @@ local rng = Random.new()
 function M.New(holder: BasePart, o: any?): any
 	local opts = o or {}
 	local links: number, forks: number = opts.Links or 9, opts.Forks or 3
+	local wrap: number = if type(opts.Sheath) == "number" then opts.Sheath else 7
 	local function spot(): Attachment
 		local a = Instance.new("Attachment")
 		a.Parent = holder
@@ -52,15 +54,16 @@ function M.New(holder: BasePart, o: any?): any
 	local self: any = {}
 	local function dress()
 		local on, thin = shown > 0.02, 0.35 + 0.65 * shown
-		for _, r in rows do
+		for i, r in rows do
 			r.Core.Enabled = on
 			r.Core.Width0, r.Core.Width1 = 2.2 * r.W0 * thin, 2.2 * r.W1 * thin -- (the ray's bright part is about half of its picture)
 			r.Core.Transparency = NumberSequence.new(1 - math.min(1, 1.6 * shown))
 			local s = r.Sheath
 			if s then
 				s.Enabled = on
-				s.Width0, s.Width1 = 7 * r.W0 * thin, 7 * r.W1 * thin
-				s.Transparency = NumberSequence.new(1 - 0.8 * shown)
+				s.Width0, s.Width1 = wrap * r.W0 * thin, wrap * r.W1 * thin
+				local clear = 1 - 0.8 * shown -- it fades out at both ends of the stroke: a cut there shows as a square
+				s.Transparency = NumberSequence.new(if i == 1 then 1 else clear, if i == links then 1 else clear)
 			end
 		end
 		glow.Enabled = on

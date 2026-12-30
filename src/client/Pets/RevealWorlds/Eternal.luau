@@ -80,7 +80,8 @@ function World.Prepare(env: any)
 		{ p = set:Piece("Gear", { Far = true, Scale = 1.7 }), tilt = CFrame.Angles(0, -0.7, 0), k = 3.4, at = V(400, 40, -560) },
 	}
 	r.long, r.short = set:Piece("HandLong", { Far = true, Scale = 4.1 }), set:Piece("HandShort", { Far = true, Scale = 4.1 })
-	r.sweep = set:Piece("HandLong", { Scale = 1.5 })
+	r.sweep = set:Piece("HandGreat", { Scale = 2.4 })
+	r.works = set:Piece("Works", { Color = Color3.fromRGB(226, 206, 206) }) -- plates of metal under the great dial: the painted sky's blurred floor lay there
 	r.dial = set:Piece("Dial", { Color = Color3.fromRGB(110, 20, 24) })
 	r.floorLong, r.floorShort = set:Piece("HandLong", { Scale = 0.92 }), set:Piece("HandShort", { Scale = 0.92 })
 	r.plain = set:Piece("Plain", { World = "Stage", Color = Color3.fromRGB(112, 54, 66) })
@@ -192,7 +193,7 @@ function World.Film(env: any, short: boolean)
 		{ "reverse", 0.6, Sfx = "RockDebris" },
 		{ "reverse", 1.7, Sfx = "WhooshBig" },
 		{ "reverse", 1.95, Sfx = "HitCrater", Opts = { Volume = 0.5 }, Shake = { 0.7, 0.4 } }, -- the drums are back on their columns
-		{ "dial", 0, Only = "Short", Ahead = 0.3, Sky = "Hours" }, -- the short cut lands on the gears: the storm still hides the change here
+		{ "dial", 0, Ahead = 0.3, Sky = "Hours" }, -- the storm still hides the change here (asked for at the cut, the old blue sky stood beside the clock for 0.2 s)
 		{ "dial", 0, Sky = "Hours", Sfx = "HitSub", Gap = true, Shake = { 1.4, 0.6 }, Do = function()
 			env.Plain.Rain(0)
 			env.Plain.Show(false)
@@ -373,11 +374,16 @@ function World.Step(env: any, film: any, dt: number)
 			set:Put(r.dial, CFrame.new(P.X, -0.5, P.Z) * CFrame.Angles(0, a, 0))
 			r.dial.Part.Color = Color3.fromRGB(88, 66, 50):Lerp(Color3.fromRGB(108, 80, 56), 0.5 + 0.5 * math.sin(w * 2.4)):Lerp(GOLD, 0.7 * hit) -- amber, and never far from it: this is the picture that is read
 		else
-			set:Put(r.dial, CFrame.new(0, if shot == "dial" then 5 else -1.3, 0)) -- from straight above it lies over the uneven ground, or only splinters of the figures show
+			set:Put(r.dial, CFrame.new(0, if shot == "dial" then 5 elseif shot == "rings" then 0.4 else -1.3, 0)) -- from straight above it lies over the uneven ground, or only splinters of the figures show
 			r.dial.Part.Color = Color3.fromRGB(116, 60, 38):Lerp(Color3.fromRGB(232, 160, 92), math.max(lit, 0))
 		end
+		if shot == "dial" or shot == "rings" then
+			set:Put(r.works, CFrame.new(0, if shot == "dial" then 3.7 else 0.3, 0) * CFrame.Angles(0, turns * 0.35, 0)) -- it turns a little with the hours
+		else
+			set:Hide(r.works)
+		end
 		if shot == "dial" or shot == "rings" then -- let into the ground, and gone when somebody stands on them
-			local flat = CFrame.new(0, if shot == "dial" then 6.4 else -1.2, 0)
+			local flat = CFrame.new(0, if shot == "dial" then 6.4 else 1.3, 0)
 			set:Put(r.floorLong, flat * CFrame.Angles(0, -turns * math.pi * 2, 0) * CFrame.Angles(-math.pi / 2, 0, 0))
 			set:Put(r.floorShort, flat * CFrame.new(0, -0.15, 0) * CFrame.Angles(0, -turns * math.pi / 6, 0) * CFrame.Angles(-math.pi / 2, 0, 0))
 		else
@@ -397,10 +403,10 @@ function World.Step(env: any, film: any, dt: number)
 		set:Put(r.long, mid * CFrame.Angles(0, 0, -turns * math.pi * 2))
 		set:Put(r.short, mid * CFrame.new(0, 0, -16) * CFrame.Angles(0, 0, -turns * math.pi / 6))
 	end
-	-- one hand sweeps through the picture just before the lens
+	-- one hand sweeps through the picture before the lens, far enough from it that one sees what it is
 	if shot == "rings" then
-		local s = Kit.seg(w, AT.rings + 1.15, AT.rings + 1.95)
-		set:Put(r.sweep, CFrame.new(118, -34, 154) * CFrame.Angles(0, 0, 0.3 + s * 2.4))
+		local s = Kit.smooth(w, AT.rings + 0.85, AT.rings + 2.05) -- (out of the picture on the right before, under the ground on the left after)
+		set:Put(r.sweep, CFrame.new(150, -46, 40) * CFrame.Angles(0, -0.16, 0) * CFrame.Angles(0, 0, -1.25 + s * 3.6))
 	else
 		set:Hide(r.sweep)
 	end

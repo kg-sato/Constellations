@@ -69,8 +69,8 @@ local PEN = { Color3.fromHex("#A4FF6E"), Color3.fromHex("#10AE5A") } -- the pen 
 local PLACED = UITheme.TSRButton.Lime[2] -- the frame of a pet that stands in the pen
 local seen = nil -- uids already shown in an earlier open this session (nil until the first open); others get NEW
 
--- Day 20: a pet's number is the money it earns a second in the pen (the index bonus in; the Income ladder and the 2x
--- pass are the player's, not the pet's)
+-- Day 20: a pet's number is the money it earns a second in the pen; since 2026-12-29 with everything he has, so it is the number of
+-- the sign over the pet, and the cards add up to the pen's
 local function petIncome(pet, idx)
 	return Kit.PetIncome(pet, idx)
 end
@@ -739,8 +739,9 @@ function PetsScreen.Build(body, args, api)
 		if el.Labels[2] then
 			el.Labels[2].Text = if pet.Serial then "Limited" elseif def and def.Exclusive then "Earns" else "Odds"
 		end
+		el.Chips[2].Visible = shownIn ~= nil -- the clover is for luck
 		el.Stats[2].Text = if pet.Serial then "No. " .. LuckMath.WholeOneIn(pet.Serial) .. (if pet.Serial <= STOCK then " of " .. LuckMath.WholeOneIn(STOCK) else "")
-			elseif def and def.Exclusive then string.format("%d%% of best", math.round(100 * (def.Earn or 1))) -- one that is only sold has no odds
+			elseif def and def.Exclusive then string.format("%gx your best", def.Earn or 1) -- one that is only sold has no odds
 			elseif shownIn then "1 in " .. LuckMath.FormatOneIn(shownIn)
 			else "-"
 		el.Stats[3].Text = string.upper(st) .. " " .. tostring(size) .. "x"

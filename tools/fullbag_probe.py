@@ -50,7 +50,7 @@ while os.clock() - t0 < 8 do
   for _, v in p.PlayerGui:GetDescendants() do
     if v:IsA('ViewportFrame') and v.Name == 'View' and v.Parent and v.Parent.Name == 'Inner' then
       if v:FindFirstAncestor('PenRow') then inPen += 1 else tiles += 1 end
-      if #v:GetChildren() > 0 then drawn += 1 end
+      if #v:GetChildren() > 0 or not v.Visible then drawn += 1 end -- (hidden: Pets/PetPicture shows it)
     end
   end
   if tiles > 0 and drawn == tiles + inPen and drawn == before then tDrawn = os.clock() - t0 break end

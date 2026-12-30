@@ -41,7 +41,6 @@ local STARS = {
 }
 local N = #STARS
 local SKY, SKY_K = CF(0, 36, -60) * ABOUT, 12.5 -- where the drawing hangs and how many times his own pair it is
-local LAST, LAST_K = CF(27, 57, -60) * ABOUT, 7.5 -- the same in the last picture: behind him, as the lens sees it
 local STONES = { { 0, 44, 2.9 }, { 0.9, 39.3, 2 }, { -0.9, 34.7, 2.1 }, { 0.9, 30, 2 }, { -0.9, 25.3, 2.1 }, { 0.9, 20.7, 2 }, { 0, 16, 3 }, { -1.2, 9.4, 2.1 }, { 0, 2.9, 2.6 } } -- x, z, how large: he is on each 0.3 s after the one before
 
 -- the sky is painted all round; this turns it so that the spot at `az` degrees from -Z toward +X, `el` degrees up and leaning `lean` stands where `way` points
@@ -257,7 +256,7 @@ return WingStage.New({
 		local last = T >= K.up - 0.05
 		if w.last ~= last then
 			w.last = last
-			hang(w, if last then LAST else SKY, if last then LAST_K else SKY_K)
+			hang(w, if last then AWAY else SKY, SKY_K) -- its light is on his back now: in the last picture nothing hangs behind him
 			w.Show(S.planet, not last)
 		end
 		-- from the heart along both wings at once, and back to the heart
@@ -315,15 +314,23 @@ return WingStage.New({
 		S.tail.Parent.CFrame, S.tail.Enabled = CF(at), not w.Calm and T >= K.answer and T < K.grow + 0.5 -- near the lens it would hide him
 
 		---------------------------------------------------------------- the likeness: every star flies from the sky to its place on his back
-		local own = T >= K.grow - 0.1 and T < K.up
+		local own = T >= K.grow - 0.1 and T < K.hero + 0.35 -- on his way up it stays on the pair he wears, and goes out there
 		if own or w.own then
 			w.own = own
 			local back, where = me.Torso.CFrame * w.new.Attach, {}
+			local worn = if T >= K.up then me.Wings else nil
+			local root, k = worn and (worn.PrimaryPart or worn:FindFirstChild("Root")), if worn then worn:GetScale() / w.new.Model:GetScale() else 1
+			local out = smooth(span(T, K.hero - 0.1, K.hero + 0.35))
 			for i, q in S.star do
 				local s = STARS[q.i]
 				local u = smooth(span(T, K.grow - 0.1, K.grow + 0.8))
-				local rest = s[4] and Sets.OnBone(w.new.Model, (if q.side > 0 then "WingR_" else "WingL_") .. s[4], V(q.side * s[5].X, s[5].Y, s[5].Z - 0.3), 1) or back * place(q, 1)
+				local rest = s[4] and Sets.OnBone(worn or w.new.Model, (if q.side > 0 then "WingR_" else "WingL_") .. s[4], V(q.side * s[5].X, s[5].Y, s[5].Z - 0.3), k)
+				if rest and root then -- (what is welded to him is where he was a frame ago)
+					rest = back * root.CFrame:PointToObjectSpace(rest)
+				end
+				rest = rest or back * place(q, k)
 				where[i] = w.at[i]:Lerp(space:PointToObjectSpace(rest), u)
+				q.own.Transparency = out
 				if own then
 					q.lit.Transparency = smooth(span(T, K.grow - 0.1, K.grow + 0.12))
 					q.dim.Transparency = 1 - q.lit.Transparency
@@ -335,7 +342,8 @@ return WingStage.New({
 			local gone, high = if own then smooth(span(T, K.grow - 0.1, K.grow + 0.12)) else 0, 1 - smooth(span(T, K.grow - 0.1, K.grow + 0.8))
 			for _, l in S.line do
 				l.sky.Transparency, l.glow.Transparency, l.dust.Enabled = gone, NumberSequence.new(0.45 + 0.55 * gone), gone > 0.5
-				l.ownGlow.Enabled = own
+				l.ownGlow.Enabled = own and out < 1
+				l.own.Transparency, l.ownGlow.Transparency = out, NumberSequence.new(0.3 + 0.7 * out)
 				if own then
 					line(w, l.own, where[l.a], where[l.b], 0.12 + 0.69 * high)
 					l.ownGlow.Attachment0.Position, l.ownGlow.Attachment1.Position = where[l.a], where[l.b]

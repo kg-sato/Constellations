@@ -15,7 +15,8 @@
 --   puff    one breath ahead now and then (smoke): Every (3.6 s), N (4)
 --     options of all these: Shape (a picture of CreatureMoves), Color (one or a list through its life), Size, Speed and Share (times the usual),
 --     Life, Grow, Fall (+ sinks, - rises), Cone (degrees), Way ("Top", "Front" ...)
---   arc     lightning from place to place of a list now and then: Color, Every (1.5 s), Wide (0.05)
+--   arc     lightning from place to place of a list now and then: Color, Every (1.5 s), Wide (0.05); Ray = a light that stays on it all the time, so
+--           wide: white-hot in a soft glow of the last colour, a halo at each place, and the glow parts named after the places burn paler
 --   veil    a curtain of light that hangs from place to place and waves slowly: Color, Wide (0.16), Sag (+ hangs down, - arches up), Tex
 --   trail   a ribbon behind a place that moves: Color, Wide (0.05), Life (0.4)
 --   pulse   its own glow parts brighten one after the other: place = their names in that order, Color, Time (3 s for one wave, at least 1.6)
@@ -196,7 +197,7 @@ function M.New(model: Model, species: string): Aura?
 	local rate = M.RATE[if def then PetsConfig.Rarities[def.Rarity].Tier else 1]
 	local self: any = setmetatable({
 		model = model, body = body, h = math.max(0.5, size.Y), much = 0, scale = 1, rate = 0, load = 0, at = 0, seen = body.Position, made = {},
-		steady = {}, steps = {}, puffs = {}, arcs = {}, veils = {}, trails = {}, pulses = {}, walking = false,
+		steady = {}, steps = {}, puffs = {}, arcs = {}, veils = {}, rays = {}, trails = {}, pulses = {}, walking = false,
 	}, Aura)
 	local shares = 0
 	for _, x in data do
@@ -235,6 +236,34 @@ function M.New(model: Model, species: string): Aura?
 				b.LightEmission, b.ZOffset = 0.3, 0.1
 				table.insert(self.arcs, { b = b, at = to, every = o.Every or 1.5, next = 0, off = 0 })
 				self.load += DEAR
+			end
+			for i = 1, if o.Ray then #at - 1 else 0 do -- it fades toward the two ends of the list
+				for _, r in { { tex = FXKit.T.beamSoft, wide = 3.2, clear = 0.4, c = o.Color }, { tex = FXKit.tex("aura_ray") or FXKit.T.beamSoft, wide = 1, clear = 0, c = Color3.new(1, 1, 0.94) } } do
+					local x = beam(self, to[i], to[i + 1], r.tex, r.c, r.wide * o.Ray)
+					if x then
+						x.Segments, x.LightEmission, x.ZOffset = 1, 0.6, 0.06 * self.h
+						x.Color = if r.wide > 1 then ColorSequence.new(list(o.Color)[#list(o.Color)]) else x.Color
+						x.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, if i == 1 then 1 else r.clear), NumberSequenceKeypoint.new(0.5, r.clear), NumberSequenceKeypoint.new(1, if i == #at - 1 then 1 else r.clear) })
+						table.insert(self.rays, x)
+					end
+				end
+				self.load += DEAR
+			end
+			for i, a in if o.Ray then at else {} do
+				local e = FXKit.emitter(a, {
+					tex = FXKit.T.glow, light = 0.35, influence = 0, life = NumberRange.new(0.5, 0.9), size = NumberSequence.new(5.5 * o.Ray * self.h), alpha = FXKit.fade(0.72, 0.25, 0.6),
+					color = ColorSequence.new(list(o.Color)[#list(o.Color)]), speed = NumberRange.new(0), locked = true, zoff = 0.07 * self.h, name = "CreatureAura",
+				})
+				if e then
+					table.insert(self.made, e)
+					table.insert(self.steady, { e, 4 })
+					self.rate += 4
+					self.load += 3
+				end
+				local lamp = model:FindFirstChild(tostring(list(x[2])[i]) .. "Glow", true)
+				if lamp and lamp:IsA("BasePart") then
+					lamp.Color = lamp.Color:Lerp(Color3.new(1, 1, 1), 0.22)
+				end
 			end
 		elseif kind == "veil" then
 			local to = ends(self, at)
@@ -306,6 +335,9 @@ function Aura.Set(self: any, much: number)
 	end
 	for _, x in self.veils do
 		x.b.Enabled = on
+	end
+	for _, x in self.rays do
+		x.Enabled = on
 	end
 	if not on then
 		for _, x in self.arcs do

@@ -18,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ZonesConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("ZonesConfig") :: ModuleScript) :: any
 local CutsceneArt = require((script.Parent :: Instance):WaitForChild("CutsceneArt", 10) :: ModuleScript) :: any
+local BlockFx = require((script.Parent :: Instance):WaitForChild("BlockFx", 10) :: ModuleScript) :: any
 local okIds, UIAssetIds = pcall(function()
 	return require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UIAssetIds", 5) :: ModuleScript) :: any
 end)
@@ -247,7 +248,17 @@ local function build(id: number, yield: boolean): Set
 		local tilt = if near then 6 else rng:NextNumber(16, 38)
 		local cf = CFrame.lookAt(at + Vector3.new(0, if near then 0.6 else rng:NextNumber(1.4, 2.6), 0), at + e + Vector3.new(0, if near then 0.6 else 2, 0))
 		cf = CFrame.lookAt(cf.Position, cf.Position + e) * CFrame.Angles(math.rad(tilt), rng:NextNumber(-0.25, 0.25), math.rad(rng:NextNumber(-9, 9)))
-		block(torn, size, cf, if i % 3 == 0 then rock:Lerp(top, 0.2) else top:Lerp(if i % 2 == 0 then BLACK else WHITE, 0.08), i % 3 ~= 0, true)
+		local plate = BlockFx.Piece("LandSlab" .. i % 3 + 1) -- a broken plate with its studs, torn rock under it (tools/art/landing_set.py)
+		for key, q in plate or {} do
+			local k = size / Vector3.new(9, 3, 6.5)
+			quiet(q.p, true)
+			q.p.Size, q.p.CFrame = q.size * k, cf * CFrame.new(q.off * k)
+			q.p.Color = if key == "TintTop" then top:Lerp(if i % 2 == 0 then BLACK else WHITE, 0.08) else rock:Lerp(top, 0.25)
+			q.p.Parent = torn
+		end
+		if not plate then
+			block(torn, size, cf, if i % 3 == 0 then rock:Lerp(top, 0.2) else top:Lerp(if i % 2 == 0 then BLACK else WHITE, 0.08), i % 3 ~= 0, true)
+		end
 	end
 	for i = 1, 14 do -- loose stones on the crater's floor and its rim
 		local a = rng:NextNumber(0, 2 * math.pi)
@@ -273,13 +284,24 @@ local function build(id: number, yield: boolean): Set
 		end
 	end
 	lid.Parent, torn.Parent = m, m
-	-- the ground is a patchwork, not one plain sheet: wide low steps of it, lighter and darker by turns, each a little higher
-	-- than the last (none level with a neighbour)
-	for i = 1, 34 do
-		local wide, deep = chip:NextNumber(28, 66), chip:NextNumber(24, 54)
-		local a, r = i * 2.399 + 1, 44 + 0.55 * math.max(wide, deep) + 230 * (i / 34) ^ 0.9
-		block(m, Vector3.new(wide, 1, deep), CFrame.new(4 + math.sin(a) * r, TOP - 0.4 + 0.018 * i, 4 - math.cos(a) * r) * CFrame.Angles(0, math.rad(15 * chip:NextInteger(-1, 1)), 0),
-			top:Lerp(if i % 2 == 0 then BLACK else WHITE, chip:NextNumber(0.07, 0.17)), true)
+	-- the ground is not one plain sheet: raised plates of it, each on a darker kerb that shows as its edge (2026-12-29: level with the ground
+	-- they looked like see-through sheets of paper). No two of them lie over each other
+	local laid: { Vector3 } = {}
+	for i = 1, 40 do
+		local wide, deep = 4 * chip:NextInteger(4, 8), 4 * chip:NextInteger(4, 7) -- whole studs
+		local reach = 0.5 * math.sqrt(wide * wide + deep * deep) + 3
+		local a, r = i * 2.399 + 1, 46 + reach + 240 * (i / 40) ^ 0.9
+		local at = Vector3.new(4 + math.sin(a) * r, reach, 4 - math.cos(a) * r)
+		local free = #laid < 18
+		for _, q in laid do
+			free = free and Vector2.new(at.X - q.X, at.Z - q.Z).Magnitude > reach + q.Y
+		end
+		if free then
+			table.insert(laid, at)
+			local cf, tone = CFrame.new(at.X, TOP, at.Z) * CFrame.Angles(0, math.rad(15 * chip:NextInteger(-1, 1)), 0), top:Lerp(if i % 2 == 0 then BLACK else WHITE, 0.06)
+			block(m, Vector3.new(wide + 2.4, 2, deep + 2.4), cf * CFrame.new(0, -0.65, 0), rock:Lerp(top, 0.45), false)
+			block(m, Vector3.new(wide, 2, deep), cf * CFrame.new(0, -0.1, 0), tone, true, true)
+		end
 	end
 	-- free of the pick's and the comet shot's cameras (FallFilm), and of what they look at
 	local function free(x: number, z: number, r: number): boolean

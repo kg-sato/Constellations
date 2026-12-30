@@ -72,7 +72,12 @@ class Px(P.P):
         for v in self.grids:
             self.rename(v, {"Glow": "Tip"})
         self.pal["Tip"] = self.pal.get("Glow") or self.pal["Tip"]
-        return super().faces()
+        main, glow, bad = super().faces()
+        for faces, key in getattr(self, "loose", ()):  # closed blocks beside the grids: [(their faces, key)]
+            for f in faces:
+                n = sum(((Vector(b) - Vector(f[0])).cross(Vector(c) - Vector(f[0])) for b, c in zip(f[1:], f[2:])), Vector()).normalized()
+                main.append((tuple(tuple(round(a, 4) for a in q) for q in f), P.tone(self.pal[key], n)))
+        return main, glow, bad
 
 
 @prop(5, None)
@@ -611,13 +616,11 @@ def ArchGate_2():
     c = p.grid(2.0)
     for x, h, r, key in ((0, 24, 6, "C2"), (-22, 14, 4, "C0"), (22, 14, 4, "C1"), (-58, 20, 6, "C0"), (58, 20, 6, "C1"), (-42, 10, 4, "C2"), (42, 10, 4, "C2")):
         spire(c, key, key, x, 0, 70, h, r, n=3)
-    f = p.grid(s)
-    for sx in (-1, 1):
-        for x, y, z, rx, ry, rz in ((64, 0, -80, 34, 14, 13), (50, -2, -72, 16, 12, 12), (78, 2, -74, 15, 11, 10)):
-            f.ell("Hi", (sx * x, y, z), (rx, ry, rz), flat=True)
-    f.paint("Lo", lambda x, y, z: z < -84)
-    for k in f.cells:
-        g.cells.pop(k, None)
+    # its cloud feet: heaps of soft blocks like the clouds round them (each was one ball cut out of 4-stud cells: a big flat plate toward the hub)
+    from section_walls import soft
+    p.loose = [(soft((sx * x, -y, z), size, sx * yaw, .27), key) for sx in (-1, 1) for x, y, z, size, yaw, key in (
+        (37, .6, -83.5, (17, 17, 13), 9, "Lo"), (51, -.8, -81, (21, 21, 18), -5, "Hi"), (69, 0, -81, (23, 24, 22), 0, "Hi"), (85, .5, -83, (18, 19, 15), 7, "Hi"), (92, -.5, -86.5, (11.5, 14, 9), -8, "Lo"),
+        (57, 1, -70, (18, 15, 13), 11, "Hi"), (75, -1, -68.5, (19, 17, 14), -7, "Hi"), (43, .4, -74, (12, 12, 10), -12, "Hi"), (61, -6.5, -86, (14, 10, 9.5), 6, "Lo"), (79, -6, -85.5, (12.5, 10.5, 9), -9, "Lo"))]
     return p
 
 

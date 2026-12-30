@@ -39,7 +39,7 @@ local ZOOM = 0.3 -- after the hit: the far lens is wide open
 local AHEAD, FRONT, FOLD, GROUND, DOWN, LAST = 0.75, 1.3, 1.75, 2.15, 2.8, 3.3
 -- the pictures of light these films draw with: loaded only as they are drawn, the first bolt of a session is a blur
 local LIGHTS = {}
-for _, name in { "vfx_bolt_long", "aura_ray", "vfx_glow", "vfx_star4", "vfx_beam_long" } do
+for _, name in { "vfx_bolt_long", "aura_ray", "vfx_glow", "vfx_star4", "vfx_beam_long", "vfx_trail_long" } do
 	table.insert(LIGHTS, FXKit.tex(name))
 end
 local HIGH = 126 -- where he hangs: over the gate and its windmill (their top is at 103)
@@ -187,6 +187,10 @@ function EventFilm.Measure(F, K)
 	-- Step() a few models a frame, long before the picture; Hide(on) while the lens looks up there. from = the lens, dir = to the light, wide = degrees left free round it
 	local function clear(from, dir, wide)
 		local away, todo = { Parts = {}, Fx = {} }, {}
+		local painted = workspace:FindFirstChild("HubAmbience") and workspace.HubAmbience:FindFirstChild("SkyInTheGate")
+		if painted then -- the painted sky behind the rainbow gate is for eyes on the lawn: from over the gate it is a board before the sun
+			FlightFilm.Cover(away, painted)
+		end
 		local road = workspace:FindFirstChild("SkyCorridor")
 		for _, name in { "SectionGates", "FloatingDecor", "StormClouds" } do
 			local all = road and road:FindFirstChild(name)
@@ -405,11 +409,54 @@ function EventFilm.Play(o)
 	-- what the front tears past him, away from the light
 	local T = FXKit.T
 	local gale = FlightFilm.Fx("EventGale", FXKit.layers(
-		if T.line then { n = 26, tint = "soft", spec = { tex = T.line, life = NumberRange.new(0.35, 0.6), size = FXKit.seq({ 1.6, 3.4, 0.8 }, 0.3), alpha = FXKit.fade(0.1, 0.1, 0.6), speed = NumberRange.new(90, 160),
-			spread = Vector2.new(7, 7), orient = Enum.ParticleOrientation.VelocityParallel, rot = NumberRange.new(0), dir = Enum.NormalId.Back, shape = Enum.ParticleEmitterShape.Box } } else nil,
 		if T.feather then { n = 9, spec = { tex = T.feather, life = NumberRange.new(1.2, 2), size = FXKit.seq({ 0.9, 1, 0.7 }, 0.3), alpha = FXKit.fade(0, 0.05, 0.7), color = FXKit.cs(WHITE), speed = NumberRange.new(22, 48),
 			drag = 1.6, spread = Vector2.new(24, 24), accel = V(0, -6, 0), light = 0.2, influence = 0.6, spin = NumberRange.new(-160, 160), dir = Enum.NormalId.Back } } else nil))
 	gale.part.Size = V(22, 14, 2)
+	-- sparks of the sun that rain down behind the front: a bright head, a tail that thins out, and where each strikes the land it bursts
+	FlightFilm.Fx("EventSpark", FXKit.layers(FXKit.recipe.embers(7, 20), FXKit.recipe.twinkles(2)))
+	local rain, rnd, land = {}, Random.new(8), RaycastParams.new()
+	land.FilterDescendantsInstances = rays.FilterDescendantsInstances -- (the hills, too, which nobody can walk on)
+	local sky = Instance.new("Folder")
+	sky.Name, sky.Parent = "EventSunRain", FlightFilm.Room()
+	for i = 1, if FXKit.DeviceScale < 1 then 9 else 17 do
+		local over = V(H.X + rnd:NextNumber(-125, 125), 150, H.Z + 50 + rnd:NextNumber(-60, 130))
+		local hit = workspace:Raycast(over, V(0, -190, 0), land)
+		if hit then
+			local p, x = Instance.new("Part"), Instance.new("Beam")
+			p.Size, p.Transparency, p.CFrame = V(0.2, 0.2, 0.2), 1, CFrame.new(hit.Position)
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Parent = true, false, false, false, sky
+			local a, b = Instance.new("Attachment"), Instance.new("Attachment")
+			a.Parent, b.Parent = p, p
+			x.Attachment0, x.Attachment1, x.Texture, x.TextureMode, x.TextureSpeed = a, b, T.trail or "", Enum.TextureMode.Stretch, 0
+			x.Color, x.Transparency = ColorSequence.new(RGB(255, 246, 206), RGB(255, 140, 40)), FXKit.seqT({ 0, 0, 0.5, 0.3, 1, 1 })
+			x.LightEmission, x.LightInfluence, x.Brightness, x.FaceCamera, x.Segments, x.Enabled, x.Parent = 1, 0, 3, true, 1, false, p
+			table.insert(rain, { At = K + FRONT - 0.12 + 0.045 * i + rnd:NextNumber(0, 0.05), To = hit.Position, A = a, B = b, X = x, Wide = rnd:NextNumber(4, 6.5), Way = (-D * V(1, 0, 1) + V(rnd:NextNumber(-0.12, 0.12), -1.15, 0)).Unit, Done = false })
+		end
+	end
+	local function shower(t)
+		for _, q in rain do
+			local left = (q.At + 0.4 - t) * 260 -- studs above the place where it strikes
+			q.X.Enabled = t > q.At and left > -34
+			if q.X.Enabled then
+				local head, tail = math.max(left, 0), left + 34
+				q.A.WorldPosition, q.B.WorldPosition = q.To - q.Way * head, q.To - q.Way * tail
+				q.X.Width0, q.X.Width1 = q.Wide, 0.15 * q.Wide
+				if left <= 0 and not q.Done then
+					q.Done = true
+					FlightFilm.Emit("EventSpark", CFrame.new(q.To + V(0, 0.6, 0)), look.Glow, 1)
+				end
+			end
+		end
+	end
+	-- from up there one looks down past the island: the painted sky's clouds are only a blur there, so a real sea of block clouds lies below it
+	local below = {}
+	for _, q in { { "Sea", 1.6, 0, 420 }, { "Sea", 1.6, -480, 420 }, { "Sea", 1.6, 480, 420 }, { "SeaFar", 4, 0, 1240 }, { "SeaFar", 4, -1200, 1240 }, { "SeaFar", 4, 1200, 1240 } } do
+		local p = FlightFilm.Cloud(q[1], q[2], CFrame.new(q[3], if q[1] == "Sea" then -78 else -170, q[4]) * CFrame.Angles(0, math.pi / 2 * (#below % 4), 0), RGB(255, 232, 204)) -- (pale: his sun colours it, and an orange one is rock)
+		if p then
+			p.Transparency, p.Parent = 1, sky
+			table.insert(below, p)
+		end
+	end
 	local jump = if level then FlightFilm.Quake(foot, { 4.4, 7 }, 2.1, 1.2, foot + side * room) else function() end
 	local land = if level then FlightFilm.Quake(foot, { 4, 6.4 }, 2, 0.8, view.Position) else function() end
 
@@ -493,6 +540,13 @@ function EventFilm.Play(o)
 			FlightFilm.Hide(away, t < K + DOWN)
 			valley.Step()
 			valley.Hide(t > OVER and t < K + AHEAD)
+			shower(t)
+			for _, p in below do
+				local clear = if t > K + AHEAD - 0.05 and t < K + GROUND then 0 else 1
+				if p.Transparency ~= clear then
+					p.Transparency = clear
+				end
+			end
 			power = math.max(0, power - dt * f.Speed * 2.4)
 			if t > OVER and t < K + DOWN then
 				power = math.max(power, if t > K then 0.55 else 0) -- never lost in the dark on his way
@@ -537,6 +591,7 @@ function EventFilm.Play(o)
 		end,
 		Done = function()
 			lamp:Destroy()
+			sky:Destroy()
 			FlightFilm.Hide(away, false)
 			valley.Hide(false)
 			release()
@@ -544,6 +599,7 @@ function EventFilm.Play(o)
 	})
 	if not film then
 		lamp:Destroy()
+		sky:Destroy()
 		return nil
 	end
 	last[o.Id] = 1

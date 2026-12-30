@@ -147,6 +147,7 @@ end
 -- welcomes, day 2 is worth coming back for, every later pet is worth more than the one before, and day 7's comes from the
 -- section after the player's best.
 -- 2026-12-28 (owner: "The day 1-7 ones should only have pets on 2,3, 5, and 7. Give other rewards for the other days").
+-- 2026-12-30 (owner: "the rewards are too generous. have it give 1 per day"): one Save All 3 a day where it was two and three.
 EventsConfig.Daily = {
 	GraceHours = 48,
 	CooldownHours = 20,
@@ -154,9 +155,9 @@ EventsConfig.Daily = {
 		{ Day = 1, BaseStardust = 150, PenMinutes = 5, LuckAdd = 0.10, LuckX = 2, LuckMinutes = 15, Gifts = { { Kind = "Train", Minutes = 10 } } },
 		{ Day = 2, BaseStardust = 400, PenMinutes = 8, LuckAdd = 0.15, LuckX = 2, LuckMinutes = 20, Gifts = { { Kind = "Pet", Below = 2, Size = "Large", Mut = "Ruby" }, money(30) } },
 		{ Day = 3, BaseStardust = 1000, PenMinutes = 12, LuckAdd = 0.20, LuckX = 3, LuckMinutes = 20, Gifts = { { Kind = "Pet", Below = 2, Size = "Large", Mut = "Diamond" }, money(35) } },
-		{ Day = 4, BaseStardust = 2000, PenMinutes = 16, LuckAdd = 0.25, LuckX = 3, LuckMinutes = 25, Gifts = { { Kind = "SaveAll", Count = 2 }, money(40) } },
+		{ Day = 4, BaseStardust = 2000, PenMinutes = 16, LuckAdd = 0.25, LuckX = 3, LuckMinutes = 25, Gifts = { { Kind = "SaveAll", Count = 1 }, money(40) } },
 		{ Day = 5, BaseStardust = 3500, PenMinutes = 20, LuckAdd = 0.30, LuckX = 4, LuckMinutes = 25, Gifts = { { Kind = "Pet", Below = 1, Size = "Huge", Mut = "Diamond" }, money(45) } },
-		{ Day = 6, BaseStardust = 6000, PenMinutes = 30, LuckAdd = 0.40, LuckX = 4, LuckMinutes = 30, Gifts = { { Kind = "SaveAll", Count = 3 }, money(50) } },
+		{ Day = 6, BaseStardust = 6000, PenMinutes = 30, LuckAdd = 0.40, LuckX = 4, LuckMinutes = 30, Gifts = { { Kind = "SaveAll", Count = 1 }, money(50) } },
 		{ Day = 7, BaseStardust = 15000, PenMinutes = 60, LuckAdd = 0.50, LuckX = 5, LuckMinutes = 30, Gifts = { { Kind = "Pet", Below = 1, Ahead = true, Size = "Massive", Mut = "Rainbow" }, money(60) } },
 	},
 }
@@ -235,25 +236,14 @@ end
 
 -- Island Chests (HubAction "ClaimChest", payload { Chest = "1h" | "6h" | "24h" }), claimable anywhere in the hub.
 -- 2026-12-26 (owner: "Increase the rewrads for hourly 6 hour and daily instead of money"): boosts and pets in place of money.
--- 2026-12-28 (owner: "change the small time increment rewards to not give pets"): Save All 3 in place of the pets.
--- Every = n: the gift lies in one of n chests, the first one among them (ChestGifts). No 2x Money in the 24 hour one: all three
+-- 2026-12-28 (owner: "change the small time increment rewards to not give pets"). 2026-12-30 (owner: "remove the free choose all from hourly
+-- 6 hour and daily from the bottom"): no Save All 3 in them any more, only boosts. No 2x Money in the 24 hour one: all three
 -- open within a new player's first minutes, and 30 minutes more of it took him to the last wings a tenth sooner (tools/pace.py).
 EventsConfig.Chests = {
-	["1h"] = { CooldownSeconds = 3600, Gifts = { { Kind = "Potion", Minutes = 10 }, { Kind = "Train", Minutes = 10 }, { Kind = "SaveAll", Count = 1, Every = 3 } } },
-	["6h"] = { CooldownSeconds = 6 * 3600, Gifts = { { Kind = "SaveAll", Count = 1 }, { Kind = "Potion", Minutes = 20 }, money(15) } },
-	["24h"] = { CooldownSeconds = 24 * 3600, Gifts = { { Kind = "SaveAll", Count = 3 }, { Kind = "Potion", Minutes = 45 }, { Kind = "Train", Minutes = 45 } } },
+	["1h"] = { CooldownSeconds = 3600, Gifts = { { Kind = "Potion", Minutes = 10 }, { Kind = "Train", Minutes = 10 } } },
+	["6h"] = { CooldownSeconds = 6 * 3600, Gifts = { { Kind = "Potion", Minutes = 20 }, money(15) } },
+	["24h"] = { CooldownSeconds = 24 * 3600, Gifts = { { Kind = "Potion", Minutes = 45 }, { Kind = "Train", Minutes = 45 } } },
 }
--- What lies in a chest now. last = the unix second it was opened last (IslandChestClaims), 0 = never: it decides about an
--- Every gift, so the window shows before the claim what the server will give.
-function EventsConfig.ChestGifts(key: string, last: number): { any }
-	local list = {}
-	for _, g in EventsConfig.Chests[key].Gifts do
-		if last % (g.Every or 1) == 0 then
-			table.insert(list, g)
-		end
-	end
-	return list
-end
 -- Day 18: a row for every section (10-16 continue x 2.5, about 1.5 x PetsConfig.SectionIncome as 6-9 are): with nine
 -- rows a best section past 9 was paid as section 9
 EventsConfig.ChestZoneMult = { 1, 3, 8, 20, 50, 120, 300, 750, 1900, 4700, 12000, 29000, 74000, 180000, 460000, 1.1e6 }

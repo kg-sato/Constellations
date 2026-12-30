@@ -13,6 +13,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np  # noqa: E402
+from mathutils.kdtree import KDTree  # noqa: E402
 
 import reveal_garden as G  # noqa: E402
 import studlib as S  # noqa: E402
@@ -89,8 +90,9 @@ def Sacred():
     pal = {"w": ramp((206, 212, 236), (232, 236, 250), (250, 250, 255), (255, 255, 255)), "v": ramp((190, 200, 230), (216, 223, 244), (234, 239, 252), (244, 248, 255)),
            "k": ramp((232, 206, 150), (246, 224, 176), (255, 240, 204), (255, 249, 230)), "l": ramp((222, 214, 214), (244, 238, 232), (255, 252, 246), (255, 255, 255)),
            "quill": ramp((214, 180, 128), (236, 206, 156), (255, 236, 196), (255, 248, 226))}
-    piece("Sacred", "FeatherLong", feather(Grid(5, (-30, -205, -15), (30, 10, 10), pal), 200, 46, 5, ((0.44, 1, 0.55), (0.62, -1, 0.6))), pivot=(0, 0, 0))
-    piece("Sacred", "FeatherShort", feather(Grid(5, (-30, -110, -15), (30, 10, 10), pal), 104, 46, 5), pivot=(0, 0, 0))
+    # (2026-12-29: of cubes, each was a plain board, and the closing wings a ring of planks: feather() above, kept for the other worlds)
+    piece("Sacred", "FeatherLong", G.C.rbx(G.plume(200, 46, 26), .84, (0, -.6, .8)), pivot=(0, 0, 0))
+    piece("Sacred", "FeatherShort", G.C.rbx(G.plume(104, 46, 15), .84, (0, -.6, .8)), pivot=(0, 0, 0))
 
     # the bell, 96 studs tall, hung from its crown: two relief bands, a sunburst of little wings between them
     # paler than gold looks: it is only ever seen in the dark, where the engine pulls every gold toward red
@@ -198,6 +200,22 @@ def Divine():
     g.add((r > 218) & (r < 246), "y")
     piece("Divine", "Corona", g, pivot=(0, 0, 0), kind="glow")
 
+    # a ray of it, up from 0, 320 long: a tongue of fire in three layers of steps, pale at its root, red at its point. Dim colours: Neon shows
+    # them about three times as bright (2026-12-29: the rays were bare boxes, like coloured paper)
+    HEAT = ((156, 146, 108), (154, 128, 76), (152, 108, 62), (150, 86, 54), (142, 60, 46), (118, 34, 36))
+    for name, long, wide, sway, seed in (("RayA", 320, 50, 13, 3), ("RayB", 250, 42, -16, 8)):
+        g = Grid(8, (-72, -8, -8), (72, long + 8, 24), {"h%d" % i: ramp(*[c] * 4) for i, c in enumerate(HEAT)}, flat=True)
+        t = np.clip(g.Y / long, 0, 1)
+        lick = 5 * np.sin(g.Y / 17 + seed) * t
+        x = np.abs(g.X - sway * np.sin(t * 5.2) * t ** 0.7 - lick)
+        half = wide * (1 - t) ** 0.78 * (1 + 0.1 * np.sin(g.Y / 23 + seed * 2))
+        for k, z, first in ((1, -4, 1.7), (0.66, 4, 0.7), (0.34, 12, 0)):
+            on = (x < half * k) & (np.abs(g.Z - z) < 4) & (g.Y > 0) & (t < 0.5 + 0.5 * k)
+            heat = np.clip(first + 4.6 * t / (0.5 + 0.5 * k) ** 1.4 + 0.5 * np.clip(x / np.maximum(half * k, 1), 0, 1), 0, 5.49).round().astype(int)
+            for i in range(len(HEAT)):
+                g.add(on & (heat == i), "h%d" % i)
+        piece("Divine", name, g.mesh(skip=((2, -1),)), pivot=(0, 0, 0), kind="glow")
+
     # a wheel of the chariot, 200 studs tall, axle along Z: gold rims, eight winged spokes, a sun hub
     G = {"g": (250, 188, 56), "b": (206, 128, 34), "l": (255, 232, 134), "k": (128, 66, 24), "e": (255, 96, 40)}
     g = Grid(5, (-105, -105, -20), (105, 105, 20), G)
@@ -246,32 +264,105 @@ def Divine():
 
 # ------------------------------------------------------------------------------------------------ Celestial: the moon
 
+def moon(R=320, N=38, reach=1.86):
+    """the moon as a ball laid of blocks that all face outwards, so that its edge has no long strips and no slits (2026-12-29: from near it was flat blue and white
+    tiles). Its light is painted on: a sun from the upper right, a dark side, craters with a wall in the light, one in the dark and the shadow it throws. Front +Z"""
+    rng = np.random.default_rng(12)
+    unit = lambda q: q / np.linalg.norm(q, axis=-1, keepdims=True)                         # noqa: E731
+    sun = unit(np.array((.66, .50, .56)))
+    big = [((-.36, .38, .8), .25), ((.44, -.25, .85), .20), ((.24, .56, .75), .125), ((-.56, -.34, .7), .155), ((-.06, -.63, .75), .115), ((.70, .24, .65), .12), ((.03, .06, 1), .095)]
+    spots = [(unit(np.array(c)), w) for c, w in big]
+    while len(spots) < 46:                                                                  # small ones, none over the edge of another
+        c, w = unit(np.array((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(.1, 1)))), rng.uniform(.028, .062)
+        if all(math.acos(np.clip(c @ q, -1, 1)) > 1.15 * v + 1.1 * w for q, v in spots):
+            spots.append((c, w))
+    waves = [(unit(rng.normal(size=3)) * f, rng.uniform(0, math.tau), 1 / f) for f in (1.6, 2.1, 2.7, 3.6, 4.9, 6.4) for _ in range(4)]
+
+    def soft(q):                                                                            # slow noise over the ball, about -1 to 1
+        return sum(k * np.sin(q @ d * 2 + t) for d, t, k in waves) / 2.6
+
+    def high(q):                                                                            # studs over the ball: bowls with a rim, a hill in the middle of the large ones
+        out = 3.4 * soft(q * 2.3)
+        for c, w in spots:
+            u = np.arccos(np.clip(q @ c, -1, 1)) / w
+            deep = R * w * (.30 if w > .09 else .36)
+            bowl = np.where(u < .78, -1 + .42 * np.exp(-(u / .2) ** 2) * (w > .11), np.where(u < 1, -1 + 1.42 * ((u - .78) / .22), .42 * np.exp(-(np.maximum(u - 1, 0) / .24) ** 1.4)))
+            out = np.where(u < 1, 0, out) + deep * np.where(u < 2.2, bowl, 0)
+        return out
+
+    def turned(q):                                                                          # two ways along the ball
+        x = unit(np.cross(np.where(np.abs(q[..., 1:2]) < .95, (0., 1, 0), (1., 0, 0)), q))
+        return x, np.cross(q, x)
+
+    def light(q):
+        x, y = turned(q)
+        e = .012
+        gx, gy = (high(unit(q + x * e)) - high(unit(q - x * e))) / (2 * e * R), (high(unit(q + y * e)) - high(unit(q - y * e))) / (2 * e * R)
+        n = unit(q - 1.5 * (x * gx[..., None] + y * gy[..., None]))
+        lit = np.clip((n @ sun + .10) / 1.05, 0, 1) ** .85
+        along = unit(sun - q * (q @ sun)[..., None])                                        # what stands between here and the sun
+        rise, own, free = np.tan(np.arcsin(np.clip(q @ sun, .02, .95))), high(q), np.ones(q.shape[:-1])
+        for t in (.02, .035, .055, .08, .11, .15):
+            free = np.minimum(free, 1 - np.clip((high(unit(q + along * t)) - own - t * R * rise) / 7, 0, 1))
+        sea = np.clip((soft(q * .75 + .3) - .12) * 2.6, 0, 1)
+        tone = 1 - .40 * sea + .05 * soft(q * 6)
+        for c, w in spots:
+            u = np.arccos(np.clip(q @ c, -1, 1)) / w
+            tone = np.where(u < .8, tone * .80, tone) + .16 * np.exp(-((u - 1) / .16) ** 2)
+            if w > .11:                                                                     # what its blow threw out: pale rays
+                cx, cy = turned(c[None])
+                a = np.arctan2(q @ cy[0], q @ cx[0])
+                tone = tone + .24 * np.clip(np.sin(a * 9 + 14 * w) * np.sin(a * 5 + 3) * 1.6, 0, 1) * np.clip((3.6 - u) / 2.4, 0, 1) * (u > 1.05)
+        k = np.clip(lit * (.30 + .70 * free) * tone, 0, 1)
+        return k + .07 * np.clip(1 - q[..., 2], 0, 1) * (q @ sun < .2)                      # the dark side's edge keeps a little of the sky
+
+    faces = [((0, 0, 1), (1, 0, 0), (0, 1, 0)), ((1, 0, 0), (0, 0, -1), (0, 1, 0)), ((-1, 0, 0), (0, 0, 1), (0, 1, 0)), ((0, 1, 0), (1, 0, 0), (0, 0, -1)), ((0, -1, 0), (1, 0, 0), (0, 0, 1))]
+    t = np.tan(np.linspace(-math.pi / 4, math.pi / 4, N + 1))
+    cells = []                                                                              # (its middle, its four corners against the clock)
+    for n, u, v in (map(np.array, f) for f in faces):
+        P = unit(n[None, None] + t[:, None, None] * u + t[None, :, None] * v)
+        for i in range(N):
+            for j in range(N):
+                q = P[[i, i + 1, i + 1, i], [j, j, j + 1, j + 1]]
+                m = unit(q.sum(0))
+                if math.acos(np.clip(m[2], -1, 1)) < reach:
+                    cells.append((m, q))
+    mid = np.array([m for m, _ in cells])
+    level = np.round(high(mid) / 4.5) * 4.5
+    shine = light(mid)
+    corner = light(np.array([q for _, q in cells]))                                         # so that the light runs over a block instead of stopping at its edge
+    ramp_ = np.array([(62, 66, 140), (92, 100, 178), (142, 154, 216), (194, 205, 243), (234, 239, 255), (255, 255, 255)], float)
+    paint = lambda k: np.stack([np.interp(np.clip(k, 0, 1), (0, .16, .38, .62, .84, 1), ramp_[:, c]) for c in range(3)], -1)      # noqa: E731
+    tree = KDTree(len(mid))
+    for i, m in enumerate(mid):
+        tree.insert(m, i)
+    tree.balance()
+    verts, quads, cols, normals = [], [], [], []
+
+    def quad(pts, col, n):
+        k = len(verts)
+        verts.extend(pts), cols.extend(col), normals.extend([n] * 4), quads.append((k, k + 1, k + 2, k + 3))
+    for i, (m, q) in enumerate(cells):
+        top = R + level[i]
+        tone = paint(.55 * shine[i] + .45 * corner[i])
+        quad([tuple(p * top) for p in q], [tuple(c) for c in tone], tuple(m))
+        for a in range(4):                                                                  # a side only where the neighbour lies lower
+            p0, p1 = q[a], q[(a + 1) % 4]
+            near = tree.find(unit(unit(p0 + p1) * 2 - m))[1]
+            low = level[near]
+            if low < level[i] - 1:
+                out = unit(unit(p0 + p1) - m)
+                k = float(np.clip(.22 + .8 * (out @ sun), .06, 1)) * (.45 + .55 * float(shine[i]))
+                if level[i] - low < 5:                                                      # one low step on open ground: a shade, not a black line
+                    k = max(k, .78 * float(shine[i]))
+                c1, c0 = paint(np.array(k)), paint(np.array(k * (.55 if level[i] - low > 5 else .9)))
+                quad([tuple(p0 * (R + low)), tuple(p1 * (R + low)), tuple(p1 * top), tuple(p0 * top)], [tuple(c0), tuple(c0), tuple(c1), tuple(c1)], tuple(out))
+    return Mesh(verts, quads, [(255, 255, 255)] * len(quads), round=(cols, normals))
+
+
 @world
 def Celestial():
-    R, s = 320, 12
-    P = {"m": ramp((112, 116, 168), (156, 160, 206), (206, 210, 240), (232, 236, 255)), "d": ramp((92, 96, 150), (126, 130, 184), (164, 170, 216), (190, 196, 234)),
-         "c": ramp((84, 86, 142), (112, 116, 174), (142, 148, 202), (166, 172, 220)), "r": ramp((150, 154, 204), (196, 200, 236), (240, 243, 255), (255, 255, 255))}
-    g = Grid(s, (-R - 20, -R - 20, -20), (R + 20, R + 20, R + 20), P)
-    r = np.sqrt(g.X ** 2 + g.Y ** 2 + g.Z ** 2)
-    ux, uy, uz = g.X / np.maximum(r, 1), g.Y / np.maximum(r, 1), g.Z / np.maximum(r, 1)
-    rng = np.random.default_rng(5)
-    disp = np.zeros(r.shape)
-    floor, lip = np.zeros(r.shape, bool), np.zeros(r.shape, bool)
-    spots = [((-0.35, 0.38, 0.8), 0.27), ((0.42, -0.25, 0.85), 0.22), ((0.25, 0.55, 0.75), 0.13), ((-0.55, -0.35, 0.7), 0.17), ((-0.05, -0.62, 0.75), 0.12),
-             ((0.68, 0.22, 0.65), 0.12), ((-0.02, 0.05, 1), 0.10)]
-    spots += [(tuple(rng.normal(size=3) * (1, 1, 0) + (0, 0, 0.9)), rng.uniform(0.04, 0.075)) for _ in range(20)]
-    for c, a in spots:
-        c = np.array(c) / np.linalg.norm(c)
-        ang = np.arccos(np.clip(ux * c[0] + uy * c[1] + uz * c[2], -1, 1))
-        f, e = ang < a * 0.82, (ang >= a * 0.82) & (ang < a * 1.12)
-        dep = 10 if a < 0.1 else 20
-        disp = np.where(f, -dep, np.where(e, 10, disp))
-        floor, lip = (floor & ~e) | f, (lip & ~f) | e
-    g.add(r < R + disp, "m")                                                     # solid: only its front is ever seen, the flat back costs nothing
-    g.paint(noise2(tuple(g.n), 13, 8) < 0.42, "d")
-    g.paint(floor, "c")
-    g.paint(lip, "r")
-    piece("Celestial", "Moon", g, pivot=(0, 0, 0))
+    piece("Celestial", "Moon", moon(), pivot=(0, 0, 0))
 
     # a chunky five-point star, the seed of every shooting star and of the pet's little orbit
     g = Grid(0.6, (-8, -8, -2), (8, 8, 2), {"a": ramp(*[(255, 250, 214)] * 4), "b": ramp(*[(255, 222, 130)] * 4)}, flat=True)
@@ -315,6 +406,172 @@ def numeral(g, U, V, n, at, size, w):
             m = m | line(mid - hw, h, mid + hw, -h) | line(mid + hw, h, mid - hw, -h)
         cx += wid[c]
     return m & (np.abs(y) < h + w)
+
+
+def forged(m, outline, y0, y1, bevel, tone, middle=None, sun=(-.45, .74, .5)):
+    """a plate of metal lying flat: outline = (x, z) places round it, its top at y1 with a worn, bright edge `bevel` wide. tone = dark, metal, edge. middle = where its bevel runs to"""
+    p = np.array(outline, float)
+    c = p.mean(0) if middle is None else np.array(middle, float)
+    if np.sum(p[:, 0] * np.roll(p[:, 1], -1) - np.roll(p[:, 0], -1) * p[:, 1]) > 0:
+        p = p[::-1]                                                              # so that every face looks up and out
+    n = len(p)
+    way = np.roll(p, -1, 0) - p
+    side = np.stack([-way[:, 1], way[:, 0]], 1) / np.maximum(np.linalg.norm(way, axis=1, keepdims=True), 1e-9)      # inwards
+    side *= np.sign(np.sum(side * (c - p), 1, keepdims=True).sum()) or 1
+    turn_ = side + np.roll(side, 1, 0)
+    inner = p + turn_ / np.maximum(np.sum(turn_ * side, 1, keepdims=True), .55) * bevel
+    v = [(x, y0, z) for x, z in p] + [(x, y1 - bevel * .6, z) for x, z in p] + [(x, y1, z) for x, z in inner]
+    s = np.array(sun) / np.linalg.norm(sun)
+    f, col = [tuple(range(2 * n, 3 * n))], [tone[1]]
+    for i in range(n):
+        j = (i + 1) % n
+        lit = float(np.clip(.5 + .5 * (np.array((-side[i][0], 1.0, -side[i][1])) @ s) / 1.41, 0, 1))
+        f += [(i, j, n + j, n + i), (n + i, n + j, 2 * n + j, 2 * n + i)]
+        col += [tone[0], tuple(tone[0][q] + (tone[2][q] - tone[0][q]) * lit ** 1.6 for q in range(3))]
+    v_ = np.array(v)
+    for k, q in enumerate(f):
+        a = np.cross(v_[q[1]] - v_[q[0]], v_[q[2]] - v_[q[1]])
+        want = np.array((0, 1.0, 0)) if k == 0 else np.array((-side[(k - 1) // 2][0], .2, -side[(k - 1) // 2][1]))
+        if a @ want < 0:
+            f[k] = q[::-1]
+    m.add(v, f, col)
+
+
+def works(m=None):
+    """the ground under the great dial: plates of dark metal in rings, engraved, with brass rails and toothed wheels let into it (2026-12-29: there the painted sky's
+    blurred floor showed). 500 studs across, open in the middle, where the two stand"""
+    rng = np.random.default_rng(23)
+    m = Mesh()
+    pol = lambda r, a: (r * math.cos(a), r * math.sin(a))                        # noqa: E731
+    dark = ((30, 10, 20), (74, 26, 36), (168, 92, 66))
+    brass = ((84, 40, 20), (190, 122, 52), (255, 214, 130))
+
+    def arc(r0, r1, a0, a1, y1, bevel, tone, step=9.0):
+        n = max(1, int(math.ceil(r1 * (a1 - a0) / step)))
+        out = [pol(r1, a0 + (a1 - a0) * i / n) for i in range(n + 1)] + [pol(r0, a1 - (a1 - a0) * i / n) for i in range(n + 1)]
+        # laid in short pieces, or the flat top of a bent plate would cut its corner
+        for i in range(n):
+            b0, b1 = a0 + (a1 - a0) * i / n, a0 + (a1 - a0) * (i + 1) / n
+            q = [(*pol(r0 + bevel, b0), ), (*pol(r1 - bevel, b0), ), (*pol(r1 - bevel, b1), ), (*pol(r0 + bevel, b1), )]
+            if i == 0:
+                q[0], q[1] = pol(r0 + bevel, b0 + bevel / r0), pol(r1 - bevel, b0 + bevel / r1)
+            if i == n - 1:
+                q[2], q[3] = pol(r1 - bevel, b1 - bevel / r1), pol(r0 + bevel, b1 - bevel / r0)
+            m.add([(x, y1, z) for x, z in q], [(3, 2, 1, 0)], [tone[1]])
+            for ra, rb, k in ((r1, r1 - bevel, 1), (r0, r0 + bevel, -1)):            # the two long edges, worn bright on the side the light comes from
+                mid = np.array(pol(1, (b0 + b1) / 2)) * k
+                lit = float(np.clip(.5 + .5 * (mid @ np.array((-.62, .72))), 0, 1)) ** 1.5
+                col = tuple(tone[0][c] + (tone[2][c] - tone[0][c]) * lit for c in range(3))
+                e = [(*pol(ra, b0), ), (*pol(ra, b1), ), (*pol(rb, b1), ), (*pol(rb, b0), )]
+                v = [(e[0][0], y1 - bevel * .7, e[0][1]), (e[1][0], y1 - bevel * .7, e[1][1]), (e[2][0], y1, e[2][1]), (e[3][0], y1, e[3][1])]
+                m.add(v, [(0, 1, 2, 3) if k < 0 else (3, 2, 1, 0)], [col])
+        for b, k in ((a0, 1), (a1, -1)):                                              # the two short ones
+            lit = float(np.clip(.5 - .5 * k * (np.array((-math.sin(b), math.cos(b))) @ np.array((-.62, .72))), 0, 1)) ** 1.5
+            col = tuple(tone[0][c] + (tone[2][c] - tone[0][c]) * lit for c in range(3))
+            e = [pol(r0, b), pol(r1, b), pol(r1 - bevel, b + k * bevel / r1), pol(r0 + bevel, b + k * bevel / r0)]
+            v = [(e[0][0], y1 - bevel * .7, e[0][1]), (e[1][0], y1 - bevel * .7, e[1][1]), (e[2][0], y1, e[2][1]), (e[3][0], y1, e[3][1])]
+            m.add(v, [(3, 2, 1, 0) if k > 0 else (0, 1, 2, 3)], [col])
+
+    def ground(r0, r1, col, y=0.0, n=72):
+        for i in range(n):
+            a, b = math.tau * i / n, math.tau * (i + 1) / n
+            m.add([(x, y, z) for x, z in (pol(r0, a), pol(r1, a), pol(r1, b), pol(r0, b))], [(3, 2, 1, 0)], [col])
+
+    def cog(x, z, R, teeth, y, tone, spokes=6, turn=0.0):
+        rim = []
+        for i in range(teeth):
+            for t, r in ((-.27, R * .87), (-.17, R), (.17, R), (.27, R * .87)):
+                a = turn + math.tau * (i + t) / teeth
+                rim.append((r, a))
+        n = len(rim)
+        for r_in, r_out, top in ((R * .66, None, y),):
+            for i in range(n):
+                (ra, a), (rb, b) = rim[i], rim[(i + 1) % n]
+                b = b + math.tau if b < a else b
+                lit = float(np.clip(.5 + .5 * (np.array(pol(1, (a + b) / 2)) @ np.array((-.62, .72))), 0, 1))
+                edge = tuple(tone[0][c] + (tone[2][c] - tone[0][c]) * lit ** 1.4 for c in range(3))
+                o, q = [pol(ra, a), pol(rb, b)], [pol(r_in, a), pol(r_in, b)]
+                s = [(o[0][0] * .965, o[0][1] * .965), (o[1][0] * .965, o[1][1] * .965)]
+                P = lambda p, h: (x + p[0], h, z + p[1])                          # noqa: E731, B023
+                m.add([P(o[0], top - .5), P(o[1], top - .5), P(s[1], top), P(s[0], top)], [(3, 2, 1, 0)], [edge])
+                m.add([P(s[0], top), P(s[1], top), P(q[1], top), P(q[0], top)], [(3, 2, 1, 0)], [tone[1]])
+                m.add([P(q[0], top), P(q[1], top), P((q[1][0] * .95, q[1][1] * .95), top - .8), P((q[0][0] * .95, q[0][1] * .95), top - .8)], [(3, 2, 1, 0)], [tuple(tone[0][c] + (tone[2][c] - tone[0][c]) * (1 - lit) ** 1.4 for c in range(3))])
+        for i in range(spokes):
+            a = turn + math.tau * i / spokes
+            d, s = np.array((math.cos(a), math.sin(a))), np.array((-math.sin(a), math.cos(a)))
+            w0, w1 = R * .10, R * .065
+            pts = [d * R * .16 - s * w0, d * R * .67 - s * w1, d * R * .67 + s * w1, d * R * .16 + s * w0]
+            forged(m, [(x + p[0], z + p[1]) for p in pts], y - .9, y - .15, .35 + R * .008, tone)
+        forged(m, [(x + R * .24 * math.cos(math.tau * i / 12), z + R * .24 * math.sin(math.tau * i / 12)) for i in range(12)], y - .9, y + .35, .7, tone)
+        forged(m, [(x + R * .10 * math.cos(math.tau * i / 8), z + R * .10 * math.sin(math.tau * i / 8)) for i in range(8)], y - .2, y + .75, .4, dark)
+
+    def tint(t, k):
+        return tuple(tuple(min(255, c * k) for c in q) for q in t)
+    ground(28, 252, (22, 8, 16), -.6)
+    for r0, r1, n, off in ((30, 54, 12, 0), (62, 94, 24, .5), (114, 158, 24, 0), (164, 206, 32, .5), (211, 250, 36, 0)):
+        for i in range(n):
+            a0, a1 = math.tau * (i + off) / n, math.tau * (i + 1 + off) / n
+            gap = .9
+            arc(r0, r1, a0 + gap / r0, a1 - gap / r0, .35 + .12 * float(rng.integers(0, 3)), 1.3, tint(dark, rng.uniform(.82, 1.2)), 14)
+            mid, a = (r0 + r1) / 2, (a0 + a1) / 2
+            for s in (-1, 1):                                                        # engraved lines along the plate, a rivet in each corner
+                b, k = a + s * (a1 - a0) * .36, (r1 - r0) * .5 - 4
+                for r in (mid - k, mid + k):
+                    x, z = pol(r, b)
+                    rim = [(x + 1.3 * math.cos(math.tau * q / 6), .5, z + 1.3 * math.sin(math.tau * q / 6)) for q in range(6)]
+                    m.add(rim + [(x, 1.5, z)], [((q + 1) % 6, q, 6) for q in range(6)], [brass[2] if q in (2, 3) else brass[1] if q in (1, 4) else brass[0] for q in range(6)])
+            if r0 != 114:
+                w = (a1 - a0) * .25
+                for r in (mid - (r1 - r0) * .16, mid + (r1 - r0) * .16):
+                    q = [pol(r - .5, a - w), pol(r + .5, a - w), pol(r + .5, a + w), pol(r - .5, a + w)]
+                    m.add([(x, .74, z) for x, z in q], [(3, 2, 1, 0)], [(150, 92, 56)])
+                    q = [pol(r - 1.3, a - w), pol(r - .5, a - w), pol(r - .5, a + w), pol(r - 1.3, a + w)]
+                    m.add([(x, .73, z) for x, z in q], [(3, 2, 1, 0)], [(26, 8, 16)])
+    for r0, r1 in ((56, 60), (96, 100), (208, 210.4)):                                # rails of brass
+        for i in range(48):
+            arc(r0, r1, math.tau * i / 48, math.tau * (i + 1) / 48, 1.0, .7, brass, 40)
+    for i in range(72):                                                               # a rack of teeth between two rings of plates
+        a = math.tau * i / 72
+        arc(102, 111, a - .021, a + .021, .9, .8, brass, 40)
+    for i in range(7):                                                                # wheels let into the third ring
+        a = math.tau * i / 7 + .2
+        R = (21, 15, 19, 13.5, 21, 16, 18)[i]
+        x, z = pol(136 + (22 - R) * .4, a)
+        cog(x, z, R, int(R * .95), 1.9, tint(brass, (.86, .72, .8, .92, .74, .86, .78)[i]), 5 + i % 2, i * .7)
+        b = a + .36
+        x, z = pol(141, b)
+        cog(x, z, 9.5, 10, 1.7, tint(brass, .66), 4, i)
+    return m
+
+
+def greathand(L=100.0):
+    """the hand that sweeps by the lens: a forged blade with a bright edge, an engraved field down its middle, a boss with rivets, a pierced head. Points up, front +Z"""
+    flat = Mesh()
+    gold, deep, pale = ((120, 58, 22), (226, 148, 58), (255, 226, 150)), ((50, 16, 24), (108, 40, 40), (188, 108, 70)), ((170, 104, 50), (255, 206, 118), (255, 244, 206))
+    blade = lambda k, y0, y1: [(-6.4 * k, y0), (-3.4 * k, y1), (3.4 * k, y1), (6.4 * k, y0)]      # noqa: E731
+    forged(flat, blade(1, 6, 72), 0, 2.4, 1.1, gold)
+    forged(flat, [(-3.4, 12), (-1.7, 67), (1.7, 67), (3.4, 12)], 2.0, 2.5, .4, deep)
+    for i in range(9):                                                               # chevrons in the field
+        y, w = 16 + i * 5.6, 2.5 - i * .15
+        forged(flat, [(-w, y), (0, y + 2.6), (w, y), (w, y + 1.5), (0, y + 4.1), (-w, y + 1.5)], 2.3, 3.1, .3, pale, (0, y + 2.4))
+    for s in (1, -1):                                                                # the head: two horns round an eye, and its tip
+        forged(flat, [(s * 1.2, 70), (s * 9, 72), (s * 14, 80), (s * 11, 87), (s * 5.2, 92), (s * 6.8, 83), (s * 4.6, 78), (s * 1.2, 76)], 0, 2.8, .9, gold, (s * 8.4, 80))
+        forged(flat, [(s * 14, -9), (s * 8, -4), (s * 6, -12), (s * 9.5, -18)], 0, 2.2, .8, gold)      # a tail like a crescent
+    forged(flat, [(-6.2, 88), (0, L), (6.2, 88), (0, 84)], 0, 3.0, 1.2, pale)
+    forged(flat, [(3 * math.cos(math.tau * i / 10), 82 + 3 * math.sin(math.tau * i / 10)) for i in range(10)], 1.0, 3.6, .8, ((120, 10, 20), (232, 40, 44), (255, 170, 150)))
+    disc = lambda r, n=18: [(r * math.cos(math.tau * (i + .5) / n), r * math.sin(math.tau * (i + .5) / n)) for i in range(n)]      # noqa: E731
+    forged(flat, disc(12.5), 0, 3.2, 1.2, gold)
+    forged(flat, disc(9.4), 2.8, 3.7, .6, deep)
+    forged(flat, disc(5.4, 12), 3.3, 5.4, 1.3, pale)
+    for i in range(8):
+        a = math.tau * i / 8
+        forged(flat, [(7.4 * math.cos(a) + .9 * math.cos(math.tau * q / 6), 7.4 * math.sin(a) + .9 * math.sin(math.tau * q / 6)) for q in range(6)], 3.5, 4.5, .35, pale)
+    forged(flat, [(-4, -22), (0, -28), (4, -22), (3, -9), (-3, -9)], 0, 2.4, .9, gold)
+    # lying (x, z) -> standing (x, y), its top to the lens; and the same upside down for its back
+    m = Mesh()
+    for s in (1, -1):
+        m.add([(x, z, s * (y + .2)) for x, y, z in flat.verts], [f if s < 0 else f[::-1] for f in flat.faces], flat.cols)
+    return m
 
 
 @world
@@ -369,6 +626,8 @@ def Eternal():
     f = np.abs(k - np.round(k)) * math.tau / 12 * r
     g.add((f < 1.1) & (r > 26) & (r < 58) & (np.floor(r / 6) % 2 == 0), "m")
     piece("Eternal", "Dial", g.mesh(skip=((1, -1),)), pivot=(0, 0, 0), kind="glow")
+    piece("Eternal", "Works", works(), pivot=(0, 0, 0))
+    piece("Eternal", "HandGreat", greathand(), pivot=(0, 0, 0))
 
 
 # ------------------------------------------------------------------------------------------------ Cosmic: gravity, a galaxy
@@ -379,6 +638,72 @@ def cube(m, c, s, col, faces=(0, 1, 2, 3, 4, 5)):
     v = [(x + a * h, y + b * h, z + d * h) for a in (-1, 1) for b in (-1, 1) for d in (-1, 1)]
     q = [(4, 6, 7, 5), (0, 1, 3, 2), (2, 3, 7, 6), (0, 4, 5, 1), (1, 5, 7, 3), (0, 2, 6, 4)]      # +x -x +y -y +z -z
     return m.add(v, [q[i] for i in faces], [col] * len(faces))
+
+
+def saturn(R=40.0):
+    """a planet laid of blocks in belts that swirl, with a storm's eye, and a thin ring of many bands (2026-12-29: the ring was a slab with a bare side, the ball flat purple stripes).
+    Its light is painted on: a sun from the upper left in front, a night side, the ring's shadow on the ball and the ball's on the ring"""
+    unit = lambda q: q / np.linalg.norm(q, axis=-1, keepdims=True)                         # noqa: E731
+    sun = unit(np.array((-.62, .50, .60)))
+    m = Mesh()
+    belts = np.array([(104, 40, 150), (214, 86, 186), (255, 196, 190), (160, 44, 170), (255, 150, 160), (255, 226, 190), (150, 40, 172), (236, 104, 196), (255, 206, 160), (128, 40, 164), (206, 78, 190), (96, 38, 146)], float)
+    at = np.linspace(-1, 1, len(belts))
+    hot, night = np.array((255, 246, 236.)), np.array((40, 18, 74.))
+    lanes = [(1.34, 1.42, (150, 110, 190)), (1.43, 1.55, (226, 176, 204)), (1.56, 1.60, (120, 84, 160)), (1.61, 1.74, (255, 222, 184)), (1.75, 1.79, (190, 140, 200)), (1.86, 1.95, (244, 200, 190)), (1.955, 1.985, (150, 104, 176)), (1.99, 2.09, (214, 160, 214)), (2.12, 2.15, (170, 124, 200))]
+
+    def tone(q):                                                                            # q on the ball of radius 1
+        lon = math.atan2(q[0], q[2])
+        y = q[1] + .035 * math.sin(lon * 5 + q[1] * 9) + .02 * math.sin(lon * 11 - q[1] * 17)
+        eye = ((q @ unit(np.array((.50, -.30, .80)))), q)
+        c = np.array([np.interp(y, at, belts[:, i]) for i in range(3)])
+        near = float(np.arccos(np.clip(eye[0], -1, 1)))
+        if near < .30:                                                                      # the storm's eye: rings round a pale heart
+            k = near / .30
+            c = np.array((255, 236, 220.)) * (1 - k) + np.array((186, 44, 120.)) * k if k > .25 else np.array((255, 244, 232.))
+        lit = float(np.clip((q @ sun + .12) / 1.05, 0, 1)) ** .8
+        t = -q[1] / sun[1]                                                                  # does the ring stand between here and the sun?
+        shade = 1.0
+        if t > 0:
+            r = np.hypot(*(q + sun * t)[[0, 2]])
+            if any(a < r < b for a, b, _ in lanes):
+                shade = .45
+        k = lit * shade
+        c = night + (c - night) * min(1, k * 1.25)
+        return tuple(np.clip(c + (hot - c) * .35 * max(0, k - .8) / .2, 0, 255))
+    N = 14
+    t = np.tan(np.linspace(-math.pi / 4, math.pi / 4, N + 1))
+    rng = np.random.default_rng(4)
+    for nrm, u, v in ((map(np.array, f)) for f in (((0, 0, 1), (1, 0, 0), (0, 1, 0)), ((0, 0, -1), (-1, 0, 0), (0, 1, 0)), ((1, 0, 0), (0, 0, -1), (0, 1, 0)), ((-1, 0, 0), (0, 0, 1), (0, 1, 0)), ((0, 1, 0), (1, 0, 0), (0, 0, -1)), ((0, -1, 0), (1, 0, 0), (0, 0, 1)))):
+        P = unit(nrm[None, None] + t[:, None, None] * u + t[None, :, None] * v)
+        for i in range(N):
+            for j in range(N):
+                q = P[[i, i + 1, i + 1, i], [j, j, j + 1, j + 1]]
+                mid = unit(q.sum(0))
+                inner = list(q)                                                            # (with seams it was a mirror ball)
+                top = R * (1 + .0045 * rng.integers(0, 3))
+                c0 = np.array(tone(mid))
+                cs = [tuple(.3 * c0 + .7 * np.array(tone(p))) for p in q]
+                verts = [tuple(p * top) for p in inner] + [tuple(p * R * .985) for p in q]
+                m.add(verts, [(0, 1, 2, 3)] + [(4 + a, 4 + (a + 1) % 4, (a + 1) % 4, a) for a in range(4)], [(255, 255, 255)] * 5, [cs] + [[tuple(np.array(cs[a]) * .80)] * 2 + [cs[(a + 1) % 4], cs[a]] for a in range(4)])
+    # the ring: nine thin lanes, each bright towards the sun, dark where the ball's shadow falls across them
+    n = 72
+    for r0, r1, col in lanes:
+        for i in range(n):
+            a, b = math.tau * i / n, math.tau * (i + 1) / n
+            col_ = []
+            pts = [(r0, a), (r1, a), (r1, b), (r0, b)]
+            for r, w in pts:
+                p = np.array((r * math.cos(w), 0, r * math.sin(w)))
+                along = p @ sun
+                off = np.linalg.norm(p - sun * along)
+                dark = np.clip((1.04 - off) / .10, 0, 1) if along < 0 else 0
+                k = (.80 + .20 * (p @ unit(sun * np.array((1, 0, 1)))) / r1) * (1 - .84 * dark) * (.90 + .16 * ((i * 7) % 5) / 4)
+                col_.append(tuple(np.clip(np.array(col) * k, 0, 255)))
+            v = [(R * r * math.cos(w), h, R * r * math.sin(w)) for h in (.32, -.32) for r, w in pts]
+            m.add(v, [(3, 2, 1, 0), (4, 5, 6, 7)], [(255, 255, 255)] * 2, [col_[::-1], [tuple(np.array(c) * .6) for c in col_]])
+            for k_, (p, q) in enumerate(((1, 2), (3, 0))):                                      # its thin edge
+                m.add([v[p], v[q], v[4 + q], v[4 + p]], [(0, 1, 2, 3)], [tuple(np.array(col_[p]) * .7)])
+    return m
 
 
 @world
@@ -432,12 +757,7 @@ def Cosmic():
             g.paint((np.abs(g.Y) < s * 0.6) & (r > R * 1.5) & (r < R * 1.72), "r2", "r1")
         piece("Cosmic", name, g)
 
-    def bands(g):
-        n = noise2(tuple(g.n), 6, 9)
-        y = g.Y + (n - 0.5) * 10
-        g.paint(np.floor(y / 11) % 3 == 1, "b").paint(np.floor(y / 11) % 5 == 2, "c")
-        g.paint(g.ell((16, -14, 34), (15, 7, 20)), "d")
-    planet("PlanetRing", 40, 4, {"a": (255, 170, 214), "b": (214, 92, 200), "c": (255, 226, 196), "d": (150, 50, 170), "r1": (255, 214, 150), "r2": (196, 150, 255)}, bands, ring=True)
+    piece("Cosmic", "PlanetRing", saturn(), pivot=(0, 0, 0))
 
     def land(g):
         n = noise2(tuple(g.n), 6, 14)
@@ -471,7 +791,7 @@ def Supreme():
     # It is laid with cut stones as large as houses between bright seams, and crystals stand along its rim: as a wall it is a
     # window of a hundred facets, and lying flat it is the skyline behind the pet
     rng = np.random.default_rng(29)
-    m = Mesh()
+    m, edges = Mesh(), Mesh()
     outline = [pol(62, -wedge, 0), pol(62, wedge, 0)] + [pol(346, wedge - 2 * wedge * i / 4, 0) for i in range(5)]
     outline = [(p[0], p[2]) for p in outline]
     for i in range(1, len(outline) - 1):
@@ -506,14 +826,47 @@ def Supreme():
         tint = np.array([(255, 255, 255), (232, 240, 255), (255, 232, 246), (236, 255, 248)][rng.integers(4)], float)
         n = len(rim)
         turn = rng.uniform(0, math.tau)
+        # (2026-12-29: as a wall each stone was four flat papers) cut in two steps, light inside it: pale at its heart and along its edges, deep between; the sky's light
+        # lies over its table in two slanting bands, and a line of light runs in the seams (WedgeEdge)
+        def lay(a, b, c, ka, kb, kc):
+            tri = up(a, b, c)
+            shade = {a: ka, b: kb, c: kc}
+            m.add(tri, [(0, 1, 2)], [(255, 255, 255)], [[tuple(np.clip(tint * (.56 + .44 * shade[q]), 0, 255)) for q in tri]])
+        rn = np.random.default_rng(int(abs(x) * 7 + abs(z) * 13))
+        k1 = (1 + k0) / 2 + 0.06
+        step = [(x + cx + (p - cx) * k1, high * 0.62, z + cz + (q - cz) * k1) for p, q in cell]
+        heart = (x + cx, high + 0.05 * high, z + cz)
         for i in range(n):
             j = (i + 1) % n
-            t = 0.70 + 0.22 * math.cos(turn + math.tau * i / n) + rng.uniform(-0.07, 0.07)
-            m.add(up(rim[i], rim[j], belt[i]), [(0, 1, 2)], [tuple(tint * min(t, 1))])
-            m.add(up(rim[j], belt[j], belt[i]), [(0, 1, 2)], [tuple(tint * min(t + 0.05, 1))])
-        face = rng.uniform(0.62, 0.98)
-        for i in range(1, n - 1):
-            m.add(up(belt[0], belt[i], belt[i + 1]), [(0, 1, 2)], [tuple(tint * min(face + 0.05 * (i % 2), 1))])
+            t = 0.60 + 0.30 * math.cos(turn + math.tau * (i + 0.5) / n) + rn.uniform(-0.06, 0.06)
+            mid = tuple((rim[i][q] + rim[j][q]) / 2 for q in range(3))
+            lay(rim[i], mid, step[i], 1.0, 0.92, t)
+            lay(mid, rim[j], step[j], 0.92, 1.0, t * 0.9)
+            lay(mid, step[j], step[i], 0.92, t * 0.9, t)
+            u = 0.52 + 0.34 * math.cos(turn + 0.9 + math.tau * (i + 0.5) / n)
+            lay(step[i], step[j], belt[i], u + 0.12, u, u * 0.8)
+            lay(step[j], belt[j], belt[i], u, u * 0.72, u * 0.8)
+            v = 0.44 + 0.16 * math.cos(turn + 2.4 + math.tau * i / n)
+            lay(belt[i], belt[j], heart, v, v * 0.94, 1.0)
+        a, wide_ = rn.uniform(0.5, 1.1), max(math.hypot(p - cx, q - cz) for p, q in cell) * k0
+        d = (math.cos(a), math.sin(a))
+        table = [(p[0] - x - cx, p[2] - z - cz) for p in belt]
+        for lo_, hi_ in ((-0.42, -0.20), (-0.10, -0.03)):
+            band = _half(_half(table, d[0], d[1], hi_ * wide_), -d[0], -d[1], -lo_ * wide_)
+            if len(band) > 2:
+                on = [(x + cx + p, high + 0.12 * (lean[0] * p + lean[1] * q) + 0.05 * high + 0.5, z + cz + q) for p, q in band]
+                for i in range(1, len(on) - 1):
+                    tri = up(on[0], on[i], on[i + 1])
+                    ks = [0.92 + 0.12 * (((q[0] - x - cx) * -d[1] + (q[2] - z - cz) * d[0]) / wide_) for q in tri]
+                    m.add(tri, [(0, 1, 2)], [(255, 255, 255)], [[tuple(np.clip(np.array((255, 255, 255)) * k, 0, 255)) for k in ks]])
+        for i in range(n):                                                              # the line of light in the seam, up to the middle of it
+            j = (i + 1) % n
+            e = np.array((rim[j][0] - rim[i][0], rim[j][2] - rim[i][2]))
+            out = np.array((e[1], -e[0])) / max(np.hypot(*e), 1e-6)
+            out = out if out @ np.array(((rim[i][0] + rim[j][0]) / 2 - x - cx, (rim[i][2] + rim[j][2]) / 2 - z - cz)) > 0 else -out
+            quad = [(rim[i][0] + out[0] * 1.1, 0.35, rim[i][2] + out[1] * 1.1), (rim[j][0] + out[0] * 1.1, 0.35, rim[j][2] + out[1] * 1.1), (rim[j][0], 0.5, rim[j][2]), (rim[i][0], 0.5, rim[i][2])]
+            edges.add(up(quad[0], quad[1], quad[2]), [(0, 1, 2)], [(255, 255, 255)])
+            edges.add(up(quad[0], quad[2], quad[3]), [(0, 1, 2)], [(255, 255, 255)])
     spires = [(rng.uniform(262, 330), a) for a in np.linspace(-0.86, 0.86, 8)]
     for i, (r, a) in enumerate(spires):
         a = a * wedge + rng.uniform(-0.02, 0.02)
@@ -524,6 +877,7 @@ def Supreme():
         x, _, z = pol(r, a, 0)
         m.add([(x + p[0] + s * p[1], p[1], z + p[2] + q * p[1]) for p in t.verts], t.faces, t.cols)
     piece("Supreme", "Wedge", m, pivot=(0, 0, 0))
+    piece("Supreme", "WedgeEdge", edges, pivot=(0, 0, 0), kind="glow")
 
     # the floor under the folded world: the same eighth, 72 studs, laid with cut stones. The last pictures look along it from
     # just over the ground, so no stone may be one plain face: each is cut like a brilliant, its facets in the tints of a prism
@@ -732,33 +1086,71 @@ def Secret():
         crystal(m, c, r, r * 5.5, r * 1.8, 4, ramp((120, 170, 190), (170, 214, 226), (214, 244, 250), (255, 255, 255)), rng.uniform(0, 3))
     piece("Secret", "Rain", m, pivot=(0, 0, 0), kind="glass")
 
-    # a splash caught as it opened: a crown of points round a dent
-    m = Mesh()
-    for i in range(9):
-        t = math.tau * i / 9
-        r = 1.15 + 0.15 * math.sin(i * 2.4)
-        a = (r * math.cos(t), 0.45, r * math.sin(t))
-        crystal(m, a, 0.16, 0.9 + 0.3 * math.sin(i * 1.7), 0.6, 4, ramp((120, 170, 190), (170, 214, 226), (214, 244, 250), (255, 255, 255)), t)
-        crystal(m, (a[0] * 1.35, 1.9 + 0.4 * math.sin(i * 3.1), a[2] * 1.35), 0.12, 0.16, 0.16, 4, ramp((170, 214, 226), (214, 244, 250), (240, 252, 255), (255, 255, 255)), t)
+    # a splash caught as it opened: one crown of ice that grows out of the floor, its points of all heights, a bead on some of them (2026-12-29: it was a circle of
+    # equal spikes on their tips with loose diamonds over them)
+    rc, m, n = np.random.default_rng(61), Mesh(), 54
+    tips = [(math.tau * round((i + rc.uniform(-.28, .28)) * n / 9) / n, (1.25, .55, .95, .40, 1.5, .70, .35, 1.1, .60)[i], rc.uniform(.15, .24)) for i in range(9)]
+    ways = [math.tau * i / n for i in range(n)]
+    lift = [max([.16] + [h * max(0, 1 - abs((a - t + math.pi) % math.tau - math.pi) / w) ** 1.25 for t, h, w in tips]) for a in ways]
+    skirt = [.16 * math.sin(a * 5 + 1) + .10 * math.sin(a * 9) for a in ways]
+    rows = [[((1.62 + skirt[i]), .02) for i in range(n)], [(1.12, .16) for i in range(n)], [(1.04, .46 + .25 * lift[i]) for i in range(n)], [(1.12 + .34 * lift[i], .52 + lift[i]) for i in range(n)],
+            [(.90, .44 + .22 * lift[i]) for i in range(n)], [(.62, .13) for i in range(n)], [(.02, .09) for i in range(n)]]
+    P = [[(r * math.cos(a), y, r * math.sin(a)) for (r, y), a in zip(row, ways)] for row in rows]
+    key = np.array((-.5, .62, .6)) / np.linalg.norm((-.5, .62, .6))
+    ice = ramp((96, 160, 196), (150, 210, 232), (210, 244, 252), (255, 255, 255))
+    for q in range(len(P) - 1):
+        for i in range(n):
+            j = (i + 1) % n
+            for tri in ((P[q][i], P[q + 1][i], P[q + 1][j]), (P[q][i], P[q + 1][j], P[q][j])):
+                nn = np.cross(np.subtract(tri[1], tri[0]), np.subtract(tri[2], tri[0]))
+                if np.linalg.norm(nn) < 1e-9:
+                    continue
+                k = float(np.clip(.5 + .5 * (nn @ key) / np.linalg.norm(nn), 0, 1)) * 3
+                c0, c1 = ice[int(k)], ice[min(int(k) + 1, 3)]
+                m.add(tri, [(0, 1, 2)], [tuple(c0[t] + (c1[t] - c0[t]) * (k % 1) for t in range(3))])
+    for t, h, w in tips:
+        if h > .65:                                                                     # the bead sits on the tip, it does not hang over it
+            r = 1.12 + .34 * h
+            crystal(m, (r * math.cos(t), .52 + h + .04, r * math.sin(t)), .07 + .05 * h, .13 + .05 * h, .12, 5, ice, t)
     piece("Secret", "Splash", m, pivot=(0, 0, 0), kind="glass")
 
-    # a lightning bolt that stopped halfway down the sky, 300 studs tall, forked
-    g = Grid(3, (-66, 0, -12), (66, 300, 12), {"a": ramp(*[(255, 255, 255)] * 4), "b": ramp(*[(150, 250, 255)] * 4)}, flat=True)
-    x, y = 6, 300.0
-    path = [(x, y)]
-    i = 0
-    while y > 4:
-        y -= rng.uniform(20, 34)
-        x += (1 if i % 2 else -1) * rng.uniform(12, 24)
-        path.append((x, max(y, 0)))
-        i += 1
-    forks = [[path[3], (path[3][0] + 26, path[3][1] - 26), (path[3][0] + 22, path[3][1] - 54), (path[3][0] + 46, path[3][1] - 82)],
-             [path[5], (path[5][0] - 24, path[5][1] - 22), (path[5][0] - 18, path[5][1] - 46), (path[5][0] - 40, path[5][1] - 74)]]
-    for w, line in ((4.6, path), (3.0, forks[0]), (3.0, forks[1])):
-        for (x0, y0), (x1, y1) in zip(line, line[1:]):
-            g.add(g.cap((x0, y0, 0), (x1, y1, 0), w, w * 0.85), "b")
-            g.add(g.cap((x0, y0, 0), (x1, y1, 0), w * 0.5), "a")
-    piece("Secret", "Bolt", g, pivot=(0, 0, 0), kind="glow")
+    # a lightning bolt that stopped, 300 studs from the cloud to the ground: it bends at every length, gets thinner downwards, and its branches end in points
+    rb, m = np.random.default_rng(9), Mesh()
+
+    def stroke(x, y, wide, foot, lean, depth):
+        """a stroke from (x, y) down to `foot`; gives back the places it went through"""
+        path, k = [(x, y, 0.0)], 0
+        side = 1 if lean >= 0 else -1
+        while y > foot + 3:
+            k += 1
+            drop = rb.uniform(9, 21) * (1 if depth == 0 else .62)
+            side = -side if rb.random() < .72 else side
+            y = max(foot, y - drop)
+            x += side * drop * rb.uniform(.25, .95) + lean * drop
+            path.append((x, y, rb.uniform(-3, 3)))
+        for i in range(len(path) - 1):
+            u0, u1 = i / (len(path) - 1), (i + 1) / (len(path) - 1)
+            r0, r1 = (wide * (1 - .62 * u0), wide * (1 - .62 * u1)) if depth == 0 else (wide * (1 - u0) + .08, wide * (1 - u1) + .02)
+            a, b = np.array(path[i]), np.array(path[i + 1])
+            d = (b - a) / np.linalg.norm(b - a)
+            u = np.cross(d, (0, 0, 1.0))
+            u /= np.linalg.norm(u)
+            v = np.cross(d, u)
+            c = lambda t: tuple((np.array((255, 255, 255)) * (1 - t) + np.array((120, 214, 255)) * t).tolist())      # noqa: E731
+            ring = [tuple(o + (u * math.cos(g) + v * math.sin(g)) * r) for o, r in ((a, r0), (b, r1)) for g in (math.tau * q / 5 for q in range(5))]
+            m.add(ring, [(q, (q + 1) % 5, 5 + (q + 1) % 5, 5 + q) for q in range(5)], [c(.10 + .5 * depth * .5 + .25 * abs(math.cos(math.tau * (q + .5) / 5))) for q in range(5)])
+        return path
+    trunk = stroke(0, 300, 3.4, 0, -.02, 0)
+    off = trunk[-1][0]                                                                  # it comes down on the origin
+    for i in (2, 4, 6, 8, 10, 13):
+        if i < len(trunk) - 1:
+            x, y, _ = trunk[i]
+            way = 1 if i % 4 == 0 else -1
+            twig = stroke(x, y, 1.5, max(6, y - rb.uniform(46, 96)), way * rb.uniform(.5, .9), 1)
+            if len(twig) > 4:
+                stroke(twig[2][0], twig[2][1], .8, max(4, twig[2][1] - rb.uniform(18, 34)), -way * .5, 2)
+    m.verts = [(x - off, y, z) for x, y, z in m.verts]
+    piece("Secret", "Bolt", m, pivot=(0, 0, 0), kind="glow")
     piece("Secret", "Eye", eye(), pivot=(0, 0, 0), kind="glow")
 
 
@@ -929,6 +1321,74 @@ def Primordial():
             hexagon(hot, (x, z), r * .62, high - 1, high + .5, turn, [(255, 110, 24), (255, 130, 32), (255, 190, 80), (255, 226, 140)], .3)
         piece("Primordial", name, m, pivot=(0, 0, 0))
         piece("Primordial", name + "Glow", hot, pivot=(0, 0, 0), kind="glow")
+
+    # the two stones he strikes: flint, broken in shells round a pale worn rind. Each is held by its blunt end (the origin); the edge that strikes is at +Y
+    def flint(seed, long, wide, thick, bend):
+        rn = np.random.default_rng(seed)
+        m, rows, sides = Mesh(), [], 7
+        for t, k in ((-.30, .52), (-.12, .92), (.22, 1.0), (.58, .90), (.84, .62), (1.0, .26)):
+            ring = []
+            for q in range(sides):
+                a = math.tau * (q + .75 * rn.uniform(-.5, .5) + .3 * len(rows)) / sides          # each break lies askew to the one under it
+                keen = 1 - .42 * max(0, t) * abs(math.sin(a))                                  # it thins out to an edge
+                ring.append((wide * k * math.cos(a) * rn.uniform(.66, 1.2) + bend * t * t, long * (t + .07 * rn.uniform(-1, 1)), thick * k * keen * math.sin(a) * rn.uniform(.6, 1.2)))
+            rows.append(ring)
+        light_ = np.array((-.45, .62, .64)) / np.linalg.norm((-.45, .62, .64))
+        def tri(a, b, c, rind):
+            n = np.cross(np.subtract(b, a), np.subtract(c, a))
+            n = n / max(np.linalg.norm(n), 1e-9)
+            mid = np.mean((a, b, c), 0)
+            if n @ (mid - np.array((bend * .1, mid[1] * .9, 0))) < 0:
+                a, c, n = c, a, -n
+            k = float(np.clip(.5 + .5 * (n @ light_) + rn.uniform(-.12, .12), 0, 1)) ** 2
+            lo, hi = ((104, 92, 84), (246, 232, 206)) if rind else ((22, 22, 40), (190, 202, 236))
+            m.add([tuple(a), tuple(b), tuple(c)], [(0, 1, 2)], [tuple(lo[i] + (hi[i] - lo[i]) * k for i in range(3))])
+        for r in range(len(rows) - 1):
+            for q in range(sides):
+                p, s_ = (q + 1) % sides, (r + q) % 2
+                a, b, c, d = rows[r][q], rows[r][p], rows[r + 1][p], rows[r + 1][q]
+                rind = r < 1 or (r == 1 and q < 4) or (r == 2 and q in (1, 2))      # what is left of its chalky skin, on one side
+                for f in (((a, b, c), (a, c, d)) if s_ else ((a, b, d), (b, c, d))):
+                    tri(*f, rind)
+        for ring in (rows[0], rows[-1]):
+            c = tuple(np.mean(ring, 0))
+            for q in range(sides):
+                tri(ring[q], ring[(q + 1) % sides], c, ring is rows[0])
+        return m
+    piece("Primordial", "FlintA", flint(3, 1.45, .56, .40, .16), pivot=(0, 0, 0))
+    piece("Primordial", "FlintB", flint(8, 1.20, .62, .44, -.10), pivot=(0, 0, 0))
+
+    # the edge of the cave they stand in: a ring of broken basalt with a wide mouth. Blue light comes in at the mouth and lies on every edge that looks that way
+    rn, m = np.random.default_rng(77), Mesh()
+    glow = np.array((0, 34, -150.0))
+    for lane, (dist, n, high0, r0) in enumerate(((150, 46, 74, 11), (133, 40, 38, 9.5), (118, 26, 13, 7))):
+        for i in range(n):
+            a = -math.pi / 2 + math.tau * (i + .5 * (lane % 2)) / n + rn.uniform(-.02, .02)
+            x, z = dist * math.cos(a) * rn.uniform(.96, 1.04), dist * math.sin(a) * rn.uniform(.96, 1.04)
+            off = abs((a + math.pi / 2 + math.pi) % math.tau - math.pi)                         # 0 = the middle of the mouth
+            if off > 2.5 and lane:
+                continue
+            open_ = float(np.clip((off - .14) / .42, 0, 1))
+            h = (4 + (high0 - 4) * open_ ** 1.3) * rn.uniform(.72, 1.22)
+            r = r0 * rn.uniform(.84, 1.2)
+            turn, lean = rn.uniform(0, 1), rn.uniform(-.05, .05)
+            ring = lambda y, k: [(x + lean * (y + 9) + r * k * math.cos(turn + math.tau * q / 6), y + (rn.uniform(-1.5, 1.5) if y > 0 else 0), z + r * k * math.sin(turn + math.tau * q / 6)) for q in range(6)]      # noqa: E731, B023
+            low, top, cap = ring(-9, 1), ring(h - 2, 1), ring(h, .8)
+            near = float(np.clip(1.25 - np.hypot(x - glow[0], z - glow[2]) / 210, .12, 1))
+            v = low + top + cap
+            f, c = [(12, 17, 16, 15, 14, 13)], [tuple(np.array((58, 70, 124)) * (.45 + .8 * near))]
+            for q in range(6):
+                p = (q + 1) % 6
+                mid = np.mean((v[6 + q], v[6 + p]), 0)
+                out = np.array((mid[0] - x, 0, mid[2] - z))
+                out /= np.linalg.norm(out)
+                way = glow - mid
+                lit = max(0, float(out @ (way / np.linalg.norm(way)))) * near
+                wall = np.array((22, 22, 40)) * (1 + .5 * rn.random()) + np.array((44, 62, 128)) * lit
+                f += [(q, 6 + q, 6 + p, p), (6 + q, 12 + q, 12 + p, 6 + p)]
+                c += [tuple(wall), tuple(np.clip(wall * 1.7 + np.array((14, 20, 44)) * near, 0, 255))]
+            m.add(v, f, c)
+    piece("Primordial", "CaveRim", m, pivot=(0, 0, 0))
 
     # the first ember: a coal of small blocks, white hot inside, a crust that has already gone dark in places
     g = Grid(0.16, (-.9, -.8, -.9), (.9, .8, .9), {"a": ramp(*[(255, 132, 30)] * 4), "b": ramp(*[(255, 220, 120)] * 4), "k": ramp(*[(150, 36, 12)] * 4)}, flat=True)

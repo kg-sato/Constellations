@@ -150,7 +150,7 @@ def compare(pid):
                 bad.append("no real eye for " + n)
         pb = {n: p for n, p in pb.items() if n in pa or not new(n)}
         skip = {p["name"] for p in b["parts"] if p["kind"] in ("glow", "lid")}
-        fly = {n for n, _ in loose(A / f"{pid}.glb", skip)}     # what flies beside its carved twin may fly here too
+        fly = {n for n, _ in loose(A / f"{pid}.glb", skip)} | (set() if "seat_y" in b.get("own", ()) else set(b.get("own", ())))      # what flies beside its carved twin may fly here too, and what hovers here (_hover.py); a creature that stands otherwise lists its joints there
         bad += ["loose %s at %s" % q for q in loose(B / f"{pid}.glb", skip | fly)]
         bad += ["%s is empty" % n for n in pa if pa[n]["tris"] and n in pb and not pb[n]["tris"]]
         k = b["game_height"] / b["height"]
@@ -167,7 +167,7 @@ def compare(pid):
             d = min(far([x, y + e * high, z], pb[n]["pivot_roblox"]) for e in ((1, -1) if touch(pb[n], pb[n[:3] + ("R" if n[3] == "L" else "L") + n[4:]]) else (1,)))
         if d > ((.08 if MIX else .15) if lid else 2e-3):
             bad.append("%s hinge %.3f" % (n, d))
-    bad += ["place " + n for n in set(a["emit"]) | set(b["emit"]) if far(a["emit"].get(n), b["emit"].get(n)) > 2e-3]
+    bad += ["place " + n for n in set(a["emit"]) | set(b["emit"]) if "emit" not in b.get("own", ()) and far(a["emit"].get(n), b["emit"].get(n)) > 2e-3]
     if {n for n in meshes(A / f"{pid}.glb") ^ meshes(B / f"{pid}.glb") if not (MIX and new(n.replace("Grey_", ""))) and n.replace("Grey_", "") not in b.get("own", ())}:
         bad.append("meshes")
     if b["tris"] > (15950 if MIX else MOST.get(b["rarity"], 20000)):

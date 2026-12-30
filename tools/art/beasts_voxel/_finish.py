@@ -62,13 +62,15 @@ def fitted(v, box, want):
     return v
 
 
-def save(pid, parts, off, folder=OUT, whole=True, on=None, new=None, free=False, places=None):
+def save(pid, parts, off, folder=OUT, whole=True, on=None, new=None, free=False, places=None, spots=None, loose=((0, 0, 0), (0, 0, 0))):
     """whole = False: only the parts that are there yet, neither fitted nor complete; on = {part: its parent} of the eyes that the carved twin lacks; new = {part: its parent, kind, motion and
-    pivot} of things the carved twin has not: then the creature may be taller than its twin and grows by that much in the game, its body stays as large as it was; free = it may be shorter than its twin, whose beak was longer"""
+    pivot} of things the carved twin has not: then the creature may be taller than its twin and grows by that much in the game, its body stays as large as it was; free = it may be shorter than its twin, whose beak was longer;
+    spots = {effect place: where} on things that hover (_hover.py), those of `new`: they lie outside of the box that is fitted; loose = the sides (from, to) at which such a thing had been the
+    outermost of the twin: there the creature ends where it ends"""
     twin = json.load(open(os.path.join(CARVED, pid + ".json"), encoding="utf-8"))
     k, info = twin["scale_from_design"], {p["name"]: dict(p) for p in twin["parts"]}
     for name, p in (new or {}).items():
-        info[name] = dict(name=name, **{n: v for n, v in p.items() if n != "pivot"})
+        info[name] = {**info.get(name, {}), "name": name, **{n: v for n, v in p.items() if n != "pivot"}}
         if "pivot" in p:
             info[name]["pivot_roblox"] = rbx((np.asarray(p["pivot"], float) - off) * k)
     if places:                                              # (joints, effect places, how much larger): a creature that stands otherwise than its carved twin
@@ -76,6 +78,8 @@ def save(pid, parts, off, folder=OUT, whole=True, on=None, new=None, free=False,
             if "pivot_roblox" in info.get(name, {}):
                 info[name]["pivot_roblox"] = rbx((at - off) * k)
         twin["emit"] = {n: rbx((places[1][n] - off) * k) for n in twin["emit"]}
+    for name, at in (spots or {}).items():
+        twin["emit"][name] = rbx((at - off) * k)
     for name in parts:                                      # drawn eyes have parts of their own, which the carved twin lacks
         if name not in info:
             glow = name.endswith("Glow")
@@ -87,15 +91,18 @@ def save(pid, parts, off, folder=OUT, whole=True, on=None, new=None, free=False,
     geo = {n: [np.concatenate(c) for c in zip(*(corners(q) for q in parts[n]))] for n in info}
     for g in geo.values():
         g[0] = (g[0] - off) * k
-    body = np.concatenate([g[0].reshape(-1, 3) for n, g in geo.items() if info[n]["kind"] != "lid"])
-    lo, hi = body.min(0), body.max(0)
+    box = lambda but=(): (lambda q: (q.min(0), q.max(0)))(np.concatenate([g[0].reshape(-1, 3) for n, g in geo.items() if info[n]["kind"] != "lid" and n not in but]))            # noqa: E731
+    lo, hi = box(new if spots is not None else ())
     print("%s: from %s to %s, before it is fitted to its carved twin" % (pid, lo.round(2), hi.round(2)))
-    high = float(hi[2]) if new else twin["height"]
-    want = np.array([(lo[0], lo[1] if free else -twin["length"] / 2, 0), (hi[0], twin["length"] / 2, high)])
+    high = float(hi[2]) if new and spots is None or loose[1][2] else twin["height"]
+    want = np.array([(lo[0], lo[1] if free or loose[0][1] else -twin["length"] / 2, 0), (hi[0], hi[1] if loose[1][1] else twin["length"] / 2, high)])
     if whole and not places:
         for g in geo.values():
             fitted(g[0], (lo, hi), want)
         lo, hi = want
+    if spots is not None:
+        lo, hi = box()
+        high = float(hi[2])
     tile = .9 * twin["height"]
     lum = np.concatenate([g[2].reshape(-1, 3) @ (.3, .59, .11) for n, g in geo.items() if info[n]["kind"] == "part"])
     dark, pale = np.percentile(lum, [5, 95])
@@ -155,7 +162,9 @@ def save(pid, parts, off, folder=OUT, whole=True, on=None, new=None, free=False,
     if places:
         d.update(game_height=round(twin["game_height"] * size[2] / twin["height"] * places[2], 2), seat_y=round(float(size[2]) * .8, 3), own=["height", "length", "width", "game_height", "emit", "seat_y", *places[0]])
     if new:
-        d.update(game_height=round(twin["game_height"] * high / twin["height"], 2), own=["height", "game_height", *new, *missing])
+        d.update(game_height=round(twin["game_height"] * high / twin["height"] * (places[2] if places else 1), 2), own=[*(d["own"] if places else ("height", "game_height")), *new, *missing])
+        if spots is not None:
+            d["own"] += ["length", "emit"]
     os.makedirs(folder, exist_ok=True)
     B.write(pathlib.Path(folder, pid + ".glb"), j, blob)
     json.dump(d, open(os.path.join(folder, pid + ".json"), "w"), indent=1)

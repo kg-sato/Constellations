@@ -34,7 +34,7 @@ local LOW, HIGH = 4, 37 -- how high its middle is while it sleeps, and in the mo
 -- night, two steps of dawn, the morning: what lies over the colours of the plain and its towers, over the sun, over the light in the towers
 local PLAIN = { rgb(116, 108, 206), rgb(168, 118, 214), rgb(255, 164, 180), WHITE }
 local DISC = { rgb(96, 92, 220), rgb(255, 108, 60), rgb(255, 176, 104), WHITE }
-local LAMPS = { rgb(38, 32, 84), rgb(56, 38, 88), rgb(120, 74, 62), rgb(255, 240, 206) }
+local LAMPS = { rgb(92, 72, 150), rgb(108, 64, 120), rgb(120, 74, 62), rgb(255, 240, 206) }
 local AIR = Sets.Section(16, { ClockTime = 12.5, Brightness = 1.7, Ambient = rgb(196, 182, 216), OutdoorAmbient = rgb(196, 182, 216) }) -- the daylight of section 16; its sun stands higher here, so the shadows do not jump as it goes up, and more light in the shade: the towers turn their backs to it
 local NIGHT = table.clone(AIR.Light)
 NIGHT.Brightness, NIGHT.AtmosphereDensity, NIGHT.Ambient, NIGHT.OutdoorAmbient, NIGHT.ColorShift_Top = 0, 0, rgb(176, 166, 224), rgb(176, 166, 224), Color3.new()
@@ -69,7 +69,11 @@ local function build(w)
 	for i, name in { "DawnNight", "DawnRose" } do -- behind them the section's own sky
 		S.skies[i] = quiet(Sets.Parts(w.Prop(name, CF(0, 0, -120)))[1])
 	end
+	S.stars = Sets.Parts(w.Prop("DawnStars", CF(0, 0, -120)))
+	S.first = w.Flow({ From = V(-170, 6, -150), To = V(170, 6, -150), Side = Vector3.yAxis, W0 = 130, Speed = 0, Tile = 340, Alpha = 1, Tex = TX.glow }) -- the first light behind the edge of the plain
+	S.first.Color = ColorSequence.new(rgb(255, 112, 104))
 	S.sun = w.Prop("DawnSun", CF(SUN), SIZE)
+	S.veins = Sets.Parts(S.sun, "GlowVein")
 	S.disc, S.crown = Sets.Parts(S.sun, "Disc")[1], Sets.Parts(S.sun, "Rays")[1]
 	S.crust = WingStage.Kit(w, "DawnCrust") -- its skin where he stands: stones with cracks, only seen close
 	WingStage.PutAll(S.crust, w.Space * CF(SUN.X, 0, FRONT), 1)
@@ -164,6 +168,17 @@ return WingStage.New({
 		-- the skies go over into each other; what is covered is not drawn
 		S.skies[1].Transparency = if v >= 2 then 1 else 0
 		S.skies[2].Transparency = if v >= 2 then v - 2 else 1 - (v / 2) ^ 0.8
+		for i, p in S.stars do -- they twinkle by turns and go out with the night
+			p.Color = rgb(150, 150, 226):Lerp(rgb(255, 246, 232), 0.55 + 0.45 * math.sin(T * 2.6 + 2.4 * i))
+			p.Transparency = math.min(v / 1.2, 1)
+		end
+		S.first.Transparency = NumberSequence.new(math.min(1, 0.5 - 0.12 * span(T, 0, K.touch) + 0.55 * v / 2))
+		for _, p in S.veins do -- the last light in its cracks: it breathes; from the flame on it runs outward; the morning closes them
+			local i = tonumber(p.Name:sub(-1))
+			local hot = smooth(span(T, K.grab + 0.12 * i, K.grab + 0.3 + 0.14 * i))
+			p.Color = rgb(150, 44, 52):Lerp(rgb(226, 86, 50), 0.4 + 0.3 * math.sin(T * 1.8 - i)):Lerp(rgb(255, 226 - 24 * i, 184 - 34 * i), hot)
+			p.Transparency = if close then 1 else smooth(span(v, 1.1, 2))
+		end
 		for i, p in S.bands do
 			p.Color = between(PLAIN, morning(LATE[i]))
 		end

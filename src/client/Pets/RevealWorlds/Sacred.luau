@@ -34,7 +34,7 @@ local SHOULDER, LATE = 215, 0.55
 -- how the arm's three bones and its tip stand against the ground, in degrees: asleep behind the ruin, and stretched
 local ASLEEP, HIGH = { -20, 104, -78, -96 }, { 52, 4, -22, -34 }
 local ROWS = {
-	{ piece = "FeatherLong", n = 19, from = 0.02, to = 1, scale = 1, long = 200, out = 0, fan = 122 },
+	{ piece = "FeatherLong", n = 20, from = 0, to = 1, scale = 1, long = 200, out = 0, fan = 122 },
 	{ piece = "FeatherShort", n = 14, from = 0.03, to = 0.97, scale = 1.25, long = 130, out = 9, fan = 112, roof = true },
 	{ piece = "FeatherShort", n = 14, from = 0.02, to = 0.95, scale = 0.66, long = 69, out = 17, fan = 100, phone = false },
 }
@@ -110,6 +110,8 @@ function World.Prepare(env: any)
 	r.bell = set:Piece("Bell", { Scale = 1.3, Shadow = true })
 	r.lamp = set:Lamp(60, Color3.fromRGB(255, 230, 180), 0)
 	r.clapper = set:Piece("Clapper", { Scale = 1.3 })
+	r.lid = set:Part("Lid", V(300, 2, 300), nil, { Color = Color3.fromRGB(12, 12, 26) }) -- over the roof of feathers while one looks up at it: the night sky shone in at their roots
+	r.edge = { set:Lamp(12, Color3.fromRGB(255, 226, 170), 0), set:Lamp(12, Color3.fromRGB(170, 190, 255), 0) } -- in the dark: candle light along one side of his face, the night's along the other
 	r.rose = set:Piece("Rose", { Far = true, Scale = 1.7 })
 	r.glass = set:Board(set:Picture("RoseGlass", Vector2.new(459, 459), 1.2), true)
 	r.cast, r.castOn = set:Picture("RoseGlass", Vector2.new(60, 60), 0.9) -- its light on the ground
@@ -155,7 +157,7 @@ local LAMPLIT = Color3.fromRGB(180, 164, 130) -- a feather a toll runs through; 
 local SHADE = Color3.fromRGB(44, 44, 66) -- the feathers on the film's bars in the dark
 -- inside the shut wings, between the tolls and in one
 local DARK = { Brightness = 0.15, Ambient = Color3.fromRGB(32, 32, 50), OutdoorAmbient = Color3.fromRGB(36, 37, 58), ExposureCompensation = -0.2 }
-local GLIMMER = { Brightness = 0.15, Ambient = Color3.fromRGB(100, 86, 70), OutdoorAmbient = Color3.fromRGB(116, 100, 80), ExposureCompensation = -0.2 } -- DARK, with a candle in it
+local GLIMMER = { Brightness = 0.2, Ambient = Color3.fromRGB(112, 98, 84), OutdoorAmbient = Color3.fromRGB(130, 114, 94), ExposureCompensation = 0 } -- DARK, with a candle in it
 local LIT = { Brightness = 1, Ambient = Color3.fromRGB(164, 146, 114), OutdoorAmbient = Color3.fromRGB(204, 182, 144), ExposureCompensation = 0 }
 
 function World.Film(env: any, short: boolean)
@@ -227,9 +229,9 @@ function World.Film(env: any, short: boolean)
 			end },
 			{ "dark", 0, Ahead = 0.4, Act = { "bellHush", 0.35 }, Gaze = V(4, 60, -30) }, -- (his hands are folded before the cut)
 			{ "dark", 0.05, Sfx = "Hush", Opts = { For = 1.3, To = 0.04 } }, -- the held breath, until the first toll
-			{ "dark", 0.2, Light = { GLIMMER, 0.3 } }, -- the glimmer that runs round the wall passes over his face (a lamp beside him never showed here)
+			{ "dark", 0, Ahead = 0.1, Light = { GLIMMER, 0.2 } }, -- the glimmer that runs round the wall passes over his face (a lamp beside him never showed here)
 			{ "dark", 0.25, Sfx = "FeatherFlutter", Opts = { Volume = 0.5 } },
-			{ "dark", 0.75, Light = { DARK, 0.3 } },
+			{ "dark", 0.9, Light = { DARK, 0.2 } },
 			{ "toll", 0, Act = { "bellSwing", 0.4 }, Gaze = false }, -- he swings with it, as stiff as the clapper
 			{ "toll", 0.15, Sfx = "BellToll", Shake = { 0.7, 0.6 }, Opts = { Speed = 0.82 }, Loose = true, Do = function()
 				set:Fire("Shed", C)
@@ -376,12 +378,23 @@ function World.Step(env: any, film: any, dt: number)
 			if stage then
 				pos = V(52 + size * pos.X, 15 + size * pos.Y, -430 + size * (pos.Z - baseZ))
 			end
-			set:Size(f.L, size)
-			set:Size(f.R, size)
+			if not s.roof then
+				set:Size(f.L, size)
+				set:Size(f.R, size)
+			end
 			local lay = if s.roof then math.rad(-84) * Kit.smooth(w, AT.shut - 0.3, SLAM) * Kit.smooth(arm.c, 0.45, 1) else 0
 			local turn = CFrame.Angles(lay, math.rad(9), 0)
-			set:Put(f.R, hold * CFrame.fromMatrix(pos, right, upv, back) * turn)
-			set:Put(f.L, hold * CFrame.fromMatrix(V(-pos.X, pos.Y, pos.Z), V(right.X, -right.Y, -right.Z), V(-upv.X, upv.Y, upv.Z), V(-back.X, back.Y, back.Z)) * CFrame.Angles(lay, math.rad(-9), 0))
+			-- seen from above they close like the leaves of a lens, each lying on the next and past the middle (2026-12-29: all to one point they were a
+			-- ring of planks with gaps); the storm's sky shone in between them where the bell hangs
+			local iris = if s.roof then Kit.smooth(arm.c, 0.45, 1) else 0
+			local sweep, up3 = CFrame.Angles(0, 0.34 * iris, 0), V(0, 3.4 * (f.i % 3) * iris, 0)
+			if s.roof then
+				local long = V(1 + 0.35 * iris, 1 + 0.62 * iris, 1) * size
+				set:Size(f.L, long)
+				set:Size(f.R, long)
+			end
+			set:Put(f.R, hold * CFrame.new(pos + up3) * sweep * CFrame.fromMatrix(Vector3.zero, right, upv, back) * turn)
+			set:Put(f.L, hold * CFrame.new(V(-pos.X, pos.Y, pos.Z) + up3 * 1.2 + V(0, 1.7 * iris, 0)) * sweep * CFrame.fromMatrix(Vector3.zero, V(right.X, -right.Y, -right.Z), V(-upv.X, upv.Y, upv.Z), V(-back.X, back.Y, back.Z)) * CFrame.Angles(lay, math.rad(-9), 0))
 			-- in the dark the feathers carry the tolls as light, from behind the bell round to the front
 			local glow = 0
 			if w >= AT.dark and w < SNAP then
@@ -391,7 +404,7 @@ function World.Step(env: any, film: any, dt: number)
 						glow = math.max(glow, math.exp(-d * (if env.Calm then 0.15 else 2.5)))
 					end
 				end
-				glow = 0.02 + glow * (if s.roof then 0.45 else 0.74) -- more than this and the feathers burn out to one white sheet
+				glow = (if w < AT.toll then 0.27 else 0.23) + glow * (if s.roof then 0.45 else 0.74) -- more than this and the feathers burn out to one white sheet
 				if w < AT.toll then -- before the first toll a faint light already runs round the wall behind him
 					glow += 0.34 * math.max(0, 1 - math.abs((w - AT.dark) * 1.5 - v - 0.1) / 0.5)
 				end
@@ -408,6 +421,16 @@ function World.Step(env: any, film: any, dt: number)
 				f.glow = glow
 			end
 		end
+	end
+
+	local lid = w >= AT.dark and w < AT.open + 0.05
+	if r.lidded ~= lid then
+		r.lidded = lid
+		r.lid.CFrame = env.Space * CFrame.new(0, if lid then 171 else 7000, 0)
+	end
+	for i, l in r.edge do
+		l.Light.Brightness = if shot == "dark" then (if i == 1 then 3.4 else 2.2) * Kit.smooth(w, AT.dark - 0.05, AT.dark + 0.15) else 0
+		set:Put(l, CFrame.new(Kit.Head(env, 0.9) + (if i == 1 then V(3, 1.4, -0.9) else V(-3, 0.8, -0.4))))
 	end
 
 	-- the bell hangs in the dark over the cloud and swings into each toll

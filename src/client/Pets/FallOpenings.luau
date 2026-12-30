@@ -178,12 +178,19 @@ function M.Add(K: any, which: number, quick: boolean)
 	end
 
 	-- 3. from over the pets: he falls away on his back, small already, and one after another they dive after him
-	local LINE = { V(0.6, 7.5, -0.6), V(-4.6, 11.5, -4.4), V(4.4, 14, 4.6) } -- where they are over him when he reaches for the first
 	local NOSE_DOWN = CFrame.Angles(-rad(76), 0, 0)
 	local function dive(real: number)
 		local C = V(13 * SIDE, 188, 27)
-		beat("dive", real, { Mm = { 24, 27 }, Hand = 0.7, Roll = { 5 * SIDE, -7 * SIDE }, Cam = { C, C - V(2 * SIDE, 22, 3), C - V(4 * SIDE, 52, 7) }, Look = function(): Vector3
-			return SP * (me.P + V(0, 5, 0))
+		local t0 = K.now()
+		local function lens(s: number): Vector3
+			local w = math.clamp(s / real, 0, 1)
+			return C - V(4 * SIDE * w, 36 * w + 16 * w * w, 7 * w)
+		end
+		local ROUND = { { -10, 3 }, { 10, 0 }, { 1.5, 9.5 } } -- where in the picture they come to: beside him and over him, never before him (right, up)
+		beat("dive", real, { Mm = { 24, 27 }, Hand = 0.7, Roll = { 5 * SIDE, -7 * SIDE }, Cam = function(): Vector3
+			return SP * lens(clock(t0))
+		end, Look = function(): Vector3
+			return SP * (me.P + V(0, 1, 0))
 		end, Grade = WARM }, function()
 			evening()
 			fire.Off(true)
@@ -204,9 +211,14 @@ function M.Add(K: any, which: number, quick: boolean)
 			for i = 1, n do
 				local d = s - 0.12 - 0.17 * (i - 1)
 				if d > 0 then
-					local from = C + V(({ -5, 5, 0 })[i] - 3 * SIDE, 7, ({ -5, -4, 1 })[i])
 					local k = smooth(d / 1.05)
-					pet(i, from:Lerp(me.P + LINE[i], k), CFrame.Angles(0, still * 2.4 * (1 - k) * (if i % 2 == 0 then -1 else 1), 0) * NOSE_DOWN)
+					local eye = lens(s)
+					local way = me.P - eye
+					local ahead = way.Unit
+					local right = ahead:Cross(UP).Unit
+					-- in past the lens at the edges of the picture, then down to him along his sides
+					local aside = (right * ROUND[i][1] + right:Cross(ahead) * ROUND[i][2]) * (1.5 - 0.5 * k)
+					pet(i, eye + ahead * (-3 + (way.Magnitude + 1) * k) + aside, CFrame.Angles(0, still * 2.4 * (1 - k) * (if i % 2 == 0 then -1 else 1), 0) * NOSE_DOWN)
 				end
 			end
 		end, {
@@ -214,28 +226,31 @@ function M.Add(K: any, which: number, quick: boolean)
 		})
 	end
 
-	-- 4. a breath slower, beside them: the first pet's paws and his hand
+	-- 4. a breath slower, before him: his frightened face in the middle, his hand up to the first pet, the two others beside him (2026-12-29: from the
+	-- side he hung at the picture's foot, his face turned away)
+	local NEAR = { V(-4.4, 8.2, 0.5), V(8.2, 3.4, 1), V(-8.6, -1.6, 1) } -- where they are round him, clear of his wings
 	local function reach(real: number)
 		local PACE = 1.5
-		beat("reach", real, { Pace = PACE, Mm = { 28, 33 }, Hand = 0.25, Roll = { 4 * SIDE, -3 * SIDE }, Ease = "InOut", Cam = { rel(16 * SIDE, 1.5, 5), rel(13.5 * SIDE, 3.2, 3.5) }, Look = { rel(0, 4.4, 0), rel(0, 3.6, 0) }, Grade = WARM }, function()
+		beat("reach", real, { Pace = PACE, Mm = { 28, 30 }, Hand = 0.25, Roll = { 4 * SIDE, -3 * SIDE }, Ease = "InOut", Cam = { rel(3 * SIDE, 5, 19), rel(2 * SIDE, 4.2, 17) }, Look = { rel(0, 2.3, 0), rel(0, 2.1, 0) }, Grade = WARM }, function()
 			evening()
 			K.turn(CFrame.identity)
-			x.pose(FallPoses.lost, 0.03)
+			x.pose(FallPoses.reaching, 0.03)
 			x.wings(nil)
 			F.Flail, F.Wind = 0.35, 40
 			K.light(0.5)
 			for i = 1, S.Puffs do
-				S.Puff(i, CFrame.new(-SIDE * span(i, 40, 62), 128 - 9 * i, span(i + 3, -60, 60)) * CFrame.Angles(0, i, 0), span(i + 5, 14, 30), SOFT)
+				S.Puff(i, CFrame.new((if i % 2 == 0 then 1 else -1) * span(i, 24, 50), 128 - 9 * i, span(i + 3, -90, -30)) * CFrame.Angles(0, i, 0), span(i + 5, 14, 30), SOFT)
 			end
-			x.gaze(function(): Vector3?
-				return if K.petOf[1] then SP * K.petOf[1].at.Position else nil
+			x.gaze(function(): Vector3? -- up to them, past the lens: his face stays in the picture
+				return SP * (me.P + V(-2.5, 6, 8))
 			end)
 		end, function(s, u, dt)
 			me.P = V(0, 112 - 52 * s, 0)
-			me.R = CFrame.Angles(0, -0.5 * SIDE, 0) * CFrame.Angles(rad(66) + 0.1 * sin(5 * s), 0, 0.1 * sin(4 * s))
-			K.lamp.CFrame = SP * CFrame.new(me.P + V(8 * SIDE, 6, 6))
+			me.R = CFrame.Angles(0, PI + 0.2 * SIDE, 0) * CFrame.Angles(rad(32) + 0.1 * sin(5 * s), 0, 0.1 * sin(4 * s))
+			K.lamp.CFrame = SP * CFrame.new(me.P + V(4 * SIDE, 6, 11))
 			for i = 1, n do
-				pet(i, me.P + LINE[i] - UP * (if i == 1 then 2.4 * smooth(u) else 1.4 * u) + V(0, 0.3 * sin(7 * s + i), 0), CFrame.Angles(0, 0.3 * i, 0) * NOSE_DOWN * CFrame.Angles(0.1 * sin(9 * s + i), 0, 0))
+				local v = NEAR[i] - UP * (if i == 1 then 2 * smooth(u) else 0.8 * u) + V(0, 0.3 * sin(7 * s + i), 0)
+				pet(i, me.P + v, CFrame.lookAt(v, V(0, 1.5, 6)).Rotation * CFrame.Angles(0.1 * sin(9 * s + i), 0, 0)) -- their eyes on him, their faces to the lens
 			end
 		end, {
 			{ 0, "Hush", { For = real / PACE, To = 0.3 } }, { 0.03, "WhooshLow", { Volume = 0.6, Pitch = 0.6 } }, { 0.05, "Heartbeat", { Volume = 0.8 } }, { 0.25, "Heartbeat", { Volume = 0.9 } }, { 0.12, K.petCry(1, 0.3, 0.9) },
@@ -265,7 +280,7 @@ function M.Add(K: any, which: number, quick: boolean)
 			return V(0, height(s), 0) + V(cos(a) * r, 0.4 * sin(4 * s + i), sin(a) * r), CFrame.Angles(0, PI / 2 - a, 0) * CFrame.Angles(-0.25, 0, 0.12 * sin(8 * s + i)) -- their noses to him
 		end
 		beat("through", real, { Mm = { 24, 22 }, Hand = 0.7, Roll = { -6 * SIDE, 8 * SIDE }, Cam = { over(9 * SIDE, 19, 12), over(4 * SIDE, 21, 8) }, Look = function(): Vector3
-			return SP * V(0, math.min(height(clock(t0)), 60) - 4, 0)
+			return SP * V(0, height(clock(t0)) - 1.5, 0)
 		end, Grade = WARM }, function()
 			evening()
 			x.gaze(nil)

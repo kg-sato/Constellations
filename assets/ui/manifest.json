@@ -1163,5 +1163,1425 @@
   "file": "load_tips.png",
   "name": "load_tips",
   "use": "Loading screen: the pictures of the tips, 4 x 4."
+ },
+ {
+  "file": "pets/pet_AngelCapybara.png",
+  "name": "pet_AngelCapybara",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_AuroraWyrm.png",
+  "name": "pet_AuroraWyrm",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_SkyChick.png",
+  "name": "pet_SkyChick",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_ZeusEagle.png",
+  "name": "pet_ZeusEagle",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_FrostMammoth.png",
+  "name": "pet_FrostMammoth",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_SunScarab.png",
+  "name": "pet_SunScarab",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_WinterEgg.png",
+  "name": "pet_WinterEgg",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_AlienJelly.png",
+  "name": "pet_AlienJelly",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_AshVulture.png",
+  "name": "pet_AshVulture",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_AstroCat.png",
+  "name": "pet_AstroCat",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_AuroraStag.png",
+  "name": "pet_AuroraStag",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_BalloonPiglet.png",
+  "name": "pet_BalloonPiglet",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_BeamCow.png",
+  "name": "pet_BeamCow",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_BlazePanda.png",
+  "name": "pet_BlazePanda",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_CinderSalamander.png",
+  "name": "pet_CinderSalamander",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_CircuitCobra.png",
+  "name": "pet_CircuitCobra",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_CloudPuppy.png",
+  "name": "pet_CloudPuppy",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_CloudSlime.png",
+  "name": "pet_CloudSlime",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_CloverLadybug.png",
+  "name": "pet_CloverLadybug",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_CoilSnail.png",
+  "name": "pet_CoilSnail",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_CometTadpole.png",
+  "name": "pet_CometTadpole",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_CosmicLion.png",
+  "name": "pet_CosmicLion",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_CraterGolem.png",
+  "name": "pet_CraterGolem",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_CrystalWhale.png",
+  "name": "pet_CrystalWhale",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_CyberAlien.png",
+  "name": "pet_CyberAlien",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_DipperPelican.png",
+  "name": "pet_DipperPelican",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_DuneCamel.png",
+  "name": "pet_DuneCamel",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_DustArmadillo.png",
+  "name": "pet_DustArmadillo",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_EmberWyrm.png",
+  "name": "pet_EmberWyrm",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_FrostYeti.png",
+  "name": "pet_FrostYeti",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_GalaxyShark.png",
+  "name": "pet_GalaxyShark",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_GlacierOx.png",
+  "name": "pet_GlacierOx",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_GoldenRobin.png",
+  "name": "pet_GoldenRobin",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_GravitonHippo.png",
+  "name": "pet_GravitonHippo",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_GumdropFrog.png",
+  "name": "pet_GumdropFrog",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_HollyCardinal.png",
+  "name": "pet_HollyCardinal",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_HopliteBoar.png",
+  "name": "pet_HopliteBoar",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_HoverBot.png",
+  "name": "pet_HoverBot",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_IcefallKoi.png",
+  "name": "pet_IcefallKoi",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_KaleidoChameleon.png",
+  "name": "pet_KaleidoChameleon",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_LaserPanther.png",
+  "name": "pet_LaserPanther",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_LavaTortoise.png",
+  "name": "pet_LavaTortoise",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_LightningGriffin.png",
+  "name": "pet_LightningGriffin",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_LunaMoth.png",
+  "name": "pet_LunaMoth",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_LunarWolf.png",
+  "name": "pet_LunarWolf",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_LureAngler.png",
+  "name": "pet_LureAngler",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_MagmaHound.png",
+  "name": "pet_MagmaHound",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_MechaDog.png",
+  "name": "pet_MechaDog",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_MeteorManta.png",
+  "name": "pet_MeteorManta",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_MoonRabbit.png",
+  "name": "pet_MoonRabbit",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_NebulaDragon.png",
+  "name": "pet_NebulaDragon",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_NeonAxolotl.png",
+  "name": "pet_NeonAxolotl",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_NovaCaterpillar.png",
+  "name": "pet_NovaCaterpillar",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_OrbitDrone.png",
+  "name": "pet_OrbitDrone",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_PhotonMantis.png",
+  "name": "pet_PhotonMantis",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_PlanetOtter.png",
+  "name": "pet_PlanetOtter",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_PlasmaRex.png",
+  "name": "pet_PlasmaRex",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_PrismFox.png",
+  "name": "pet_PrismFox",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_QuasarPangolin.png",
+  "name": "pet_QuasarPangolin",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_RadarBat.png",
+  "name": "pet_RadarBat",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_RainbowPegasus.png",
+  "name": "pet_RainbowPegasus",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_RingletSeal.png",
+  "name": "pet_RingletSeal",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_SaucerSquid.png",
+  "name": "pet_SaucerSquid",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_SeleneSwan.png",
+  "name": "pet_SeleneSwan",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_SherbetMacaw.png",
+  "name": "pet_SherbetMacaw",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_SingularitySerpent.png",
+  "name": "pet_SingularitySerpent",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_SkyUnicorn.png",
+  "name": "pet_SkyUnicorn",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_SlumberKoala.png",
+  "name": "pet_SlumberKoala",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_SnowPenguin.png",
+  "name": "pet_SnowPenguin",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_SparkWolf.png",
+  "name": "pet_SparkWolf",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_SpectrumGlider.png",
+  "name": "pet_SpectrumGlider",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_SpiralNautilus.png",
+  "name": "pet_SpiralNautilus",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_StarclawCrab.png",
+  "name": "pet_StarclawCrab",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_StarHamster.png",
+  "name": "pet_StarHamster",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_StarlightPhoenix.png",
+  "name": "pet_StarlightPhoenix",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_StaticHedgehog.png",
+  "name": "pet_StaticHedgehog",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_StormDragon.png",
+  "name": "pet_StormDragon",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_SunrisePeacock.png",
+  "name": "pet_SunrisePeacock",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_TempestRhino.png",
+  "name": "pet_TempestRhino",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_TeslaEel.png",
+  "name": "pet_TeslaEel",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_ThunderOwl.png",
+  "name": "pet_ThunderOwl",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_TwinkleSeahorse.png",
+  "name": "pet_TwinkleSeahorse",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_UmbraRaven.png",
+  "name": "pet_UmbraRaven",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_VoidKitsune.png",
+  "name": "pet_VoidKitsune",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_VortexOctopus.png",
+  "name": "pet_VortexOctopus",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_VoyagerAlbatross.png",
+  "name": "pet_VoyagerAlbatross",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_WindBunny.png",
+  "name": "pet_WindBunny",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_ZephyrDragonfly.png",
+  "name": "pet_ZephyrDragonfly",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/petg_AlienJelly.png",
+  "name": "petg_AlienJelly",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_AngelCapybara.png",
+  "name": "petg_AngelCapybara",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_AshVulture.png",
+  "name": "petg_AshVulture",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_AstroCat.png",
+  "name": "petg_AstroCat",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_AuroraStag.png",
+  "name": "petg_AuroraStag",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_BalloonPiglet.png",
+  "name": "petg_BalloonPiglet",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_BeamCow.png",
+  "name": "petg_BeamCow",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_BlazePanda.png",
+  "name": "petg_BlazePanda",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_CinderSalamander.png",
+  "name": "petg_CinderSalamander",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_CircuitCobra.png",
+  "name": "petg_CircuitCobra",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_CloudPuppy.png",
+  "name": "petg_CloudPuppy",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_CloudSlime.png",
+  "name": "petg_CloudSlime",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_CloverLadybug.png",
+  "name": "petg_CloverLadybug",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_CoilSnail.png",
+  "name": "petg_CoilSnail",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_CometTadpole.png",
+  "name": "petg_CometTadpole",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_CosmicLion.png",
+  "name": "petg_CosmicLion",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_CraterGolem.png",
+  "name": "petg_CraterGolem",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_CrystalWhale.png",
+  "name": "petg_CrystalWhale",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_CyberAlien.png",
+  "name": "petg_CyberAlien",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_DipperPelican.png",
+  "name": "petg_DipperPelican",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_DuneCamel.png",
+  "name": "petg_DuneCamel",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_DustArmadillo.png",
+  "name": "petg_DustArmadillo",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_EmberWyrm.png",
+  "name": "petg_EmberWyrm",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_FrostYeti.png",
+  "name": "petg_FrostYeti",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_GalaxyShark.png",
+  "name": "petg_GalaxyShark",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_GlacierOx.png",
+  "name": "petg_GlacierOx",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_GoldenRobin.png",
+  "name": "petg_GoldenRobin",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_GravitonHippo.png",
+  "name": "petg_GravitonHippo",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_GumdropFrog.png",
+  "name": "petg_GumdropFrog",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_HollyCardinal.png",
+  "name": "petg_HollyCardinal",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_HopliteBoar.png",
+  "name": "petg_HopliteBoar",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_HoverBot.png",
+  "name": "petg_HoverBot",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_IcefallKoi.png",
+  "name": "petg_IcefallKoi",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_KaleidoChameleon.png",
+  "name": "petg_KaleidoChameleon",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_LaserPanther.png",
+  "name": "petg_LaserPanther",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_LavaTortoise.png",
+  "name": "petg_LavaTortoise",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_LightningGriffin.png",
+  "name": "petg_LightningGriffin",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_LunaMoth.png",
+  "name": "petg_LunaMoth",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_LunarWolf.png",
+  "name": "petg_LunarWolf",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_LureAngler.png",
+  "name": "petg_LureAngler",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_MagmaHound.png",
+  "name": "petg_MagmaHound",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_MechaDog.png",
+  "name": "petg_MechaDog",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_MeteorManta.png",
+  "name": "petg_MeteorManta",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_MoonRabbit.png",
+  "name": "petg_MoonRabbit",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_NebulaDragon.png",
+  "name": "petg_NebulaDragon",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_NeonAxolotl.png",
+  "name": "petg_NeonAxolotl",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_NovaCaterpillar.png",
+  "name": "petg_NovaCaterpillar",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_OrbitDrone.png",
+  "name": "petg_OrbitDrone",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_PhotonMantis.png",
+  "name": "petg_PhotonMantis",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_PlanetOtter.png",
+  "name": "petg_PlanetOtter",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_PlasmaRex.png",
+  "name": "petg_PlasmaRex",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_PrismFox.png",
+  "name": "petg_PrismFox",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_QuasarPangolin.png",
+  "name": "petg_QuasarPangolin",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_RadarBat.png",
+  "name": "petg_RadarBat",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_RainbowPegasus.png",
+  "name": "petg_RainbowPegasus",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_RingletSeal.png",
+  "name": "petg_RingletSeal",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_SaucerSquid.png",
+  "name": "petg_SaucerSquid",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_SeleneSwan.png",
+  "name": "petg_SeleneSwan",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_SherbetMacaw.png",
+  "name": "petg_SherbetMacaw",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_SingularitySerpent.png",
+  "name": "petg_SingularitySerpent",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_SkyChick.png",
+  "name": "petg_SkyChick",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_SkyUnicorn.png",
+  "name": "petg_SkyUnicorn",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_SlumberKoala.png",
+  "name": "petg_SlumberKoala",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_SnowPenguin.png",
+  "name": "petg_SnowPenguin",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_SparkWolf.png",
+  "name": "petg_SparkWolf",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_SpectrumGlider.png",
+  "name": "petg_SpectrumGlider",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_SpiralNautilus.png",
+  "name": "petg_SpiralNautilus",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_StarclawCrab.png",
+  "name": "petg_StarclawCrab",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_StarHamster.png",
+  "name": "petg_StarHamster",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_StarlightPhoenix.png",
+  "name": "petg_StarlightPhoenix",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_StaticHedgehog.png",
+  "name": "petg_StaticHedgehog",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_StormDragon.png",
+  "name": "petg_StormDragon",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_SunrisePeacock.png",
+  "name": "petg_SunrisePeacock",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_TempestRhino.png",
+  "name": "petg_TempestRhino",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_TeslaEel.png",
+  "name": "petg_TeslaEel",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_ThunderOwl.png",
+  "name": "petg_ThunderOwl",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_TwinkleSeahorse.png",
+  "name": "petg_TwinkleSeahorse",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_UmbraRaven.png",
+  "name": "petg_UmbraRaven",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_VoidKitsune.png",
+  "name": "petg_VoidKitsune",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_VortexOctopus.png",
+  "name": "petg_VortexOctopus",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_VoyagerAlbatross.png",
+  "name": "petg_VoyagerAlbatross",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_WindBunny.png",
+  "name": "petg_WindBunny",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_ZephyrDragonfly.png",
+  "name": "petg_ZephyrDragonfly",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/pet_AmbrosiaBee.png",
+  "name": "pet_AmbrosiaBee",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_HeraldRooster.png",
+  "name": "pet_HeraldRooster",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_HalcyonKingfisher.png",
+  "name": "pet_HalcyonKingfisher",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_HerculesBeetle.png",
+  "name": "pet_HerculesBeetle",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_OracleDolphin.png",
+  "name": "pet_OracleDolphin",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_MarbleCerberus.png",
+  "name": "pet_MarbleCerberus",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_PiscesTwins.png",
+  "name": "pet_PiscesTwins",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_ScorpioScorpion.png",
+  "name": "pet_ScorpioScorpion",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_TaurusBull.png",
+  "name": "pet_TaurusBull",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_PolarisBear.png",
+  "name": "pet_PolarisBear",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_CapricornSeagoat.png",
+  "name": "pet_CapricornSeagoat",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_AriesRam.png",
+  "name": "pet_AriesRam",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_ZenithGiraffe.png",
+  "name": "pet_ZenithGiraffe",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_ClockworkCuckoo.png",
+  "name": "pet_ClockworkCuckoo",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_BygoneDodo.png",
+  "name": "pet_BygoneDodo",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_PendulumAnkylo.png",
+  "name": "pet_PendulumAnkylo",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_DialTriceratops.png",
+  "name": "pet_DialTriceratops",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_SabreCub.png",
+  "name": "pet_SabreCub",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_MillenniumCrane.png",
+  "name": "pet_MillenniumCrane",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_ParadoxPtero.png",
+  "name": "pet_ParadoxPtero",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_EpochMammoth.png",
+  "name": "pet_EpochMammoth",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_RelicPlesio.png",
+  "name": "pet_RelicPlesio",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_SapdropGecko.png",
+  "name": "pet_SapdropGecko",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_DewdropCapybara.png",
+  "name": "pet_DewdropCapybara",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_FruitbeakToucan.png",
+  "name": "pet_FruitbeakToucan",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_BlossomSloth.png",
+  "name": "pet_BlossomSloth",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_SunfurMonkey.png",
+  "name": "pet_SunfurMonkey",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_LanternFirefly.png",
+  "name": "pet_LanternFirefly",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_LeafsailAnt.png",
+  "name": "pet_LeafsailAnt",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_CrownQuetzal.png",
+  "name": "pet_CrownQuetzal",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_RunetailSquirrel.png",
+  "name": "pet_RunetailSquirrel",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_BubblePuffer.png",
+  "name": "pet_BubblePuffer",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_TidepoolPlatypus.png",
+  "name": "pet_TidepoolPlatypus",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_DeepjawCroc.png",
+  "name": "pet_DeepjawCroc",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_LanceSwordfish.png",
+  "name": "pet_LanceSwordfish",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_CoralFlamingo.png",
+  "name": "pet_CoralFlamingo",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_WishingStarfish.png",
+  "name": "pet_WishingStarfish",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_HarlequinShrimp.png",
+  "name": "pet_HarlequinShrimp",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_SunrayLionfish.png",
+  "name": "pet_SunrayLionfish",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_SirenManatee.png",
+  "name": "pet_SirenManatee",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_DaybreakSunfish.png",
+  "name": "pet_DaybreakSunfish",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_EarthdiverBeaver.png",
+  "name": "pet_EarthdiverBeaver",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_LoomSpider.png",
+  "name": "pet_LoomSpider",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_NectarHummingbird.png",
+  "name": "pet_NectarHummingbird",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_DawnFalcon.png",
+  "name": "pet_DawnFalcon",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_StarhopKangaroo.png",
+  "name": "pet_StarhopKangaroo",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_SunbaskIguana.png",
+  "name": "pet_SunbaskIguana",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_RadiantLlama.png",
+  "name": "pet_RadiantLlama",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_SnowLeopard.png",
+  "name": "pet_SnowLeopard",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_RimeWolf.png",
+  "name": "pet_RimeWolf",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_SnowOwlKnight.png",
+  "name": "pet_SnowOwlKnight",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_KrampusRam.png",
+  "name": "pet_KrampusRam",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_FrozenHydra.png",
+  "name": "pet_FrozenHydra",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/pet_BlizzardTitan.png",
+  "name": "pet_BlizzardTitan",
+  "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
+ },
+ {
+  "file": "pets/petg_AmbrosiaBee.png",
+  "name": "petg_AmbrosiaBee",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_HeraldRooster.png",
+  "name": "petg_HeraldRooster",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_HalcyonKingfisher.png",
+  "name": "petg_HalcyonKingfisher",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_HerculesBeetle.png",
+  "name": "petg_HerculesBeetle",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_ZeusEagle.png",
+  "name": "petg_ZeusEagle",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_OracleDolphin.png",
+  "name": "petg_OracleDolphin",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_MarbleCerberus.png",
+  "name": "petg_MarbleCerberus",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_PiscesTwins.png",
+  "name": "petg_PiscesTwins",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_ScorpioScorpion.png",
+  "name": "petg_ScorpioScorpion",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_TaurusBull.png",
+  "name": "petg_TaurusBull",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_PolarisBear.png",
+  "name": "petg_PolarisBear",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_CapricornSeagoat.png",
+  "name": "petg_CapricornSeagoat",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_AriesRam.png",
+  "name": "petg_AriesRam",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_ZenithGiraffe.png",
+  "name": "petg_ZenithGiraffe",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_ClockworkCuckoo.png",
+  "name": "petg_ClockworkCuckoo",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_BygoneDodo.png",
+  "name": "petg_BygoneDodo",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_PendulumAnkylo.png",
+  "name": "petg_PendulumAnkylo",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_DialTriceratops.png",
+  "name": "petg_DialTriceratops",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_SabreCub.png",
+  "name": "petg_SabreCub",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_MillenniumCrane.png",
+  "name": "petg_MillenniumCrane",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_ParadoxPtero.png",
+  "name": "petg_ParadoxPtero",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_EpochMammoth.png",
+  "name": "petg_EpochMammoth",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_RelicPlesio.png",
+  "name": "petg_RelicPlesio",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_SapdropGecko.png",
+  "name": "petg_SapdropGecko",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_DewdropCapybara.png",
+  "name": "petg_DewdropCapybara",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_FruitbeakToucan.png",
+  "name": "petg_FruitbeakToucan",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_BlossomSloth.png",
+  "name": "petg_BlossomSloth",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_SunfurMonkey.png",
+  "name": "petg_SunfurMonkey",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_LanternFirefly.png",
+  "name": "petg_LanternFirefly",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_LeafsailAnt.png",
+  "name": "petg_LeafsailAnt",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_CrownQuetzal.png",
+  "name": "petg_CrownQuetzal",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_RunetailSquirrel.png",
+  "name": "petg_RunetailSquirrel",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_BubblePuffer.png",
+  "name": "petg_BubblePuffer",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_TidepoolPlatypus.png",
+  "name": "petg_TidepoolPlatypus",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_DeepjawCroc.png",
+  "name": "petg_DeepjawCroc",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_LanceSwordfish.png",
+  "name": "petg_LanceSwordfish",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_CoralFlamingo.png",
+  "name": "petg_CoralFlamingo",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_WishingStarfish.png",
+  "name": "petg_WishingStarfish",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_HarlequinShrimp.png",
+  "name": "petg_HarlequinShrimp",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_SunrayLionfish.png",
+  "name": "petg_SunrayLionfish",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_SirenManatee.png",
+  "name": "petg_SirenManatee",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_DaybreakSunfish.png",
+  "name": "petg_DaybreakSunfish",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_EarthdiverBeaver.png",
+  "name": "petg_EarthdiverBeaver",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_LoomSpider.png",
+  "name": "petg_LoomSpider",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_NectarHummingbird.png",
+  "name": "petg_NectarHummingbird",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_DawnFalcon.png",
+  "name": "petg_DawnFalcon",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_StarhopKangaroo.png",
+  "name": "petg_StarhopKangaroo",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_SunbaskIguana.png",
+  "name": "petg_SunbaskIguana",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_RadiantLlama.png",
+  "name": "petg_RadiantLlama",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_SunScarab.png",
+  "name": "petg_SunScarab",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_FrostMammoth.png",
+  "name": "petg_FrostMammoth",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_SnowLeopard.png",
+  "name": "petg_SnowLeopard",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_RimeWolf.png",
+  "name": "petg_RimeWolf",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_SnowOwlKnight.png",
+  "name": "petg_SnowOwlKnight",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_KrampusRam.png",
+  "name": "petg_KrampusRam",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_FrozenHydra.png",
+  "name": "petg_FrozenHydra",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_BlizzardTitan.png",
+  "name": "petg_BlizzardTitan",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "pets/petg_AuroraWyrm.png",
+  "name": "petg_AuroraWyrm",
+  "use": "The same in greys, for a mutation's colour."
+ },
+ {
+  "file": "icon_save3.png",
+  "name": "icon_save3",
+  "use": "Save All 3: the three pets of a rescue as three cards, each with a green tick (tools/art/save_all_icon.py)."
  }
 ]

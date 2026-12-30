@@ -477,6 +477,33 @@ def drum(w, cx, d, prof, n=8):
         w.add(key, [[a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]] for i in range(n)])
 
 
+def soft(c, size, yaw=0.0, cut=0.24):
+    """a block with cut edges, as the trees and clouds of the hub are made of (tools/art/hub_surround.py): c = its middle (x, d, z), d studs before the back plane"""
+    h = [s / 2 for s in size]
+    e = cut * min(size)
+    R, m = Matrix.Rotation(math.radians(yaw), 3, "Z"), Vector((c[0], -c[1], c[2]))
+    at = {}
+    for s in ((x, y, z) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)):
+        for ax in range(3):
+            at[s, ax] = R @ Vector([s[q] * (h[q] - (0 if q == ax else e)) for q in range(3)]) + m
+    f = []
+    for ax in range(3):
+        b, d = (ax + 1) % 3, (ax + 2) % 3
+
+        def k(sa, sb, sd):
+            s = [0, 0, 0]
+            s[ax], s[b], s[d] = sa, sb, sd
+            return tuple(s)
+        for sa in (-1, 1):
+            f.append([at[k(sa, x, y), ax] for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+        for sb in (-1, 1):
+            for sd in (-1, 1):  # the cut edge along ax
+                f.append([at[k(-1, sb, sd), b], at[k(1, sb, sd), b], at[k(1, sb, sd), d], at[k(-1, sb, sd), d]])
+    for s in {q[0] for q in at}:
+        f.append([at[s, q] for q in range(3)])
+    return solid(f)
+
+
 def disc(v, key, cx, cd, r, z0, z1, k=0.55):
     """an eight-sided plate lying flat, its middle cd in front of the back plane"""
     octa(v, key, (cx, -cd), r, z0, z1, k=k)
@@ -490,8 +517,8 @@ def ValleyCliff():
     the right, in the middle a waterfall that comes down in three steps under a white stone bridge, round trees (three of them in
     blossom), green hills with big daisies at the foot. No light: it is day"""
     w = Wall({"Grass": (96, 208, 66), "GrassL": (160, 236, 84), "GrassD": (58, 168, 82), "Rock": (252, 198, 116), "RockL": (255, 222, 150),
-              "RockD": (226, 158, 104), "Water": (58, 164, 250), "WaterL": (134, 212, 255), "Foam": (246, 250, 255), "Leaf": (66, 186, 78),
-              "LeafL": (134, 222, 78), "Trunk": (204, 132, 84), "White": (255, 238, 200), "Cream": (255, 218, 156), "Coral": (255, 112, 96), "Pink": (255, 124, 172), "PinkL": (255, 166, 200),
+              "RockD": (226, 158, 104), "Water": (58, 164, 250), "WaterL": (110, 200, 255), "WaterD": (42, 138, 238), "WaterH": (196, 238, 255), "Foam": (246, 250, 255), "Spray": (214, 236, 255), "Leaf": (66, 186, 78),
+              "LeafL": (134, 222, 78), "Trunk": (204, 132, 84), "White": (255, 238, 200), "Cream": (255, 218, 156), "Coral": (255, 112, 96), "Pink": (255, 124, 172), "PinkL": (255, 166, 200), "PinkD": (226, 88, 146),
               "Yellow": (255, 214, 62)})
     v = w.grid(2.5)
     q5 = lambda a: 2.5 * round(a / 2.5)  # noqa: E731
@@ -519,28 +546,37 @@ def ValleyCliff():
                 a, m = b, m + 1
         put(v, "Grass", x0, x1, top - cap, top, d + 2.5)
         put(v, "GrassL", x0, x1, top - (5 if cap > 10 else 2.5), top, d + 2.5, d - 5)
+        for m in range(round((x1 - x0) * cap / 130)):  # tufts of a darker and a lighter green on its front: no wide plain board
+            a, z = q5(x0 + 2.5 + (x1 - x0 - 10) * hsh(n, m, 38)), q5(top - cap + (cap - 7.5) * hsh(n, m, 39))
+            ink(v, "GrassD" if m % 2 else "GrassL", a, a + 2.5 + 2.5 * int(2 * hsh(n, m, 40)), z, z + 2.5, d + 2.5, only=("Grass",))
         a, m = x0, 0
         while a < x1:  # the grass hangs down in tongues
-            b = min(x1, a + 7.5 + 2.5 * int(3 * hsh(n, m, 18)))
-            h = (2.5, 5, 10, 17.5)[int(4 * hsh(n, m, 19))]
+            b = min(x1, a + 5 + 2.5 * int(2 * hsh(n, m, 18)))
+            h = (0, 2.5, 5, 7.5, 12.5)[int(5 * hsh(n, m, 19))]
             if h:
                 put(v, "GrassD" if m % 2 else "Grass", a, b, top - cap - h, top - cap, d if m % 2 else d + 2.5, d - 10)
             a, m = b, m + 1
 
     def tree(x, d, z, h, r, key="Leaf"):
-        """a round tree: a trunk, a ball of three plates, a smaller ball on its shoulder"""
-        put(v, "Trunk", x - 2.5, x + 2.5, z, z + h + 5, d + 2.5, d - 2.5)
-        for out, up in ((7.5, 0), (2.5, 2.5), (0, 7.5)) if r > 12.5 else ((5, 0), (0, 5)):
-            pad(v, key, x, d, r - out, z + h + up, z + h + 2 * r - up, 2.5 if out else 5)
-        s = (1 if hsh(int(x), int(z), 21) < 0.5 else -1) if abs(x) < 100 else -1 if x > 0 else 1
-        for out, up in ((2.5, 0), (0, 2.5)):
-            pad(v, {"Leaf": "LeafL", "Pink": "PinkL"}.get(key, key), x + s * (r - 2.5), min(d + 5, 72.5), 7.5 - out, z + h + up, z + h + 17.5 - up, 2.5)
+        """one or two round trees with crowns of soft blocks, as large as the trees on the hub's island (one tree here was a box of sixty studs beside them)"""
+        dark, main, light = {"Leaf": ("GrassD", "Leaf", "LeafL"), "LeafL": ("Leaf", "Grass", "LeafL"), "Pink": ("PinkD", "Pink", "PinkL")}[key]
+        s = 1 if hsh(int(x), int(z), 21) < 0.5 else -1
+        for n, (dx, dd, k, up) in enumerate(((-.42 * r * s, 0, .56 * r, h), (.60 * r * s, 4, .45 * r, .55 * h)) if r > 13 else ((0, 0, .70 * r, h),)):
+            cx, cd = min(max(x + dx, -129 + 1.3 * k), 129 - 1.3 * k), min(d + dd, 78 - 1.3 * k)
+            top = z + up + 2
+            w.add("Trunk", beam((cx, -cd, z - 2), (cx, -cd, top + .5 * k), .5 * k))
+            for m, (bx, by, bz, sx, sz, tone_) in enumerate(((0, 0, .75, 1.75, 1.15, main), (.10, .02, 1.62, 1.2, .85, light), (.82, .30, .62, 1.0, .85, light if n else main), (-.80, .22, .42, .95, .75, dark))):
+                q = hsh(int(x), n, m, 22)
+                w.add(tone_, soft((cx + s * bx * k, cd + by * k, top + bz * k), (sx * k, sx * .94 * k, sz * k), 26 * q - 13))
 
     def hill(x, d, r, h):
-        """a round green hill in steps, lighter to the top"""
-        n = max(2, round(h / 12.5))
+        """a round green hill in low steps, each pushed a little to one side, a light rim of grass on every one"""
+        n = max(3, round(h / 7.5))
         for q in range(n):
-            pad(v, ("Grass", "Grass", "Grass", "GrassL")[min(3, q + (4 - n if q else 0))], x, d - r, r - 7.5 * q, q5(h * q / n), q5(h * (q + 1) / n), 7.5)
+            o = 2.5 * round(2.4 * hsh(int(x), q, 23) - 1.2)
+            z0, z1, rr = q5(h * q / n), q5(h * (q + 1) / n), q5(r * (1 - .72 * (q / n) ** 1.4))
+            pad(v, "GrassD" if q == 0 else "Grass", x + o, d - r, rr, z0, z1, 7.5 if rr > 15 else 5)
+            pad(v, "GrassL", x + o, d - r, rr, z1 - 2.5, z1, 7.5 if rr > 15 else 5)
 
     def daisy(x, z, d, key):
         put(v, key, x - 2.5, x + 5, z, z + 2.5, d + 2.5, d)
@@ -564,20 +600,40 @@ def ValleyCliff():
     terrace(12, 32.5, 87.5, 107.5, 60)
     terrace(13, 87.5, 130, 77.5, 65)
 
-    def fall(x0, x1, z0, z1, d, seed):
-        """water in strips of two blues, foam at its foot and on its lip"""
-        for q, a in enumerate(range(round(x0 * 2), round(x1 * 2), 10)):
-            a, dd = a / 2, d + 2.5 * (q % 2)
-            put(v, ("Water", "WaterL")[q % 2], a, a + 5, z0, z1, dd)
-            put(v, "Foam", a, a + 5, z0, z0 + 5 + 2.5 * int(5 * hsh(seed, q, 20)), dd + 2.5, dd - 2.5)
-            put(v, "Foam", a, a + 5, z1 - 2.5 - 2.5 * int(3 * hsh(seed, q, 21)), z1, dd + 2.5, dd - 2.5)
-    fall(-17.5, 17.5, 130, 215, 25, 1)
+    def fall(x0, x1, z0, z1, d, seed, foam=1.0):
+        """water in ribbons of four blues that lie a little before or behind each other, bright streaks that run down in it, a thin edge of foam where it tips over
+        and soft heaps of spray at its foot (it was even bars of two blues with white boxes under them)"""
+        a, q = x0, 0
+        while a < x1:
+            b = min(x1, a + 2.5 + 2.5 * int(3 * hsh(seed, q, 20)))
+            dd = d + 2.5 * int(2.99 * (0.5 + 0.5 * math.sin(1.9 * q + seed)))
+            put(v, ("Water", "WaterL", "WaterD", "Water", "WaterL")[int(5 * hsh(seed, q, 24))], a, b, z0, z1, dd)
+            put(v, "Foam", a, b, z1 - 2.5, z1, dd + 2.5, dd - 2.5)
+            a, q = b, q + 1
+        for n in range(round((x1 - x0) * (z1 - z0) / 260)):
+            x, long = q5(x0 + (x1 - x0 - 2.5) * hsh(seed, n, 25)), 10 + q5(24 * hsh(seed, n, 26))
+            z = q5(z0 + 5 + (z1 - z0 - long - 5) * hsh(seed, n, 27))
+            y = front_y(v, x + 1, z + 1)
+            ink(v, "WaterH", x, x + 2.5, z, z + long, -y, only=("Water", "WaterL", "WaterD"))
+        n = max(2, round((x1 - x0) / 11))
+        for m in range(n):
+            u, k = (m + .5) / n, (7.5 + 4 * hsh(seed, m, 28)) * foam
+            w.add("Foam" if m % 2 else "Spray", soft((x0 + (x1 - x0) * u, d + 5 + 2.5 * (m % 2), z0 + .34 * k), (1.5 * k, 1.2 * k, k), 40 * hsh(seed, m, 29) - 20, .3))
+    fall(-17.5, 17.5, 130, 215, 25, 1, .8)
     fall(-25, 25, 60, 130, 35, 2)
-    fall(-30, 30, 10, 60, 45, 3)
-    put(v, "Water", -35, 35, 0, 10, 75)
-    for q, (x, d, r) in enumerate(((-22.5, 52.5, 7.5), (-5, 55, 10), (15, 52.5, 7.5), (27.5, 55, 5))):
-        pad(v, "Foam", x, d, r, 10, 15 + 2.5 * (q % 2))
-    fall(110, 125, 77.5, 147.5, 52.5, 4)
+    fall(-30, 30, 10, 60, 45, 3, 1.15)
+    # the pool: a rim of round stones, rings that run out from where the water comes down
+    put(v, "Water", -35, 35, 0, 10, 72.5)
+    for i in span(-35, 35):
+        for j in span(-72.5, -50):
+            x, dd = (i + .5) * 2.5, -(j + .5) * 2.5
+            r = math.hypot(x * .62, dd - 50) + 1.6 * n1(x, 31, 9)
+            if (i, j, 3) in v.cells:
+                v.cells[(i, j, 3)] = "WaterH" if r % 9 < 2 else "WaterL" if r % 9 < 5 else "Water"
+    for m in range(9):
+        x = -36 + 9 * m
+        w.add(("White", "RockL", "Cream")[m % 3], soft((x, 73 + 1.5 * (m % 2), 4.4 + 1.2 * hsh(m, 33)), (10.5, 8 + 2 * hsh(m, 34), 8.6 + 2.2 * hsh(m, 35)), 30 * hsh(m, 36) - 15, .26))
+    fall(110, 125, 77.5, 147.5, 52.5, 4, .7)
 
     # the bridge: a white arch, a deck, posts with a rail
     put(v, "White", -35, 35, 70, 107.5, 62.5, 47.5)
@@ -611,7 +667,8 @@ def ValleyCliff():
             w.add(key, beam(c + u * r0 + s * 8, c + u * r1 + s * 8, 13 + more, 1.4 + more))
 
     # trees on the steps, three of them in blossom
-    for a in ((-75, 15, 250, 7.5, 17.5), (-47.5, 15, 250, 5, 12.5, "LeafL"), (-112.5, 15, 200, 10, 17.5, "Pink"), (120, 15, 235, 7.5, 12.5), (-110, 32.5, 142.5, 7.5, 15),
+    for a in ((-75, 15, 250, 20.46, 17.5),  # its top is the wall's: 292.5
+               (-47.5, 15, 250, 5, 12.5, "LeafL"), (-112.5, 15, 200, 10, 17.5, "Pink"), (120, 15, 235, 7.5, 12.5), (-110, 32.5, 142.5, 7.5, 15),
               (-62.5, 30, 182.5, 5, 12.5, "LeafL"), (-112.5, 50, 77.5, 7.5, 15, "Pink"), (-72.5, 50, 107.5, 5, 12.5), (72.5, 55, 107.5, 5, 12.5, "Pink"), (100, 52.5, 77.5, 7.5, 15)):
         tree(*a)
     # hills with daisies at the foot
@@ -620,6 +677,9 @@ def ValleyCliff():
     for n, (x, z) in enumerate(((-120, 5), (-102.5, 17.5), (-72.5, 5), (-50, 17.5), (-65, 30), (47.5, 5), (70, 17.5), (57.5, 30), (80, 2.5), (105, 5), (117.5, 17.5))):
         daisy(x, z, min(-front_y(v, x + 1, z + 1), 75), ("Foam", "Pink", "Foam", "Coral")[n % 4])
     return w
+
+
+REG["ValleyCliff"]["cap"] = 10800  # the hub looks at it all the time
 
 
 # ------------------------------------------------------------------------------------------------ 2: Rainbow Cloudlands
@@ -2309,10 +2369,11 @@ def build(name):
     glb = os.path.join(OUT, name + ".glb")
     VM.export_multi(obs, glb, os.path.join(OUT, name + ".blend"))
     raw, gl = info["parts"][name], info["parts"].get(name + "Glow", 0)
-    if raw + gl > MAX_TRIS:
-        raise SystemExit("FAIL %s: %d tris before the light > %d" % (name, raw + gl, MAX_TRIS))
+    most = sp.get("cap", MAX_TRIS)
+    if raw + gl > most:
+        raise SystemExit("FAIL %s: %d tris before the light > %d" % (name, raw + gl, most))
     relight.light = washed if sp["section"] in WASHED else SOFT
-    relight.relight(glb, glb, min(2.5, (MAX_TRIS - gl) / raw), min(1800, MAX_TRIS - gl))  # the clouds' soft light
+    relight.relight(glb, glb, min(2.5, (most - gl) / raw), min(1800, most - gl))  # the clouds' soft light
     j = relight.read(glb)[0]
     info["parts"] = {m["name"]: sum(j["accessors"][q["indices"]]["count"] // 3 for q in m["primitives"]) for m in j["meshes"]}
     info["tris"] = sum(info["parts"].values())
@@ -2365,7 +2426,7 @@ def check(name):
                 vol += vs[0].dot(vs[k].cross(vs[k + 1])) / 6.0
         vols[o.name] = round(vol)
     bad = json.load(open(os.path.join(OUT, "section_walls.json"), encoding="utf-8"))[name]["bad_normals"]
-    ok = (name in names and set(names) <= {name, name + "Glow"} and len(obs) <= 2 and tris <= MAX_TRIS
+    ok = (name in names and set(names) <= {name, name + "Glow"} and len(obs) <= 2 and tris <= REG[name].get("cap", MAX_TRIS)
           and all(abs(c) <= 0.1 for c in ctr) and all(v > 0 for v in vols.values()) and bad == 0)
     print("CHECK %s %s objects %s tris %d centre %s volumes %s bad_normals %d" % (
         name, "PASS" if ok else "FAIL", names, tris, ctr, vols, bad))

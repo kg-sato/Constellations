@@ -1271,7 +1271,7 @@ function M.New(env: Env): any
 			env.ui("SetBars", false)
 			cue(t + 0.21, function()
 				if not sent then
-					RescueUI.Caption(if need >= 2 then "Pick 2 pets!" else "Pick a pet!")
+					RescueUI.Caption(if maxPicks >= 3 then "Tap one! All 3 are yours!" elseif need >= 2 then "Pick 2 pets!" else "Pick a pet!")
 				end
 			end)
 			sfx("BannerSlam", { Volume = 0.45 })

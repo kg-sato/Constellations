@@ -301,7 +301,6 @@ local function headFirst(K: any, G: any, C: any, quick: boolean): { any }?
 			end }, { 0.45 * real, K.petCry(1, 0.35, 1) }, { HIT - 0.16, "CloudHit", { Volume = 0.6 } }, { HIT, function()
 				local v = me.P + DOWN * 5
 				bolt(v, R * 13 + OVER * 10, R * -11 - OVER * 9, 0.5)
-				B.Star(v + DOWN * 4, 11, 0.12)
 				x.pose(FallPoses.arch, 0.05)
 				F.Flail = 1
 			end }, { HIT + 0.07, function() -- they fall past it: it strikes again beside them
@@ -366,6 +365,8 @@ local function headFirst(K: any, G: any, C: any, quick: boolean): { any }?
 				G.burning()
 			end
 			B.Cut(true)
+			S.Bolts0()
+			G.opensAt(-20) -- the clouds they fell out of are gone from here on: seen from below, their straight edge cut the sky's towers off
 			F.Wind = 0
 			if x.env.stage then
 				x.env.stage.Ground()

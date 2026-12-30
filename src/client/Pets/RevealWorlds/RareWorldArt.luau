@@ -8,7 +8,7 @@ return {
 		FirstFire = { "rbxassetid://96886540632774", "rbxassetid://83863165716212", "rbxassetid://90764670647186", "rbxassetid://130926689084381", "rbxassetid://83600407867632", "rbxassetid://125695893822282" },
 		Hours = { "rbxassetid://112029759190959", "rbxassetid://126041475106111", "rbxassetid://113471723999074", "rbxassetid://112032849336089", "rbxassetid://99789312162939", "rbxassetid://132594383703547" },
 		Night = { "rbxassetid://97085868888004", "rbxassetid://134537087434993", "rbxassetid://126086548278014", "rbxassetid://90516124116901", "rbxassetid://88299701486218", "rbxassetid://93624236130952" },
-		Prism = { "rbxassetid://82198175881796", "rbxassetid://133021410585818", "rbxassetid://103213180868528", "rbxassetid://137176973317201", "rbxassetid://89087809105992", "rbxassetid://86106258791819" },
+		Prism = { "rbxassetid://91669361462540", "rbxassetid://96205546651224", "rbxassetid://102845481089339", "rbxassetid://95895725156327", "rbxassetid://74493904722952", "rbxassetid://96063557339327" },
 		Solar = { "rbxassetid://124466990131462", "rbxassetid://73449114419600", "rbxassetid://128011750037912", "rbxassetid://105912992470724", "rbxassetid://89453489092793", "rbxassetid://131175105331759" },
 		Trails = { "rbxassetid://99924585960841", "rbxassetid://77437365134964", "rbxassetid://115469213217588", "rbxassetid://110339842433611", "rbxassetid://103886191810288", "rbxassetid://119526464098829" },
 		Unlit = { "rbxassetid://94203250534455", "rbxassetid://121748809387350", "rbxassetid://104596344510766", "rbxassetid://90011292891170", "rbxassetid://127549623654807", "rbxassetid://72258390376635" },
@@ -32,5 +32,6 @@ return {
 		StormPaneL = "rbxassetid://108724308071325",
 		StormPaneR = "rbxassetid://84347481063149",
 		SunSign = "rbxassetid://73722274503070",
+		Swirl = "rbxassetid://135216368446356",
 	},
 }

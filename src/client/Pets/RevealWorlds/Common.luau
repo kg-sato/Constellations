@@ -92,7 +92,7 @@ function World.Prepare(env: any)
 			spread = Vector2.new(70, 70), color = FXKit.cs(RGB(255, 246, 206), RGB(255, 214, 96)), light = 0, influence = 1 } },
 		{ n = 5, spec = { tex = T.dust, life = NumberRange.new(0.4, 0.8), size = FXKit.seq({ 0.9, 2.2, 2.8 }), alpha = FXKit.fade(0.62, 0.06, 0.4), speed = NumberRange.new(5, 11), drag = 3, spread = Vector2.new(85, 85), color = ColorSequence.new(RGB(196, 220, 160)), light = 0, influence = 1 } },
 	})
-	r.petals = set:Stream("Petals", V(46, 18, 40), { tex = T.petal, life = NumberRange.new(4, 6), size = FXKit.seq({ 0.34, 0.34 }), alpha = FXKit.fade(0, 0.15, 0.8), speed = NumberRange.new(2, 4), accel = V(1.4, -1.1, 0.6), spin = NumberRange.new(-120, 120),
+	r.petals = set:Stream("Petals", V(46, 18, 22), { tex = T.petal, life = NumberRange.new(4, 6), size = FXKit.seq({ 0.34, 0.34 }), alpha = FXKit.fade(0, 0.15, 0.8), speed = NumberRange.new(1, 2), accel = V(1, -1.1, -0.4), spin = NumberRange.new(-120, 120),
 		color = FXKit.cs(WHITE, RGB(255, 224, 236)), light = 0, influence = 1, shape = Enum.ParticleEmitterShape.Box })
 end
 
@@ -213,12 +213,14 @@ function World.Step(env: any, film: any, dt: number)
 		if w > AT.pop + 0.2 then
 			local t = w - AT.pop
 			local y = (f.y - 0.75 * t) % 9
-			set:Put(f.p, CFrame.new(f.x + 1.2 * math.sin(t * 1.1 + f.ph), 0.2 + y, f.z + 0.8 * math.sin(t * 0.8 + f.ph)) * CFrame.Angles(1.2 * math.sin(t * 1.3 + f.ph), f.ph + t * 0.7, 1.1 + 0.6 * math.cos(t * 1.7 + f.ph)))
+			local at = V(f.x + 1.2 * math.sin(t * 1.1 + f.ph), 0.2 + y, f.z + 0.8 * math.sin(t * 0.8 + f.ph))
+			set:Size(f.p, math.max(0.02, Hero.Clear(env, at, 10, true)))
+			set:Put(f.p, CFrame.new(at) * CFrame.Angles(1.2 * math.sin(t * 1.3 + f.ph), f.ph + t * 0.7, 1.1 + 0.6 * math.cos(t * 1.7 + f.ph)))
 		else
 			set:Hide(f.p)
 		end
 	end
-	set:Put(r.petals, CFrame.new(-6, 11, -4))
+	set:Put(r.petals, CFrame.new(-6, 11, -24)) -- behind the two: one close to the lens was a bare white patch
 	set:Rate(r.petals, if w > AT.pop then 12 else 0)
 	set:Flush()
 end
