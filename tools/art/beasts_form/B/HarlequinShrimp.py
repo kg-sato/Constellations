@@ -97,17 +97,16 @@ def head(b, clay):
     M.thorn(clay, "Head", [f.at((0, -.34, .60)), f.at((0, -.16, .98)), f.at((0, .16, 1.44))], (1, 0, 0), .20, (FIRE(-.3), FIRE(.3), PEACH), slim=(1, .8))
     M.sheet(clay, "Head", lambda a, y: f.at((math.sin(math.radians(a)) * (.80 + .10 * y), .10 + .62 * y, -.02 + math.cos(math.radians(a)) * (.62 + .08 * y))), (-84, -56, -28, 0, 28, 56, 84), (0, .35, .72, 1.0),
             lambda i, j: (GREEN(.2), GREEN(0), FIRE())[i], NIGHT, thick=.18, cut=.10)
-    # the eyes: a stalk, a dark ball in one piece with its frame, a heavy green brow
+    # the eyes: a stalk, a ball in one piece with its frame
     mid = f.at(EYES)
     clay.tube("EarL", [f.at((.36, -.30, .30)), f.at((.60, -.56, .66)), mid - LOOK * .55 - (0, 0, .10)], [(.26, .26), (.20, .20), (.28, .28)], (0, 1, 0), FIRE(0), twin=True)
     clay.tube("EarL", [mid - LOOK * q for q in (.34, .70, 1.05, 1.28)], [(.60, .55), (.62, .56), (.50, .46), (.28, .26)], (0, 0, 1), GREEN(-.1), twin=True)
     e = K.eye_frame(clay, "EarL", mid, LOOK, GREEN(-.1))
     K.eye_blocks(e, GREEN(-.1), FIRE(0), GREEN(-.4), PIT, fall=-15, slant=-14, s=1.42)
     e.add((0, .085, -.185), (.24, .02, .030), (0, 0, 0), SHINE, part="EarLGlow", bev=0)
-    clay.tube("EarL", [mid + A(q) for q in ((-.62, -.18, .26), (-.22, -.26, .44), (.32, -.12, .62), (1.02, .30, .88))], [(.10, .07), (.20, .13), (.20, .13), (.04, .04)], (-.2, -.4, 1), GREEN(.4), twin=True)
     # mandibles, two feelers below the mouth
     M.prong(clay, "Jaw", [f.at(p) for p in ((.40, -.44, -.20), (.64, -.98, -.30), (.42, -1.38, -.42), (.05, -1.50, -.46))], (0, 0, 1), .19, .24, (FIRE(-.2), FIRE(), FIRE(.3)), 6, (.9, 1, .94, .74, .44, .08), teeth=((.60, .28), (.76, .22)), twin=True)
-    clay.tube("Jaw", [f.at(p) for p in ((.18, -.52, -.52), (.34, -.95, -.78), (.26, -1.05, -1.20), (.10, -1.24, -1.44))], [(.11, .11), (.13, .13), (.09, .09), (.02, .02)], (0, 1, 0), GREEN(0), twin=True)
+    clay.tube("Jaw", [f.at(p) for p in ((.18, -.52, -.52), (.34, -.95, -.78), (.26, -1.05, -1.20), (.10, -1.24, -1.44))], [(.08, .08), (.09, .09), (.06, .06), (.02, .02)], (0, 1, 0), GREEN(0), twin=True)
     # an oar and two whips on each side
     a, z = f.at((.54, -.28, .0)), f.at((2.16, -.22, .46))
     up = f.R @ A((0, -.9, .5))
@@ -131,11 +130,10 @@ def body(clay):
         k = (.85, 1.0, 1.1, 1.0, .85, .70)[i]
         o = p + u * w * 1.02
         M.thorn(clay, "Body", [o, o + u * .50 * k + t * .16 * k, o + u * .86 * k + t * .74 * k], (1, 0, 0), .24 * k, (FIRE(-.3), FIRE(.1), PEACH), slim=(1, .8))
-    for i in range(5):                                      # broad shields down its front, light between them
+    for i in range(5):                                      # broad shields down its front
         p, t, u, w = spine(i + .1)
         o = p - u * w * .84
         clay.lock("Body", [o - t * .10, o + t * .30 - u * .06, o + t * .72 - u * .12], -u, w * .74, .15, (PEACH if i % 2 else WHITE,), slim=(.92, 1))
-        clay.tube("BodyGlow", [p + t * .02 - u * w * .90 - A((w * .62, 0, 0)), p + t * .02 - u * w * .98, p + t * .02 - u * w * .90 + A((w * .62, 0, 0))], [(.05, .05), (.07, .07), (.05, .05)], -u, SHINE, n=4)
 
 
 def limbs(clay):

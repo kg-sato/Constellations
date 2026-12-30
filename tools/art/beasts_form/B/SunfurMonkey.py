@@ -61,17 +61,12 @@ def head(b, clay):
     B.nostrils(f, .105, .030, .050, .034, PIT, 10)
     for i in range(3):                                      # stripes of the sun down both cheeks
         B.tube(f, [(.60 + .05 * i, -.64 + .17 * i, .04), (.655 + .045 * i, -.62 + .17 * i, -.10), (.645 + .05 * i, -.60 + .18 * i, -.25)], [(.030, .035), (.045, .04), (.012, .02)], (1, -.6, 0), STRIPE, twin=True)
-    B.fang(f, [(.31, -.92, -.16), (.34, -1.02, -.46), (.31, -.97, -.80)], .092, "HeadFace", slim=(1, .60))
+    B.fang(f, [(.31, -.92, -.16), (.34, -1.00, -.36), (.32, -.97, -.58)], .085, "HeadFace", slim=(1, .60))
     B.teeth(f, (.085, -.98, -.17), (.20, -.96, -.17), 2, -.15, .056, "HeadFace")
     B.teeth(f, (.42, -.70, -.22), (.43, -.46, -.24), 2, -.14, .055, "HeadFace")
-    B.fang(j, [(.28, -.90, -.34), (.30, -.96, -.10), (.28, -.90, .10)], .078, "JawFace", slim=(1, .60))
+    B.fang(j, [(.22, -.90, -.34), (.23, -.96, -.18), (.22, -.92, -.04)], .066, "JawFace", slim=(1, .60))
     B.teeth(j, (.075, -.96, -.32), (.175, -.95, -.32), 2, .14, .050, "JawFace")
     j.add((0, -.50, -.255), (.22, .34, .055), (-5, 0, 0), TONGUE, part="JawFace", bev=.045)
-    for y, z, n, tones in ((-.98, -.50, 5, (COAT, BRIGHT)),):        # the beard, shortest in the middle: there the medal hangs before it
-        for i in range(n):
-            x = (i - (n - 1) / 2) * .19
-            p, q = j.at((x, y + .3 * x * x, z + .04)), .46 + .50 * abs(x)
-            clay.lock("Jaw", [p, p + (x * .10, -.12, -q * .5), p + (0, -.10, -q)], (.35 * x, -1, 0), .175, .08, tones, slim=(1, .58))
     # ears stand out of the mane
     for y, k, tone in ((-.02, 1.0, SKIN), (-.10, .58, PALE)):
         B.tube(f, [(.62 + .06 * (k < 1), y, .02), (.86, y, .06), (1.06 - .05 * (k < 1), y, .08)], [(.16 * k, .10), (.25 * k, .11), (.15 * k, .08)], (0, -1, 0), tone, part="EarL", twin=True)
@@ -80,12 +75,7 @@ def head(b, clay):
 def mane(b, clay):
     """a corona: rounds of long broad locks that stand off the face and blow back, the outer rounds redder"""
     f = b.head
-    clay.tube("Mane", [f.at((0, -.10, .10)), f.at((0, .18, .10)), f.at((0, .62, .08)), f.at((0, 1.02, .0))], [(1.14, 1.14), (1.40, 1.40), (1.38, 1.36), (1.00, .94)], (0, 0, 1), FUR(-.10))
-    ring = lambda n, a=0: np.arange(n) * 360 / n + a                                                            # noqa: E731
-    RED = (FUR(-.16), FUR(-.06), COAT)
-    clay.strands("Mane", f.at((0, .92, .02)), 1.14, 1.10, ring(9, 20), 1.55, .46, (RED,), thick=.11, curl=((.50, .0, .40), (.20, .14, .34), (.0, .20, .26)))
-    clay.strands("Mane", f.at((0, .44, .06)), 1.40, 1.38, ring(12), 1.78, .44, ((FUR(-.06), COAT, FUR(.30)),), thick=.11, curl=((.95, .0, .40), (.45, .10, .34), (.10, .16, .26)))
-    clay.strands("Mane", f.at((0, .02, .08)), 1.24, 1.24, [q for q in ring(12, 15) if abs(q - 180) > 30], 1.55, .40, ((COAT, FUR(.35), BRIGHT),), thick=.11, curl=((1.7, .0, .40), (.75, .06, .34), (.20, .12, .26)))
+    clay.tube("Mane", [f.at((0, -.10, .10)), f.at((0, .18, .10)), f.at((0, .62, .08)), f.at((0, 1.02, .0))], [(1.14, 1.14), (1.40, 1.40), (1.38, 1.36), (1.00, .94)], (0, 0, 1), FUR(-.42))
 
 
 def sculpt(b, clay):
@@ -95,20 +85,15 @@ def sculpt(b, clay):
             (SKIN, SKIN, COAT, COAT, COAT, COAT))
     B.breast(clay, (0, -1.36, 3.28), 38, PALE, 1.30)
     B.belly(clay, (0, -.92, 2.72), (0, .30, 1.72), .56, PALE, .14)
-    B.pelt(clay, "Body", (((0, 1.62, 2.12), 1.06, .82), ((0, .92, 2.56), 1.18, .92), ((0, .16, 3.16), 1.36, 1.04), ((0, -.52, 3.82), 1.50, 1.06)), 1.42, ((COAT, BRIGHT), (COAT, COAT)), (0, .86, -.52), n=8, reach=104, thick=.10)
     tones = (BRIGHT, COAT, RUST)
     for tag, x, el, wr in (("L", 1, (2.75, .05, 3.75), (3.65, -.95, 2.95)), ("R", -1, (-2.30, -1.10, 2.55), (-2.0, -2.15, 1.18))):
         s, e, w = A((1.42 * x, -.75, 4.10)), A(el), A(wr)
         d, u = B.arm(clay, tag, s, e, w, (.80, .56, .60, .43), tones, (COAT, COAT, SKIN), bare=False), X.unit(e - s)
-        B.pelt(clay, "Arm" + tag, ((s + (e - s) * .30, .72, .72),), 1.20, ((COAT, BRIGHT),), u + (0, .12, -.05), n=8, lift=9)      # above it lies the shoulder plate
-        B.pelt(clay, "Fore" + tag, ((e + (w - e) * .0, .60, .60),), 1.02, ((COAT, BRIGHT),), d + (0, .20, -.05), n=7, lift=10)
     B.hand(clay, "ForeL", (3.65, -.95, 2.95), (.62, -.62, -.12), (.10, -.30, -1), 1, 1.08, 4, .50, 1.0, (PALE, SKIN, DEEP), NAIL, nail=.90)
     B.fist(clay, "ForeR", (-2.0, -2.15, 1.18), (.10, -.28, -1), (.15, .95, -.25), -1, 1.02, (PALE, SKIN, DEEP))
     for tag, h, k, w, (fx, fy) in (("L", (.80, 1.25, 2.10), (2.05, .20, 2.25), (1.95, .95, .74), (2.05, .45)), ("R", (-.80, 1.25, 2.10), (-1.85, .15, 1.40), (-1.65, 1.62, .78), (-1.70, 1.55))):
         h, k, w = A(h), A(k), A(w)
         B.limb(clay, tag, h, k, w, (.66, .50, .35), tones, bare=False)
-        d = X.unit(k - h)
-        B.pelt(clay, "Leg" + tag, ((h * .62 + k * .38, .62, .62),), 1.0, ((COAT, BRIGHT),), d + (0, .20, -.30), n=7, lift=10)
         clay.tube("Shin" + tag, [w + (0, 0, .16), w + (0, .02, -.12), (fx, fy + .44, .36), (fx, fy + .34, .14)], [(.33, .33), (.36, .36), (.34, .34), (.34, .22)], (0, -1, .3), SKIN)
         B.foot(clay, "Shin" + tag, fx, fy + .06, (-.36, -.12, .12, .36), .120, SKIN, NAIL, wide=.52, long=1.30, high=1.0, hook=1.0, light=PALE)
     # the tail holds the staff: one long piece, a coil round the wood, a brush at its end
@@ -120,7 +105,6 @@ def sculpt(b, clay):
     coil = [mid + way * (-.55 + .11 * i) + (side * np.cos(a) + up * np.sin(a)) * .36 for i, a in enumerate(np.linspace(-1.2, 2 * np.pi * 1.6, 12))]
     clay.tube("Tail", [path[-1], *coil], [(.24, .24), *[(r, r) for r in np.linspace(.22, .13, 12)]], way, COAT, n=8)
     e = coil[-1]
-    clay.strands("Tail", e - (0, 0, .05), .14, .14, np.arange(6) * 60, 1.55, .26, ((COAT, COAT, BRIGHT),), back=(.45, .02, .9), thick=.09, curl=((.55, .0, .40), (.10, .0, .34), (-.30, .0, .26)))
 
 
 # ------------------------------------------------------------------------------------------------ its things, finely cut
@@ -136,7 +120,7 @@ def gear(b, clay):
     put("HeadGlow", gem)
     # ---- the medal: eight rays under a stone, on a chain round the neck; it hangs before the beard
     on = lambda x, z, o=.05: clay.hit("Body", (x, 0, z), (0, -1, 0)) + (0, -o, 0)                                # noqa: E731
-    c = A((0, -2.98, 2.92))
+    c = on(0, 3.06, .20)
     for i in range(8):
         a = np.pi * (i + .5) / 4
         d = A((np.sin(a), -.25 * np.cos(a), np.cos(a)))
@@ -146,7 +130,7 @@ def gear(b, clay):
     put("BodyGlow", stone)
     X.LEAN[0] = 2
     for s in (1, -1):
-        put("Body", X.chain([c + (.20 * s, 0, .16), (.62 * s, -2.62, 3.34), on(.92 * s, 3.70), on(1.04 * s, 4.04)], .40, .24, .05, "gold"))
+        put("Body", X.chain([c + (.20 * s, 0, .16), on(.56 * s, 3.44, .12), on(.84 * s, 3.74, .12), on(1.0 * s, 4.04, .10)], .40, .24, .05, "gold"))
     X.LEAN[0] = 0
 
 

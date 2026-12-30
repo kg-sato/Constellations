@@ -91,8 +91,9 @@ def body(clay):
         clay.hair("Body", (.58 + .02 * i, -.02 + .40 * i, 2.58 + .02 * i), (1, 0, .35), (0, .30, -1), .34, .34 + .14 * (i % 2), PLUM[0], 5)
     # white hair on the breast: narrow locks, row over row
     hang = ((.16, 0, .40), (.02, 0, .34), (-.14, 0, .28))
-    clay.strands("Body", (0, -1.52, 2.30), .66, .56, range(112, 249, 27), 1.10, .22, ((WHITE[1], WHITE[1], WHITE[0]),), back=(0, .12, -1), curl=hang, thick=.05)
-    clay.strands("Body", (0, -1.86, 2.44), .54, .44, range(124, 237, 28), 1.00, .20, ((WHITE[0],),), back=(0, .16, -1), curl=hang, thick=.05)
+    if not getattr(K, "VOXEL", 0):                                              # in the look of the game _fix_cats.py lays them
+        clay.strands("Body", (0, -1.52, 2.30), .66, .56, range(112, 249, 27), 1.10, .22, ((WHITE[1], WHITE[1], WHITE[0]),), back=(0, .12, -1), curl=hang, thick=.05)
+        clay.strands("Body", (0, -1.86, 2.44), .54, .44, range(124, 237, 28), 1.00, .20, ((WHITE[0],),), back=(0, .16, -1), curl=hang, thick=.05)
     for s in (1, -1):                                       # a vein of light runs back from the mane
         line = [clay.hit("Body", (0, y, z), (s, 0, 0)) + (.005 * s, 0, 0) for y, z in ((-.62, 2.46), (-.24, 2.34), (.12, 2.42))]
         clay.tube("BodyGlow", line, [(.02, .04), (.05, .045), (.02, .04)], (s, 0, .1), SHINE, n=4)
@@ -104,7 +105,7 @@ def sculpt(b, clay):
     crystals(clay)
     body(clay)
     U.legs(clay, LEGS, (LIGHT, COAT, COAT, PLUM[0], PLUM), LEG, CLAW, None, toes=(-.23, 0, .23), w=.105, wide=.36, long=.86, high=.86, hook=1.9)
-    for tag, (h, k, w, _) in LEGS.items():
+    for tag, (h, k, w, _) in LEGS.items() if not getattr(K, "VOXEL", 0) else ():
         s = 1 if tag[1] == "L" else -1
         U.crystal(clay, "Leg" + tag, A(h) + ((.26 if tag[0] == "F" else .32) * s, .10, .06), (.45 * s, .9, .75), .66, .15, PRISM)
 

@@ -80,8 +80,6 @@ def prepare(b, clay):
 def eye(clay):
     e = Frame(clay, "Body", SEE, R=np.eye(3), twin=False)
     K.eye_blocks(e, HIDE, GOLD(.2), GOLD(.1), PIT, fall=0, slant=0, s=BIG)
-    clay.forms.pop()                                        # the kit always makes two eyes; this one stands in the middle
-    clay.all.pop()                                          # and one straight brow, that is two here
     e.add(A((0, .085, -.150)) * BIG, A((.20, .012, .014)) * BIG, (0, 0, 0), SHINE, part="BodyGlow", bev=0)
     f = Frame(clay, "Body", (0, 0, 0), R=np.eye(3))
     K.brow(f, GOLD(.3), ((.06, -1.74, 5.42), (.44, -1.70, 5.60), (.98, -1.48, 5.90), (1.52, -.95, 6.20)), .28, .20)
@@ -151,7 +149,7 @@ def gear(b, clay):
     for a, c, k in ((.95, 1.15, 1), (-.95, .10, .68)):      # two clear points of light in the eye
         r = .036 * BIG
         put("EyeL", X.rings([X.ring_of(6, SEE + A((r * a, -d, r * c)), A((1.0, 0, 0)), A((0, 0, 1.0)), r * k) for d in (.20, .385)], [white]))
-    put("Body", Y.rays(SEE + (0, .34, 0), (0, -1, 0), 1.52, .46, 10, .32, amber, start=36, sizes=(1, .55), shape="scale"))
+    put("Body", Y.rays(SEE + (0, .66, 0), (0, -1, 0), 1.62, .46, 10, .32, amber, start=36, sizes=(1, .55), shape="scale"))
     # jewels on the armour
     for arm in ARMS:
         edges = np.linspace(.05, .97, arm.plates + 1) ** .92 * 12
@@ -176,9 +174,9 @@ def gear(b, clay):
     for s, t, dy in ((1, "L", -.35), (-1, "R", .35)):
         b.solid("Shin" + t, [Me.hoop((1.88 * s, -.13 + dy, .66), (0, .08, 1), .60, .09, .10, 10, bevel=1)], (250, 244, 232))
     # the chain with the wishes that people have hung on it
-    line = F.curve([(-1.42, -1.10, 6.62), (-.78, -1.66, 6.12), (0, -1.96, 5.92), (.78, -1.66, 6.12), (1.42, -1.10, 6.62)], 12)
+    line = F.curve([(-1.42, -1.00, 6.74), (-.80, -1.36, 6.50), (0, -1.52, 6.40), (.80, -1.36, 6.50), (1.42, -1.00, 6.74)], 12)
     put("Body", X.chain(line, .34, .22, .045, "gold"))
-    for i, r in ((2, .24), (4, .28), (8, .28), (10, .24)):
+    for i, r in ((2, .17), (4, .20), (8, .20), (10, .17)):
         put("Body", F.bare([F.gem(line[i] + (0, -.10, -.10 - r), (0, -1, .05), 5, r, r * .48, .10)]).paint(lambda c, n: F.mix((255, 206, 92), (255, 250, 214), np.clip(.4 + n[:, 2], 0, 1))))
 
 

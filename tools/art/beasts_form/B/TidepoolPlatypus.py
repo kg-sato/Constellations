@@ -77,21 +77,10 @@ def head(b, clay):
     S.teeth(f, "HeadFace", [(*(c[i] * (.95, 1, 1)), (.36, .24)[k % 2], (.090, .070)[k % 2]) for k, i in enumerate(range(2, 28, 4))], BONE, -1)
     c = F.curve([(x * .80, y * .88 + .02, -.21) for x, y in EDGE], 28)
     S.teeth(j, "JawFace", [(*c[i], .22, .062) for i in range(3, 27, 5)], BONE, 1)
-    for i, (x, z, way) in enumerate(((.24, .60, (.25, 1, .55)), (.62, .42, (.62, 1, .25)), (.80, .04, (.85, 1, -.15)), (.70, -.26, (.7, 1, -.55)))):          # the ruff that frames its face
-        lock(clay, "Head", f.at((x, .26, z)), f.R @ A((x, -.25, z + .1)), f.R @ A(way), (.34, .38, .38, .32)[i], (1.15, 1.35, 1.35, 1.05)[i], (LOW, HIDE)[i % 2], .13)
 
 
 def body(clay):
     S.trunk(clay, "Body", LINE, SIZE, (TOP, HIDE, HIDE, LOW, CREAM, CREAM))
-    for y, z, q in ((-.86, 3.70, 1.0), (-.30, 3.22, 1.05), (.52, 3.62, 1.05), (1.02, 3.06, .95), (-.98, 2.92, .95), (.10, 2.60, .85)):       # a mantle of six broad locks a side, one over the roots of the next
-        p, o = S.lay(clay, "Body", (.9, y, z), (1, 0, .75 if z > 3.4 else .1))
-        lock(clay, "Body", p, o, (0, 1, -.42), .36 * q, 1.35 * q, LOW if z > 3.4 or z < 3 else HIDE, .13)
-    for s, y in ((1, -.55), (-1, .5)):                      # the pool runs over: a fall of light down the flank
-        q = A((1.14 * s, y, 4.12))
-        S.pod(clay, "BodyGlow", [q, q + (.24 * s, 0, -.08), q + (.42 * s, 0, -.55), q + (.50 * s, .04, -1.10)], [(.18, .06), (.17, .08), (.12, .07), (.02, .03)], (s, 0, .3), SHINE, "trap")
-    for y, z, q in ((1.74, 2.98, .20), (2.02, 2.42, .17), (2.30, 2.84, .13)):                    # stars that shine through its hide
-        p, o = S.lay(clay, "Body", (.3, y, z), (1, .1, .1))
-        S.pod(clay, "BodyGlow", [p + (0, 0, -q * 1.3), p + (0, 0, 0), p + (0, 0, q * 1.3)], [(.012, .03), (q * .55, .06), (.012, .03)], o, SHINE, "dia", twin=True)
 
 
 def legs(clay):
@@ -102,8 +91,7 @@ def legs(clay):
         if tag[0] == "H":                                   # the venom spur on its heel
             p = A(w) + (.20 * x, .20, .08)
             c = F.curve([p, p + (.42 * x, .38, .10), p + (.62 * x, .95, .52), p + (.50 * x, 1.25, 1.05)], 12)
-            S.pod(clay, "Shin" + tag, [c[i] for i in (0, 3, 6, 9)], [(r, r) for r in (.22, .20, .165, .12)], (0, 0, 1), [RUST, BILL, CREAM])
-            S.pod(clay, "Shin" + tag + "Glow", [c[8], c[10], c[12] + (c[12] - c[11]) * .8], [(.14, .14), (.135, .135), (.015, .015)], (x, 0, 0), SHINE, "dia")
+            S.pod(clay, "Shin" + tag + "Glow", [c[8], c[10], c[12] + (c[12] - c[11]) * .8], [(.075, .075), (.085, .085), (.012, .012)], (x, 0, 0), SHINE, "dia")
 
 
 def tail(clay):

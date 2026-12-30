@@ -78,7 +78,7 @@ def body(clay):
         clay.ring("Body", (0, y, z + (up - down) / 2), w, (up + down) / 2, .36, tones, -20)
     clay.tube("Body", [(.40, -2.06, 4.40), (.60, -2.10, 3.90), (.60, -1.86, 3.36), (.44, -1.44, 3.00)], [(.28, .12), (.48, .24), (.46, .24), (.30, .12)], (.25, -1, -.2), RED, twin=True)      # the breast
     # four rows of broad locks over the back, the hind one first
-    for i, (y, z, rx, rz) in enumerate(((1.00, 2.98, 1.26, .92), (.25, 3.40, 1.36, 1.00), (-.50, 3.80, 1.50, 1.12), (-1.25, 4.10, 1.46, 1.12))):
+    for i, (y, z, rx, rz) in () if getattr(K, "VOXEL", 0) else enumerate(((1.00, 2.98, 1.26, .92), (.25, 3.40, 1.36, 1.00), (-.50, 3.80, 1.50, 1.12), (-1.25, 4.10, 1.46, 1.12))):
         clay.strands("Body", (0, y, z), rx, rz, range(-96 + 16 * (i % 2), 97, 32), 1.34, .50, ((RED, TOP), (RUST, RED)), back=(0, 1, -.50), curl=((.14, .0, .52), (.0, .02, .48)), slim=(1, .72), thick=.08)
 
 

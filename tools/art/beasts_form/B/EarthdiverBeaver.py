@@ -62,11 +62,6 @@ def head(b, clay):
     # two short chisels
     clay.tube("HeadFace", [f.at((.135, y, z)) for y, z in ((-.98, -.12), (-1.04, -.24), (-1.05, -.38), (-1.03, -.48))], [(.112 * HEAD_K, .07 * HEAD_K), (.116 * HEAD_K, .075 * HEAD_K), (.112 * HEAD_K, .06 * HEAD_K), (.10 * HEAD_K, .02 * HEAD_K)],
               f.R @ A((0, -1, 0)), [CHISEL[0], CHISEL[1], CHISEL[2]], twin=True)
-    # the ruff of the cheeks, ears like shells
-    for p, long in (((.70, .08, -.28), 1.15), ((.74, .06, -.02), 1.25), ((.68, .10, .24), 1.10)):
-        o = X.unit((1, .1, p[2] * .8))
-        q = f.at(p)
-        clay.lock("Head", [q - f.R @ o * .10, q + f.R @ (o * .32 + A((0, .85, -.40))) * long * .55, q + f.R @ (o * .40 + A((0, 1.0, -.72))) * long], f.R @ o, .32, .11, (FUR, TOP), slim=(1, .70), twin=True)
     c = [(.215 * math.cos(math.radians(a)), .215 * math.sin(math.radians(a)) + .13) for a in range(-22, 337, 45)]
     H.ear(clay, "EarL", f, (.54, .14, .46), (.10, -.98, -.16), c, (FUR, ROSE), thick=.055)
 
@@ -74,17 +69,8 @@ def head(b, clay):
 def body(b, clay):
     H.barrel(clay, BACK, ROUND, (FUR, FUR, FUR, FUR, DEEP, CREAM))
     clay.tube("Body", [(.44, -2.16, 3.70), (.78, -2.14, 3.05), (.80, -1.90, 2.34), (.60, -1.44, 1.80)], [(.32, .12), (.60, .26), (.58, .26), (.36, .12)], (.3, -1, 0), CREAM, twin=True)      # the bib
-    # three rows of long locks down the flank, the lowest first
-    for z, y0, y1, n, long in ((2.42, -.10, 2.30, 5, 1.35), (3.15, -.25, 2.15, 5, 1.50), (3.85, -.20, 1.80, 4, 1.45)):
-        for i in range(n):
-            y = y0 + (y1 - y0) * i / (n - 1)
-            p = clay.hit("Body", (0, y, z - .10 * i / n), (1, 0, 0))
-            H.fringe(clay, "Body", p, (1, 0, .15), long * (1 + .06 * math.sin(i * 2.4)), .40, ((DEEP, FUR, FUR), (FUR, FUR, TOP))[i % 2], thick=.09, flow=(.02, .50, -1), lift=.14)
     root = F.curve([(0, 2.55, 2.55), (0, 3.45, 2.75), (0, 4.15, 3.45)], 5)
     clay.tube("Tail", root, [(.92, .80), (.90, .74), (.84, .64), (.80, .55), (.80, .47), (.80, .40)], (0, -.3, 1), FUR)
-    for (x, y, z), (a, d, h) in (((.25, .75, 8.50), (1.28, 1.22, .66)), ((1.55, .65, 8.25), (.78, .80, .48)), ((-1.10, 1.25, 8.05), (.84, .82, .50)), ((.10, -.15, 8.12), (.74, .72, .42)), ((.35, 1.75, 8.18), (.78, .76, .44)), ((.70, .70, 9.18), (.72, .70, .38)),
-                                 ((-.55, .35, 8.72), (.60, .62, .44)), ((1.05, 1.35, 8.70), (.62, .60, .42))):
-        clay.add("Tree", (x, y, z), (a, d, h), (0, 0, 8 * math.sin(x * 5 + y)), BLOSSOM, bev=.17)
 
 
 def sculpt(b, clay):

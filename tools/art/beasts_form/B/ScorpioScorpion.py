@@ -20,7 +20,7 @@ CLOSE = [("ArmL", 5.0, 20, 50), ("Body", 6.0, 40, 145), ("TailL", 6.4, 6, 90), (
 POSE = {"LegFL": (0, 0, 14), "ShinFL": (-8, 0, 0), "LegFR": (0, 0, 12), "LegHL": (0, 0, -12), "ShinHL": (8, 0, 0), "LegHR": (0, 0, -12), "Head": (-8, 0, 0), "Jaw": (-10, 0, 0), "ArmL": (0, 0, 14), "ArmR": (0, 0, -10),
         "TailL": (14, 0, 0), "TailL2": (16, 0, 0), "TailR": (-8, 0, 0)}
 SHADE = .75
-SKIN = K.fur((178, 160, 255), (108, 84, 234), (60, 46, 150), (30, 22, 78))
+SKIN = K.fur((178, 139, 243), (116, 82, 164), (76, 58, 106), (49, 37, 65))                      # violet in the game's light: the older tones came out as neon blue
 TOP, HIDE, LOW, NIGHT = SKIN(.42), SKIN(), SKIN(-.45), SKIN(-.92)
 PALE = ((250, 240, 255), (222, 206, 255), (164, 142, 224))
 GOLD, BRONZE = ((255, 234, 150), (246, 192, 84), (190, 118, 44)), ((232, 170, 84), (190, 122, 54), (126, 72, 34))
@@ -31,12 +31,12 @@ LEGS = {"F": A(((.98, -.80, 1.35), (2.05, -1.05, 2.30), (2.85, -1.55, 0))), "H":
         "N": A(((1.02, .65, 1.40), (2.20, 1.10, 2.38), (3.05, 1.55, 0)))}
 ROWS = ((-1.62, 1.20, .96), (-.92, 1.36, 1.10), (-.20, 1.42, 1.18), (.52, 1.36, 1.16), (1.22, 1.16, 1.04), (1.86, .88, .86))     # the plates of its back: y, half width, height
 LINE, RINGS = F.curve([(.40, 2.05, 1.75), (.95, 3.05, 2.55), (1.45, 3.30, 4.05), (1.62, 2.70, 5.55), (1.50, 1.35, 6.62), (1.28, -.15, 6.80), (1.12, -1.15, 6.10)], 8), np.linspace(.56, .36, 9)
-P, HEAD_K, EYES, LOOK = A((0, -1.62, 1.92)), 1.52, A((.345, -.68, .14)), X.unit((.46, -.88, .10))
+P, HEAD_K, EYES, LOOK = A((0, -1.78, 2.42)), 1.52, A((.345, -.68, .14)), X.unit((.46, -.88, .10))
 DOWN = X.unit(X.unit(LINE[-1] - LINE[-2]) + (0, -.25, -.55))
-IN = X.unit((-.30, -1, .02))                                # where the hands point
+IN = X.unit((-.06, -1, .02))                                # where the hands point
 OUT = X.unit(np.cross(IN, (0, 0, 1.0)))
 OUT = OUT if OUT[0] > 0 else -OUT
-REACH = {"L": A((.18, .10, .30)), "R": A((0, -.25, 0))}
+REACH = {"L": A((.45, .10, -.10)), "R": A((.35, -.25, -.30))}                                    # wide and low: the hands had stood before its face
 
 
 def plate(i, a, y, up=0.0):
@@ -204,11 +204,8 @@ def gear(b, clay):
     for t, x in (("L", 1), ("R", -1)):
         v = A((x, 1, 1))
         w = (A((2.15, -3.05, 1.50)) + REACH[t]) * v
-        put("Arm" + t, K.sleeve(w - IN * v * .02, w + IN * v * .16, (0, 0, 1), .46, .40, ring, slope))
-        for o, bow, big in ((.44, .55, 1.0), (-.36, -.42, .86)):
-            c = F.curve([w + (IN * f + OUT * q + A((0, 0, h))) * v for f, q, h in ((.80, o, .02), (1.45, o + bow * .75, .06), (2.10, o + bow * .55, .04), (2.62, o * .16, 0))], 8)
-            d = X.unit(c[3] - c[1])
-            put("Arm" + t, K.sleeve(c[2] - d * .08, c[2] + d * .08, (0, 0, 1), .37 * big, .33 * big, ring, slope))
+        d = X.unit(A((2.35, -1.85, 1.95)) * v - w)          # round the wrist, where the arm is slim; the cuffs round the blades hung off them
+        put("Arm" + t, K.sleeve(w + d * .40, w + d * .16, (0, 0, 1), .37, .37, ring, slope))
         for n, s in zip(("Arm" + t, "Arm" + t + "Glow"), M.gem(w + (IN * .60 + OUT * .05) * v + (0, 0, .54), (0, 0, 1), .25, RED, n=8)):
             put(n, s)
     # a whole star on both sides of each tablet

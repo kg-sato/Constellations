@@ -20,7 +20,7 @@ CLOSE = [("ForeL", 5.4, 6, 30), ("Tail", 6.4, 14, 120), ("Body", 6.4, 6, 40), ("
 POSE = {"LegFL": (0, 0, 14), "ShinFL": (-8, 0, 0), "LegFR": (0, 0, 12), "LegHL": (0, 0, -12), "ShinHL": (8, 0, 0), "LegHR": (0, 0, -12), "Head": (8, 0, 16), "Jaw": (-10, 0, 0), "ArmL": (-20, 0, 0), "ForeL": (-14, 0, 0),
         "ArmR": (14, 0, 0), "WingL": (0, -14, 0), "WingR": (0, 14, 0), "Tail": (8, 0, 10)}
 SHADE = .75
-SKIN = K.fur((196, 250, 104), (104, 202, 54), (40, 122, 60), (16, 62, 52))
+SKIN = K.fur((193, 248, 126), (115, 164, 85), (69, 109, 72), (15, 68, 56))                     # leaf green in the game's light: the older tones came out as neon
 TOP, HIDE, LOW, MOSS, NIGHT = SKIN(.45), SKIN(), SKIN(-.40), SKIN(-.75), SKIN(-1.05)
 SILVER, STEEL = ((252, 253, 255), (214, 222, 242), (150, 160, 196)), ((206, 214, 236), (166, 176, 206), (112, 122, 160))
 EYE_DARK, PIT = ((24, 82, 96), (14, 54, 66), (8, 32, 42)), ((8, 34, 44), (6, 24, 34), (4, 16, 24))
@@ -31,7 +31,7 @@ METAL, GREEN = ((112, 122, 162), (206, 214, 236), (250, 252, 255)), ((40, 120, 4
 P, HEAD_K, TILT, EYES, LOOK = A((0, -1.66, 7.28)), 1.42, 6, A((.60, -.42, .20)), X.unit((.50, -.86, .06))
 LEGS = {"FL": A(((.62, -.05, 3.44), (2.30, -.92, 4.72), (3.05, -2.05, 0))), "FR": A(((-.62, -.05, 3.44), (-2.30, -.62, 4.66), (-3.05, -1.45, 0))),
         "HL": A(((.62, .72, 3.34), (2.20, 1.85, 4.62), (3.00, 2.75, 0))), "HR": A(((-.62, .72, 3.34), (-2.20, 2.15, 4.62), (-3.00, 3.35, 0)))}
-ARMS = {"L": (A((.62, -1.22, 6.20)), A((2.35, -1.55, 7.42)), [(2.95, -2.75, 8.10), (2.90, -4.15, 7.30), (2.15, -4.95, 5.55)]),
+ARMS = {"L": (A((.62, -1.22, 6.20)), A((2.35, -1.55, 7.42)), [(3.35, -2.55, 8.25), (4.05, -3.70, 7.75), (4.10, -4.75, 6.05)]),
         "R": (A((-.62, -1.22, 6.20)), A((-2.35, -2.05, 6.05)), [(-3.10, -3.15, 6.62), (-3.10, -4.45, 5.70), (-2.30, -5.10, 3.95)])}
 CHEST = F.curve([(0, 1.05, 3.30), (0, .35, 3.42), (0, -.28, 4.10), (0, -.78, 5.05), (0, -1.12, 6.10), (0, -1.32, 6.72)], 10)
 THICK = np.interp(np.linspace(0, 1, 11), [0, .2, .42, .62, .82, 1], [.58, .74, .56, .48, .62, .42])
@@ -62,15 +62,14 @@ def head(b, clay):
     f = b.head
     K.skull(f, HIDE, rows=HEAD["skull"])
     K.cheeks(f, HIDE, rows=HEAD["cheek"])
-    K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ LOOK, HIDE), HIDE, LOW, EYE_DARK, PIT, fall=-15, slant=-12, s=1.44)
+    K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ LOOK, HIDE), TOP, SILVER, EYE_DARK, PIT, fall=-15, slant=-12, s=1.44)
     K.brow(f, SILVER, ((.05, -.70, .24), (.24, -.66, .42), (.62, -.46, .60), (1.10, .04, .80)), .135, .090)
     clay.tube("Head", [f.at(p) for p in ((0, -.68, .20), (0, -.56, .56), (0, -.18, .78), (0, .30, .94))], [(.07, .05), (.11, .12), (.11, .12), (.04, .05)], f.R @ A((0, -.8, .6)), TOP)                 # a crest
-    f.add((0, -.56, -.50), (.075, .05, .10), tone=SHINE, part="HeadGlow", bev=0)
+
     clay.lock("HeadFace", [f.at(p) for p in ((.13, -.50, -.40), (.20, -.62, -.54), (.15, -.66, -.70))], (0, -1, 0), .09, .07, (STEEL,), slim=(1, .7), twin=True)
-    M.prong(clay, "Jaw", [f.at(p) for p in ((.17, -.36, -.46), (.38, -.64, -.62), (.28, -.84, -.94), (.04, -.80, -1.12))], (1, .5, .2), .13, .16, (STEEL, SILVER, SILVER), 6, (.9, 1, .9, .66, .36, .08), twin=True)
-    M.prong(clay, "Jaw", [f.at(p) for p in ((.26, -.22, -.38), (.50, -.38, -.62), (.44, -.52, -.92))], (0, 1, .3), .09, .11, (STEEL, SILVER), 4, (1, .9, .6, .1), twin=True)
+    M.prong(clay, "Jaw", [f.at(p) for p in ((.13, -.38, -.52), (.28, -.62, -.70), (.22, -.76, -.94), (.04, -.74, -1.08))], (1, .5, .2), .09, .11, (STEEL, SILVER, SILVER), 6, (.9, 1, .9, .66, .36, .08), twin=True)
     line = [f.at(p) for p in FEEL]                          # feelers with two lamps and a drop of light
-    clay.tube("EarL", line, [(.10, .10), (.09, .09), (.09, .10), (.08, .12), (.07, .13), (.06, .11), (.04, .06)], (0, 0, 1), TOP, twin=True)
+    clay.tube("EarL", line, [(.09, .09), (.07, .07), (.06, .06), (.055, .055), (.05, .05), (.045, .045), (.035, .035)], (0, 0, 1), TOP, twin=True)
     clay.tube("EarLGlow", [line[-1] + (line[-1] - line[-2]) * q for q in (-.10, .05, .20, .30)], [(.05, .05), (.12, .12), (.12, .12), (.05, .05)], (0, 0, 1), SHINE, twin=True)
 
 
@@ -82,6 +81,8 @@ def body(clay):
     for i in range(12):                                     # a collar of blades, large and small in turns
         t = math.radians(30 * i + 15)
         d, q = A((1.0, 0, 0)) * math.cos(t) + g * math.sin(t), 1.0 if i % 2 else .58
+        if d[1] < -.5:                                      # none before its chin: there they looked like more jaws
+            continue
         M.thorn(clay, "Body", [RING + d * .50, RING + d * (.68 + .52 * q) + AXIS * .16 * q, RING + d * (.70 + 1.05 * q) + AXIS * .42 * q], AXIS, .21 * (.7 + .3 * q), (STEEL, SILVER) if i % 2 else (HIDE, TOP), slim=(1, .7))
     # the belly: one piece that swells from ring to ring, light in every gap
     line, size, tone = [], [], []
@@ -103,7 +104,7 @@ def body(clay):
 def limbs(clay):
     for tag, (h, k, f) in LEGS.items():
         away = X.unit((k - h) * (1, 1, 0))
-        M.thigh(clay, "Leg" + tag, h, k, .40, (TOP, HIDE, LOW, LOW), ridge=False)
+        M.thigh(clay, "Leg" + tag, h, k, .40, (TOP, HIDE, LOW, LOW))
         M.shin(clay, "Shin" + tag, h, k, f - away * .16, .34, (HIDE, HIDE, MOSS, NIGHT), (STEEL, SILVER), spikes=((.58, 1.1), (.76, .9)), reach=.84, claws=((-34, 1), (34, 1)))
     for t, (s, e, _) in ARMS.items():                       # the upper arm with its teeth; the scythe on it is a thing
         d, u, n = M.axes(s, e, (0, 0, 1))

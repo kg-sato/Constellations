@@ -121,11 +121,11 @@ def wings(clay):
         leaf(clay, "WingL", at(t) + (0, .05 + .06 * i, 0), way, long, wide, (0, -1, .25), LEAF, twin=True, bend=.10, veins=2 if i < 4 else 1, glow="WingLGlow" if i < 5 else None)
     for t, way, long in ((2.45, (.85, .05, .60), 1.65), (1.75, (.95, .15, -.35), 1.75), (.95, (.50, .25, -.90), 1.6)):       # darker leaves over their stalks
         leaf(clay, "WingL", at(t) + (0, -.20, .06), way, long, .72, (0, -1, .25), FERN, twin=True, bend=.12)
-    for i, t in enumerate(np.linspace(2.7, .2, 6)):         # feathers over the bough, red with a burning edge
+    for i, t in enumerate(np.linspace(2.75, .15, 9)):       # feathers over the bough, red with a burning edge
         a = math.radians(np.interp(t, (0, 1, 2, 2.75), (-96, -62, -8, 40)))
         d = A((math.cos(a), -.02, math.sin(a)))
         p = at(t) - d * .34 + (0, -.38 - .02 * i, .02)
-        W.quill(clay, "WingL", p, p + d * 1.18, (0, -1, .1), .48, (NIGHT, RED, MANGO), .07, twin=True)
+        W.quill(clay, "WingL", p, p + d * 1.45, (0, -1, .1), .34, (RED, RED, MANGO), .07, twin=True)
     clay.lock("WingL", [B[3] + (0, .05, -.16), (3.98, -.50, 8.30), (4.06, -.92, 8.24)], (0, 0, 1), .15, .13, (DARK, SUN), slim=(1, .7), twin=True)      # a claw at the bend
 
 

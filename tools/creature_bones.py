@@ -212,6 +212,9 @@ def make(pid):
         out.mkdir(exist_ok=True)
         write(out / f"{pid}.glb", j, blob)
         (out / f"{pid}.json").write_text(json.dumps(info, indent=1), encoding="utf-8")
+    else:                                                       # it has no limp part any more: the file of its last shape would stop the install
+        for e in ("glb", "json"):
+            (out / f"{pid}.{e}").unlink(missing_ok=True)
     return pid, {n: len(b) for n, b in info["parts"].items()}
 
 

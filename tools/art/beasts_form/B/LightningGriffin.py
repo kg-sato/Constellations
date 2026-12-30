@@ -63,7 +63,7 @@ def head(b, clay):
     path = [f.at(q) for q in ((.40, .02, .36), (.58, .14, .78), (.84, .44, 1.28))]
     up = f.R @ X.unit((.35, -.85, .35))
     clay.tube("EarL", path, [(.20 * HEAD_K, .09 * HEAD_K), (.17 * HEAD_K, .08 * HEAD_K), (.02, .02)], up, WHITE, twin=True, n=4)
-    clay.bar("EarL", path[0] * .55 + path[1] * .45, path[1] * .55 + path[2] * .45, up, .10 * HEAD_K, .03, ROYAL, lift=.075 * HEAD_K, twin=True)
+    clay.lock("EarL", [q + up * .11 * HEAD_K for q in (path[0] * .8 + path[1] * .2, path[1], path[1] * .3 + path[2] * .7)], up, .10 * HEAD_K, .03, (DEEP, ROYAL), twin=True)
 
 
 def body(b, clay):
@@ -116,7 +116,7 @@ def gear(b, clay):
     put("Body", X.plate(o, out, dn, .68, 1.34, SHIELD, .10, .30, ridge=False), X.scale(o + dn * .22 + out * .09, out, dn, .98, .40, "gold", .08))
     stone("Body", o + dn * .62 + out * .18, out, .21, 8, 1.15)
     for s in (1, -1):
-        way = [A((.60 * s, y - .02, 3.88))] + [clay.hit("Body", (x * s, 0, z), (.35 * s, -1, .1)) + (.03 * s, -.07, 0) for x, z in ((.84, 3.72), (1.04, 3.74), (1.16, 3.92))]
+        way = [A((.60 * s, y - .02, 3.88))] + [clay.hit("Body", (x * s, 0, z), (.35 * s, -1, .1)) + (.08 * s, -.22, 0) for x, z in ((.84, 3.72), (1.04, 3.74), (1.16, 3.92))]
         put("Body", X.chain(way, .36, .25, .052, "gold"), X.stud(way[0], out, .10, "gold", 8), X.stud(way[-1], (s, -.5, .2), .15, "gold", 8))
     # the chamfron: a plate from the crown to the root of the beak, two golden blades beside it
     for s in (1, -1):

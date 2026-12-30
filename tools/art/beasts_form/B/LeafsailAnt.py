@@ -36,6 +36,7 @@ HOOPS = ((-1.98, 3.56, .54, .52, .20), (-1.48, 3.74, .92, .84, .28), (-.92, 3.77
          (1.94, 3.42, .38, .40, .18))                       # chest and waist: y, middle, half width, half height, half length
 HIND = F.curve([(0, 1.85, 3.45), (0, 2.45, 3.80), (0, 3.45, 4.15), (0, 4.45, 3.95), (0, 5.25, 3.35)], 10)
 WIDE = np.interp(np.linspace(0, 1, 11), [0, .22, .50, .78, 1], [.36, 1.16, 1.42, 1.02, .16])
+FEEL = A((2.15, -1.90, 2.10))
 JAW = [(.46, -.86, -.20), (.98, -1.30, -.30), (.92, -2.05, -.36), (.52, -2.75, -.34), (.10, -3.10, -.30)]
 aft = lambda t: A([np.interp(t, range(11), HIND[:, j]) for j in range(3)])                                       # noqa: E731
 broad = lambda t: float(np.interp(t, range(11), WIDE))                                                           # noqa: E731
@@ -79,9 +80,9 @@ def head(b, clay):
     M.prong(clay, "JawL", [f.at(q) for q in JAW], f.R @ A((0, 0, 1.0)), .25, .42, CHITIN, 8, (.80, 1.0, .98, .86, .70, .50, .28, .04), ridge=CHITIN[1], teeth=((.44, .62), (.58, .78), (.72, .52)), twin=True)
     c = F.curve([f.at(q) for q in JAW], 8)
     clay.tube("JawLGlow", [p + f.R @ A((0, 0, h)) for p, h in zip(c[3:8], (.26, .25, .22, .18, .12))], [(q, .05) for q in (.02, .07, .07, .05, .02)], f.R @ A((0, 0, 1.0)), SHINE, twin=True)
-    el, tip = f.at((1.05, -1.35, 1.10)), f.at((1.55, -2.45, .92))
-    clay.tube("FeelerL", [f.at((.28, -.80, .16)), f.at((.70, -1.10, .72)), el], [(.15, .15), (.12, .12), (.13, .13)], (0, 1, 0), WINE, twin=True)
-    clay.tube("FeelerL", [el - (el - f.at((.70, -1.10, .72))) * .06, el * .5 + tip * .5 + (0, 0, .14), tip], [(.13, .13), (.10, .10), (.09, .09)], (0, 0, 1), WINE, twin=True)
+    root, el, tip = f.at((.30, -.66, .44)), f.at((.98, -.80, 1.70)), f.at(FEEL)                                # they grow over the brows: before, they lay across the eyes
+    clay.tube("FeelerL", [root, root * .5 + el * .5 + f.R @ A((-.06, 0, .10)), el], [(.15, .15), (.11, .11), (.12, .12)], (0, 1, 0), WINE, twin=True)
+    clay.tube("FeelerL", [el - (el - root) * .06, el * .5 + tip * .5 + (0, 0, .16), tip], [(.12, .12), (.09, .09), (.07, .07)], (0, 0, 1), WINE, twin=True)
 
 
 def body(clay):
@@ -140,7 +141,7 @@ def gear(b, clay):
     for i, q in ((4, .96), (7, .98)):                       # two cuffs round each jaw
         d = X.unit(c[i + 1] - c[i - 1])
         M.both(b, "JawL", K.sleeve(c[i] - d * .11, c[i] + d * .11, f.R @ A((0, 0, 1.0)), .43 * q, .26 * q, ring, slope))
-    tip = f.at((1.55, -2.45, .92))
+    tip = f.at(FEEL)
     M.both(b, "FeelerLGlow", F.bare([F.gem(tip, (0, -1, 0), 2, .26, .16, .15)]).paint(lambda c, n: np.tile(A(LIGHT, float), (len(c), 1))))
     # plates of bronze and gold over chest and hind body
     for y, q, lean in ((-1.42, 1.0, -.20), (-.35, .92, .10), (.55, .74, .34)):

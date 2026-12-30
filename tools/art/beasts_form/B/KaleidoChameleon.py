@@ -66,10 +66,10 @@ def head(b, clay):
     # the turrets: one closed cone in two steps, a heavy lid of bone over it, low towards the nose
     at = lambda *p: f.at(TOWER + LOOK * p[0] + A(p[1:]) if len(p) > 1 else TOWER + LOOK * p[0])               # noqa: E731
     k = HEAD_K
-    S.pod(clay, "EyeL", [at(-.26), at(.02), at(.10), at(.13), at(.27)], [(.42 * k, .42 * k), (.42 * k, .42 * k), (.38 * k, .38 * k), (.355 * k, .355 * k), (.315 * k, .315 * k)], f.R @ A((0, 0, 1.0)), [GREEN(), GREEN(), AQUA(-.3), AQUA(-.3)], cut=.58, twin=True)
+    S.pod(clay, "Head", [at(-.26), at(.02), at(.10), at(.13), at(.27)], [(.42 * k, .42 * k), (.42 * k, .42 * k), (.38 * k, .38 * k), (.355 * k, .355 * k), (.315 * k, .315 * k)], f.R @ A((0, 0, 1.0)), [GREEN(), GREEN(), AQUA(-.3), AQUA(-.3)], cut=.58, twin=True)
     side = X.unit(np.cross((0, 0, 1.0), LOOK))
     side = side if side[1] > 0 else -side
-    S.pod(clay, "EyeL", [f.at(TOWER + LOOK * w + side * x + (0, 0, z)) for w, x, z in ((.10, -.44, .06), (.17, -.28, .26), (.16, .04, .40), (.06, .36, .42), (-.10, .56, .30))],
+    S.pod(clay, "Head", [f.at(TOWER + LOOK * w + side * x + (0, 0, z)) for w, x, z in ((.10, -.44, .06), (.17, -.28, .26), (.16, .04, .40), (.06, .36, .42), (-.10, .56, .30))],
           [(.13, .07), (.24, .11), (.27, .13), (.22, .11), (.08, .05)], f.R @ A((0, -.3, 1.0)), GREEN(.42), twin=True)
     S.pod(clay, "Tongue", [j.at(p) for p in ((0, -.30, -.21), (0, -.85, -.17), (0, -1.16, -.13), (0, -1.46, -.09), (0, -1.74, -.09))], [(.21, .10), (.20, .11), (.25, .17), (.28, .21), (.14, .10)], j.R @ A((0, 0, 1.0)), TONGUE)
     for i, q in enumerate((1.0, .66, .82)):                 # a beard of blades: large, small, middle

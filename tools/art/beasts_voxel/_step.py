@@ -1916,6 +1916,12 @@ def slim(b, clay):
                     q[:] = v
 
 
+def fixes():
+    """the files _fix_*.py: what the audit of all 141 (30 December) repaired on single creatures, one file for each kind of animal. ALL = {Id: function of the Air of _hover.py}, HAIR = {Id: function -> {part: pieces}}"""
+    import glob
+    return [importlib.import_module(os.path.basename(f)[:-3]) for f in sorted(glob.glob(os.path.join(HERE, "_fix_*.py")))]
+
+
 def run(own, mode, out):
     """as run() of the kit: parts, hinges, effect places and the box come from the carved builder, the creature's own file fills them"""
     pid, grey = own.PID, mode != "colour"
@@ -1976,6 +1982,14 @@ def run(own, mode, out):
             _hover.show(a)
             sys.exit()
         _hover.ALL.get(pid, lambda a: None)(a)              # what hovers over or beside it leaves it here: neither the box of the carved twin nor the narrow head nor the new face touches it
+        import _fit
+        if "asis" not in ARGS:
+            _fit.auto(a, pid)                               # what it wears lies on its skin
+            for m in fixes():                               # and what the audit of 30 December found on this one
+                m.ALL.get(pid, lambda a: None)(a)
+        if "loose" in ARGS:
+            _fit.report(a)
+            sys.exit()
         air, new, spots = a.done()
         if air:                                             # where a thing was the outermost of the creature, the rest is not drawn out to its place
             v = np.vstack([A([tuple(p.verts[i]) for f in p.faces for i in f]) for p in parts.values() if p.kind != "lid" and p.faces])
@@ -2022,6 +2036,8 @@ def run(own, mode, out):
     if not grey:
         import _manes
         done.update(_manes.ALL.get(pid, dict)())
+        for m in fixes():
+            done.update(getattr(m, "HAIR", {}).get(pid, dict)())
         done.update({n: pieces_of(p) for n, p in air.items()})
     return FI.save(pid, done, off, out, not grey, {n: p.parent for n, p in parts.items()}, free=bool(HOW.get("gentle")) or any("tones" in q for q in FACES), places=places, new=new, **(dict(spots=spots, loose=loose) if air else {}))
 
@@ -2121,6 +2137,8 @@ ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 if __name__ == "__main__":
     os.makedirs(os.path.join(QA, "tmp"), exist_ok=True)
     HOW.update(OWN.get(ARGS[0], {}))
+    for m_ in fixes():
+        HOW.update(getattr(m_, "OWN", {}).get(ARGS[0], {}))
     HOW.update({k: float(v) if re.fullmatch(r"-?[\d.]*\d", v) else v for k, v in (a.split("=", 1) for a in ARGS if "=" in a)})
     listen()
     K.main = main_

@@ -13,6 +13,7 @@ from _blocks import A, F, X, empty  # noqa: E402
 
 PID, PUPIL, FIERCE, EYE, MIDDLE, RISE = "StarhopKangaroo", "round", 1.0, 1.0, 5.0, .05
 FACE, FACE_AT = 6.0, (0, 0, -.3)
+MOVED = 1.0                                                 # its guard is held lower and wider than that of the carved twin: the places of its punches go along
 CLOSE = [("ShinL", 6.0, 10, 40), ("Body", 8.4, 8, 60), ("Tail2", 7.0, 14, 100), ("Body", 9.6, 14, 155)]
 POSE = {"LegL": (14, 0, 0), "ShinL": (-14, 0, 0), "LegR": (-12, 0, 0), "ArmL": (-12, 0, 0), "ForeL": (-12, 0, 0), "ArmR": (12, 0, 0), "Head": (6, 0, 14), "Jaw": (-6, 0, 0), "Tail": (0, 0, 12), "Tail2": (0, 0, 12)}
 SHADE = .75
@@ -59,8 +60,6 @@ def head(b, clay):
     K.brow(f, FOAM, ((.05, -.88, .37), (.19, -.70, .45), (.42, -.44, .56), (.66, -.08, .61)), .125, .090)
     H.teeth(clay, f, ((.10, -1.30, .14), (.26, -1.06, .15), (.30, -.84, .14)), -.21, .095, "HeadFace", TOOTH)
     H.teeth(clay, j, ((.10, -1.22, -.12), (.21, -.96, -.12)), -.27, .085, "Jaw", TOOTH)
-    for y, z, long in ((.10, -.02, 1.0), (.06, -.30, .84)):  # the hair behind the cheeks
-        clay.lock("Head", [f.at(p) for p in ((.54, y - .20, z), (.70, y + .10 * long, z - .04), (.76, y + .38 * long, z - .16), (.72, y + .62 * long, z - .30))], f.R @ A((1, 0, .2)), .26, .10, (MINT, FOAM, FOAM), slim=(1, .94, .5), twin=True)
 
 
 def body(b, clay):
@@ -72,12 +71,6 @@ def body(b, clay):
     clay.tube("Body", [(0, -1.10, 6.70), (0, -1.00, 5.90), (0, -.92, 5.20), (0, -.62, 4.50), (0, -.30, 3.90)], [(.60, .10), (.74, .16), (.72, .16), (.70, .16), (.46, .08)], (0, -1, 0), CREAM)
     for i in range(3):                                      # the belly in three pairs of soft pads
         H.pad(clay, "Body", (.33, -1.00 + .11 * i, 5.72 - .46 * i), (.18, -1, -.10), (.29, .20, .14), CREAM, along=(0, .1, 1), bev=.7)
-    # wool at the throat, broad locks down the back
-    for z, y, n, gap, long in ((7.02, -1.30, 3, .56, .98), (7.42, -1.24, 2, .60, 1.05)):
-        for x in (np.arange(n) - (n - 1) / 2) * gap:
-            q = A((x, y + abs(x) * .16, z))
-            clay.lock("Body", [q + (0, .12, .16), q + (x * .06, -.10, -.22 * long), q + (x * .04, -.10, -.62 * long), q + (-x * .06, .06, -1.0 * long)], (x * .4, -1, .1), gap * .54, .11, (CREAM,), slim=(1, .94, .50))
-    clay.strands("Body", (0, -.30, 7.46), 1.06, 1.12, range(-78, 79, 26), 1.50, .34, [[MINT, FOAM, FOAM]], back=(0, .52, -1), thick=.10, curl=((.34, .0, .40), (.12, .06, .34), (.04, .10, .28)), slim=(1, .94, .50))
     clay.tube("Tail", [A((0, 1.0, 3.45)), *TAIL[:7]], [(.80, .80), *((q * .92, q * .92) for q in THICK[:7])], (0, .4, 1), MINT)
     clay.tube("Tail2", [TAIL[5] * .3 + TAIL[6] * .7, *TAIL[6:]], [(THICK[6] * .70,) * 2, *((q * .92, q * .92) for q in THICK[6:])], (0, 0, 1), MINT)
 
@@ -94,7 +87,11 @@ def limbs(b, clay):
 def sculpt(b, clay):
     head(b, clay)
     body(b, clay)
+    n = len(clay.forms)
     limbs(b, clay)
+    for m in clay.forms[n:]:                                # claws are no locks of hair: one clean piece each
+        if m.get("maker") == "lock":
+            m["maker"] = "claw"
 
 
 # ------------------------------------------------------------------------------------------------ its things, finely cut (what the carved one wears stays on it, see prepare)

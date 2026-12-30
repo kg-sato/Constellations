@@ -158,7 +158,7 @@ def gear(b, clay):
     K.spark(b, f.at(EYES), f.R @ LOOK, .040)
     W.lit(b, f, sys.modules[__name__], LIGHT)
     # the heart: a blue reactor in a golden frame on a dark drum
-    o = clay.hit("Body", HEART, FRONT) + FRONT * .02
+    o = clay.hit("Body", HEART, FRONT) + FRONT * .46
     put("Body", X.rings(*X.turned(o, FRONT, [(-.20, .60), (.06, .60), (.10, .54), (.10, .30)], [A(NAVY[2]), A(NAVY[1]), A(NAVY[0])], 8)))
     set_, gem = X.jewel(o + FRONT * .12, FRONT, .36, LIGHT, "gold", 8)
     put("Body", set_)

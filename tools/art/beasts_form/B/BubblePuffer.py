@@ -57,15 +57,15 @@ def head(b, clay):
     K.brow(f, MINT, ((.12, -2.58, .72), (.86, -2.44, 1.10), (1.72, -1.78, 1.58), (2.36, -.86, 1.92)), .30, .17)
     for s in (1, -1):                                       # nostrils like slits, dark spots on cheek and forehead
         W.mark(f, [(.12 * s, -2.55, .18), (.22 * s, -2.55, .27), (.36 * s, -2.50, .32)], [(.03, .04), (.075, .05), (.03, .04)], (0, -1, .1), PIT, twin=False)
-        for p, o, r in (((0, -.62, .30), (1, 0, .05), .25), ((0, -1.02, .02), (1, -.2, 0), .16), ((.62, -.62, 0), (.1, -.1, 1), .28), ((1.14, -.24, 0), (.3, 0, 1), .22)):
+        for p, o, r in (((.30, -1.62, 0), (.10, -.45, 1), .17), ((.24, -1.14, 0), (.08, -.30, 1), .12)):                       # clear of the eyes and of the collars of the horns, which had cut them
             o = A(o, float) * (s, 1, 1)
             q = W.touch(clay, "Head", f.at(A(p) * (s, 1, 1)), o)
             W.spot(clay, "Head", q, o, r, NIGHT, .04, up=(0, 1, 0))
-            if r > .21:                                     # the large ones have a light in them
+            if r > .15:                                     # the large ones have a light in them
                 W.spot(clay, "HeadGlow", q, o, r * .50, SHINE, .07, up=(0, 1, 0))
     # the beak: a hooked blade above, one below; teeth beside it, a tongue
-    W.tube(f, [(0, -2.54, -.36), (0, -2.76, -.62), (0, -2.80, -.96), (0, -2.66, -1.34)], [(.66, .18), (.62, .20), (.40, .17), (.08, .06)], (0, -1, 0), BONE, part="HeadFace", twin=False)
-    W.tube(j, [(0, -2.72, -.62), (0, -2.94, -.32), (0, -2.96, -.02), (0, -2.82, .30)], [(.72, .17), (.66, .19), (.42, .16), (.10, .06)], (0, -1, 0), BONE, part="JawFace", twin=False)
+    W.tube(f, [(0, -2.54, -.36), (0, -2.76, -.62), (0, -2.80, -.96), (0, -2.66, -1.34)], [(.50, .20), (.46, .23), (.29, .19), (.04, .05)], (0, -1, 0), BONE, part="HeadFace", twin=False)
+    W.tube(j, [(0, -2.72, -.62), (0, -2.94, -.32), (0, -2.96, -.02), (0, -2.82, .30)], [(.52, .19), (.46, .21), (.27, .17), (.04, .05)], (0, -1, 0), BONE, part="JawFace", twin=False)
     W.teeth(f, "HeadFace", UPPER, 5, .150, .56, BONE, grow=(.55, 1))
     W.teeth(j, "JawFace", LOWER, 5, .155, .62, BONE, down=(0, 0, 1), grow=(.50, 1), lean=.08)
     W.tube(j, [(0, -.7, -.54), (0, -1.4, -.44), (0, -2.0, -.42), (0, -2.42, -.48)], [(.60, .07), (.66, .12), (.50, .11), (.24, .05)], (0, 0, 1), GUM, twin=False)
@@ -120,7 +120,7 @@ def gear(b, clay):
     b.solid("JawGlow", [(A([j.at(p) for p in star[0]]), star[1])], GLOW)
     # the band of iron with a rim of gold on both sides and studs
     (d, m, l), (gd, gm, gl) = X.tones(iron), X.tones("gold")
-    ro = lambda y, g: [TRUNK.at(.405 + y / 4.2, 30 * (i - .5), k=1 / math.cos(math.pi / 12)) + TRUNK.out(.405, 30 * (i - .5)) * (.07 + g) for i in range(12)]      # noqa: E731
+    ro = lambda y, g: [TRUNK.at(.405 + y / 4.2, 30 * (i - .5), k=1 / math.cos(math.pi / 12)) + TRUNK.out(.405, 30 * (i - .5)) * (.03 + g * .62) for i in range(12)]      # noqa: E731
     put("Body", X.rings([ro(-.24, -.3), ro(-.24, .10), ro(.24, .10), ro(.24, -.3)], [d, m, d, d], loop=True))
     for s in (1, -1):
         put("Body", X.rings([ro(s * .24 - .08, -.1), ro(s * .24 - .08, .15), ro(s * .24 - .03, .20), ro(s * .24 + .03, .20), ro(s * .24 + .08, .15), ro(s * .24 + .08, -.1)], [gd, gm, gl, gm, gd, gd], loop=True))

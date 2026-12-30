@@ -63,13 +63,11 @@ def head(b, clay):
     W.mark(f, [(.45, -1.72, .20), (.38, -1.84, .20), (.30, -1.96, .20)], [(.020, .03), (.045, .04), (.020, .03)], (1, -.5, .1), PIT)
     K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ LOOK, HIDE), HIDE, LOW, LOW, PIT, fall=-17, slant=-16, s=1.14)
     K.brow(f, TOP, BROW, .15, .10)
-    a, z = A(BROW[1]), A(BROW[2])                           # three cuts across the brow over its left eye
-    d, up = X.unit(z - a), A((.10, -.45, 1.0))
-    up = X.unit(up - d * (up @ d))
-    s = np.cross(d, up)
+    up, s = X.unit((.22, -.10, 1.0)), X.unit((.30, -1.0, 0))                # three cuts across the forehead over its left eye
     for q in (.12, .46, .80):
-        m = a + (z - a) * q
-        W.tube(f, [m - s * .22 - up * .03, m - s * .10 + up * .088, m + s * .10 + up * .088, m + s * .22 - up * .03], [(.020, .02), (.034, .03), (.034, .03), (.020, .02)], up, SCAR, twin=False)
+        m, o = A((.17, -1.22, .5)) + A((.30, .24, 0)) * q, f.R @ up                     # they lie on the skin: the heavy brow that they had crossed is gone
+        way = [W.touch(clay, "Head", f.at(m + s * e), o) + o * h * f.k for e, h in ((-.24, -.02), (-.12, .012), (.0, .020), (.12, .012), (.24, -.02))]
+        clay.tube("Head", way, [(r * f.k, r * .8 * f.k) for r in (.014, .034, .038, .034, .014)], o, SCAR)
     # the tongue, the light of the vortex in its throat, two rows of teeth
     W.tube(j, [(0, -.10, -.34), (0, -.60, -.29), (0, -1.16, -.31)], [(.30, .05), (.34, .07), (.20, .05)], (0, 0, 1), GUM, twin=False)
     for r in (0, 45):

@@ -77,11 +77,6 @@ def sculpt(b, clay):
     H.barrel(clay, BACK, ROUND, (TOP, TOP, TAN, TAN, UMBER, UMBER))
     clay.tube("Body", [(.46, -2.30, 3.95), (.78, -2.24, 3.30), (.80, -2.02, 2.58), (.62, -1.56, 2.02)], [(.32, .12), (.58, .26), (.56, .26), (.36, .12)], (.3, -1, 0), TAN, twin=True)       # the breast in two halves
     clay.tube("Body", [(.70, 1.95, 3.55), (.92, 2.40, 3.00), (.92, 2.40, 2.35), (.76, 2.05, 1.80)], [(.30, .10), (.56, .22), (.58, .22), (.38, .10)], (.5, 1, 0), TAN, twin=True)
-    # a heavy ruff between head and shoulders: two rounds of broad locks, the hind one first
-    clay.strands("Body", (0, -1.55, 3.42), 1.52, 1.36, range(-112, 113, 32), 1.20, .52, ((TAN, TOP), (UMBER, TAN)), back=(0, 1, -.50), curl=((.14, .0, .52), (.0, .02, .48)), slim=(1, .70), thick=.08)
-    clay.strands("Body", (0, -2.12, 3.52), 1.30, 1.20, range(-128, 129, 32), 1.20, .46, ((TAN, TOP),), back=(0, 1, -.45), curl=((.20, .0, .52), (.0, .02, .48)), slim=(1, .70), thick=.08)
-    for i, (x, long) in enumerate(((0, .95), (.17, .80), (-.17, .80))):          # a short tail of three locks
-        clay.lock("Body", [(x * .5, 2.70, 3.10), (x, 3.12, 2.92), (x * 1.2, 3.34, 2.92 - long * .75)], (0, .6, 1), .22, .11, (TAN, TOP), slim=(1, .72))
     for tag, (h, k, f, r) in LEGS.items():
         H.pillar(clay, tag, h, k, f, r, (TOP, TAN, UMBER, DARK), CREAM, angles=(-54, -18, 18, 54) if tag[0] == "F" else (-42, 0, 42), nails=1.0, deep=1.06)
 

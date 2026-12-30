@@ -72,17 +72,17 @@ def head(b, clay):
     f = b.head
     K.skull(f, HIDE, rows=HEAD["skull"])
     K.cheeks(f, IVORY, rows=HEAD["cheek"])
-    K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ LOOK, HIDE), HIDE, IVORY, TOP, PIT, fall=-17, slant=-16, s=1.28)
+    K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ LOOK, HIDE), IVORY, NIGHT, TOP, PIT, fall=-17, slant=-16, s=1.28)          # the white cheeks of a ladybird are the frames of its eyes
     K.brow(f, RED(.3), ((.045, -.90, .20), (.20, -.80, .38), (.50, -.56, .54), (.86, -.14, .70)), .165, .100)            # the visor: two red blades over the eyes
     f.add((0, -.62, -.475), (.20, .13, .03), tone=SHINE, part="HeadGlow", bev=0)                                   # light in the mouth
     for x, y, long in ((.09, -.79, .22), (.235, -.73, .17)):
         M.thorn(clay, "HeadFace", [f.at(p) for p in ((x, y, -.40), (x * 1.05, y - .05, -.40 - long * .5), (x, y - .02, -.42 - long))], f.R @ A((0, -1.0, 0)), .085, (IVORY,), slim=(1, .6), twin=True)
     M.prong(clay, "JawL", [f.at(p) for p in ((.40, -.30, -.28), (.66, -.72, -.38), (.60, -1.06, -.36), (.24, -1.26, -.26))], (0, 0, 1), .15, .18, JAW, 6, (.9, 1, .94, .74, .46, .12), teeth=((.56, .36),), twin=True)
     # the horn that carries the clover: two red rings, three thorns on its back
-    at = M.prong(clay, "Head", [f.at(p) for p in ((0, .04, .24), (0, -.34, .84), (0, -.72, 1.26), (0, -.92, 1.74))], (1, 0, 0), .20, .22, (HIDE, HIDE, LOW, LOW), 5, (1.15, .92, .78, .70, .66))
-    for t, w in ((.16, .11), (.50, .10)):
+    at = M.prong(clay, "Head", [f.at(p) for p in ((0, .04, .24), (0, -.34, .84), (0, -.72, 1.26), (0, -.92, 1.74))], (1, 0, 0), .16, .18, (HIDE, HIDE, LOW, LOW), 5, (1.30, .95, .78, .66, .60))
+    for t, w in ((.22, .09), (.54, .08)):
         p, d, q = at(t)
-        clay.bar("Head", p - d * w, p + d * w, (1, 0, 0), .22 * q * 1.22, .20 * q * 1.24, RED(.1), bev=.05)
+        clay.bar("Head", p - d * w, p + d * w, (1, 0, 0), .18 * q * 1.34, .16 * q * 1.34, RED(.1), bev=.05)
 
 
 def body(b, clay):
@@ -106,7 +106,7 @@ def wings(clay):
     M.rail(clay, "WingL", up, [(3, y) for y in (-.96, -.5, .1, .7, 1.3, 1.9, 2.42)], .10, .07, NIGHT, twin=True)
     for a, y, r in ((30, -.42, .40), (74, .02, .42), (30, .74, .48), (72, 1.28, .38), (34, 1.82, .32)):
         M.patch(clay, "WingL", up, a, y, r, NIGHT, high=.07, twin=True)
-    g, _ = _insect.pane((.30, -.55, 1.00), (.92, 3.45, .80), .62, (0, .2, 1), .05, 4, (.5, .9, 1.0, .74, .10))       # the glass wing under it
+    g, _ = _insect.pane((.30, -.55, 1.00), (.80, 1.75, .85), .50, (0, .2, 1), .05, 4, (.5, .9, 1.0, .74, .10))       # the glass wing under it
     under = M.net([[tp(*p) for p in row] for row in g])
     M.sheet(clay, "UnderL", under, (0, 10, 20, 30), (0, 10, 20, 30, 40), lambda i, j: GLASS[2 - min(i, 2)], GLASS[1], thick=.07, cut=.05, twin=True)
     for a in (10, 20):
@@ -115,8 +115,8 @@ def wings(clay):
 
 def limbs(clay):
     for tag, (h, k, f) in LEGS.items():
-        M.thigh(clay, "Leg" + tag, h, k, R_LEG * 1.06, (TOP, HIDE, LOW, NIGHT), ridge=False)
-        M.shin(clay, "Shin" + tag, h, k, f - X.unit((k - h) * (1, 1, 0)) * .30, R_LEG, (TOP, HIDE, LOW, NIGHT), (IVORY,), spikes=((.62, 1.0), (.86, .7)), reach=.72)
+        M.thigh(clay, "Leg" + tag, h, k, R_LEG * 1.06, (TOP, HIDE, LOW, NIGHT))
+        M.shin(clay, "Shin" + tag, h, k, f - X.unit((k - h) * (1, 1, 0)) * .30, R_LEG, (TOP, HIDE, LOW, NIGHT), (IVORY,), spikes=((.62, 1.0), (.86, .7)), reach=.72, keel=True)
     for t, (s, e, w) in ARMS.items():                       # the third pair of legs, set forward
         x = 1 if t == "L" else -1
         M.arm(clay, "Arm" + t, s, e, w, (.30, .25, .20), (HIDE, LOW, HIDE))
@@ -139,7 +139,7 @@ def gear(b, clay):
     K.spark(b, f.at(EYES), f.R @ LOOK, .036)
     d, m, l = X.tones("gold")
     o, way = f.at((0, -.86, 1.52)), f.at((0, -1.05, 1.95)) - f.at((0, -.80, 1.42))
-    b.put("Head", X.rings(*X.turned(o, way, [(-.10, .12), (-.10, .26), (-.05, .31), (.05, .31), (.10, .26), (.10, .12)], [d, l, m, l, d, d]), loop=True), studs=False)
+    b.put("Head", X.rings(*X.turned(o, way, [(-.09, .09), (-.09, .20), (-.05, .24), (.05, .24), (.09, .20), (.09, .09)], [d, l, m, l, d, d]), loop=True), studs=False)
     for tag, (h, k, e) in LEGS.items():                     # a golden stud on every knee
         q = X.unit(X.unit(k - h) - X.unit(e - k))
         b.put("Shin" + tag, X.stud(k + q * R_LEG * 1.06, q, .13, "gold", 6), studs=False)

@@ -65,10 +65,11 @@ def head(b, clay):
         S.horn(clay, "EarL", pts, (0, 1, 0), r * 1.05, (NIGHT, PLUM, HIDE, TOP), tip=.30, m=6, twin=True, cut=.34)
         d = np.gradient(c, axis=0)
         out = X.unit(np.cross(d[5], (0, -1.0, 0)))
-        for at, s, q in ((3, 1, .66), (4, -1, .78), (6, 1, .72), (8, -1, .50)):
-            way, p, ln = X.unit(X.unit(d[at]) * .72 + out * s * .85 + (0, -.12, 0)), c[at], size * q
-            S.pod(clay, "EarL", [p, p + way * ln * .40, p + way * ln * .74], [(.13 * size, .12 * size), (.115 * size, .10 * size), (.065 * size, .06 * size)], (0, 1, 0), [HIDE, TOP], twin=True)
-            S.pod(clay, "EarLGlow", [p + way * ln * .62, p + way * ln * .86, p + way * ln * 1.24], [(.085 * size, .085 * size), (.11 * size, .11 * size), (.015, .015)], (0, 1, 0), SHINE, "dia", twin=True)
+        for k in range(3, 11):                              # its mark: full feathers on both sides, their tips burn (30 December: four little boxes each had stood there)
+            for s in (1, -1):
+                q = size * (1.02 - .055 * k) * (1.0 if (k + (s > 0)) % 2 else .80)
+                way = X.unit(X.unit(d[k]) * .62 + out * s + (0, -.10, 0))
+                S.blade(clay, "EarL", c[k] + X.unit(d[k]) * (.03 * s), way, X.unit(d[k]), q, .17 * size, .055, (PLUM, HIDE, SHINE), glow="EarLGlow", twin=True, lean=.42, tip=.34)
         e, t = c[-1], X.unit(d[-1])
         S.pod(clay, "EarLGlow", [e - t * .46 * size, e - t * .10 * size, e + t * .26 * size], [(.10 * size, .10 * size), (.15 * size, .15 * size), (.015, .015)], (0, 1, 0), SHINE, "dia", twin=True)
 

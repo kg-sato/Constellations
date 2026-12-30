@@ -62,8 +62,8 @@ def head(b, clay):
     f.add((.080, -1.800, .11), (.034, .03, .032), (0, 0, 0), PIT, twin=True, bev=0)
     W.eye(clay, f, EYES, LOOK, HIDE, NIGHT, PIT, None, .94)
     K.brow(f, TOP, ((.08, -1.08, .32), (.24, -.88, .43), (.56, -.50, .58), (.94, .10, .76)), .135, .085)
-    # the two lobes of a manta, curled forward beside its jaws
-    clay.tube("Head", [f.at(p) for p in F.curve([(.50, -.02, -.10), (1.00, -.60, -.17), (1.06, -1.28, -.10), (.80, -1.78, .08)], 5)], [(w * HEAD_K, w * HEAD_K * .55) for w in (.24, .23, .21, .17, .12, .02)], f.R @ A((.4, 0, 1)), [INDIGO, HIDE, HIDE, ROSE, ROSE], twin=True)
+    # the two lobes of a manta, curled forward beside its jaws, wide and low enough to leave the mouth free (30 December)
+    clay.tube("Head", [f.at(p) for p in F.curve([(.50, -.02, -.10), (1.06, -.36, -.30), (1.34, -.84, -.42), (1.30, -1.34, -.30)], 5)], [(w * HEAD_K, w * HEAD_K * .55) for w in (.24, .23, .21, .17, .12, .02)], f.R @ A((.4, 0, 1)), [INDIGO, HIDE, HIDE, ROSE, ROSE], twin=True)
     W.teeth(clay, f, "HeadFace", [(.15, -1.70, -.07), (.24, -1.46, -.09), (.30, -1.06, -.15), (.39, -.64, -.21)], 6, BONE, .062, .46)
     K.jaw(j, HIDE, "snout", long=1.08)
     j.add((0, -.92, -.228), (.18, .54, .02), tone=GUM, bev=0)

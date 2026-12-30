@@ -99,6 +99,8 @@ def sculpt(b, clay):
     body(clay)
     wings(clay)
     U.legs(clay, LEGS, (LIGHT, COAT, COAT, COAT, (COAT, LIGHT)), LEG, ICE[2], None, hind=1.08, toes=(-.35, -.117, .117, .35), w=.110, wide=.46, long=1.04, high=1.08, hook=1.8)
+    if getattr(K, "VOXEL", 0):                              # in the look of the game _fix_cats.py paints the rosettes: they had become black blocks
+        return
     for s in (1, -1):
         for i, (y, z, r) in enumerate(((-.40, 2.28, .20), (-.08, 1.94, .15), (.06, 2.50, .17), (.32, 2.18, .20), (.62, 2.52, .15), (.72, 2.12, .15), (.98, 2.44, .13))):
             spot(clay, "Body", y, z, s, r, i + 2 + (s > 0))
@@ -126,7 +128,8 @@ def gear(b, clay):
         k, w = A(k), A(w)
         d = X.unit(w - k)
         n = X.unit(A((0, -1.0, 0)) + d * d[1])
-        put("Shin" + tag, X.lames(k + d * .02 + n * (.30 * LEG), n, d, .27, .42, 2, FROST, .07))
+        if not getattr(K, "VOXEL", 0):                      # there they sink into the knees
+            put("Shin" + tag, X.lames(k + d * .02 + n * (.30 * LEG), n, d, .27, .42, 2, FROST, .07))
     way = [clay.hit("Body", (x, 0, z), (0, -1, 0)) + (0, -.06, 0) for x, z in ((-.70, 2.78), (-.40, 2.46), (0, 2.28), (.40, 2.46), (.70, 2.78))]
     put("Body", X.chain(way, .36, .25, .05, "silver"), *[X.stud(way[i], (.7 * (1 if i else -1), -1, .2), .15, "silver", 8) for i in (0, -1)])
     X.LEAN[0] = 0

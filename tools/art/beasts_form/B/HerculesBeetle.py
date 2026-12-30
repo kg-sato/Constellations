@@ -21,8 +21,7 @@ POSE = {"LegFL": (0, 0, 16), "ShinFL": (-14, 0, 0), "LegFR": (0, 0, 14), "LegHL"
         "JawR": (0, 0, -14), "WingL": (0, -20, 8), "WingR": (0, 20, -8)}
 SHADE = .75
 SHELL = K.fur((150, 134, 170), (78, 66, 92), (42, 34, 54), (22, 18, 32))
-MASK = SHELL(.85)                                           # its own face, lighter than the armour
-MASK = SHELL(.85)                                           # its own face, lighter than the armour
+MASK = SHELL(.95)                                           # its own face, lighter than the armour
 TOP, HIDE, LOW, NIGHT = SHELL(.40), SHELL(), SHELL(-.42), SHELL(-.90)
 GOLD = ((255, 232, 126), (240, 182, 52), (176, 108, 30))
 OLD = ((246, 206, 92), (206, 146, 40), (142, 84, 28))
@@ -114,12 +113,9 @@ def lion(b, clay):
     M.thorn(clay, "Horn", [f.at(p) for p in ((.20, -1.02, -.14), (.215, -1.08, -.38), (.20, -1.02, -.68))], f.R @ A((0, -1.0, 0)), .115, (CREAM,), slim=(1, .60), twin=True)
     for i in range(3):
         f.add((.33 + .040 * i, -.86 + .14 * i, -.27), (.036, .056, .085 - .012 * i), (0, 0, -18), CREAM, twin=True, bev=0)
-    # the mane: a saddle in nearly its own colour, three rounds of long locks over it; short at the sides, so that the wing cases stay in sight
-    way = LEAN @ X.unit((0, 1, -.12))
-    clay.tube("Mane", [tp(0, y, z) for y, z in ((-1.72, 3.02), (-1.30, 2.86), (-.80, 2.74), (-.20, 2.72), (.12, 2.74))], [(.80, .74), (1.22, .94), (1.56, 1.02), (1.66, 1.02), (1.40, .84)], (0, 0, 1), FUR(-.3))
-    for y, z, rx, rz, angles, long, wide, kind in ((-.30, 2.55, 1.82, 1.36, range(-64, 65, 32), 1.45, .44, 1), (-.62, 2.52, 1.80, 1.36, range(-100, 101, 25), 1.10, .40, 0), (-1.08, 2.64, 1.62, 1.30, range(-112, 113, 28), 1.25, .40, 1),
-                                                   (-1.42, 2.84, 1.22, 1.12, range(-120, 121, 30), 1.20, .34, 0)):
-        clay.strands("Mane", tp(0, y, z), rx, rz, angles, long, wide, LOCKS[kind], way, curl=((.40, .02, .36), (.16, .12, .36), (.10, .26, .34)), thick=.095, slim=(1, .80, .48))
+    # the mane: a saddle in the colour of its roots; the locks over it are laid by tools/art/beasts_voxel/_fix_made.py
+    clay.tube("Mane", [tp(0, y, z) for y, z in ((-1.42, 3.02), (-1.20, 2.86), (-.80, 2.74), (-.20, 2.68), (.12, 2.62))], [(.62, .50), (1.02, .80), (1.36, .92), (1.42, .90), (1.20, .74)], (0, 0, 1), FUR(-.8))
+
 
 
 def horn(b, clay):
@@ -172,8 +168,6 @@ def gear(b, clay):
     gold = X.tones("gold")
     ring, slope = (gold[2], gold[1], gold[2], gold[0]), ((0, -.05), (.2, .10), (.8, .10), (1, -.05))
     b.put("HornGlow", K.stone(b.lion.at((0, -.66, .60)), b.lion.R @ X.unit((0, -.8, .6)), .13, LIGHT, gold), studs=False)      # a stone on the brow of the skin
-    b.put("HornGlow", K.stone(b.lion.at((0, -.66, .60)), b.lion.R @ X.unit((0, -.8, .6)), .13, LIGHT, gold), studs=False)      # a stone on the brow of the skin
-    b.put("HornGlow", K.stone(b.lion.at((0, -.66, .60)), b.lion.R @ X.unit((0, -.8, .6)), .13, LIGHT, gold), studs=False)      # a stone on the brow of the skin
 
     def cuff(at, t, w, h, long, part, side=(1.0, 0, 0)):    # round a horn: half sizes w along side, h in its plane
         p, d, q = at(t)
@@ -181,7 +175,7 @@ def gear(b, clay):
     cuff(b.great, .10, .36, .52, .13, "Horn")
     cuff(b.great, .41, .36, .52, .12, "Horn")
     cuff(b.low, .24, .22, .31, .09, "Head")
-    put("Body", M.hoop(tp(0, -.34, 2.33), 1.86, 1.36, TILT, .15))
+    put("Body", M.hoop(tp(0, -.34, 2.33), 2.00, 1.48, TILT, .15))
     # the wing cases: a branch of laurel in the dark field, a key line along the side
     mid = 45
     out = lambda a, y: M.around(case, a, y)[1][:, 2]                                                             # noqa: E731
@@ -210,7 +204,7 @@ def gear(b, clay):
     r = R_LEG
     for tag, (h, k, f) in LEGS.items():
         d, u, s = M.axes(h, k, (0, 0, 1))
-        put("Leg" + tag, X.plate(h + d * .40 + u * r * 1.16, u, d, .36, .84, STEEL, .09, .20, rivets=False), K.sleeve(h + (k - h) * .74 - d * .11, h + (k - h) * .74 + d * .11, u, r * 1.10, r * 1.12, ring, slope))
+        put("Leg" + tag, X.plate(h + d * .40 + u * r * 1.16, u, d, .36, .84, STEEL, .09, .20, rivets=False))
         away = X.unit((k - h) * (1, 1, 0))
         f = f - away * .40
         d, u, s = M.axes(k, f, away)

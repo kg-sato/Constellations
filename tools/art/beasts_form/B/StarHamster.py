@@ -13,6 +13,7 @@ from _blocks import A, X  # noqa: E402
 
 PID, PUPIL, FIERCE, EYE, MIDDLE, RISE = "StarHamster", "round", 1.0, 1.0, 3.6, .13
 FACE = 4.6
+MOVED = 1.018                                               # its snout is half as long as that of the carved twin, its ears are small: drawn out to the old box its nose became a spike
 CLOSE = [("ForeR", 4.4, 10, 30), ("Body", 6.0, 6, 0), ("Body", 7.0, 14, 145), ("LegL", 4.4, 14, 35), ("Tail", 4.0, 14, 160)]
 POSE = {"LegL": (24, 0, 0), "LegR": (-22, 0, 0), "ArmL": (-30, 0, 0), "ForeL": (-20, 0, 0), "ArmR": (26, 0, 0), "Head": (8, 0, 22), "Jaw": (-14, 0, 0), "Tail": (0, 0, 22)}
 SHADE = .75
@@ -45,32 +46,16 @@ def head(b, clay):
     K.skull(f, COAT, "cat", wide=1.12)
     K.cheeks(f, CREAM, "cat", wide=1.34, high=1.05)         # the pouches of a hamster
     K.lips(f, CREAM, "cat", wide=1.08)
-    K.jaw(j, CREAM, "cat", wide=1.14)
+    K.jaw(j, CREAM, "cat", wide=1.0, long=.66)
     one((0, -.66, -.275), (.30, .40, .02), tone=GUM, bev=0)
-    j.add((0, -.62, -.245), (.26, .34, .02), tone=GUM, bev=0)
+    j.add((0, -.40, -.245), (.24, .24, .02), tone=GUM, bev=0)
     # the mask: a pale blaze from the crown to the nose, dark round the eyes, a brow that falls hard
     B.tube(f, [(0, -.34, .55), (0, -.58, .385), (0, -.78, .275), (0, -.98, .195)], [(.12, .04), (.13, .045), (.115, .045), (.105, .04)], (0, -.4, 1), CREAM)
     K.brow(f, LIGHT_, ((.10, -.92, .32), (.28, -.86, .43), (.56, -.64, .56), (.86, -.26, .64)), .13, .10)
     B.eyes(b, clay, MASK, SHADY, NOSE, PIT, GLOW, -16, -14, .92)
     one((0, -1.13, .085), (.155, .09, .095), (8, 0, 0), NOSE, bev=.06)
     B.nostrils(f, .075, .065, .040, .034, PIT)
-    # two chisels in front, one of them broken, fangs beside them, square teeth behind
-    for x, long in ((.097, .42), (-.097, .26)):
-        one((x, -1.06, -.16 - long / 2), (.084, .06, long / 2), tone=B.TOOTH, part="HeadFace", bev=0)
-    B.fang(f, [(.31, -.94, -.16), (.33, -1.0, -.36), (.31, -.95, -.56)], .080, "HeadFace", slim=(1, .60))
-    B.fang(j, [(.17, -.92, -.26), (.19, -.98, -.02), (.18, -.94, .18)], .080, "JawFace", slim=(1, .60))
-    B.teeth(j, (.25, -.72, -.24), (.29, -.48, -.24), 2, .14, .060, "JawFace")
-    j.add((0, -.56, -.20), (.17, .28, .05), (-4, 0, 0), TONGUE, part="JawFace", bev=.04)
-    # round ears, the right one torn
-    for s, part, line, w in ((1, "EarL", ((.58, .34), (.70, .54), (.86, .78), (.95, .95)), (.16, .27, .29, .17)), (-1, "EarR", ((.58, .34), (.70, .54), (.84, .72), (.98, .80)), (.16, .26, .24, .09))):
-        for y, k, tone in ((.11, 1.0, COAT), (.03, .64, MASK)):
-            B.tube(f, [(x * s, y, z + .05 * (k < 1 and x < .6)) for x, z in line[:4 if k == 1 else 3]], [(q * k, .11) for q in w], (0, -1, 0), tone, part=part)
-    # its hair: pale locks behind the cheeks, a ridge from the brow over the skull
-    for y, z, long in ((.10, .20, .92), (.14, -.10, 1.0), (.06, -.34, .86)):
-        p = f.at((.70, y, z))
-        clay.lock("Head", [p, p + A((.42, .26, -.10)) * long, p + A((.62, .56, -.42)) * long], (.8, -.3, .5), .25, .09, (CREAM, CREAM), slim=(1, .60), twin=True)
-    B.tuft(clay, "Head", [f.at((x, .02, .60)) for x in (-.22, 0, .22)], ((0, .60, .10), (0, 1.12, -.22)), (0, .2, 1), .22, (COAT, LIGHT_), slim=(1, .60))
-    B.tuft(clay, "Head", [f.at((x, -.36, .54)) for x in (-.30, -.10, .10, .30)], ((0, .40, .34), (0, .92, .40)), (0, -.3, 1), .17, (COAT, LIGHT_), slim=(1, .60))
+    j.add((0, -.38, -.20), (.15, .22, .05), (-4, 0, 0), TONGUE, part="JawFace", bev=.04)
 
 
 def sculpt(b, clay):
@@ -79,18 +64,14 @@ def sculpt(b, clay):
     for (y, z, rx, ry, h), tone in zip(((.34, 1.62, .80, .72, .20), (.30, 1.98, 1.04, .90, .24), (.23, 2.40, 1.18, 1.02, .28), (.06, 3.10, 1.34, 1.10, .40), (-.10, 3.86, 1.52, 1.12, .40), (-.24, 4.44, 1.42, 1.02, .30), (-.46, 4.90, 1.10, .84, .24), (-.74, 5.20, .80, .70, .18)),
                                        (fur, suit, suit, suit, suit, fur, fur, fur)):
         clay.ring("Body", (0, y, z), rx, ry, h, tone, 98 if z < 4 else 118)
-    B.pelt(clay, "Body", (((0, .26, 2.06), 1.10, .94),), .72, ((COAT, LIGHT_),), (0, .06, -1), n=10, lift=8)      # its fur comes out under the belt
     for tag, (s, e, w) in ARMS.items():
         x = 1 if tag == "L" else -1
         s, e, w = (A(q) for q in (s, e, w))
         d = B.arm(clay, tag, s, e, w, (.54, .46, .58, .43), (LIGHT_, COAT, SHADY), bare=False)
-        B.pelt(clay, "Fore" + tag, ((e + (w - e) * .06, .52, .52),), .84, ((COAT, LIGHT_),), d + (0, .01, 0), n=7, lift=9)
-        B.tuft(clay, "Fore" + tag, [e + (.24 * (i - 1) * x, .30, .18) for i in range(3)], ((.12 * x, .34, -.24), (.20 * x, .56, -.72)), (0, 1, .4), .22, (COAT, LIGHT_), slim=(1, .60))
     for tag, x, dy in (("L", 1, -.20), ("R", -1, .16)):
         clay.tube("Leg" + tag, [(.66 * x, .24, 2.34), (.80 * x, .16, 1.92), (.96 * x, -.04 + dy, 1.36), (1.0 * x, .02 + dy, .96)], [(.46, .56), (.64, .74), (.58, .64), (.46, .50)], (0, -1, 0), COAT)
     # the tail: a round brush
     clay.tube("Tail", [(0, 1.0, 1.98), (0, 1.46, 1.72), (0, 1.90, 1.82)], [(.20, .20), (.28, .28), (.16, .16)], (0, .3, 1), COAT)
-    clay.strands("Tail", (0, 1.26, 1.84), .24, .24, np.arange(7) * 360 / 7, .92, .24, ((COAT, LIGHT_),), back=(0, .95, .10), curl=((.75, .0, .50), (-.10, .0, .50)), thick=.08, slim=(1, .60))
 
 
 # ------------------------------------------------------------------------------------------------ its things, finely cut

@@ -58,12 +58,12 @@ def head(b, clay):
     f, j = b.head, b.jaw
     K.skull(f, W.jawed(HIDE, MAW, rows=5, top=MINT, tip=1), rows=SKULL)
     K.cheeks(f, HIDE, rows=[(-.98, (.30, .80), -.26, .04, .08), (-.56, (.30, 1.04), -.36, .10, .11), (.0, (.30, 1.16), -.46, .15, .13), (.44, (.30, 1.02), -.40, .10, .11)])
-    W.lips(f, PALE, CORAL, [(-1.46, (.0, .34), -.15, .01, .04), (-1.24, (.0, .62), -.18, .02, .05), (-.82, (.20, .92), -.25, -.04, .06), (-.40, (.30, 1.10), -.32, -.10, .06), (-.10, (.30, 1.17), -.36, -.17, .05)])
+    W.lips(f, PALE, CORAL, [(-1.46, (.0, .34), -.15, .01, .04), (-1.24, (.0, .62), -.18, .02, .05), (-.82, (.20, .92), -.25, -.04, .06), (-.40, (.30, 1.10), -.32, -.10, .06), (-.10, (.30, 1.08), -.36, -.17, .05)])
     K.jaw(j, W.jawed(PALE, MAW, CORAL, UNDER, 4, UNDER), rows=[(-.02, -.64, -.20, .84, .92, .13), (-.52, -.62, -.21, .80, .90, .13), (-.98, -.56, -.20, .64, .75, .11), (-1.30, -.48, -.19, .44, .53, .08), (-1.43, -.40, -.22, .32, .38, .05)])
     K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ LOOK, HIDE), HIDE, TEAL, TEAL, PIT, fall=-17, slant=-16, s=1.30)
     path = ((.10, -1.34, .33), (.46, -1.14, .50), (.94, -.70, .72), (1.26, -.22, .84))
     K.brow(f, PALE, path, .145, .10)
-    W.tube(f, [A(p) + (0, -.02, .085) for p in ((.52, -1.08, .53), (.74, -.92, .59), (.86, -.74, .69), (1.06, -.54, .76))], [(.012, .04), (.045, .05), (.035, .05), (.012, .04)], (.1, -.45, 1), SHINE, part="HeadGlow", n=4)      # a crack of fire in it
+    W.mark(f, [(.16, -.96, .50), (.32, -.70, .60), (.44, -.52, .62), (.66, -.30, .62)], [(.015, .04), (.055, .05), (.045, .05), (.015, .04)], (.1, -.35, 1), SHINE, part="HeadGlow", n=4)      # a crack of fire in the skull
     # the great horns, a small pair below, three thorns down the middle of the skull
     W.spike(clay, "Head", [f.at(p) for p in HORN], f.R @ A((0, -.6, .8)), .22 * HEAD_K, [DEEP, DEEP, ROCK, ROCK, CORAL, EMBER], twin=True, tip=.10, full=1.5)
     W.spike(clay, "Head", [f.at(p) for p in ((.90, .02, .14), (1.42, .34, .34), (1.62, .84, .74))], (0, 0, 1), .14 * HEAD_K, [ROCK, CORAL], twin=True, tip=.12)
@@ -99,7 +99,7 @@ def body(clay):
         for s in (1, -1)[:1 + both]:
             slabs(clay, "Body", "BodyGlow", [(TRUNK.at(t, a * s, .05), TRUNK.at(u, a * s, .05)) for t, u in ts], w, .17, lambda i, a=a, s=s: TRUNK.out(.3 + .13 * i, a * s), (ROCK, ROCK2))
     # wings: one blade, white below, white bands and two eye spots on top, rock and thorns along the front edge
-    edge, frame = W.fin(clay, "FinL", SPAN, [3.24, 3.24, 2.56, 1.48, .20], (0, 0, 1), [MINT, HIDE, HIDE, MINT], m=7, thick=.21, lead=[TEAL], under=[PALE, PALE, PALE, UNDER], rays=((.50, .56, .86), (-.02, .10, .72)), ray=[PALE], twin=True, slim=.72)
+    edge, frame = W.fin(clay, "FinL", SPAN, [3.24, 3.24, 2.56, 1.48, .20], (0, 0, 1), [MINT, HIDE, HIDE, MINT], m=7, thick=.21, lead=[TEAL], under=[PALE, PALE, PALE, UNDER], rays=((.50, .56, .86), (-.02, .10, .72)), ray=[MINT], twin=True, slim=.72)
     for t, s, r in ((.38, .26, .30), (.60, .30, .22)):
         p, _, e, o, q = frame(t)
         p = p + e * q * s

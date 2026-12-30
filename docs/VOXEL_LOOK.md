@@ -101,5 +101,15 @@ For another kind of animal: mark its places in its picture of `qa/refs_voxel/lar
 - What is truly worn (collar, girdle, shield on the breast, plates on a shoulder) lies on the skin all round. A band of which only pieces look out of the coat is made larger.
 - `tools/art/beasts_voxel/_hover.py` holds it, one function for each creature; `_step.py <Id> pieces` lists the pieces of a creature with their boxes.
 
+## 8f. Every single one stands alone (the audit of all 141, 30 December: "Do the same audit for each and every single one")
+The bar is the Lunar Wolf after his note on its mane. What was wrong again and again, and what holds since then:
+- **Trunk, neck and legs are clear masses** (chest, waist, hips), not a row of upright planks: each hoop of a recipe had become a layer of its own. Heads of hoofed animals, foxes, newts and frogs are smooth now; cats, wolves, bears and the fierce dragons keep their steps.
+- **Hair, feathers and scales are laid by hand** in hard wedges, in rows, two or three tones with a dark depth between them: a coat of the trunk's own colour in soft leaves reads as weak. Feathers have a quill, a point and a clean border, and grow out of the wing.
+- **The eye lies in the skin** in one low rim with one slanting bar; no boxes round it.
+- **Rings are drawn tight round the leg** (`_fit.py snug`, by itself), plates bend over the shoulder (`wrap`), what cannot sit hovers.
+- **Nothing hides the face**: fists, shields, horns, rings and webs go aside.
+- **It stands out from sky and snow**: a pale body needs a deep tone (Blizzard Titan, Crater Golem).
+- Code: `_fix_<kind>.py` beside `_step.py` (cats, furry, heavy, birds, scales, sea, made), one function for each creature; `_step.py <Id> loose` lists what stands off. The grading page: `tools/grade_page/`.
+
 ## 9. What stays ours
 Our 141 creatures with their ideas, moves and effects (docs/CREATURES.md), never the animals of the references; imposing, never cute, also the Commons. Our ladder from Common to Ascended with its heights. Every thing they already wear, finely cut as now. Part names, hinges, effect places and at most 30,000 triangles for the near model (owner, 28 December: "not using enough detail / triangles"; one part under 20,000) as in the brief. No runes, no religious signs.

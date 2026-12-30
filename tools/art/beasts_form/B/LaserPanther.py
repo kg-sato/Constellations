@@ -97,7 +97,7 @@ def sculpt(b, clay):
     body(clay)
     tail(clay)
     U.legs(clay, LEGS, (LIGHT, COAT, COAT, LOW, (LOW, DARK)), LEG, CLAW, None, hind=1.02, toes=(-.33, -.11, .11, .33), w=.102, wide=.42, long=1.04, high=.94, hook=2.3)
-    for s in (1, -1):                                       # plates on the flank, each on its bed of light
+    for s in (1, -1) if not getattr(K, "VOXEL", 0) else ():         # plates on the flank, each on its bed of light; in the look of the game _fix_cats.py lays them on
         for i, (y, z, r) in enumerate(((-.36, 2.60, .34), (.10, 2.76, .32), (.52, 2.92, .28))):
             U.slab(clay, "Body", "BodyGlow", clay.hit("Body", (0, y, z), (s, 0, 0)), (s, 0, .16), r, 1, PLATE if i % 2 == 0 else DARK, SHINE, line=[(a * s, c) for a, c in FLANK][::s], up=(0, .24, 1))
     for q in clay.all:
@@ -106,7 +106,8 @@ def sculpt(b, clay):
     for tag, (h, k, w, _) in LEGS.items():
         s, h, k, w = 1 if tag[1] == "L" else -1, A(h), A(k), A(w)
         m, d = h * (.58 if tag[0] == "F" else .72) + k * (.42 if tag[0] == "F" else .28), X.unit(h - k)
-        U.slab(clay, "Leg" + tag, "Seam" + tag, clay.hit("Leg" + tag, m * (0, 1, 1), (s, 0, 0)), (s, -.05, .06), .34 if tag[0] == "F" else .56, 1, PLATE, SHINE, line=[(a * s, c) for a, c in THIGH][::s], up=d * (0, 1, 1), step=.40)
+        if not getattr(K, "VOXEL", 0):
+            U.slab(clay, "Leg" + tag, "Seam" + tag, clay.hit("Leg" + tag, m * (0, 1, 1), (s, 0, 0)), (s, -.05, .06), .34 if tag[0] == "F" else .56, 1, PLATE, SHINE, line=[(a * s, c) for a, c in THIGH][::s], up=d * (0, 1, 1), step=.40)
         # a greave down the shin with a line of light in it
         e = X.unit(w - k)
         n = X.unit(A((0, -1.0, 0)) + e * e[1])

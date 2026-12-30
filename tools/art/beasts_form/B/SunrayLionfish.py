@@ -90,7 +90,7 @@ def head(b, clay):
         W.spot(clay, "Head", f.at((.13 * s, -1.345, .12)), f.R @ A((.3 * s, -1, .3)), .065, PIT, .02)
     W.teeth(f, "HeadFace", UPPER, 7, .070, .25, WHITE, grow=(.75, .85))
     W.teeth(j, "JawFace", LOWER, 7, .066, .24, WHITE, down=(0, 0, 1), grow=(.70, .85))
-    W.spike(clay, "HeadFace", [f.at(p) for p in ((.36, -1.22, -.10), (.40, -1.30, -.36), (.36, -1.24, -.66))], (0, -1, 0), .092 * HEAD_K, WHITE, twin=True, tip=.12)
+    W.spike(clay, "HeadFace", [f.at(p) for p in ((.31, -1.10, -.14), (.35, -1.20, -.36), (.33, -1.18, -.66))], (0, -1, 0), .092 * HEAD_K, WHITE, twin=True, tip=.12)
     W.spike(clay, "JawFace", [j.at(p) for p in ((.25, -1.32, -.26), (.29, -1.38, .02), (.26, -1.33, .30))], (0, -1, 0), .080 * HEAD_K, WHITE, twin=True, tip=.12)
     W.tube(j, [(0, -.20, -.26), (0, -.70, -.20), (0, -1.08, -.20), (0, -1.22, -.23)], [(.36, .05), (.37, .07), (.24, .06), (.10, .03)], (0, 0, 1), CORAL, twin=False)
     # plumes over the eyes, three blades behind the jaw, two barbels at the chin

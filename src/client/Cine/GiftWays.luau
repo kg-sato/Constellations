@@ -1135,7 +1135,7 @@ function Float.Film(w, kit)
 		p.opens, p.goes = K.eyes + ({ 0, 0.12, 0.2 })[#w.pets - i + 1], if p.last then K.rise - 0.24 else K.rise - 0.05
 		p.inside = V(({ 5, -9, 13 })[#w.pets - i + 1], 0, if p.last then 4 else -6)
 		p.eyes = {}
-		local own = p.m and p.m:FindFirstChild("HeadGlow", true)
+		local own = p.m and (p.m:FindFirstChild("HeadGlow", true) or p.m:FindFirstChild("EyeLGlow", true))
 		for _, name in { "LidL", "LidR" } do -- what shines in the dark: its own eyes, narrow and in their own colour
 			local lid = p.m and p.m:FindFirstChild(name, true)
 			if lid then

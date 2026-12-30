@@ -12,9 +12,12 @@ import numpy as np  # noqa: E402
 import _blocks as K  # noqa: E402
 import _hunters as U  # noqa: E402
 from _blocks import A, F, X, empty  # noqa: E402
+from mathutils import Vector  # noqa: E402
 
 PID, PUPIL, FIERCE, EYE, MIDDLE, RISE = "RunetailSquirrel", "slit", 1.0, 1.0, 3.0, .16
 FACE = 5.6
+MOVED = 1.274                                               # the tail had been four times the animal: it is a fifth smaller, the whole as high in the game as before, so the squirrel is larger
+TS, ROOT_ = .80, A((0, 2.05, 3.05))
 CLOSE = [("ShinFL", 3.8, 14, 50), ("Body", 6.4, 14, 60), ("Tail2", 9.0, 8, 180), ("Head", 5.6, 6, 90)]
 POSE = {"LegFL": (26, 0, 0), "ShinFL": (-20, 0, 0), "LegFR": (-24, 0, 0), "LegHL": (-22, 0, 0), "ShinHL": (18, 0, 0), "LegHR": (22, 0, 0), "Neck": (4, 0, 12), "Head": (6, 0, 14), "Jaw": (-14, 0, 0),
         "Tail": (0, 0, 8), "Tail2": (0, 5, 0), "Tail3": (0, 8, 0)}
@@ -46,6 +49,7 @@ LEAF = [(0, .54), (.20, .30), (.27, .02), (.20, -.26), (0, -.46), (-.20, -.26), 
 LINE = F.curve([(0, 2.05, 3.05), (.10, 3.30, 2.85), (.55, 4.70, 3.60), (1.00, 5.25, 5.30), (.65, 4.75, 7.20), (-.45, 3.75, 8.90), (-1.05, 3.20, 10.5), (-.60, 3.45, 11.8), (.80, 3.95, 12.75), (2.50, 4.40, 12.70), (3.75, 4.65, 11.75),
                 (4.10, 4.70, 10.6)], 36)
 FAT = np.interp(np.arange(37), [0, 3, 7, 11, 16, 20, 24, 28, 32, 36], [.55, .95, 1.50, 2.05, 2.45, 2.35, 1.90, 1.40, .90, 0])
+LINE, FAT = ROOT_ + (LINE - ROOT_) * TS, FAT * TS
 WHERE = lambda i: "Tail" if i < 12 else "Tail2" if i < 22 else "Tail3"                                           # noqa: E731
 
 
@@ -54,6 +58,13 @@ def prepare(b, clay):
     for n, p in b.pet.parts.items():
         if not n.startswith("Lid") and n != "Stones":       # the stones that circle the tail stay
             empty(p)
+    small = lambda q: Vector(tuple(float(v) for v in ROOT_ + (A(tuple(q)) - ROOT_) * TS))                    # noqa: E731
+    for v in b.pet.parts["Stones"].verts:
+        v[:] = small(v)
+    for n in ("Tail2", "Tail3", "Stones"):
+        b.pet.parts[n].pivot = small(b.pet.parts[n].pivot)
+    for n in ("CrownTop", "TailMid", "TailTip"):
+        b.emit[n] = small(b.emit[n])
     b.head, b.jaw = U.heads(b, clay, "Head", (0, -2.90, 3.62), 1.62, (0, -.24, -.22), 34, (.395, -.62, .235), (.56, -.82, .10), SOOT[0][1], (9, 0, 0), wide=.26, high=.145)
     _, side, front = G.ways(LINE, (1, 0, 0))
     b.ways = side, np.where((front @ (0, -1, .35) < 0)[:, None], -front, front)                                   # across the tail, and towards the head
@@ -94,7 +105,6 @@ def body(clay):
     U.trunk(clay, clay_rows)
     U.muscle(clay, "Body", [(.46, -1.84, 3.02), (.70, -1.30, 3.20), (.72, -.62, 3.14), (.62, .02, 3.10)], .36, .22, (.7, 0, 1), LIGHT)
     U.muscle(clay, "Body", [(.56, .80, 3.44), (.70, 1.40, 3.64), (.62, 1.92, 3.46), (.40, 2.24, 3.12)], .40, .24, (.6, .1, 1), LIGHT)
-    clay.strands("Body", (0, -1.52, 2.44), .74, .60, (118, 146, 180, 214, 242), 1.15, .28, ((CREAM[1], CREAM[0], CREAM[0]),), back=(0, .46, -1), curl=((.18, 0, .40), (.02, 0, .34), (-.14, 0, .26)), thick=.07)
     U.tail(clay, "Neck", [(0, -1.72, 2.82), (0, -2.24, 3.12), (0, -2.72, 3.42), (0, -2.98, 3.62)], (.74, .68, .58), COAT)
 
 
@@ -121,8 +131,8 @@ def tail(b, clay):
             p = at(LINE) + o * (np.maximum(np.interp(k, range(37), FAT), r * .16) * (.70 + .40 * u ** 2.2))[:, None]
             clay.lock(WHERE(i), p, o[1], r * np.pi / many * 1.10, r * .15, [tone((i + (k[e] - i) * .9) / 36 + .06 * e) for e in (0, 1, 2)], slim=(1, .90, .44))
     # leaves of light in rims of gold climb up both faces of it
-    for q, (z, i, size) in enumerate(((1, 13.6, 1.40), (1, 17.2, 1.50), (1, 21.0, 1.40), (-1, 11.5, 1.5), (-1, 15.4, 1.50), (-1, 19.6, 1.40), (1, 24.4, 1.05))):
-        for shift in (0, .8, -.8, 1.6, -1.6):               # a little higher or lower, until it lies whole on the locks
+    for q, (z, i, size) in enumerate(((1, 13.6, 1.12), (1, 17.2, 1.20), (1, 21.0, 1.12), (-1, 11.5, 1.2), (-1, 15.4, 1.20), (-1, 19.6, 1.12), (1, 24.4, .84))):
+        for shift in (0, .8, -.8, 1.6, -1.6, 2.4, -2.4):               # a little higher or lower, until it lies whole on the locks
             e = i + shift
             k = int(e)
             c, o = LINE[k] * (1 - e + k) + LINE[k + 1] * (e - k), front[k] * z
@@ -170,19 +180,8 @@ def gear(b, clay):
         c, d = U.band(b, tag, LEGS[tag], .62, .16, LEG, U.rims(METAL, (LEATHER[2], LEATHER[1], LEATHER[0])), U.RIMS)
         n = X.unit(A((0, -1.0, 0)) + d * d[1])
         U.buckle(b, "Shin" + tag, c + n * (.29 * LEG + .06), n, -d, .13, METAL)
-    # ---- short boughs with fans of large leaves up both sides of the tail, three leaves for a crown, a ring of light round each stone
-    side, front = b.ways
-    for q, (i, x, out, up, big) in enumerate(((10, 1, .35, .55, 2.0), (13, -1, .35, .60, 2.2), (18, 1, .40, .70, 2.4), (21, -1, .40, .80, 2.3))):
-        n, a = WHERE(i), LINE[i] + side[i] * x * FAT[i] * .5
-        e = LINE[i] + side[i] * x * (FAT[i] + out) + A((0, -.30, up))
-        put(n, keep(Y.root([a, a * .45 + e * .55 + (0, 0, -.15), e], (.32, .24, .10), Y.BARK, 4, 2, seed=q)))
-        for w, z in (((x * .95, -.25, .50), 1.0), ((x * .80, .05, -.60), .74), ((x * .15, -.15, 1), .84)):
-            put(n, leaf(e - X.unit(w) * .20, w, z * big, z * big * .36))
-    top = LINE[26] + A((-.15, 0, FAT[26] * .60))
-    for w, z in (((-.75, -.10, .9), 2.2), ((-.10, .05, 1), 2.7), ((.65, -.10, .9), 2.3)):
-        put("Tail3", leaf(top, w, z, z * .33))
     for i, (a, q, z, r) in enumerate(((.45, 4.3, 5.0, .66), (2.0, 4.1, 8.6, .56), (3.5, 4.2, 3.4, .52), (4.9, 4.3, 7.0, .62))):
-        c = A((np.sin(a) * q, 4.1 + np.cos(a) * q, z))
+        c, r = ROOT_ + (A((np.sin(a) * q, 4.1 + np.cos(a) * q, z)) - ROOT_) * TS, r * TS
         x, y = X.unit((np.cos(a), -np.sin(a), .25 * (-1) ** i)), A((np.sin(a), np.cos(a), .1))
         put("StonesGlow", X.rings([X.ring_of(8, c + X.unit(np.cross(x, y)) * e, x, y, r * .72 * k) for e, k in ((-.05, 1), (0, 1.18), (.05, 1))], [MINT[0]], loop=True))
 

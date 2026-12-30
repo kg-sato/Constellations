@@ -37,7 +37,8 @@ UP = [np.cross(s, d) for _, d, s in AXES]
 PIECES = (("Tail2", 1, 9), ("Tail", 9, 19), ("Body", 19, 32), ("Chest", 32, 44), ("Neck", 44, 60))
 ANT = [(.34, .06, .46), (.80, .42, 1.02), (1.02, .36, 1.62), (1.50, .74, 2.12), (1.62, .52, 2.86)]
 BOWS = (("Wing", 43, ((.0, .0, .0), (1.15, .50, 1.75), (3.00, .95, 2.90), (5.05, .80, 2.75), (6.70, .10, 1.55)), 15, .32), ("Fin", 34, ((.0, .0, .0), (1.05, .45, .80), (2.30, .70, 1.05), (3.45, .40, .40)), 9, .24))
-KEPT = ("Mane", "Mane2", "WhiskerL", "WhiskerR", "Stars", "StarsGlow", *[n + "Glow" for n, _, _ in PIECES], *[n + t + e for n in ("Wing", "Fin") for t in "LR" for e in ("Veil", "Glow")])
+PIECES_ = (("Tail2", 0, 9), *PIECES[1:])
+KEPT = ("Mane", "Mane2", "WhiskerL", "WhiskerR", "Stars", "StarsGlow", *[n + t + e for n in ("Wing", "Fin") for t in "LR" for e in ("Veil", "Glow")])
 
 
 def prepare(b, clay):
@@ -72,20 +73,18 @@ def head(b, clay):
 
 
 def body(clay):
-    n = 0
-    for part, a, z in PIECES:                               # the shell: broad closed rings with wide edges, light in the gaps
-        for i in range(a, z, 2):
-            k = min(i + 1, z)
-            m = (LINE[i] + LINE[min(i + 2, 60)]) / 2
-            d = X.unit(LINE[min(i + 2, 60)] - LINE[i])
-            u = X.unit(UP[k] - d * (UP[k] @ d))
-            q = np.linalg.norm(LINE[min(i + 2, 60)] - LINE[i])
-            r = WIDE[k] * (1.10 if n % 2 else 1.03)
-            S.pod(clay, part, [m + d * q * t for t in (-.40, -.24, .20, .36)], [(r * g, r * g * .97) for g in (.86, 1.04, 1.04, .86)], u, [FROST, GLASS if n % 2 else SEA, FROST], cut=.62)
-            if n % 2 == 0 and i > 2:                        # a blade on every second ring
-                h = (1.0, .70)[n // 2 % 2] * (.50 + 1.0 * WIDE[k])
-                S.blade(clay, part, m + u * r * .98, u, -d, h, .30 * h ** .5, .11, ICE, lean=.6)
-            n += 1
+    """one calm coil: dark ice above, pale plates below, and between them on each flank a line of light from the tip of the tail to the throat (30 December: rings with gaps had been a heap of pieces)"""
+    S.spine(clay, PIECES_, LINE, WIDE, WIDE * .97, (DEEP, SEA, GLASS), up=UP, cut=.50)
+    for part, a, z in PIECES_:
+        k = range(max(a, 1), z + 1)
+        S.throat(clay, part, [LINE[i] - UP[i] * WIDE[i] * .92 for i in k], [-UP[i] for i in k], [WIDE[i] * .62 for i in k], [FROST, GLASS], thick=.10, bury=.16)
+        for s in (1, -1):
+            o = [X.unit(AXES[i][2] * s * math.sin(math.radians(104)) + UP[i] * math.cos(math.radians(104))) for i in k]
+            S.pod(clay, part + "Glow", [LINE[i] + q * WIDE[i] * .99 for i, q in zip(k, o)], [(.10 * WIDE[i] + .025, .05) for i in k], o, SHINE, "dia")
+    for n, i in enumerate(range(3, 32, 2)):                 # a crest of blades from the tail to where the mane begins
+        part = next(q for q, a, z in PIECES_ if a <= i < z)
+        h = (1.0, .74)[n % 2] * (.42 + .95 * WIDE[i])
+        S.blade(clay, part, LINE[i] + UP[i] * WIDE[i] * .94, UP[i], -AXES[i][1], h, .30 * h ** .5, .11, ICE, lean=.6)
     for a in (0, 2.1, 4.2):                                 # three blades at the end of the tail
         S.blade(clay, "Tail2", LINE[1], X.unit((.35 * math.cos(a), -.55, 1.0 + .35 * math.sin(a))), (math.cos(a), 0, math.sin(a)), 1.25, .20, .10, ICE, lean=.35)
 
@@ -123,16 +122,13 @@ def gear(b, clay):
     S.back(b)
     K.spark(b, f.at(EYES), f.R @ LOOK, .048)
     c = F.curve([f.at(q) for q in ANT], 12)
-    for m in (lambda k: k, X.mirror):                       # silver cuffs with a stone at the root of the antlers, chains with drops of ice
+    for m in (lambda k: k, X.mirror):                       # silver cuffs with a stone at the root of the antlers; the chains with drops of ice are gone (30 December: they hung before its brow like crumbs)
         d = X.unit(c[2] - c[0])
         put("Head", m(X.rings(*X.turned(c[1], d, [(-.17, .30), (-.17, .43), (-.09, .47), (.09, .45), (.17, .41), (.17, .28)], [SILVER[0], SILVER[2], SILVER[1], SILVER[2], SILVER[0], SILVER[0]], 8), loop=True)))
         o = X.unit(A((0, -1.0, .1)) - d * (A((0, -1.0, .1)) @ d))
         set_, stone = X.jewel(c[1] + o * .46, o, .13, TEAL, SILVER, 6)
         put("Head", m(set_))
         put("HeadGlow", m(stone))
-        a, z = c[3] + X.unit((.60, -.80, .50)) * 1.0, f.at((.76, -.10, .56))
-        sag = [a + (z - a) * t - (0, 0, .62 * np.sin(np.pi * t)) for t in np.linspace(0, 1, 7)]
-        put("Head", m(X.chain(sag, .34, .22, .046, SILVER, (1, 0, 0))), *[m(drop_of(sag[k] - A((0, 0, .06)), l, .08)) for k, l in ((1, .34), (3, .50), (5, .34))])
     n = f.R @ X.unit((0, -1, .22))                          # the crown: plates of silver that stand on the brow, the stone of the lights in the middle one
     for x, high, wide, back in ((.52, .40, .13, .18), (.30, .54, .155, .07), (0, .80, .20, 0)):
         for s in (1, -1) if x else (1,):
@@ -143,23 +139,10 @@ def gear(b, clay):
                 set_, stone = X.jewel(foot + up * high * HEAD_K * .46 + n * .12, n, .26, GREEN, SILVER, 8, long=1.35)
                 put("Head", set_)
                 put("HeadGlow", stone)
-    # scales of ice over the light inside it (2026-12-29: between two rings the bare glow lay across its belly like a lamp): seven to a row, each row half a scale
-    # further round and its ends over the next one's roots, so that the aurora burns only in the gaps
-    for name, a, z in (("Body", 19, 32), ("Chest", 32, 44)):
-        for i in range(a, z):
-            p, d, side = AXES[i]
-            q, r = np.linalg.norm(LINE[i + 1] - LINE[i]), WIDE[i] * .93
-            for k in range(7):
-                t = 2 * math.pi * (k + .5 * (i % 2)) / 7
-                o = side * math.sin(t) + UP[i] * math.cos(t)
-                x, tip = np.cross(d, o), o * .10 * r + d * q * .80         # its free end lifts, against the way of its head
-                row = lambda g, h: [p + o * (r + h) + tip * v + x * r * .395 * u for u, v in A([(-.62, -.84), (.62, -.84), (1, -.30), (.74, .52), (0, .98), (-.74, .52), (-1, -.30)]) * g]      # noqa: E731, B023
-                deep, mid, light_ = ICE[0][2 - (i + k) % 3], ICE[1][(i + 2 * k) % 3], ICE[2][(i * 2 + k) % 3]
-                put(name, X.rings([row(.96, -.10), row(1, 0), row(.72, .07 * r)], [deep, F.mix(mid, light_, .35)]))
-    for name, i, light in (("Neck", 49, GREEN), ("Body", 27, None), ("Tail", 13, None)):         # collar and bands of silver
+    for name, i, light in (("Neck", 49, GREEN),):                 # a collar of silver
         p, d, side = AXES[i]
-        up, r, h = UP[i], WIDE[i] * 1.14, .15 + .10 * WIDE[i]
-        put(name, K.sleeve(p - d * h, p + d * h, up, r, r * .97, [SILVER[0], SILVER[2], SILVER[1], RIME[0], SILVER[1], SILVER[2], SILVER[0], SILVER[0]], ((0, -.10), (0, .05), (.14, .14 * r), (.28, .05), (.72, .05), (.86, .14 * r), (1, .05), (1, -.10)), .5))
+        up, r, h = UP[i], WIDE[i] * 1.03, .15 + .10 * WIDE[i]
+        put(name, K.sleeve(p - d * h, p + d * h, up, r, r * .97, [SILVER[0], SILVER[2], SILVER[1], RIME[0], SILVER[1], SILVER[2], SILVER[0], SILVER[0]], ((0, -.10), (0, .05), (.14, .13), (.28, .06), (.72, .06), (.86, .13), (1, .05), (1, -.10)), .5))
         for o in (side, -side, up):
             put(name, X.stud(p + o * r * 1.06, o, .11 + .05 * WIDE[i], SILVER, 6))
         if light:

@@ -20,16 +20,17 @@ CLOSE = [("ShinFL", 5.4, 12, 50), ("CaseL", 7.0, 30, 145), ("ArmL", 5.0, 8, 60),
 POSE = {"LegFL": (0, 0, 14), "ShinFL": (-10, 0, 0), "LegFR": (0, 0, 12), "LegHL": (0, 0, -12), "ShinHL": (10, 0, 0), "LegHR": (0, 0, -12), "Head": (-10, 0, 0), "Jaw": (-8, 0, 0), "WingL": (0, 0, -20), "WingR": (0, 0, 20),
         "CaseL": (0, -14, 0), "CaseR": (0, 14, 0), "ArmL": (12, 0, 0), "ArmR": (12, 0, 0)}
 SHADE = .75
-SHELL = K.fur((150, 122, 250), (84, 60, 196), (48, 34, 122), (24, 16, 62))
+SHELL = K.fur((117, 112, 191), (71, 68, 125), (50, 47, 84), (36, 33, 52))                       # midnight in the game's light: the older tones came out as neon blue
 TOP, HIDE, LOW, NIGHT = SHELL(.42), SHELL(), SHELL(-.42), SHELL(-.88)
 GOLD, AMBER = ((255, 234, 140), (244, 190, 64), (184, 118, 36)), ((236, 172, 70), (200, 130, 46), (138, 80, 30))
 CLAW = (AMBER, GOLD, ((255, 252, 224), (255, 240, 186), (220, 180, 110)))
-DARK, ROSE, WHITE = ((96, 74, 208), (62, 44, 150), (38, 26, 98)), ((255, 146, 172), (250, 104, 140), (190, 62, 104)), ((255, 252, 246), (244, 236, 240), (200, 184, 214))
-VIOLET, HONEY, PLUM = ((140, 112, 246), (92, 64, 206), (56, 38, 136)), ((255, 226, 160), (250, 200, 112), (196, 140, 70)), ((160, 74, 150), (116, 44, 110), (74, 26, 74))
+DARK, ROSE, WHITE = ((92, 88, 156), (68, 64, 120), (48, 44, 82)), ((255, 146, 172), (250, 104, 140), (190, 62, 104)), ((255, 246, 206), (255, 230, 158), (222, 184, 112))
+BERRY = ((216, 104, 178), (176, 66, 140), (120, 40, 100))
+VIOLET, HONEY, PLUM = ((174, 138, 238), (126, 96, 172), (84, 64, 116)), ((255, 226, 160), (250, 200, 112), (196, 140, 70)), ((160, 74, 150), (116, 44, 110), (74, 26, 74))
 PIT, LIGHT, INK = ((30, 20, 58), (22, 14, 46), (14, 8, 32)), (255, 234, 138), (20, 14, 52)
 SHINE = (LIGHT,) * 3
 MASK = K.fur((255, 250, 206), (255, 232, 142), (232, 176, 74), (170, 106, 44))                     # its face is gold under a crown of night: in midnight on midnight nobody found it
-FANG = (LOW, HIDE, WHITE)
+FANG = (AMBER, GOLD, ((255, 252, 236), (255, 244, 214), (222, 196, 150)))                         # golden jaws: the blue ones were lost before its blue legs
 PLATE, PINK, CUFF = ((150, 84, 30), (92, 62, 206), (255, 216, 108)), ((150, 84, 30), (244, 92, 132), (255, 216, 108)), ((22, 18, 58), (52, 40, 126), (110, 90, 210))
 LEGS = (("F", (1.30, -.10, 3.45), (3.05, -.75, 4.15), (3.75, -1.95, 0)), ("H", (1.20, 1.90, 2.75), (2.95, 2.90, 3.65), (3.75, 4.35, 0)))
 ARM = A((1.42, -1.55, 4.55)), A((2.62, -2.30, 6.25)), A((1.42, -1.85, 7.95))
@@ -58,7 +59,7 @@ _s = np.cross(_d, _n)
 
 
 def case(u, t, up=0.0):
-    w, u = float(np.interp(t, (0, .16, .38, .62, .84, 1), (.55, .92, 1.12, 1.10, .80, .30))), u / 100
+    w, u = float(np.interp(t, (0, .16, .38, .62, .84, 1), (.62, 1.06, 1.30, 1.28, .94, .34))), u / 100
     return CASE[0] + (CASE[1] - CASE[0]) * t + _s * u * w + _n * (.62 * (1 - u * u) * w ** .8 + .30 * math.sin(math.pi * t) + up)
 
 
@@ -86,8 +87,8 @@ def head(b, clay):
     K.brow(f, TOP, ((.05, -1.00, .20), (.24, -.88, .38), (.56, -.62, .52), (.90, -.22, .60)), .130, .090)
     f.add((0, -.70, -.475), (.22, .16, .03), tone=SHINE, part="HeadFace", bev=0)                                   # light in the mouth
     # two pairs of golden jaws, teeth inside
-    big = [f.at(p) for p in ((.40, -.52, -.22), (.86, -.98, -.30), (.72, -1.46, -.42), (.16, -1.66, -.56))]
-    M.prong(clay, "Jaw", big, (0, 0, 1), .24, .30, FANG, 7, (.9, 1, .96, .80, .58, .34, .10), teeth=((.36, .34), (.54, .42), (.72, .30)), twin=True)
+    big = [f.at(p) for p in ((.40, -.52, -.26), (.80, -.94, -.38), (.68, -1.36, -.50), (.18, -1.54, -.60))]
+    M.prong(clay, "Jaw", big, (0, 0, 1), .19, .24, FANG, 7, (.9, 1, .96, .80, .58, .34, .10), teeth=((.36, .28), (.54, .34), (.72, .24)), twin=True)
     M.prong(clay, "Jaw", [f.at(p) for p in ((.24, -.56, -.36), (.36, -.92, -.58), (.14, -1.08, -.88))], (.5, 0, 1), .15, .17, FANG, 4, (1, .9, .6, .12), twin=True)
     # feelers that end in two golden leaves
     r = [f.at(p) for p in ((.56, -.26, .24), (1.12, -.62, .62), (1.62, -.80, .52))]
@@ -110,10 +111,12 @@ def trunk(clay):
         clay.lock("Body", [(0, y - .10, z + .02), (0, y + .50, z - .36), (0, y + .86, z - .50)], (0, -.55, -.80), w, .16, (GOLD, AMBER), slim=(1, .84))
 
 
-def wings(clay):
+def wings(b, clay):
+    b.drops = []
     way = lambda t: X.unit([np.interp(t, (0, .3, .6, .85, 1), q) for q in ((.10, .52, .92, 1.0, .78), (.16, .14, .06, -.04, -.10), (-1, -.92, -.55, .10, .85))])      # noqa: E731
-    for count, long, half, deep, first, last, tones, stops in ((8, (2.6, 3.3, 3.6, 3.3, 2.6), .62, .07, .02, .985, (DARK, ROSE, WHITE), (.50, .77)), (7, (1.7, 2.1, 2.3, 2.1, 1.7), .64, .15, .03, .94, (VIOLET, VIOLET, HONEY), (.40, .70)),
-                                                                (6, (.90, 1.1, 1.15, 1.1, .90), .66, .22, .04, .92, (ROSE, ROSE), (.60,))):
+    # many slim feathers that run to a point and bend back at their ends: before, eight broad ones with white paddles stood in one flat plane
+    for count, long, half, deep, first, last, tones, stops in ((11, (2.6, 3.3, 3.6, 3.3, 2.6), .50, .07, .02, .985, (DARK, BERRY, ROSE, WHITE), (.38, .62, .84)), (9, (1.7, 2.1, 2.3, 2.1, 1.7), .52, .15, .03, .95, (VIOLET, VIOLET, HONEY, GOLD), (.36, .62, .84)),
+                                                                (8, (.90, 1.1, 1.15, 1.1, .90), .50, .22, .04, .94, (ROSE, ROSE, WHITE), (.45, .82))):
         for i in range(count):
             t = first + (last - first) * i / (count - 1)
             p, d, g = edge(t), way(t), float(np.interp(t, (0, .25, .5, .75, 1), long))
@@ -121,10 +124,13 @@ def wings(clay):
             up = np.cross(d, X.unit(across))
             up = up if up[1] < 0 else -up
             o, w = p + A((0, .061 * (i % 2) + .0043 * i, 0)), half * float(np.interp(t, (0, .3, 1), (.74, .96, 1.0)))
-            line = [o, *[o + d * g * q for q in stops], o + d * g]
-            size = [(w * q, deep) for q in np.linspace(.70, 1, len(line) - 1)] + [(w * .66, deep)]
-            if count > 6:                                   # the golden frame: a second, a little larger piece in the middle of the first
-                clay.tube("WingL", [o + d * .07, *line[1:-1], o + d * (g + .10)], [(q + .075, deep * .55) for q, _ in size], up, GOLD, twin=True)
+            bend = lambda q: o + d * g * q + A((0, .16 * g * q ** 2.2, 0))                                       # noqa: E731, B023
+            line = [bend(q) for q in (0, *stops, 1.0)]
+            size = [(w * q, deep) for q in ((.66, .90, 1.0, .96, .10) if len(stops) == 3 else (.70, 1.0, .94, .12))]
+            if count > 8:                                   # the golden frame: a second, a little larger piece in the middle of the first
+                clay.tube("WingL", [o + d * .07, *line[1:-1], bend(1 + .16 / g)], [(q + .070, deep * .55) for q, _ in size], up, GOLD, twin=True)
+            if count > 10:                                  # a drop of light in the end of every long one, on both sides
+                b.drops.append((bend(.74), up, w))
             clay.tube("WingL", line, size, up, list(tones), twin=True)
     ts = (0, .15, .32, .52, .74, .9, 1)
     clay.tube("WingL", [edge(t) for t in ts], [(q, q * 1.35) for q in (.20, .27, .25, .26, .19, .14, .06)], (0, -1, 0), GOLD, twin=True)
@@ -140,8 +146,8 @@ def limbs(clay):
     tones = (TOP, HIDE, LOW, NIGHT)
     for tag, h, k, f in LEGS:
         away = X.unit((A(k) - A(h)) * (1, 1, 0))
-        M.thigh(clay, "Leg" + tag + "L", h, k, .54, tones, twin=True, ridge=False)
-        M.shin(clay, "Shin" + tag + "L", h, k, A(f) - away * .10, .48, tones, CLAW, twin=True, spikes=((.24, 1.0), (.46, 1.45), (.70, 1.1)), reach=.66)
+        M.thigh(clay, "Leg" + tag + "L", h, k, .54, tones, twin=True)
+        M.shin(clay, "Shin" + tag + "L", h, k, A(f) - away * .10, .48, tones, CLAW, twin=True, spikes=((.24, 1.0), (.46, 1.45), (.70, 1.1)), reach=.66, keel=True)
     s, e, w = ARM
     M.arm(clay, "ArmL", s, e, w, (.52, .44, .34), (HIDE, LOW, HIDE), twin=True)
     d = X.unit(w - e)
@@ -156,7 +162,7 @@ def limbs(clay):
 def sculpt(b, clay):
     head(b, clay)
     trunk(clay)
-    wings(clay)
+    wings(b, clay)
     limbs(clay)
 
 
@@ -177,7 +183,8 @@ def gear(b, clay):
     crown = H.join([G.plaque(fan + [(.52, -.52), (-.52, -.52)], D.GOLD, (46, 32, 116), .11, .13, .20, .05, .12, (0, .10)),
                     G.place(D.rays((0, 0, 0), (0, -1, 0), .34, 5, .66, [(0, (255, 104, 140)), (.6, (255, 160, 120)), (1, D.HONEY)], .19, (1, .80), -80, 160, thick=.5, shape="scale"), (0, -.24, .02)),
                     G.place(G.jewel(.30, None, D.GOLD, LIGHT, 5), (0, -.36, .02))])
-    a, g = G.split(G.place(crown, f.at((0, -.40, .78)), (0, -.80, .60), (0, .6, .8), .92), LIGHT)
+    # it stands behind the brow like the rays of a rising sun; laid flat on the forehead it had looked like a cap with a visor
+    a, g = G.split(G.place(crown, f.at((0, .02, .50)), (0, -1.0, .16), (0, .16, 1.0), .88), LIGHT)
     b.put("Head", a, studs=False)
     b.put("HeadGlow", g)
     for x, z in ((.72, .30), (.80, .17)):                   # two small eyes more on each side
@@ -201,6 +208,9 @@ def gear(b, clay):
     # wings and wing cases: stones of light, a drop in the white end of every long feather
     for t, r in ((.17, .28), (.53, .26), (.80, .18)):
         light("WingL", edge(t) + (0, -r * 1.25, .02), (0, -1, .1), r)
+    for p, up, w in b.drops:
+        s = F.bare([F.gem(p + up * e * .09, up * e, 4, w * .52, w * .30, .07) for e in (1, -1)]).paint(lambda c, n: np.tile(A(LIGHT, float), (len(c), 1)))
+        M.both(b, "WingLGlow", s)
     for t, r in ((.24, .19), (.50, .25), (.74, .19)):
         q, R = M.around(case, 0, t)
         light("CaseL", q + R[:, 2] * .05, R[:, 2], r)

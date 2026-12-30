@@ -136,14 +136,14 @@ def hood(clay):
     vs, us = np.linspace(.04, 5.50, 10), (.04, .28, .52, .77, 1.0)
     grid = [[hood_at(v, u) for u in us] for v in vs]
     green = lambda i, j: tuple(tuple(np.clip(A(q) * (.92 + .042 * i) * (1.06 if j % 2 else .97), 0, 255)) for q in ((44, 158, 138), (30, 124, 112), (18, 84, 86)))        # noqa: E731
-    S.sheet(clay, "HoodL", grid, (0, -1, 0), green, lambda i, j: (HIDE, LOW)[j % 2], thick=.20, step=.06, twin=True)
+    S.sheet(clay, "HoodL", grid, (0, -1, 0), green, lambda i, j: (HIDE, LOW)[j % 2], thick=.20, step=0, twin=True)                      # 30 December: no steps, their violet edges were thin lines on the green
     # the paths of light on its front, each one closed line with a square pad at its end
     on = lambda q: S.lay(clay, "HoodL", EYE_AT + (q[0] * 1.74, 0, q[1] * 1.74), (0, -1, 0))                    # noqa: E731
     for way in PATHS:
         way = [A(q, float) for q in way]
-        fine = [way[0]] + [a + (z - a) * t for a, z in zip(way, way[1:]) for t in np.linspace(0, 1, 1 + max(1, int(round(np.linalg.norm(z - a) * 1.74 / .70))))[1:]]
+        fine = [way[0]] + [a + (z - a) * t for a, z in zip(way, way[1:]) for t in np.linspace(0, 1, 1 + max(1, int(round(np.linalg.norm(z - a) * 1.74 / .30))))[1:]]
         got = [on(q) for q in fine]
-        S.pod(clay, "HoodLGlow", [p + n * .03 for p, n in got], [(.068, .055)] * len(got), got[0][1] + got[-1][1], SHINE, "trap", twin=True)
+        S.pod(clay, "HoodLGlow", [p + n * .06 for p, n in got], [(.068, .055)] * len(got), got[0][1] + got[-1][1], SHINE, "trap", twin=True)
         p, n = got[0]
         clay.bar("HoodLGlow", p - (0, 0, .13), p + (0, 0, .13), n, .13, .062, SHINE, twin=True, lift=.035)
     for v in (1, 2, 3, 4, 5):                               # five ribs behind it, each one piece that gets thinner to the rim

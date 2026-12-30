@@ -118,7 +118,7 @@ def gear(b, clay):
     band = [gold[0], gold[2], bronze[1], gold[2], gold[0], gold[0]]
     rims = ((0, -.05), (0, .13), (.24, .10), (.76, .10), (1, .13), (1, -.05))
     n = f.R @ A((0, -1.0, 0))                               # the brass ring round its neck, the hourglass hangs from it
-    put("Head", K.sleeve(f.at((0, .24, -.36)), f.at((0, .28, -.52)), n, .47 * HEAD_K, .46 * HEAD_K, band, rims, .42))
+    put("Head", K.sleeve(f.at((0, .24, -.36)), f.at((0, .28, -.52)), n, .60 * HEAD_K, .59 * HEAD_K, band, rims, .42))
     heel, foot = A(LEGS[0][4]), A((*LEGS[0][5], .4))        # the ring by which it was once kept
     a, z = heel * .72 + foot * .28, heel * .36 + foot * .64
     put("ShinL", K.sleeve(a, z, (0, -1, .2), .30, .30, band, rims), X.plate((a * .85 + z * .15) + (0, -.46, .06), (0, -1, 0), (0, .1, -1), .24, .46, "gold", .07, .18))

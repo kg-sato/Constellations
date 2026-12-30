@@ -85,7 +85,8 @@ def body(b, clay):
             p = A((math.sin(a) * rx, -.50 - math.cos(a) * ry, z))
             plates.append((*W.lay(clay, "Body", p, p - (0, 0, long), o, .09), o))
         for i, (p, q, o) in enumerate(plates):              # only now, so that every round lies on what is under it
-            W.board(clay, "Body", p + o * .07, q + o * .05, o, (wide * .92, wide), ((1, cols[i % 2]),), .10 + .012 * (i % 2), point=.86)
+            W_ = cols[i % 2], cols[i % 2], cols[1 - i % 2]
+            W.quill(clay, "Body", p + o * .07, q + o * .16 - (0, 0, .22), o, wide * 1.10, W_, .07)
     # the kilt: a cloth in front, a narrower one on each side
     W.board(clay, "Body", (0, -.86, 3.84), (0, -1.12, 1.55), (0, -1, .1), (.42, .62), ((.30, NIGHT), (.36, GOLD), (.62, PEACH), (.68, GOLD), (1, NIGHT)), .09, GOLD, .30)
     for s in (1, -1):
@@ -158,13 +159,9 @@ def gear(b, clay):
     c = A(tuple(b.pet.parts["Sun"].pivot))                  # the star in the disc: eight points, for one with four looks like a cross
     X.drop(b, "Sun", lambda mid, col: abs(mid[1] - c[1]) > .1)
     b.put("Sun", F.bare([F.gem(c + (0, .27 * s, 0), (0, s, 0), 8, .74, .36, .10) for s in (1, -1)]).paint(lambda q, n: F.mix((226, 96, 74), (255, 190, 130), np.clip(.5 + .5 * n[:, 2], 0, 1))), studs=False)
-    # the golden band of the hood with a star on the brow, ribs from the brow to the nape
+    # the golden band of the hood with a star on the brow
     put("Head", W.band(f.at((0, .12, .40)), 1.12, 1.26, TILT, .30, "gold", "gold", .08))
     b.solid("Head", [F.gem(f.at((0, -.68, .58)), f.R @ A((0, -.75, .66)), 4, .52, .17, .22)], l)
-    for u in (-.62, 0, .62):
-        v = math.sqrt(1 - u * u)
-        pts = [f.at((0, y0, z0)) + A((u * rx, k * v * ry, .05)) for y0, z0, rx, ry, k in ((.14, .46, 1.09, 1.24, -1), (.20, .66, .90, 1.06, -1), (.26, .81, .44, .56, -1), (.26, .81, .44, .56, 1), (.20, .66, .90, 1.06, 1), (.14, .46, 1.09, 1.28, 1))]
-        b.solid("Head", [F.loft(pts, [(.09, .07)] * 6, 4, (0, .02, 1), 0)], m)
     # a sun of gold on the breast, the belt
     y = min(clay.hit("Body", (x, -.4, z), (0, -1, 0))[1] for x in (-.3, 0, .3) for z in (4.8, 5.1, 5.4)) - .18        # it hangs before the collar, near the place where its light starts
     lit("Body", "BodyGlow", G.place(H.join([D.rays((0, 0, 0), (0, -1, 0), .36, 8, .50, D.RAMP, .15, (1, .66), thick=.5), G.jewel(.40, None, G.GOLD, LIGHT, 8)]), (0, y, 5.10), (0, -1, -.05)))

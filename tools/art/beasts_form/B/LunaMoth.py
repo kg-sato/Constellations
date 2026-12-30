@@ -21,6 +21,7 @@ POSE = {"Leg1L": (-16, 0, 0), "Shin1L": (-12, 0, 0), "Leg1R": (12, 0, 0), "Leg2L
 SHADE = .75
 COAT = K.fur((190, 112, 200), (116, 54, 132), (74, 30, 92), (44, 18, 60))
 TOP, HIDE, LOW, NIGHT = COAT(.42), COAT(), COAT(-.42), COAT(-.90)
+MASK = K.fur((255, 246, 250), (236, 206, 232), (196, 150, 200), (140, 92, 150))
 MINT = K.fur((206, 255, 192), (138, 228, 150), (72, 172, 122), (40, 116, 96))
 CREAM, BONE = ((255, 252, 234), (255, 246, 220), (214, 186, 186)), ((238, 206, 214), (218, 178, 196), (158, 112, 144))
 RUFF = K.fur((255, 253, 238), (250, 232, 214), (224, 176, 194), (180, 124, 160))
@@ -31,7 +32,7 @@ SHINE = (LIGHT,) * 3
 P, HEAD_K, TILT, EYES, LOOK = A((0, -.52, 6.02)), 1.22, 8, A((.375, -.60, .13)), X.unit((.50, -.85, .18))
 HIND = F.curve([(0, .15, 4.45), (0, .55, 3.70), (0, .82, 2.80), (0, .62, 1.90), (0, .02, 1.36), (0, -.62, 1.42)], 9)
 WIDE = A([.54, .68, .76, .74, .67, .58, .48, .36, .25, .12])
-ARMS = (("1", (.52, -.32, 5.05), (1.42, -1.00, 5.62), (1.30, -2.35, 5.02), .27), ("2", (.50, -.34, 4.52), (1.30, -.95, 4.12), (.92, -1.85, 3.22), .23))
+ARMS = (("1", (.52, -.32, 5.05), (1.62, -.78, 5.42), (2.30, -1.80, 4.92), .25), ("2", (.50, -.34, 4.52), (1.45, -.75, 4.02), (1.70, -1.60, 3.22), .21))      # spread: her hands had hidden face and jewel
 # the wings: front edge and back edge as (outward, up) from the root, where the eye sits, its size, how far the wing leans back, how far the eye rolls
 WINGS = (("WingL", (.34, .12, 5.12), [(0, 0), (.95, 1.30), (2.30, 2.70), (3.70, 3.40), (4.95, 3.55)], [(0, -.45), (1.05, -.35), (2.45, -.20), (3.85, .85), (4.95, 3.40)], (2.72, 1.28), .92, math.radians(16), 16),
          ("FinL", (.34, .42, 4.72), [(.1, 0), (1.55, .10), (2.75, -.62), (2.95, -1.75), (2.60, -2.75), (3.05, -3.95), (2.75, -5.10)],
@@ -60,12 +61,12 @@ HEAD = dict(                                                # a narrow mask, rou
 
 def head(b, clay):
     f = b.head
-    K.skull(f, HIDE, rows=HEAD["skull"])
-    K.cheeks(f, HIDE, rows=HEAD["cheek"])
-    K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ LOOK, HIDE), HIDE, LOW, TOP, PIT, fall=-17, slant=-16, s=1.06)
+    K.skull(f, MASK(), rows=HEAD["skull"])                  # her face is pale: violet on violet nobody found it
+    K.cheeks(f, MASK(-.2), rows=HEAD["cheek"])
+    K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ LOOK, MASK()), MASK(.3), LOW, HIDE, PIT, fall=-17, slant=-16, s=1.06)
     K.brow(f, TOP, ((.045, -.90, .18), (.20, -.80, .34), (.46, -.54, .50), (.78, -.08, .68)), .125, .085)
-    for path, w in ((((.14, -.56, -.28), (.50, -.94, -.44), (.42, -1.34, -.68), (.04, -1.52, -.80)), .19), (((.10, -.62, -.36), (.17, -.86, -.66), (.05, -.98, -.90)), .085)):
-        M.prong(clay, "Head", [f.at(q) for q in path], (0, .3, 1), w, w * 1.15, (BONE, CREAM, CREAM), 6, (.8, 1, .94, .74, .44, .06), twin=True)
+    for path, w in ((((.14, -.56, -.30), (.42, -.86, -.46), (.36, -1.16, -.70), (.05, -1.28, -.84)), .13), (((.10, -.62, -.36), (.17, -.86, -.66), (.05, -.98, -.90)), .085)):
+        M.prong(clay, "Head", [f.at(q) for q in path], (0, .3, 1), w, w * 1.15, (LOW, HIDE, MINT(.2)), 6, (.8, 1, .94, .74, .44, .06), twin=True)            # white ones looked like a moustache
 
 
 def body(clay):
@@ -73,10 +74,9 @@ def body(clay):
     clay.tube("Body", [(.24, -.04, 5.06), (.62, -.20, 5.12), (.84, -.30, 5.10)], [(.42, .42), (.42, .42), (.26, .26)], (0, 0, 1), HIDE, twin=True)
     for z, y, w in ((4.62, -.62, .46), (4.32, -.52, .42), (4.06, -.42, .34)):                                      # pale shields on her front
         clay.lock("Body", [(0, y + .04, z + .30), (0, y - .06, z), (0, y - .02, z - .26)], (0, -1, 0), w, .12, (CREAM,), slim=(1, .84))
-    # the ruff: two rounds of long locks over a soft base in nearly their own colour
-    M.bent(clay, "Body", [(0, .02, 5.04), (0, -.10, 5.42), (0, -.28, 5.80)], [(.92, .82), (.86, .78), (.56, .54)], (1.0, 0, 0), RUFF(-.35))
-    for z, y, rx, rz, turn, long, tones in ((5.26, .0, .94, .84, 0, .96, ((RUFF(-.35), RUFF(-.1), RUFF(.2)), (RUFF(-.45), RUFF(-.2), RUFF(.1)))), (5.62, -.14, .76, .70, 15, 1.0, ((RUFF(-.1), RUFF(.2), RUFF(.5)), (RUFF(-.2), RUFF(.1), RUFF(.4))))):
-        clay.strands("Body", (0, y, z), rx, rz, np.arange(12) * 30 + turn, long, .28, tones, back=(0, .06, -1), curl=((.50, .0, .40), (.14, .0, .34), (-.06, .0, .30)), thick=.085, slim=(1, .84, .50))
+    # the soft base of the ruff; its locks are laid by tools/art/beasts_voxel/_fix_made.py
+    M.bent(clay, "Body", [(0, .02, 5.04), (0, -.10, 5.42), (0, -.28, 5.80)], [(.74, .66), (.70, .64), (.48, .46)], (1.0, 0, 0), RUFF(-.35))
+
     # the hind body: one piece, bands of mint and violet, a sting of light
     line, size, tone = [], [], []
     for i in range(8):
@@ -124,8 +124,10 @@ def limbs(clay):
             g = e_ - k_
             clay.tube("Shin" + n + side, [k_, k_ + g * .20, k_ + g * .48, k_ + g * .74], [(r * .78, r * .78), (r, r), (r * .84, r * .84), (r * .90, r * .80)], (0, 0, 1), HIDE)
             for q in (-1, 1):                               # two scythes to a hand
-                w = k_ + g * .66 + (q * r * .70, 0, 0)
-                M.thorn(clay, "Shin" + n + side, [w, w + t * .50 + (q * r * .9, 0, .16), w + t * .95 + (q * r * .8, 0, -.10), w + t * 1.05 + (q * r * .3, 0, -.56)], (1, 0, .1), r * .94, (BONE, CREAM, CREAM), slim=(1, .90, .56))
+
+                s = X.unit(np.cross(t, (0, 0, 1.0)))        # square to the way in which the hand reaches
+                w = k_ + g * .66 + s * q * r * .70
+                M.thorn(clay, "Shin" + n + side, [w, w + t * .50 + s * q * r * .9 + (0, 0, .16), w + t * .95 + s * q * r * .8 - (0, 0, .10), w + t * 1.05 + s * q * r * .3 - (0, 0, .56)], s, r * .74, (BONE, CREAM, CREAM), slim=(1, .90, .56))
 
 
 def sculpt(b, clay):

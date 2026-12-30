@@ -76,7 +76,7 @@ def head(b, clay):
     # a portcullis: two plates of the jaw, long teeth before it, a tusk on each side
     clay.tube("Jaw", [at(0, -.52, -.12), at(0, -.62, -.30), at(0, -.56, -.62)], [(.52, .20), (.50, .20), (.34, .12)], (0, -1, 0), LOW)
     for x, long in ((.085, .46), (.245, .58), (.40, .42)):
-        M.thorn(clay, "Jaw", [at(x, -.80, -.12), at(x, -.86, -.12 - long * .55), at(x * .94, -.84, -.12 - long)], (0, -1, 0), .085, (BONE,), slim=(1, .72), twin=True)
+        M.thorn(clay, "Jaw", [at(x, -.78, -.24), at(x, -.86, -.12 - long * .55), at(x * .94, -.84, -.12 - long)], (0, -1, 0), .085, (BONE,), slim=(1, .72), twin=True)
     M.prong(clay, "HeadFace", [at(.42, -.62, -.34), at(.68, -.95, -.44), at(.40, -1.24, -.54)], (0, 0, 1), .11, .13, (BONE,), 5, (1, 1, .8, .5, .12), twin=True)
     f.add((0, -.535, -.25), (.27, .012, .11), tone=SHINE, part="HeadGlow", bev=0)                                  # light behind the teeth
 

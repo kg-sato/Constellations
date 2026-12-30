@@ -104,7 +104,7 @@ def sculpt(b, clay):
     mane(clay)
     body(clay)
     U.legs(clay, LEGS, (LIGHT, COAT, COAT, LOW, (MASK[1], MASK[1])), LEG, BONE, None, toes=(-.33, 0, .33), w=.155, wide=.53, long=1.05, high=1.20, hook=2.1)
-    for s, tag in ((1, "HL"), (-1, "HR")):
+    for s, tag in ((1, "HL"), (-1, "HR")) if not getattr(K, "VOXEL", 0) else ():         # in the look of the game the drops became grey crosses
         y, z = LEGS[tag][0][1], 2.42
         for dy, dz, q in ((-.18, .20, .84), (.22, -.04, .62), (-.08, -.40, .46)):
             drop(clay, "Leg" + tag, y + dy, z + dz, s, q)

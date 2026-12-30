@@ -37,7 +37,7 @@ def prepare(b, clay):
     X.drop(b, "Body", lambda mid, col: not (mid[2] > 4.95 and mid[1] < .1 and col[0] > col[2]))                    # only the rings round its neck stay
     for tag in "LR":
         X.drop(b, "Arm" + tag, lambda mid, col: mid[1] < -.95)      # the old hands
-    X.drop(b, "HeadFace", lambda mid, col: abs(mid[0]) < .72)                                                         # teeth and sabres go, the whiskers stay
+    X.drop(b, "HeadFace", lambda mid, col: True)                                                         # teeth and sabres go, the whiskers stay
     B.face(b, clay, (0, -1.16, 6.04), 1.26, 17, (0, -.32, -.2), 27, (.46, -.72, .20), (.42, -.90, .10), NOSE[1], .31, .195)
 
 
@@ -77,13 +77,11 @@ def head(b, clay):
     # small round ears
     for y, k, tone in ((.14, 1.0, COAT), (.065, .60, PINK)):
         B.tube(f, [(.66, y, .22 + .06 * (k < 1)), (.78, y, .44), (.86, y, .60 - .05 * (k < 1))], [(.15 * k, .09), (.20 * k, .10), (.11 * k, .07)], (0, -1, 0), tone, part="EarL", twin=True)
-    for y, z, long in ((.12, .10, .72), (.12, -.16, .78)):  # short fur where the cheek ends
-        p = f.at((.72, y, z))
-        clay.lock("Head", [p, p + A((.22, .32, -.14)) * long, p + A((.30, .62, -.50)) * long], (.8, -.3, .5), .20, .08, (COAT, TOP), slim=(1, .60), twin=True)
 
 
 def sculpt(b, clay):
     head(b, clay)
+    clay.forms[:] = [m for m in clay.forms if m.get("maker") != "lipline"]                                    # it lay across the muzzle like a moustache: _fix_furry.py draws its mouth
     line = F.curve([(0, 1.72, 1.36), (0, 1.16, 1.60), (0, .56, 2.16), (0, .08, 3.02), (0, -.28, 3.90), (0, -.50, 4.62), (0, -.70, 5.22), (0, -.98, 5.72)], 14)
     r = np.interp(np.linspace(0, 1, 15), np.linspace(0, 1, 8), (.62, .92, .88, .76, .92, .80, .54, .50))
     B.trunk(clay, [(*line[i][1:], r[i] * .97, r[i], .26) for i in range(1, 15)], (CREAM, COAT, COAT, COAT, COAT, COAT))
@@ -91,9 +89,6 @@ def sculpt(b, clay):
     clay.tube("Body", [(.30, -.86, 4.80), (.42, -1.04, 4.40), (.44, -1.04, 3.96), (.34, -.80, 3.58)], [(.20, .07), (.36, .16), (.38, .18), (.24, .07)], (.3, -1, .1), COAT, twin=True)
     clay.tube("Body", [(.40, .60, 2.20), (.62, 1.0, 1.88), (.62, 1.40, 1.42), (.44, 1.66, 1.10)], [(.30, .10), (.60, .30), (.56, .28), (.30, .10)], (1, .1, .3), COAT, twin=True)
     back(clay, "Body", line, r, range(2, 12, 2), .66)
-    # the bib: three rows of pale locks on throat and breast
-    B.tuft(clay, "Body", [(x, -1.13 - .06 * (x == 0), 4.36) for x in (-.26, 0, .26)], ((0, -.05, -.42), (0, .06, -.88)), (0, -1, 0), .20, (CREAM, CREAM), slim=(1, .60))
-    B.tuft(clay, "Body", [(x, -1.05 - .05 * (abs(x) < .2), 4.74) for x in (-.36, -.13, .13, .36)], ((0, -.10, -.36), (0, -.04, -.76)), (0, -1, .1), .18, (CREAM, CREAM), slim=(1, .60))
     for tag, s, dy in (("L", 1, -.14), ("R", -1, .14)):
         q = lambda *p: [(x * s, y, z) for x, y, z in p]                                                         # noqa: E731, B023
         clay.tube("Leg" + tag, q((.62, 1.16, 2.16), (.80, 1.04, 1.80), (1.04, .52 + dy, 1.32), (1.12, .24 + dy, 1.02)), [(.44, .24), (.74, .44), (.56, .40), (.34, .30)], (s, 0, .2), COAT)

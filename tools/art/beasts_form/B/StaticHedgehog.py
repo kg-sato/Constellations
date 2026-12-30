@@ -40,9 +40,9 @@ def prepare(b, clay):
 def head(b, clay):
     f, j = b.head, b.jaw
     one, two = H.tools(f, CREAM)
-    size = dict(wide=1.24, long=.90)
+    size = dict(wide=1.18, long=.90)
     K.skull(f, CREAM, **size)
-    K.cheeks(f, CREAM, wide=1.34, long=.92)
+    K.cheeks(f, CREAM, wide=1.22, long=.90)
     K.lips(f, PALE, gum=GUM, **size)
     K.jaw(j, CREAM, **size)
     one((0, -.86, -.150), (.25, .54, .02), (0, 0, 0), GUM, bev=0)
@@ -53,8 +53,6 @@ def head(b, clay):
     K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ SIGHT, DARK), DARK, DARK, NIGHT, PIT, fall=-17, slant=-16, s=1.0)
     clay.tube("Head", [f.at(p) for p in ((.52, -.42, .34), (.56, -.02, .38), (.52, .40, .30))], [(.17 * HEAD_K, .06 * HEAD_K), (.20 * HEAD_K, .08 * HEAD_K), (.12 * HEAD_K, .06 * HEAD_K)], f.R @ A((.8, 0, .6)), DARK, twin=True)
     K.brow(f, PALE, ((.03, -.98, .31), (.20, -.82, .43), (.48, -.52, .58), (.74, -.14, .66)), .125, .09)
-    for q, r in ((((.44, .06, .44), (.72, .14, .70), (.92, .22, 1.00)), .17),):        # torn ears that lie against the quills
-        clay.tube("Head", [f.at(p) for p in q], [(r * HEAD_K, .06 * HEAD_K), (r * .86 * HEAD_K, .055 * HEAD_K), (r * .22 * HEAD_K, .03 * HEAD_K)], f.R @ A((.2, -1, .3)), DARK, twin=True)
     # two fangs, two tusks that stand out of the lower jaw, a row of teeth between them
     H.horn(f, ((.24, -1.34, -.06), (.25, -1.38, -.28), (.24, -1.32, -.48)), (0, -1, 0), .075, (BONE,), "HeadFace", slim=(1, .76, .12), n=4)
     H.horn(j, ((.21, -1.14, -.34), (.31, -1.26, -.10), (.35, -1.22, .24)), (0, -1, 0), .095, (BONE,), "JawFace", slim=(1, .80, .10), n=4)
@@ -95,7 +93,6 @@ def quills(clay, aims):
 def sculpt(b, clay):
     head(b, clay)
     body(clay)
-    quills(clay, [A(b.emit[n], float) for n in ("QuillFront", "QuillTop", "QuillBack", "QuillL", "QuillR")])
     for tag, (h, k, w, (x, y)) in LEGS.items():
         front = tag[0] == "F"
         clay.leg(tag, h, k, w, (x, y), (DARK, DARK, SAND, CREAM, (CREAM, CREAM)), s=1.30 if front else 1.22, tuft=False)

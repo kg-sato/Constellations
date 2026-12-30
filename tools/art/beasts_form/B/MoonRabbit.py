@@ -57,7 +57,7 @@ def head(b, clay):
     f.form([(-.10, -.31, -.20, .34, .34, .02), (-.80, -.23, -.16, .22, .22, .02), (-1.12, -.21, -.15, .16, .16, .02)], MOUTH)
     j.form([(-.10, -.26, -.20, .30, .30, .02), (-.70, -.275, -.215, .20, .20, .02), (-1.02, -.25, -.195, .13, .13, .02)], MOUTH)
     f.form([(-1.13, .09, .240, .10, .13, .03), (-1.26, .0, .225, .07, .150, .04), (-1.32, .01, .17, .05, .115, .03)], NIGHT)       # a hare's nose, broad above and narrow below
-    f.add((.078, -1.352, .118), (.025, .022, .025), (0, 30, 12), PIT, twin=True, bev=0)
+    f.add((.070, -1.300, .118), (.025, .030, .025), (0, 30, 12), PIT, twin=True, bev=0)
     e = K.eye_frame(clay, "Head", f.at(EYES), LOOK, COAT)
     K.eye_blocks(e, COAT, WHITE, NIGHT, PIT, fall=-18, slant=-17, s=1.06)
     H.lidlight(e, 1.06)
@@ -66,16 +66,12 @@ def head(b, clay):
         clay.lock(part, [q.at((.080, -1.19 if q is f else -1.04, z)), q.at((.080, -1.23 if q is f else -1.07, z - long * .5)), q.at((.075, -1.22 if q is f else -1.06, z - long))], (0, -1, 0), .105, .085, (BONE,), slim=(1, .96), twin=True)
     H.teeth(clay, f, ((.27, -.92, .14), (.33, -.70, .13)), -.17, .080, "HeadFace", BONE)
     H.teeth(clay, j, ((.21, -.82, -.12),), -.27, .070, "JawFace", BONE)
-    for y, z, long in ((.02, .02, 1.0), (.06, -.22, .82)):   # the hair of the cheeks is swept back
-        clay.lock("Head", [f.at(p) for p in ((.56, y - .24, z), (.76, y + .10 * long, z - .02), (.84, y + .44 * long, z - .12), (.80, y + .74 * long, z - .20))], f.R @ A((1, 0, .2)), .20, .09, (COAT, WHITE, WHITE), slim=(1, .94, .5), twin=True)
 
 
 def body(b, clay):
     H.torso(clay, SPINE, SIZE, COAT)
     clay.tube("Body", [(.86, -.10, 5.14), (1.26, -.12, 4.92), (1.42, -.12, 4.52), (1.20, -.10, 4.06)], [(.30, .12), (.62, .34), (.58, .32), (.28, .10)], (1, 0, .4), COAT, twin=True)       # the shoulders
-    # a ruff of long locks over the collar, round the back from cheek to cheek
-    clay.strands("Body", (0, -.26, 5.40), .98, .96, range(-120, 121, 24), 1.02, .27, [[COAT, WHITE, WHITE]], back=(0, .30, -1), thick=.09, curl=((.46, .0, .40), (.18, .06, .34), (.06, .10, .28)), slim=(1, .94, .50))
-    H.brush(clay, "Tail", [(0, .58, 2.95), (0, 1.04, 3.05), (0, 1.36, 3.34), (0, 1.48, 3.72)], (.20, .30, .30, .14), .66, ((COAT, WHITE, WHITE),), wide=.24, n=6, rounds=3, thick=.08)
+    clay.tube("Tail", [(0, .58, 2.95), (0, 1.0, 3.05), (0, 1.30, 3.34), (0, 1.40, 3.62)], [(.20, .20), (.36, .34), (.36, .34), (.16, .16)], (0, 0, 1), COAT)
 
 
 def limbs(b, clay):
@@ -90,7 +86,11 @@ def limbs(b, clay):
 def sculpt(b, clay):
     head(b, clay)
     body(b, clay)
+    n = len(clay.forms)
     limbs(b, clay)
+    for m in clay.forms[n:]:                                # claws are no locks of hair: one clean piece each
+        if m.get("maker") == "lock":
+            m["maker"] = "claw"
 
 
 # ------------------------------------------------------------------------------------------------ its things, finely cut (what the carved one wears stays on it, see prepare)

@@ -20,7 +20,7 @@ CLOSE = [("LegFL", 5.0, 14, 50), ("Belly", 7.0, 20, 145), ("Body", 6.4, 40, 60),
 POSE = {"LegFL": (0, 0, 14), "ShinFL": (-8, 0, 0), "LegFR": (0, 0, 12), "LegHL": (0, 0, -12), "ShinHL": (8, 0, 0), "LegHR": (0, 0, -12), "Head": (10, 0, 14), "Jaw": (-12, 0, 0), "FeelL": (0, 0, 16),
         "Belly": (8, 0, 8), "Loom": (-10, 0, 0)}
 SHADE = .75
-SKIN = K.fur((158, 134, 250), (94, 72, 206), (52, 40, 128), (26, 18, 70))
+SKIN = K.fur((150, 135, 228), (90, 82, 150), (59, 53, 96), (39, 35, 55))                        # indigo in the game's light: the older tones came out as neon blue
 TOP, HIDE, LOW, NIGHT = SKIN(.42), SKIN(), SKIN(-.42), SKIN(-.88)
 PALE = ((222, 208, 255), (184, 164, 250), (128, 106, 214))
 MASK = K.fur((255, 252, 246), (236, 224, 228), (188, 166, 200), (126, 104, 160))
@@ -32,7 +32,7 @@ BRONZE = ((226, 160, 66), (184, 118, 44), (122, 72, 28))
 POINT = ((255, 252, 255), (240, 228, 255), (190, 170, 236))
 BONE = ((255, 252, 240), (250, 236, 206), (208, 176, 146))
 PIT = ((30, 20, 58), (22, 14, 44), (14, 8, 30))
-INK = ((66, 50, 146), (44, 32, 108), (26, 18, 70))
+INK = ((74, 66, 120), (54, 47, 88), (40, 36, 62))
 LIGHT = (255, 214, 96)
 SHINE = (LIGHT,) * 3
 VIOLET = ((190, 112, 34), (92, 70, 210), (255, 214, 104))
@@ -78,23 +78,24 @@ HEAD = dict(                                                # a tall mask that r
     skull=[(.44, -.30, .38, .40, .34, .11), (.12, -.44, .54, .52, .46, .15), (-.04, -.50, .60, .58, .52, .15), (-.34, -.54, .60, .40, .50, .14), (-.62, -.60, .50, .22, .31, .10), (-.86, -.60, .30, .150, .175, .06),
            (-.96, -.52, .12, .10, .11, .04)],
     cheek=[(-.40, (.06, .30), -.58, -.46, .05), (-.22, (.08, .52), -.54, -.06, .10), (.0, (.10, .60), -.46, .08, .11), (.14, (.10, .55), -.36, .06, .09)])
-LOWER, WAY = A((.420, -.60, -.29)), X.unit((.64, -.77, .0))
+LOWER, WAY = A((.235, -.60, .560)), X.unit((.34, -.80, .50))                                  # the small pair looks from the forehead: under the large one the jaws had stood before it
 
 
 def head(b, clay):
     f = b.head
     K.skull(f, [NIGHT, HIDE, MASK(), MASK(), MASK(), MASK()], rows=HEAD["skull"])
     K.cheeks(f, MASK(), rows=HEAD["cheek"])
-    K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ LOOK, MASK()), MASK(), MASK(-.3), MASK(-.55), PIT, fall=-17, slant=-16, s=1.24)
-    K.eye_blocks(K.eye_frame(clay, "Head", f.at(LOWER), f.R @ WAY, MASK()), MASK(), MASK(-.3), MASK(-.55), PIT, fall=-10, slant=-8, s=.60)
+    K.eye_blocks(K.eye_frame(clay, "Head", f.at(EYES), f.R @ LOOK, MASK()), MASK(), HIDE, MASK(-.55), PIT, fall=-17, slant=-16, s=1.24)
+    K.eye_blocks(K.eye_frame(clay, "Head", f.at(LOWER), f.R @ WAY, MASK()), MASK(), MASK(-.3), MASK(-.55), PIT, fall=-16, slant=-16, s=.42)
     K.brow(f, MASK(.5), ((.035, -.97, .22), (.17, -.86, .38), (.42, -.63, .52), (.66, -.30, .58)), .105, .070)
-    clay.lock("Head", [f.at(p) for p in ((.455, -.60, -.385), (.44, -.565, -.47), (.40, -.54, -.57))], f.R @ WAY, .055, .05, (ROSE,), slim=(1, .8), twin=True)      # a painted tear
+    out = f.R @ LOOK
+    clay.lock("Head", [clay.hit("Head", f.at((.37, -.66, z)), out) + out * .02 for z in (-.17, -.30, -.44)], out, .10, .07, (ROSE,), slim=(1, .7), twin=True)      # a painted tear
     # jaws: one thick piece a side with a curved fang; feelers with a golden needle
     j = lambda *p: f.at(p)                                                                                       # noqa: E731
     clay.tube("Jaw", [j(.15, -.36, -.42), j(.19, -.58, -.50), j(.255, -.80, -.62), j(.255, -.88, -.86)], [(.28, .28), (.40, .40), (.38, .38), (.27, .27)], (0, -1, .3), [LOW, HIDE, HIDE], twin=True)
     M.thorn(clay, "Jaw", [j(.255, -.86, -.80), j(.32, -1.03, -1.06), j(.26, -1.07, -1.32), j(.10, -1.0, -1.54)], (0, -1, .2), .23, (BONE,), slim=(1, .78, .40), twin=True)
-    clay.tube("FeelL", [j(.42, -.24, -.30), j(.72, -.48, -.20), j(.98, -.69, -.12), j(.96, -.90, -.30), j(.92, -1.20, -.54)], [(.20, .20), (.25, .25), (.25, .25), (.24, .24), (.17, .17)], (0, 0, 1), [HIDE, HIDE, TOP, HIDE], twin=True)
-    M.thorn(clay, "FeelL", [j(.93, -1.12, -.48), j(.90, -1.38, -.74), j(.78, -1.50, -.98), j(.58, -1.53, -1.14)], (1, 0, 0), .20, (GOLD,), slim=(1, .72, .36), twin=True)
+    clay.tube("FeelL", [j(.42, -.20, -.34), j(.80, -.30, -.26), j(1.14, -.46, -.20), j(1.22, -.70, -.38), j(1.20, -.98, -.62)], [(.16, .16), (.19, .19), (.20, .20), (.19, .19), (.13, .13)], (0, 0, 1), [HIDE, HIDE, TOP, HIDE], twin=True)
+    M.thorn(clay, "FeelL", [j(1.21, -.90, -.55), j(1.18, -1.16, -.82), j(1.08, -1.28, -1.06), j(.90, -1.32, -1.24)], (1, 0, 0), .16, (GOLD,), slim=(1, .72, .36), twin=True)
 
 
 def trunk(clay):
@@ -156,8 +157,7 @@ def gear(b, clay):
         put("Head", s)
         put("HeadGlow", g)
     put("Head", X.plate(f.at((0, -.70, .60)), (0, -1, .55), (0, -.4, -1), .15, .58, (ROSE[2], ROSE[1], ROSE[0]), .06, .42, rivets=False))
-    for s in (1, -1):                                       # the lower pair of eyes
-        put("HeadGlow", K.stone(f.at(LOWER * (s, 1, 1)), f.R @ (WAY * (s, 1, 1)), .125, LIGHT, gold))
+
     for s in (1, -1):                                       # golden cuffs over the fangs
         a, z = (f.at(q) * A((s, 1, 1)) for q in ((.255, -.865, -.80), (.285, -.95, -.93)))
         put("Jaw", K.sleeve(a, z, (0, -1, .2), .24, .24, (gold[2], gold[1], gold[2], gold[0]), ((0, -.05), (.2, .10), (.8, .10), (1, -.05))))

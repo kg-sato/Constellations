@@ -72,6 +72,10 @@ def sculpt(b, clay):
     shell(clay)
     head(b, clay)
     for name, path, r0, r1, m, down in mix.ARMS:            # ten short arms round the beak, two long ones that strike
+        if name in ("Tentacle1", "Tentacle5"):              # the uppermost pair lay before the eyes
+            path = [A(p, float) - (0, 0, .42) for p in path]
+        if name in ("Tentacle6", "Tentacle7"):              # the claws of the long arms stood before the beak
+            path = [A(p, float) - (0, 0, {"6": 1.35, "7": 1.95}[name[-1]] * w) for p, w in zip(path, (0, 0, .25, .70, .95, 1))]
         _, c, w = W.tentacle(path, r0, r1, m, 6, (1, 0, 0), .8)
         S.arm(clay, name, c, A(w) * 1.02, lambda k: down, lambda k: S.blend(FLESH, HOOD, float(np.clip((k - m * .45) / (m * .55), 0, 1)) * .75), AMBER, None, cups=(), flat=.84)      # noqa: B023
 

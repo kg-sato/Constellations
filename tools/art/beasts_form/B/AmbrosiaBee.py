@@ -74,10 +74,9 @@ def head(b, clay):
 def body(clay):
     M.bent(clay, "Body", BREAST, [(.52, .50), (.80, .76), (1.02, .92), (.90, .82), (.52, .52)], (1.0, 0, 0), HIDE)
     clay.tube("Body", [(.40, -.02, 5.02), (.84, -.10, 5.06), (1.12, -.14, 5.04)], [(.44, .42), (.44, .42), (.26, .26)], (0, 0, 1), HIDE, twin=True)
-    # the ruff: two rounds of long locks over a soft base in nearly their own colour
-    M.bent(clay, "Body", [(0, -.08, 5.08), (0, -.12, 5.46), (0, -.22, 5.84)], [(1.02, .92), (.96, .88), (.62, .60)], (1.0, 0, 0), RUFF(-.35))
-    for z, y, rx, rz, turn, long, tones in ((5.34, -.08, 1.04, .94, 0, 1.05, ((RUFF(-.35), RUFF(-.1), RUFF(.2)), (RUFF(-.45), RUFF(-.2), RUFF(.1)))), (5.70, -.16, .84, .80, 15, 1.10, ((RUFF(-.1), RUFF(.2), RUFF(.5)), (RUFF(-.2), RUFF(.1), RUFF(.4))))):
-        clay.strands("Body", (0, y, z), rx, rz, np.arange(12) * 30 + turn, long, .31, tones, back=(0, .06, -1), curl=((.50, .0, .40), (.14, .0, .34), (-.06, .0, .30)), thick=.09, slim=(1, .84, .50))
+    # the soft base of the ruff; its locks are laid by tools/art/beasts_voxel/_fix_made.py
+    M.bent(clay, "Body", [(0, -.08, 5.08), (0, -.12, 5.46), (0, -.22, 5.84)], [(.82, .74), (.78, .72), (.54, .52)], (1.0, 0, 0), RUFF(-.35))
+
     # the hind body: one piece, dark, with four broad bands of honey between golden hems
     line, size, tone = [HIND[0]], [(WIDE[0] * .9, WIDE[0] * .85)], [LOW]
     for i in (1, 3, 5, 7):
@@ -127,7 +126,7 @@ def gear(b, clay):
         up = up if up[1] > 0 else -up
         for g in ((0, 48, -48, 96, -96) if i in (3, 5) else (24, -24, 76, -76)):
             o = up * math.cos(math.radians(g)) + A((1.0, 0, 0)) * math.sin(math.radians(g))
-            size, at = .34 * r, aft(i + .35) + o * r * (.98 if g % 90 else .97)
+            size, at = .34 * r, aft(i + .35) + o * r * (1.10 if i == 7 else 1.03)
             wall = G.solid([[(x * k, y, z * k) for x, z in six(size, 30)] for k, y in ((1.0, .08), (1.0, -.09), (.74, -.09), (.70, .03))], lambda n, k: G.ink(G.GOLD, (.2, .3, .9, .2, .2)[n + 1], 1 - .06 * (k % 2)), loop=True)
             put("Tail", G.place(wall, at, o, WAY[i]))
             put("TailGlow", G.place(G.solid([[(x * .74, .02, z * .74) for x, z in six(size, 30)], [(x * .60, -.05, z * .60) for x, z in six(size, 30)], [(0, -.09, 0)]], LIGHT), at, o, WAY[i]))

@@ -53,7 +53,7 @@ def head(b, clay):
     # a dark front runs from the nose over the brow to the nape; a hare's nose, broad above and narrow below
     clay.tube("Head", [f.at(p) for p in ((0, .40, .53), (0, .0, .63), (0, -.44, .575), (0, -.80, .405), (0, -1.10, .27))], [(.20, .03), (.30, .05), (.20, .06), (.13, .05), (.08, .03)], f.R @ A((0, 0, 1.0)), STORM)
     f.form([(-1.14, .10, .245, .10, .13, .03), (-1.27, .01, .235, .07, .155, .04), (-1.34, .02, .18, .05, .12, .03)], ROSE)
-    f.add((.080, -1.365, .125), (.026, .025, .026), (0, 30, 12), PIT, twin=True, bev=0)
+    f.add((.074, -1.325, .125), (.026, .030, .026), (0, 30, 12), PIT, twin=True, bev=0)
     e = K.eye_frame(clay, "Head", f.at(EYES), LOOK, COAT)
     K.eye_blocks(e, COAT, MINT, DEEP, PIT, fall=-18, slant=-17, s=1.04)
     K.brow(f, STORM, ((.06, -.92, .38), (.20, -.76, .47), (.48, -.50, .62), (.80, -.10, .74)), .140, .105)
@@ -72,7 +72,7 @@ def head(b, clay):
         far = [np.linalg.norm(q - ROOT) for q in F.curve(path, m)]
         H.branch(clay, "Head", [f.at(q) for q in path], r * HEAD_K, lambda t: H.fade(HORN, far[min(int(t * m), m - 1)] / 2.4), (1, .84, .66, .46), m=m)       # noqa: B023
         q, d = path[-1], X.unit(path[-1] - path[-2])
-        clay.tube("HeadGlow", [f.at(q + d * k) for k in (-.38, -.20, .09)], [(r * k * HEAD_K,) * 2 for k in (.80, .74, .10)], (0, 1, 0), SNOW, twin=True)
+        clay.tube("HeadGlow", [f.at(q + d * k) for k in (-.34, -.28, -.02, .30)], [(r * k * HEAD_K,) * 2 for k in (.62, .98, .82, .06)], (0, 1, 0), SNOW, twin=True)
 
 
 def body(b, clay):
@@ -80,12 +80,7 @@ def body(b, clay):
     # the mass of the shoulders; the white breast in shaggy rows
     clay.tube("Body", [(.40, -.60, 4.06), (.74, -.78, 3.78), (.92, -.80, 3.36), (.86, -.74, 2.98)], [(.20, .10), (.44, .28), (.46, .28), (.20, .10)], (1, -.2, .3), COAT, twin=True)
     clay.tube("Body", [(0, -1.10, 3.90), (0, -1.32, 3.30), (0, -1.10, 2.62), (0, -.62, 2.14)], [(.46, .14), (.82, .28), (.72, .28), (.36, .12)], (0, -1, .3), SNOW)
-    for z, y, n, gap, long in ((2.72, -1.24, 3, .46, .86), (3.12, -1.48, 4, .42, .84), (3.52, -1.46, 3, .46, .86)):
-        for x in (np.arange(n) - (n - 1) / 2) * gap:
-            o = A((x * .5, -1, .15))
-            q = A((x, y + abs(x) * .22, z))
-            clay.lock("Body", [q, q + (x * .10, -.16, -.24 * long), q + (x * .06, -.14, -.64 * long), q + (-x * .06, .02, -1.0 * long)], o, gap * .50, .10, (SNOW, SNOW, FUR(.70)), slim=(1, .94, .50))
-    H.brush(clay, "Tail", [(0, 1.40, 1.95), (0, 1.90, 2.08), (0, 2.18, 2.44), (0, 2.22, 2.84)], (.22, .32, .32, .16), .72, ((SNOW, SNOW, SNOW),), wide=.26, n=6, rounds=3, thick=.09)
+    clay.tube("Tail", [(0, 1.40, 1.95), (0, 1.80, 2.10), (0, 2.02, 2.40), (0, 2.06, 2.70)], [(.22, .22), (.36, .34), (.36, .34), (.16, .16)], (0, 0, 1), SNOW)
 
 
 def legs(b, clay):
@@ -93,21 +88,20 @@ def legs(b, clay):
         s = 1 if tag[1] == "L" else -1
         H.jumper(clay, tag, h, k, c, (foot[0], foot[1] + .06, .30), ((.80, 1.20), .68, .42), (MINT, COAT))
         H.webfoot(clay, "Shin" + tag, foot[0], foot[1] - .02, 1.14, 1.95, .50, (STORM, STORM), BONE, spread=16, turn=3 * s, claws=1.15)
-        clay.lock("Shin" + tag, [(c[0], c[1] + .26, c[2] + .10), (c[0], c[1] + .78, c[2] + .28), (c[0], c[1] + 1.08, c[2] + .70)], (1, 0, 0), .16, .22, (DEEP,), slim=(1, .64))       # a blade of horn at the heel
-        for z0, y0, long in ((2.62, .92, 1.10), (2.06, 1.02, .90)):      # gusts of wind over the thigh
-            p = [H.hit(clay, "Leg" + tag, (0, y0 - long * t, z0 + float(np.interp(t, (0, .3, .65, 1), (0, .12, .02, -.22)))), (s, 0, .1)) + (.04 * s, 0, 0) for t in np.linspace(0, 1, 8)]
-            clay.tube("Leg" + tag, p, [(.14 * q, .09 * q) for q in (.3, .8, 1, 1, 1, .9, .6, .2)], (s, 0, .1), SNOW)
     for tag, places in ARMS.items():
         s, (h, e, w) = 1 if tag[1] == "L" else -1, (A(q, float) for q in places)
         H.boxarm(clay, "Leg" + tag, "Shin" + tag, h, e, w, (.46, .31, .27), (MINT, COAT, STORM), .30, BONE)
         d = X.unit(w - e)
-        clay.lock("Shin" + tag, [e - d * .10, e - d * .52 + (0, .04, .08), e - d * .92 + (0, .10, .26)], (0, 0, 1), .16, .16, (DEEP,), slim=(1, .60))
 
 
 def sculpt(b, clay):
     head(b, clay)
     body(b, clay)
+    n = len(clay.forms)
     legs(b, clay)
+    for m in clay.forms[n:]:                                # claws are no locks of hair: one clean piece each
+        if m.get("maker") == "lock":
+            m["maker"] = "claw"
 
 
 # ------------------------------------------------------------------------------------------------ its things, finely cut

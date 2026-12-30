@@ -48,11 +48,6 @@ def head(b, clay):
     f, j = b.head, b.jaw
     cat = K.HEADS["cat"]
     S.face(b, dict(skull=cat["skull"], cheek=cat["cheek"], jaw=cat["jaw"]), CREAM, PALE, GUM, MAW, PALE, wide=1.12, high=.96, long=1.0)
-    f.form(PADS, PALE)                                      # the whisker pads, two closed fists, with the dark roots of the bristles
-    for x, z in ((.20, -.03), (.40, .0), (.55, -.10), (.29, -.22), (.48, -.26)):
-        f.add((x, -1.665 + .08 * (x > .45), z), (.034, .045, .034), (0, 45, 0), DARK, twin=True, bev=0)
-    f.form([(-.98, .12, .34, .15, .11, .04), (-1.26, .06, .38, .22, .17, .07), (-1.58, .08, .37, .24, .18, .08), (-1.72, .13, .31, .18, .13, .05)], DARK)
-    S.nostril(f, (.105, -1.70, .22), (.055, .045), PIT)
     S.eye(b, clay, EYES, LOOK, EYE_S, CREAM, CREAM, HIDE, PIT, ((.10, -.98, .34), (.28, -.86, .48), (.60, -.54, .62), (.90, -.06, .62)), HIDE, fall=-16, slant=-14, wide=.16, thick=.11)
     S.glint(b, clay, EYES, LOOK, EYE_S, (LIGHT,) * 3)
     S.tongue(j, TONGUE, -.10, -.82, .26, -.20, "JawFace")

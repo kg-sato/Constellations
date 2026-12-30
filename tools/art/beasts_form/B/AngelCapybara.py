@@ -120,11 +120,6 @@ def body(b, clay):
     # what stands out of it: a breast in two full halves with the bone between them that carries the shield
     clay.tube("Body", [(0, -1.96, 3.36), (0, -2.24, 2.90), (0, -2.24, 2.36), (0, -1.86, 1.96)], [(.30, .14), (.42, .20), (.42, .20), (.36, .14)], (0, -1, 0), BACK)
     clay.tube("Body", [(.46, -2.08, 3.86), (.60, -2.06, 3.36), (.70, -2.04, 2.84), (.70, -1.98, 2.34), (.62, -1.62, 1.98)], [(.26, .10), (.42, .20), (.48, .25), (.46, .24), (.32, .14)], (.25, -1, 0), COAT, twin=True)
-    # hair only where it is long: a round of broad locks down the nape, a fringe under the belly, a few behind
-    clay.strands("Body", (0, -1.62, 3.34), 1.16, 1.02, range(-42, 43, 28), 1.0, .38, ((BACK, BACK),), back=(0, 1, -.42), curl=((.20, .0, .52), (.02, .02, .48)), slim=(1, .66))
-    clay.strands("Body", (0, 1.50, 2.94), 1.38, 1.12, range(-45, 46, 30), .90, .44, ((BACK, BACK),), back=(0, 1, -.30), curl=((.10, .0, .52), (-.06, .02, .48)), slim=(1, .66))
-    for i in range(4):
-        clay.hair("Body", (1.12, -.56 + .46 * i, 2.10), (.75, 0, -.65), (0, .75, -.7), .34, .46 + .06 * (i % 2), COAT, 6)
     clay.tube("Tail", [(0, 2.62, 3.00), (0, 2.92, 2.84), (0, 3.10, 2.62)], [(.19, .15), (.17, .15), (.10, .10)], (0, .3, 1), COAT)
 
 

@@ -102,9 +102,9 @@ def wings(clay):
         ring = lambda h: X.ring_of(8, o + n * h, x, np.cross(n, x), r)                                       # noqa: E731, B023
         clay.form("WingLGlow", [ring(-.145), ring(.145)], GLOW, twin=True)
         way = X.unit(ends[i] + ends[i + 1] - roots[i] - roots[i + 1])
-        for u in (.25, .75):                                # quills with ink tips that reach out below each leaf
+        for u in (.17, .50, .83):                           # quills with ink tips that reach out below each leaf, side by side as in a wing
             e = at(u, 1)
-            W.plume(clay, "WingL", e - way * .50, e + way * (1.20 + .20 * (u > .5) + .20 * (i > 2)), n, .33, (WHITE, BLACK, SOOT) if i < 5 else (SOOT, BLACK, BLACK), .055, full=.64, tip=.14, twin=True)
+            W.plume(clay, "WingL", e - way * .70 + n * .05 * (u == .5), e + way * (1.20 + .15 * (u > .3) + .20 * (i > 2)) + n * .05 * (u == .5), n, .40, (WHITE, BLACK, SOOT) if i < 5 else (SOOT, BLACK, BLACK), .055, full=.64, tip=.14, twin=True)
         e = at(.5, 0)                                       # one broad feather over each hinge, in front and behind
         for s in (1, -1):
             W.plume(clay, "WingL", e + n * .17 * s - way * .36, e + n * .20 * s + way * .80, n * s, .46, (WHITE, PEARL), .05, root=.5, tip=.24, twin=True)

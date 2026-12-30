@@ -17,15 +17,20 @@ FACE = 5.0
 CLOSE = [("ForeR", 5.4, 6, 20), ("Body", 6.4, 2, 0), ("Body", 7.4, 14, 150), ("StormC", 5.4, 14, 35), ("ArmL", 5.0, 14, 50)]
 POSE = {"ArmL": (-20, 0, 0), "ForeL": (-14, 0, 0), "ArmR": (18, 0, 0), "Head": (8, 0, 20), "Jaw": (10, 0, 0), "StormA": (0, 0, 30), "StormB": (0, 0, -30)}
 SHADE = .75
-BERG = K.fur((240, 249, 255), (160, 202, 244), (80, 126, 206), (42, 58, 142))
-SNOW, ICE, BLUE = BERG(.55), BERG(.06), BERG(-.40)
+BERG = K.fur((202, 226, 244), (88, 116, 160), (64, 82, 122), (47, 55, 84))                      # deep glacier blue in the game's light: the older ice was as pale as the sky behind it
+ICE, BLUE = BERG(.02), BERG(-.55)
+SNOW = K.fur((255, 255, 255), (222, 238, 250), (170, 198, 226), (120, 148, 188))()               # only on edges, shoulders and peaks
+FACE_ICE = K.fur((232, 244, 252), (140, 166, 198), (96, 118, 154), (64, 82, 122))()
+HAND = K.fur((156, 135, 216), (100, 82, 141), (67, 55, 99), (47, 38, 70))                       # the hands of the storm, violet as the light in their palms
+RIM = BERG(.75)
+edged = lambda tone: [tone, RIM] * 4                                                                             # noqa: E731      a stone with light on its cut edges
 NIGHT = ((74, 100, 188), (46, 64, 148), (28, 34, 96))
 DARK = ((44, 52, 122), (30, 34, 92), (18, 20, 60))
 PIT = ((26, 24, 70), (18, 16, 52), (12, 10, 34))
 LOCK = (((178, 212, 246), (128, 174, 230), (74, 112, 188)), ((236, 246, 255), (206, 228, 252), (140, 170, 222)), ((255, 255, 255), (240, 248, 255), (186, 206, 240)))
 SHARD = [(0, (34, 46, 122)), (.25, (48, 88, 176)), (.50, (92, 148, 214)), (.76, (188, 220, 248)), (1, (252, 254, 255))]
 SILVER = [(0, (62, 70, 120)), (.5, (142, 158, 206)), (1, (232, 240, 255))]
-WHIRL = [(0, (106, 114, 214)), (.35, (150, 168, 242)), (.68, (208, 224, 255)), (1, (242, 249, 255))]
+WHIRL = [(0, (67, 60, 112)), (.35, (96, 104, 166)), (.68, (160, 182, 222)), (1, (242, 249, 255))]
 GLOW = (176, 104, 255)
 HEART = A((0, -.80, 5.20))
 ARMS = {"L": ((3.95, -.35, 6.10), (4.28, -1.02, 7.72), (.10, -.12, 1), (-.25, -1, .1)), "R": ((-3.98, -.45, 5.72), (-4.45, -1.35, 7.10), (-.16, -.25, 1), (.30, -1, -.1))}
@@ -37,26 +42,22 @@ def prepare(b, clay):
     X.drop(b, "BodyGlow", lambda mid, col: 1.0 < abs(mid[0]) < 2.0 and mid[1] < -.8)        # the old cracks
     for n in ("StormA", "StormB", "StormC", "StormD"):
         K.empty(b.pet.parts[n])
-    B.face(b, clay, (0, -1.02, 7.62), 1.34, 0, (0, .10, -.20), 0, (.33, -.76, .16), (.28, -.96, .04), DARK[1], .30, .18)
+    B.face(b, clay, (0, -1.02, 7.62), 1.34, 0, (0, .10, -.20), 0, (.37, -.76, .16), (.30, -.95, .04), DARK[1], .30, .18)
 
 
 # ------------------------------------------------------------------------------------------------ the creature
 
 def head(b, clay):
     f, j = b.head, b.jaw
-    K.skull(f, ICE, rows=B.APE["skull"])
-    K.cheeks(f, ICE, rows=B.APE["cheek"])
+    K.skull(f, FACE_ICE, rows=B.APE["skull"])
+    K.cheeks(f, FACE_ICE, rows=B.APE["cheek"])
     K.jaw(j, BLUE, rows=B.APE["jaw"], wide=.96)
-    B.eyes(b, clay, ICE, BLUE, DARK, PIT, GLOW, -16, -14, .82)
+    B.eyes(b, clay, FACE_ICE, None, DARK, PIT, None, -16, -14, .84)
     B.tube(f, [(0, -.84, .28), (0, -1.02, .06), (0, -1.00, -.10)], [(.10, .06), (.17, .12), (.14, .07)], (0, -1, .1), SNOW)
-    # brows and moustache of frost, one long lock each side; the beard, a fall of ice from the jaw
+    # brows and moustache of frost, one long lock each side; the beard is laid by tools/art/beasts_voxel/_fix_made.py
     B.tube(f, [(.04, -.94, .30), (.28, -.90, .42), (.62, -.66, .54), (.96, -.24, .74)], [(.09, .07), (.17, .12), (.14, .10), (.03, .03)], (.1, -.6, 1), [LOCK[1], LOCK[1], LOCK[2]], twin=True)
     B.tube(f, [(.05, -1.02, -.14), (.32, -.98, -.20), (.60, -.82, -.38), (.76, -.66, -.74)], [(.10, .08), (.15, .11), (.12, .09), (.03, .03)], (.2, -1, .3), [LOCK[1], LOCK[1], LOCK[2]], twin=True)
-    for y, n, long, w in ((-.74, 3, 1.75, .28), (-1.00, 5, 1.50, .24)):
-        for i in range(n):
-            x = (i - (n - 1) / 2) * .25
-            p, q = j.at((x, y + .4 * x * x, -.40)), long * (1 - .75 * abs(x))
-            clay.lock("Jaw", [p, p + (x * .5, -.20, -q * .45), p + (x * .4, -.10, -q)], (.4 * x, -1, .1), w, .13, (LOCK[0], LOCK[1]) if n == 3 else (LOCK[1], LOCK[2]), slim=(1, .58))
+
     clay.tube("HeadGlow", [f.at((0, .30, -.66)), f.at((0, .36, -.24))], [(.50, .42), (.56, .48)], (0, -1, 0), (GLOW,) * 3)     # light instead of a neck
 
 
@@ -64,10 +65,10 @@ def sculpt(b, clay):
     head(b, clay)
     # hips, belly, the two cliffs of ribs, the back, a collar over the heart
     clay.tube("Body", [(0, .15, 3.22), (0, .15, 3.46), (0, .14, 3.80), (0, .14, 4.02)], [(.80, .60), (1.12, .86), (1.10, .84), (.78, .58)], (0, -1, 0), BLUE)
-    clay.tube("Body", [(0, -.92, 3.80), (0, -1.06, 4.00), (0, -1.06, 4.26), (0, -.92, 4.44)], [(.42, .26), (.62, .44), (.60, .44), (.40, .26)], (0, -1, 0), ICE)
-    clay.tube("Body", [(.86, -.20, 3.84), (.92, -.28, 4.04), (.98, -.28, 4.32), (.98, -.18, 4.50)], [(.32, .38), (.46, .58), (.46, .58), (.34, .40)], (0, -1, 0), ICE, twin=True)
-    clay.tube("Body", [(1.24, -.24, 4.36), (1.40, -.42, 4.88), (1.50, -.48, 5.80), (1.48, -.36, 6.50), (1.26, -.10, 7.02)], [(.50, .46), (.80, .86), (.92, 1.00), (.86, .90), (.52, .52)], (0, -1, 0), ICE, twin=True)
-    clay.tube("Body", [(0, .84, 4.38), (0, .98, 5.00), (0, 1.02, 6.20), (0, .70, 7.10)], [(1.05, .30), (1.72, .52), (1.90, .62), (1.20, .44)], (0, 1, 0), BLUE)
+    clay.tube("Body", [(0, -.92, 3.80), (0, -1.06, 4.00), (0, -1.06, 4.26), (0, -.92, 4.44)], [(.42, .26), (.62, .44), (.60, .44), (.40, .26)], (0, -1, 0), [edged(ICE)] * 3)
+    clay.tube("Body", [(.86, -.20, 3.84), (.92, -.28, 4.04), (.98, -.28, 4.32), (.98, -.18, 4.50)], [(.32, .38), (.46, .58), (.46, .58), (.34, .40)], (0, -1, 0), [edged(ICE)] * 3, twin=True)
+    clay.tube("Body", [(1.24, -.24, 4.36), (1.40, -.42, 4.88), (1.50, -.48, 5.80), (1.48, -.36, 6.50), (1.26, -.10, 7.02)], [(.50, .46), (.80, .86), (.92, 1.00), (.86, .90), (.52, .52)], (0, -1, 0), [edged(BLUE), edged(ICE), edged(ICE), SNOW], twin=True)
+    clay.tube("Body", [(0, .84, 4.38), (0, .98, 5.00), (0, 1.02, 6.20), (0, .70, 7.10)], [(1.05, .30), (1.72, .52), (1.90, .62), (1.20, .44)], (0, 1, 0), [edged(BLUE), edged(BLUE), SNOW])
     clay.tube("Body", [(-1.0, -.50, 6.86), (-.46, -.98, 6.74), (.46, -.98, 6.74), (1.0, -.50, 6.86)], [(.18, .16), (.30, .28), (.30, .28), (.18, .16)], (0, -.3, 1), SNOW)
     B.vein(clay, "Body", "BodyGlow", [(1.02, 0, 6.12), (1.36, 0, 5.92), (1.24, 0, 5.56), (1.62, 0, 5.30), (1.52, 0, 4.98)], .060, (GLOW,) * 3, twin=True)
     B.vein(clay, "Body", "BodyGlow", [(1.36, 0, 5.92), (1.74, 0, 6.00), (1.94, 0, 6.24)], .050, (GLOW,) * 3, twin=True)
@@ -75,12 +76,12 @@ def sculpt(b, clay):
         x = 1 if tag == "L" else -1
         e, w, sh = A(e), A(w), A((2.62 * x, .10, 6.62))
         o = A((3.05 * x, .12, 6.72))
-        clay.tube("Arm" + tag, [o + (-.08 * x, 0, -.84), o + (0, 0, -.46), o + (.02 * x, 0, .36), o + (-.04 * x, 0, .82)], [(.62, .62), (1.04, 1.04), (1.06, 1.06), (.62, .62)], (0, -1, 0), ICE)
+        clay.tube("Arm" + tag, [o + (-.08 * x, 0, -.84), o + (0, 0, -.46), o + (.02 * x, 0, .36), o + (-.04 * x, 0, .82)], [(.62, .62), (1.04, 1.04), (1.06, 1.06), (.62, .62)], (0, -1, 0), [edged(BLUE), edged(ICE), SNOW])                         # snow lies on the shoulders
         m, u = e * .72 + sh * .28 + (0, 0, -.08), X.unit(e - sh)
         clay.tube("Arm" + tag, [m - u * .52, m - u * .20, m + u * .20, m + u * .44], [(.36, .36), (.52, .52), (.52, .52), (.34, .34)], (0, -1, .2), BLUE)
         d, n = X.unit(w - e), np.linalg.norm(w - e)
-        clay.tube("Fore" + tag, [e + d * n * .16, e + d * n * .38, e + d * n * .78, e + d * n * 1.0], [(.42, .42), (.78, .74), (.86, .82), (.64, .60)], palm, ICE)
-        h = B.hand(clay, "Fore" + tag, w + d * .22, down, palm, x, 1.60, 4, .38, 1.18, (SNOW, ICE, BLUE), None)
+        clay.tube("Fore" + tag, [e + d * n * .16, e + d * n * .38, e + d * n * .78, e + d * n * 1.0], [(.42, .42), (.78, .74), (.86, .82), (.64, .60)], palm, [edged(BLUE), edged(ICE), edged(ICE)])
+        h = B.hand(clay, "Fore" + tag, w + d * .22, down, palm, x, 1.60, 4, .38, 1.18, (HAND(.40), HAND(), HAND(-.45)), None)
         b.__dict__.setdefault("hands", []).append(("Fore" + tag, h))
     # the whirl: long bands of snow that turn as they fall, each one closed piece, from violet to white
     for name, z0, z1, r0, r1, count, wide, a0, sweep in STORM:
@@ -100,7 +101,7 @@ def sculpt(b, clay):
             clay.form(name, rings, tone, k=i)
     for i in range(7):                                      # blocks that broke off and go round him
         a, r = 2 * np.pi * i / 7, (.36, .20, .28)[i % 3]
-        clay.add("Blocks", (np.sin(a) * 2.45, -np.cos(a) * 2.45, 3.15 + .55 * np.sin(2.3 * i)), (r, r * .9, r * .8), (25 * i, 14 * i, 40 * i), ICE, bev=.30 * r)
+        clay.add("Blocks", (np.sin(a) * 2.45, -np.cos(a) * 2.45, 3.15 + .55 * np.sin(2.3 * i)), (r, r * .9, r * .8), (25 * i, 14 * i, 40 * i), FACE_ICE, bev=.30 * r)
 
 
 # ------------------------------------------------------------------------------------------------ its things, finely cut

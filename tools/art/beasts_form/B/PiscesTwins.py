@@ -97,8 +97,8 @@ def head(own, q, coral):
     W.teeth(f, "HeadFace", [(.44, -.52, -.21), (.35, -.90, -.16), (.29, -1.26, -.14), (.16, -1.46, -.12)], 6, .050, .19, IVORY, grow=(.8, 1))
     W.teeth(j, "JawFace", [(.34, -.52, -.20), (.24, -.92, -.19), (.17, -1.24, -.18), (.08, -1.38, -.19)], 6, .046, .17, IVORY, down=(0, 0, 1), grow=(.8, 1))
     W.spike(clay, "HeadFace", [f.at(p) for p in ((.23, -1.32, -.08), (.27, -1.40, -.28), (.24, -1.33, -.50))], (0, -1, 0), .075 * HEAD_K, IVORY, twin=True, tip=.12)
-    barb = F.curve([(.24, -1.34, .12), (.60, -1.62, .06), (.98, -1.38, -.32), (1.20, -.85, -.30), (1.62, -.40, -.62)], 7)
-    W.tube(f, barb, [(r, r) for r in np.linspace(.062, .014, 8)], (0, 0, 1), [c["main"]] * 4 + [c["pale"]] * 3, part="HeadFace", n=4)
+    barb = F.curve([(.24, -1.34, .12), (.60, -1.62, .04), (1.02, -1.42, -.20), (1.30, -.92, -.32), (1.52, -.38, -.20), (1.64, .02, .10)], 14)      # 30 December: one sweep that ends in a point, it had been bent wire
+    W.tube(f, barb, [(r, r) for r in np.linspace(.066, .010, 15)], (0, 0, 1), [c["main"]] * 8 + [c["pale"]] * 6, part="HeadFace", n=5)
     for y, z, l in ((.10, .30, .80), (.15, -.02, .98), (.20, -.32, .70)):                                      # gills: three blades that stand out behind the cheek
         o, d, e = f.at((.44, y - .08, z)), X.unit((.85, .95, z * .9)), A((0, .3, -1.0))
         W.fin(clay, "Head", [o, o + d * l * .6, o + d * l * 1.2], [.50 * l, .64 * l, .07], np.cross(d, e), [c["deep"], c["main"], c["pale"]], m=3, thick=.26, back=e, lead=[GOLD], twin=True)

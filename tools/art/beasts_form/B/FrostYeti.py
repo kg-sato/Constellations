@@ -19,7 +19,7 @@ POSE = {"LegL": (26, 0, 0), "LegR": (-24, 0, 0), "ArmL": (-34, 0, 0), "ForeL": (
 SHADE = .75
 FUR = K.fur((248, 252, 255), (222, 234, 254), (164, 186, 236), (100, 122, 200))
 WHITE, COAT, MID = FUR(.50), FUR(.12), FUR(-.14)
-HIDE = K.fur((146, 176, 246), (88, 118, 208), (56, 78, 164), (36, 46, 112))
+HIDE = K.fur((176, 206, 255), (112, 152, 236), (74, 108, 200), (44, 62, 142))
 PALE, SKIN, DEEP = HIDE(.45), HIDE(.05), HIDE(-.40)
 NOSE = ((72, 88, 172), (54, 66, 144), (36, 42, 100))
 PIT = ((26, 24, 66), (20, 18, 52), (14, 12, 38))
@@ -72,27 +72,13 @@ def head(b, clay):
     # a square chin, tongue, tusks out of the under jaw, fangs, few square teeth
     B.tube(j, [(0, -.98, -.36), (0, -1.10, -.47), (0, -1.02, -.64)], [(.26, .07), (.24, .11), (.16, .06)], (0, -1, 0), PALE)
     j.add((0, -.50, -.255), (.25, .36, .055), (-5, 0, 0), TONGUE, part="JawFace", bev=.045)
-    B.fang(j, [(.43, -.90, -.44), (.53, -1.00, -.16), (.60, -.92, .10), (.59, -.72, .38)], .100, "JawFace", slim=(1, .86, .50))
-    B.fang(f, [(.39, -.80, -.12), (.40, -.86, -.36), (.39, -.83, -.62)], .085, "HeadFace", slim=(1, .60))
+    B.fang(j, [(.43, -.90, -.44), (.52, -1.00, -.20), (.57, -.96, .02), (.55, -.84, .20)], .095, "JawFace", slim=(1, .86, .50))
+    B.fang(f, [(.36, -.82, -.12), (.37, -.88, -.30), (.36, -.86, -.46)], .075, "HeadFace", slim=(1, .60))
     B.teeth(f, (.085, -.95, -.17), (.255, -.90, -.17), 2, -.16, .074, "HeadFace")
     B.teeth(j, (.085, -.96, -.34), (.255, -.92, -.34), 2, .16, .074, "JawFace")
     # horns of ice: one long piece each, from deep blue to white
     c = F.curve([f.at(p) for p in HORN], 7)
     clay.tube("Head", c, [(r * HEAD_K, r * HEAD_K) for r in WIDE], (0, -1, .1), [tuple(F.ramp(ICE, (i + q) / 7) for q in (1.0, .5, -.3)) for i in range(7)], twin=True, cut=.42)
-    # its hair: long locks from the brow over the crown down the nape, whiskers that spread before the shoulders, the beard
-    for line, n, x, w, tones in ((((.20, .58), (.46, .46), (.66, .04), (.76, -.44)), 5, .27, .27, (COAT, COAT, WHITE)), (((-.26, .60), (.10, .76), (.48, .68), (.78, .20)), 4, .26, .25, (COAT, COAT, WHITE)),
-                                 (((-.54, .55), (-.32, .78), (.06, .88), (.46, .78)), 5, .205, .20, (COAT, WHITE, WHITE))):
-        for i in range(n):
-            s = i - (n - 1) / 2
-            clay.lock("Head", [f.at((x * s * (1 + .12 * k), y + .05 * k * (i % 2), z + .05 * k * (i % 2) - .03 * abs(s) * k)) for k, (y, z) in enumerate(line)], (0, -.3, 1), w, .09, tones, slim=(1, .86, .56))
-    for y, z, long, w in ((.04, .30, 1.20, .30), (.06, -.06, 1.25, .28), (-.20, .34, 1.06, .26), (-.22, .0, 1.16, .26)):
-        p = f.at((.62, y, z))
-        clay.lock("Head", [p, p + A((.44, -.06, -.10)) * long, p + A((.66, -.04, -.50)) * long, p + A((.60, .02, -.98)) * long], (.6, -1, .3), w, .09, (COAT, COAT, WHITE), slim=(1, .84, .50), twin=True)
-    for y, z, long, n, tones in ((-.62, -.60, .96, 4, (MID, COAT)), (-.90, -.60, 1.02, 5, (COAT, WHITE))):
-        for i in range(n):
-            x = (i - (n - 1) / 2) * .20
-            p, q = j.at((x, y + .3 * x * x, z + .04)), long * (1 - .62 * abs(x))
-            clay.lock("Jaw", [p, p + (x * .10, -.02, -q * .5), p + (0, .08, -q)], (.35 * x, -1, 0), .19, .08, tones, slim=(1, .58))
 
 
 def body(b, clay):
@@ -102,11 +88,7 @@ def body(b, clay):
     B.belly(clay, (0, -.96, 3.20), (0, .02, 1.86), .66, PALE)
     # veins of light over the breast
     B.vein(clay, "Body", "BodyGlow", [(x, 0, z) for x, z in ((1.40, 4.24), (1.10, 4.02), (1.20, 3.76), (.90, 3.54), (.98, 3.26))], .050, (LIGHT,) * 3, twin=True)
-    # the coat of the back: five calm rows of long broad locks from the neck to the loins
-    B.pelt(clay, "Body", (((0, .70, 2.20), 1.14, .86), ((0, .46, 2.90), 1.42, 1.03), ((0, .06, 3.62), 1.72, 1.19), ((0, -.40, 4.40), 1.98, 1.25), ((0, -.82, 5.12), 1.56, 1.08)), 1.36,
-           ((COAT, WHITE), (COAT, COAT)), (0, .5, -1), n=9, reach=112)
     clay.tube("Tail", [(0, 1.42, 2.28), (0, 1.86, 2.20), (0, 2.16, 1.90)], [(.24, .22), (.24, .22), (.12, .12)], (0, .4, 1), COAT)
-    clay.strands("Tail", (0, 1.62, 2.24), .22, .22, np.arange(6) * 60, .98, .19, ((COAT, WHITE),), back=(0, .75, -.65), curl=((.35, .10, .52), (-.10, .35, .48)), thick=.07, slim=(1, .55))
 
 
 def limbs(b, clay):
@@ -115,17 +97,10 @@ def limbs(b, clay):
         x = 1 if tag == "L" else -1
         s, e, w = (A(q, float) for q in (s, e, w))
         d, u = B.arm(clay, tag, s, e, w, (.92, .66, .70, .56), furry, (COAT, COAT, SKIN), bare=False), X.unit(e - s)
-        # the coat of the arm in two rounds, on the forearm one long round that ends in the shackle, a tuft at the elbow
-        B.pelt(clay, "Arm" + tag, ((s + (e - s) * .34, .86, .86), (s - u * .38, .92, .92)), 1.34, (dark, light), u, n=8)
-        B.pelt(clay, "Fore" + tag, ((e + (w - e) * .12, .74, .74),), 1.42, (light,), d + (0, 0, 0 if x > 0 else -.12), n=8, lift=5)
-        for i in range(3):
-            g = A(((i - .2) * (.54 if x > 0 else -.44), .86 - .20 * i, 0))
-            clay.lock("Fore" + tag, [e + g * .30 + (0, 0, .34), e + g * .98 + (0, 0, -.06), e + g * 1.28 + (0, 0, -.80)], g + (0, 0, .5), .30, .09, light, slim=(1, .60))
         B.hand(clay, "Fore" + tag, w, down, palm, x, 1.42, 4, curl, long, bare, CLAW, nail=1.0 if x > 0 else 1.12)
     for tag, x, dy in (("L", 1, -.30), ("R", -1, .25)):
         h, k = A((.82 * x, .68, 2.08)), A((1.02 * x, .22 + dy * .6, 1.26))
         B.pillar(clay, tag, h, k, (1.05 * x, .38 + dy, .56), (.72, .54), furry, bare=False)
-        B.pelt(clay, "Leg" + tag, ((h * .84 + k * .16, .86, .88),), 1.42, (light,), (0, .02, -1), n=8, lift=4)
         B.foot(clay, "Leg" + tag, 1.06 * x, .06 + dy, (-.45, -.15, .15, .45), .150, SKIN, CLAW[1:], wide=.62, long=1.30, high=1.45, hook=1.25)
 
 

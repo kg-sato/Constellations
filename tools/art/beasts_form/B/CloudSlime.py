@@ -17,7 +17,8 @@ FACE, AIM = 4.6, (0, 0, 0)
 CLOSE = [("ArmL", 4.4, 8, 40), ("Body", 6.4, 12, 150), ("Crown", 5.0, 10, 30), ("Body", 5.6, 6, 0, (0, 0, -.4)), ("ArmR", 4.6, 8, -70)]
 POSE = {"ArmL": (-50, 0, 0), "ArmR": (-40, 0, 0), "Head": (6, 0, 14), "Jaw": (14, 0, 0), "Crown": (0, 0, 6)}
 SHADE = .78
-JELLY = K.fur((255, 208, 234), (255, 114, 184), (214, 44, 140), (116, 20, 104))
+JELLY = K.fur((255, 192, 226), (236, 105, 160), (164, 66, 116), (96, 36, 84))
+GLOSS = JELLY(1.0)
 CLOUD = K.fur((255, 255, 255), (234, 243, 255), (198, 216, 250), (150, 176, 228))
 PLUM = ((116, 22, 106), (92, 14, 86), (64, 8, 62))
 LIGHT = (130, 240, 255)
@@ -43,7 +44,12 @@ def prepare(b, clay):
 def cloud(clay, part, items):
     """a bank of the game's clouds: soft blocks, (place, half size, turn)"""
     for p, r, g in items:
-        clay.add(part, p, (r * 1.10, r * 1.02, r * .88), g if isinstance(g, tuple) else (0, 0, g), CLOUD(), bev=r * .30)
+        g = g if isinstance(g, tuple) else (0, 0, g)
+        clay.add(part, p, (r * 1.10, r * 1.02, r * .88), g, CLOUD(), bev=r * .30)
+        if r > .34:                                         # smaller ones swell out of the large ones: single blocks had looked like a heap of stones
+            for k, (x, y, z, q) in enumerate(((.62, -.42, .46, .66), (-.66, -.30, .24, .60), (.26, .50, .60, .62), (-.20, -.62, -.40, .58), (.70, .30, -.34, .56))):
+                if (k + len(clay.forms)) % 3:
+                    clay.add(part, A(p) + K.turn(g) @ (A((x, y, z)) * r), (r * q * 1.12, r * q, r * q * .90), (14 - 9 * k, 6 * k - 12, g[2] + 35 * k), CLOUD(.35 if z > .4 else -.45 if z < 0 else 0), bev=r * q * .30)
 
 
 def body(clay):
@@ -69,6 +75,7 @@ def arm(clay, s, tag):
     y, name, m = STEP[s], "Arm" + tag, A((s, 1, 1))
     clay.tube(name, [A(q) * m for q in ((1.45, .02, 3.36), (2.18, -.05, 3.08), (2.70, -.10 + y * .4, 2.34), (2.80, -.62 + y * .8, 1.52), (2.74, -1.02 + y, .92))], [(.60, .64), (.82, .82), (.72, .72), (.66, .66), (.74, .66)], (0, -1, 0),
               [JELLY(.20), JELLY(.10), JELLY(), JELLY(-.05)], cut=.45)
+    clay.tube(name, [clay.hit(name, A(q) * m, (.35 * s, -.9, .35)) for q in ((2.02, -.72, 3.42), (2.62, -.78, 3.02), (3.06, -.80, 2.52))], [(.08, .05), (.16, .05), (.06, .05)], (.35 * s, -.9, .35), GLOSS)      # it shines as wet jelly does
     clay.form(name, [X.square(A((2.72 * s, -1.20 + y + v, (z0 + z1) / 2)), A((1.0, 0, 0)), A((0, 0, 1.0)), hx, (z1 - z0) / 2, c) for v, z0, z1, hx, c in ((.80, .12, .94, .58, .20), (.48, .02, 1.22, .84, .26), (-.28, .02, 1.16, .88, .26), (-.60, .06, .86, .80, .22))],
               JELLY(.10))
     for x in (-.54, 0, .54):                                # three fingers in one piece each
@@ -107,10 +114,10 @@ def sculpt(b, clay):
 def gear(b, clay):
     f = b.head
     K.spark(b, f.at(EYES), f.R @ LOOK, .040)
-    lo, hi = A((2.80, -.74 - .08, 1.36)), A((2.77, -.90 - .10, 1.12))      # an iron cuff on one arm: somebody once tried to keep it
+    lo, hi = A((2.75, -.43, 1.92)), A((2.78, -.61, 1.66))                   # an iron cuff on one arm: somebody once tried to keep it
     d = X.unit(hi - lo)
-    b.put("ArmL", K.sleeve(lo - d * .06, hi + d * .06, (0, -1, 0), .72, .70, CUFF, ((0, -.05), (0, .10), (.24, .05), (.76, .05), (1, .10), (1, -.05))), studs=False)
-    o = hi + (.84, 0, -.04)
+    b.put("ArmL", K.sleeve(lo - d * .06, hi + d * .06, (0, -1, 0), .72, .72, CUFF, ((0, -.05), (0, .10), (.24, .05), (.76, .05), (1, .10), (1, -.05)), cut=.45), studs=False)
+    o = hi + (.78, 0, .06)
     b.put("ArmL", X.stud(o - (.06, 0, 0), (1, 0, 0), .11, "silver", 8), X.chain([o, o + (.10, -.02, -.36), o + (.08, -.05, -.80)], .34, .22, .045, "iron", (1, 0, 0)), studs=False)
 
 

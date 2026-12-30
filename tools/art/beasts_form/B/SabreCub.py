@@ -83,18 +83,19 @@ def body(clay):
     U.muscle(clay, "Body", [(.86, -2.10, 4.40), (1.12, -1.50, 4.66), (1.08, -.76, 4.46), (.92, -.02, 4.10)], .50, .28, (.7, 0, 1), LIGHT)
     U.muscle(clay, "Body", [(.74, 1.20, 3.82), (.84, 1.90, 3.96), (.72, 2.50, 3.76), (.46, 2.92, 3.36)], .42, .24, (.6, .1, 1), LIGHT)
     for s in (1, -1):                                       # broad stripes down the flank
-        for y, z0, z1, w in ((-.36, 4.30, 3.06, .15), (1.02, 4.00, 2.98, .15), (1.44, 3.92, 3.20, .13)):
+        for y, z0, z1, w in () if getattr(K, "VOXEL", 0) else ((-.36, 4.30, 3.06, .15), (1.02, 4.00, 2.98, .15), (1.44, 3.92, 3.20, .13)):
             stripe(clay, "Body", [(y + .06 * i, z0 + (z1 - z0) * i / 3) for i in range(4)], s, w)
     # the crest runs on over the hump, the breast hangs full of cream-coloured hair
-    for y, z, long, n in ((.46, 4.36, 1.35, 3), (-.22, 4.74, 1.60, 4), (-.94, 5.20, 1.75, 4)):
+    for y, z, long, n in () if getattr(K, "VOXEL", 0) else ((.46, 4.36, 1.35, 3), (-.22, 4.74, 1.60, 4), (-.94, 5.20, 1.75, 4)):
         clay.strands("Body", (0, y, z - .36), .52, .40, np.linspace(-66, 66, n), long, .33, ((CREST[0], CREST[1], CREST[2]), (CREST[0], CREST[1], CREST[1])), curl=((.60, -.02, .42), (.18, .16, .34), (-.02, .24, .26)), thick=.10)
-    clay.strands("Body", (0, -2.02, 3.72), .92, .62, (112, 138, 166, 194, 222, 248), 1.60, .36, ((CREAM[1], CREAM[0], CREAM[0]),), back=(0, .18, -1), curl=((.20, 0, .40), (.02, 0, .34), (-.14, 0, .26)), thick=.09)
+    if not getattr(K, "VOXEL", 0):
+        clay.strands("Body", (0, -2.02, 3.72), .92, .62, (112, 138, 166, 194, 222, 248), 1.60, .36, ((CREAM[1], CREAM[0], CREAM[0]),), back=(0, .18, -1), curl=((.20, 0, .40), (.02, 0, .34), (-.14, 0, .26)), thick=.09)
     line = [A(q, float) for q in ((0, 2.70, 3.45), (0, 3.36, 3.58), (.08, 3.92, 4.04), (.14, 4.16, 4.60))]
     clay.tube("Tail", line, [(.26, .24), (.32, .30), (.36, .34), (.16, .15)], (1, 0, 0), [CREST[1], CREST[1], CREST[0]])
     for i, r, long, tones in ((0, .26, 1.12, (CREST[1], CREST[1], CREST[2])), (1, .32, 1.12, (CREST[0], CREST[1], CREST[2]))):
         clay.strands("Tail", line[i], r, r, np.arange(6) * 60 + 30 * i, long, .26, (tones,), back=line[i + 1] - line[i], curl=((.46, -.06, .40), (.10, -.14, .34), (-.10, -.20, .26)), thick=.075)
     # amber that has grown out of its back
-    for s, y, k, seed in ((1, -.55, 1.30, 3), (-1, -1.05, 1.60, 5), (1, 1.95, .92, 8)):
+    for s, y, k, seed in () if getattr(K, "VOXEL", 0) else ((1, -.55, 1.30, 3), (-1, -1.05, 1.60, 5), (1, 1.95, .92, 8)):
         o = X.unit((np.sin(np.radians(34)) * s, 0, np.cos(np.radians(34))))
         p, dice = clay.hit("Body", (0, y, 3.9), o), np.random.default_rng(seed)
         for i, (a, long) in enumerate(((0, 1.0), (72, .66), (150, .56), (215, .72), (290, .50))):
@@ -106,15 +107,15 @@ def sculpt(b, clay):
     U.plain_eyes(b)
     head(b, clay)
     body(clay)
-    U.legs(clay, LEGS, (LIGHT, COAT, COAT, COAT, (COAT, CREAM[0])), LEG, CLAW, None, hind=1.32, toes=(-.80, -.267, .267, .80), w=.245, wide=1.02, long=1.50, high=1.44, hook=2.8,
+    U.legs(clay, LEGS, (LIGHT, COAT, COAT, COAT, (COAT, CREAM[0])), LEG, CLAW, None, hind=1.32, **(dict(toes=(-.60, -.20, .20, .60), w=.185, wide=.78, long=1.30, high=1.28, hook=2.5) if getattr(K, "VOXEL", 0) else dict(toes=(-.80, -.267, .267, .80), w=.245, wide=1.02, long=1.50, high=1.44, hook=2.8)),
            back=dict(xs=(-.42, -.14, .14, .42), w=.130, wide=.53, long=1.14, high=1.12, hook=2.1))
     for tag, (h, k, *_) in LEGS.items():
         s, h, k = 1 if tag[1] == "L" else -1, A(h), A(k)
-        for t, w in ((.18, .13), (.50, .12), (.82, .10)):
+        for t, w in () if getattr(K, "VOXEL", 0) else ((.18, .13), (.50, .12), (.82, .10)):       # in the look of the game _fix_cats.py paints the stripes: they had become brown squares
             m = h * (1 - t) + k * t
             stripe(clay, "Leg" + tag, [(m[1] + .52, m[2] + .16), (m[1] + .18, m[2] + .04), (m[1] - .22, m[2] - .08)], s, w)
     for s in (1, -1):                                       # three scars of light on the open flank, slanting back, the middle one longest
-        for i in (-1, 0, 1):
+        for i in () if getattr(K, "VOXEL", 0) else (-1, 0, 1):
             y, long = .32 + .25 * i, .74 if i else .98
             q = [clay.hit("Body", (0, y - .14, 3.66 + long / 2), (s, 0, 0)), clay.hit("Body", (0, y + .14, 3.66 - long / 2), (s, 0, 0))]
             if U.follow(clay, "Body", q, (s, 0, .10), .085, UMBER, ends=(.30, .30), thick=.045, free=True):

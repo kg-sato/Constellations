@@ -69,7 +69,7 @@ def head(b, clay):
     for i, (x, w) in enumerate(((.60, .52), (.66, .46), (.70, .38))):         # the gill cover: three large plates a side, the front one over the next
         S.scale(clay, "Head", f.at((x + .03 * (2 - i), -.10 + .26 * i, .0)), f.R @ A((1.0, -.12, 0)), f.R @ A((0, 1.0, 0)), w * HEAD_K * .62, .78 * HEAD_K, (GOLD, LACQUER, GOLD)[i], .13, 7, True, .62)
     for y, z, r in ((.62, .36, .15), (.78, -.02, .17), (.66, -.40, .14)):     # thorns of ice at its rim
-        S.horn(clay, "Head", [f.at((.70, y, z)), f.at((.96, y + .36, z * 1.35)), f.at((1.22, y + .78, z * 1.75))], f.R @ A((0, 0, 1.0)), r * HEAD_K, ICE, m=4, twin=True)
+        S.horn(clay, "Head", [f.at((.50, y - .24, z * .75)), f.at((.88, y + .22, z * 1.2)), f.at((1.22, y + .78, z * 1.75))], f.R @ A((0, 0, 1.0)), r * HEAD_K, ICE, m=4, twin=True)
     up = f.R @ A((0, -.3, 1.0))
     for path, r in ((((.28, .10, .40), (.52, .80, .86), (.74, 1.45, 1.02), (.70, 2.05, 1.46)), .19), (((.60, 1.02, .90), (.92, 1.30, 1.28), (.98, 1.42, 1.72)), .125), (((.42, .52, .68), (.40, .72, 1.10), (.34, .80, 1.42)), .115)):
         S.horn(clay, "Head", [f.at(p) for p in path], up, r * HEAD_K, (ICE[0], ICE[0], ICE[1], ICE[2]), m=5, twin=True)

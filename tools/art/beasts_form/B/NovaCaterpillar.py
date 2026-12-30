@@ -19,7 +19,7 @@ FACE = 5.0
 CLOSE = [("Neck2", 4.4, 8, 60), ("Coil", 5.0, 16, 100), ("Coil3", 4.4, 16, 150), ("Neck", 5.0, 10, 20), ("Neck3", 5.0, 14, 180)]
 POSE = {"Neck": (6, 0, 6), "Neck2": (6, 0, 6), "Neck3": (6, 0, 6), "Head": (8, 0, 10), "Jaw": (-12, 0, 0), "Coil": (0, 0, 10), "Coil2": (0, 0, 10), "Coil3": (0, 0, 10)}
 SHADE = .75
-FLESH = K.fur((255, 116, 196), (226, 44, 150), (138, 18, 106), (78, 14, 66))
+FLESH = K.fur((255, 148, 212), (206, 77, 133), (127, 49, 88), (84, 33, 62))                      # magenta in the game's light: the older tones came out as neon
 HIDE, LOW, NIGHT = FLESH(), FLESH(-.42), FLESH(-.88)
 SHELL = K.fur((255, 206, 98), (252, 142, 50), (206, 70, 38), (112, 26, 66))
 PINK, EMBER = ((255, 104, 190), (244, 62, 166), (166, 24, 116)), ((190, 40, 132), (154, 24, 112), (92, 16, 76))
@@ -29,6 +29,7 @@ GUM, PIT, GLOW = ((150, 36, 96), (112, 24, 76), (70, 14, 52)), ((56, 16, 56), (4
 SHINE = (GLOW,) * 3
 P, HEAD_K, TILT, HINGE, GAPE = A((0, -.72, 5.20)), 1.34, 9, A((0, -.28, -.26)), 24
 EYES, LOOK = A((.50, -.70, .25)), X.unit((.48, -.85, .22))
+PINCER = ((.56, -.46, -.28), (1.02, -.98, -.50), (.98, -1.46, -.60), (.52, -1.76, -.58))        # beside its mouth, not before it
 LINE = F.curve([(1.55, 4.25, .52), (1.05, 3.35, .78), (.42, 2.42, 1.02), (.08, 1.42, 1.20), (0, .50, 1.52), (0, -.10, 2.42), (0, -.10, 3.52), (0, -.46, 4.55)], 7)
 THICK = A([.52, .74, .94, 1.10, 1.22, 1.20, 1.08, .92])
 HOME = ["Coil3", "Coil2", "Coil", "Body", "Body", "Neck", "Neck2", "Neck3"]
@@ -67,6 +68,12 @@ class Ring:
 RINGS = [Ring(i) for i in range(8)]
 
 
+def elbow(hip, s, j):
+    """elbow and wrist of the arm number j from below: the upper ones hang lower on their ring and further out, or their sickles stand before its face"""
+    e = hip + A((s * (.80 + .14 * j), -.10, -.10 - .16 * j))
+    return e, e + A((s * .16, -.62, .16 - .14 * j))
+
+
 def prepare(b, clay):
     for n, p in b.pet.parts.items():
         if not n.startswith(("Sun", "Shards", "Lantern", "Lid")):
@@ -102,7 +109,7 @@ def head(b, clay):
     for path, w, rings in ((((.36, .02, .40), (.92, .14, 1.02), (1.28, -.10, 1.78), (1.02, -.74, 2.48)), .42, (.20, .32, .44, .56)), (((.58, .24, .26), (1.14, .48, .46), (1.48, .52, .96)), .23, (.36, .54))):
         side = np.cross(A(path[1]) - A(path[0]), A(path[-1]) - A(path[1]))
         M.prong(clay, "Head", [f.at(p) for p in path], f.R @ side, w * .92, w, HORN, 7, (1.06, 1, .93, .82, .64, .38, .05), rings=[(t, HORN[0 if t < .3 else 1]) for t in rings], twin=True)
-    M.prong(clay, "Head", [f.at(p) for p in ((.52, -.50, -.20), (.92, -1.10, -.34), (.78, -1.62, -.36), (.20, -1.90, -.28))], (0, 0, 1), .24, .29, (BONE,), 7, (.9, 1, .98, .84, .62, .36, .05), twin=True)
+    M.prong(clay, "Head", [f.at(p) for p in PINCER], (0, 0, 1), .18, .23, (BONE,), 7, (.9, 1, .98, .84, .62, .36, .05), twin=True)
     line = F.curve([f.at(p) for p in ((.20, .12, .60), (.42, .60, 1.35), (.80, 1.22, 1.52), (1.10, 1.70, 1.22))], 6)
     clay.tube("EarL", line, [(q, q) for q in (.14, .12, .11, .10, .09, .08, .06)], (0, 1, .1), SHELL(.1), twin=True, n=4)
 
@@ -134,9 +141,8 @@ def body(clay):
             else:                                           # an arm with a sickle
                 j = g.i - 5
                 hip = g.at(s * q * .80, -q * .34, 0)
-                e = hip + A((s * (.76 + .12 * j), -.18, -.10 + .26 * j))
-                w = e + A((s * .10, -.62 - .10 * j, .20 + .12 * j))
-                tip = w + A((-s * (.42 + .06 * j), -.72 - .16 * j, -.34 + .10 * j))
+                e, w = elbow(hip, s, j)
+                tip = w + A((-s * .30, -.78, -.42))
                 M.arm(clay, part, hip, e, w, (.26, .25, .22), (HIDE, SHELL(0), HIDE))
                 clay.lock(part, [w - (w - e) * .12, w * .6 + tip * .4 + A((s * .18, -.16, .22)), w * .28 + tip * .72 + A((s * .12, -.10, .14)), tip], (0, .2, 1), .27, .22, HORN[1:], slim=(1, .94, .52))
     d = X.unit(LINE[0] - LINE[1])
@@ -159,12 +165,12 @@ def gear(b, clay):
     K.spark(b, f.at(EYES), f.R @ LOOK, .044)
     put("Head", G.place(G.brow(.54, G.GOLD, (246, 56, 164), light=None, gem=(120, 240, 255)), f.at((0, -1.02, .54)), (0, -1, .75)))
     for s in (1, -1):                                       # the second pair of eyes
-        put("HeadGlow", K.stone(f.at((.70 * s, -.60, -.06)), f.R @ A((.70 * s, -.70, .05)), .095, GLOW, gold))
+        put("HeadGlow", K.stone(f.at((.80 * s, -.06, -.04)), f.R @ A((1.0 * s, -.35, .10)), .095, GLOW, gold))
         b.solid("Ear" + "RL"[s > 0] + "Glow", [F.gem(f.at((1.10 * s, 1.70, 1.22)), (0, -1, .3), 4, .32, .13, .15)], GLOW)
-    c = F.curve([f.at(p) for p in ((.52, -.50, -.20), (.92, -1.10, -.34), (.78, -1.62, -.36), (.20, -1.90, -.28))], 20)
+    c = F.curve([f.at(p) for p in PINCER], 20)
     for i in (5, 8):
         d = X.unit(c[i + 1] - c[i - 1])
-        M.both(b, "Head", K.sleeve(c[i] - d * .08, c[i] + d * .08, (0, 0, 1), .30, .25, ring, slope))
+        M.both(b, "Head", K.sleeve(c[i] - d * .08, c[i] + d * .08, (0, 0, 1), .235, .19, ring, slope))
     for g in RINGS:
         for m, look, w in g.hearts():                       # a heart of light in a six-sided setting
             o, z = X.unit(look), X.unit(g.t - look * (g.t @ look))
@@ -175,8 +181,7 @@ def gear(b, clay):
         if g.i > 4:                                         # a golden cuff before every sickle, a boss on the elbow
             for s in (-1, 1):
                 j = g.i - 5
-                e = g.at(s * g.q * .80, -g.q * .34, 0) + A((s * (.76 + .12 * j), -.18, -.10 + .26 * j))
-                w = e + A((s * .10, -.62 - .10 * j, .20 + .12 * j))
+                e, w = elbow(g.at(s * g.q * .80, -g.q * .34, 0), s, j)
                 put(g.part, K.sleeve(e + (w - e) * .72, e + (w - e) * .98, (0, 0, 1), .23, .23, ring, slope), X.stud(e + (s * .26, .08, 0), (s, .3, 0), .13, "gold", 6))
 
 

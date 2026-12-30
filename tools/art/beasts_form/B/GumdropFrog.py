@@ -88,7 +88,7 @@ def head(b, clay):
     H.lidlight(e, 1.36)
     K.brow(f, LIME, ((.16, -1.44, .32), (.48, -1.24, .49), (1.00, -.94, .72), (1.48, -.50, .90)), .215, .145)
     for x, y, z, r in ((.84, -.84, .78, .085), (1.12, -.64, .88, .10), (1.38, -.42, .94, .11)):
-        clay.horn("Head", [f.at(q) for q in ((x, y, z - .10), (x + .05, y + .03, z + .13), (x + .13, y + .10, z + .27))], (0, 1, 0), r, (LIME, WART), slim=(1, .60), twin=True)
+        clay.spike("Head", [f.at(q) for q in ((x, y, z - .10), (x + .05, y + .06, z + .17), (x + .13, y + .20, z + .42))], (0, 1, 0), r * 1.45, (LIME, WART), slim=(1, .70, .10), twin=True)      # 30 December: thorns, they had been little boxes
     # teeth: closed pegs above, few below, and the two tusks of the lower jaw
     peg = lambda q, a, z, w, part: clay.lock(part, [q.at(p) for p in (a, A(a) * .5 + A(z) * .5, z)], (0, -1, 0), w, w, (TOOTH,), slim=(1, .80), twin=True)      # noqa: E731
     for x, y, long in ((.15, -1.60, .22), (.44, -1.55, .27), (.74, -1.38, .22), (1.18, -.90, .24), (1.34, -.60, .20)):

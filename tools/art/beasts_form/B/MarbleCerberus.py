@@ -135,7 +135,8 @@ def sculpt(b, clay):
     body(clay)
     tail(clay)
     U.legs(clay, LEGS, (LIGHT, COAT, COAT, LOW, (LOW, LIGHT)), LEG, GOLDEN, None, toes=(-.45, -.15, .15, .45), w=.138, wide=.56, long=1.18, high=1.25, hook=2.0)
-    wounds(clay)
+    if not getattr(K, "VOXEL", 0):                          # in the look of the game _fix_cats.py lays them on: the steps had eaten them
+        wounds(clay)
 
 
 # ------------------------------------------------------------------------------------------------ its things, finely cut

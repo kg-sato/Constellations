@@ -77,15 +77,13 @@ def head(b, clay):
 
 def body(clay):
     W.trunk(clay, "Body", TRUNK, (.0, .16, .34, .52, .70, .86, 1.0), lambda t, a: UNDER if a > 100 else TOP if a < 30 else SIDE if a < 60 else SIDE2, n=12)
-    for a in (172.5, 157.5, 142.5, 127.5, 112.5, 100):      # pleats from the throat to the belly, blue in the furrows: they bend where the trunk bends
+    for a in (172.5, 157.5, 142.5, 127.5):      # pleats from the throat to the belly, blue in the furrows: they bend where the trunk bends
         q = .20 if a > 105 else .13
         W.lay(clay, "Body", TRUNK, [(t, a) for t in (.0, .16, .34, .52, .70, .86)], [(q * k, .07) for k in (.80, 1, 1, .86, .60, .22)], PLEAT, lift=.045, n=4)
     # a shoulder of ice on each side, shields down the back behind the peak
     W.lay(clay, "Body", TRUNK, [(.06, 50), (.24, 48), (.46, 46), (.70, 42)], [(.14, .06), (.44, .20), (.36, .18), (.08, .04)], LOW, lift=-.05)
     for i in range(4):
         W.lay(clay, "Body", TRUNK, [(.46 + .13 * i, 0), (.55 + .13 * i, 0), (.66 + .12 * i, 0)], [(.40 - .06 * i, .05), (.50 - .07 * i, .13), (.34 - .05 * i, .06)], (LOW, SIDE)[i % 2], both=False, lift=.05)
-    for line in (((.31, 72), (.38, 65), (.44, 71), (.52, 63)), ((.70, 66), (.77, 59), (.84, 65))):
-        W.lay(clay, "BodyGlow", TRUNK, line, [(.022, .05), (.05, .06), (.05, .06), (.022, .05)][:len(line) - 1] + [(.022, .05)], SHINE, n=4)       # a crack with gold light in it
 
 
 def limbs(clay):
