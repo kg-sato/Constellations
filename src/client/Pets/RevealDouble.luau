@@ -13,7 +13,7 @@
 --   D.Tremble(k)             0..1: the whole body shakes (a held breath, a storm to lean into)
 --   D.Face(name)             "calm" | "awe" | "laugh" | "wince" on a head that has FaceControls (nothing on a painted face)
 --   D.Step(dt)  before the camera: the place;   D.Pose(dt)  in PreSimulation: the joints
---   D.HeadAt() D.HandAt() -> world points      D.Destroy()
+--   D.HeadAt() D.HandAt(left?) -> world points      D.Destroy()
 local Players = game:GetService("Players")
 
 local Client = (script.Parent :: Instance).Parent :: Instance
@@ -177,6 +177,7 @@ function M.New(space: CFrame, folder: Instance, calm: boolean): any
 	local _, box = model:GetBoundingBox()
 	D.Height = if head then standY + root.CFrame:PointToObjectSpace(head.Position).Y + head.Size.Y * 0.6 else math.min(box.Y, 6)
 	local hand = (model:FindFirstChild("RightHand") or model:FindFirstChild("Right Arm")) :: BasePart?
+	local other = (model:FindFirstChild("LeftHand") or model:FindFirstChild("Left Arm")) :: BasePart?
 	local face = head and head:FindFirstChildOfClass("FaceControls")
 
 	-- place
@@ -269,7 +270,8 @@ function M.New(space: CFrame, folder: Instance, calm: boolean): any
 	function D.HeadAt(): Vector3
 		return if head then head.Position else (space * at).Position + V(0, D.Height * 0.88, 0)
 	end
-	function D.HandAt(): Vector3
+	function D.HandAt(left: boolean?): Vector3
+		local hand = if left then other else hand
 		return if hand then hand.Position else (space * at).Position + V(0, D.Height * 0.55, 0)
 	end
 

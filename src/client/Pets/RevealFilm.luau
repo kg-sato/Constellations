@@ -95,7 +95,7 @@
 --     collisions, its pivot at a set CFrame, in env.Folder; nil while it is not installed
 --   Sfx(key, opts), Shake(magnitude, seconds), Card("Name" | "Odds" | "Size")   sounds that loop stop by themselves at the end
 --   more hands on it: Punch(k) the lens kicks in by k and springs back; Tremble(0..1) the player shakes, Face("calm" | "awe" |
---     "laugh" | "wince"); Avatar.Head(), Avatar.Hand() WORLD points for a shot or a bolt; Set = Pets/RevealSet (Glow, Strike,
+--     "laugh" | "wince"); Avatar.Head(), Avatar.Hand(left?) WORLD points for a shot or a bolt; Set = Pets/RevealSet (Glow, Strike,
 --     Wave, Pebbles in its storm and stones; Open(u) parts the storm, Paint(group, color, k)), Stage = Pets/RevealStage (Dust,
 --     Shockwave, Bolt, GodRays), open for this film
 local ContentProvider = game:GetService("ContentProvider")
@@ -482,8 +482,8 @@ function RevealFilm.Play(p: any): any
 	env.Avatar.Head = function(): Vector3
 		return if D then D.HeadAt() else SPACE * (env.Marks.Avatar + V(0, 4.7, 0))
 	end
-	env.Avatar.Hand = function(): Vector3
-		return if D then D.HandAt() else SPACE * (env.Marks.Avatar + V(0.6, 3, 0.4))
+	env.Avatar.Hand = function(left: boolean?): Vector3
+		return if D then D.HandAt(left) else SPACE * (env.Marks.Avatar + V(0.6, 3, 0.4))
 	end
 	for name, own in { Act = "Act", Gaze = "Gaze", Wings = "Wings", Tremble = "Tremble", Face = "Face", Mark = "Mark" } do
 		env[name] = if D then D[own] else function() end

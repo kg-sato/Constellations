@@ -389,7 +389,7 @@ local SAVED_BOOSTS = {
 	{ Slot = 8, Key = "DailyLuckExpiresUnix", Sign = "pat_luck", Color = C.Gold, Title = "Daily Luck", Value = "DailyLuckAdd", Words = "luck" },
 }
 
--- "45s" / "2:41" / "1.5h" (Tap Simulator REBORN's short timers)
+-- "45s" / "2:41" / "1.5h" / "3d" (Tap Simulator REBORN's short timers)
 local function shortTime(sec)
 	sec = math.max(0, math.floor(tonumber(sec) or 0))
 	if sec < 60 then
@@ -397,7 +397,7 @@ local function shortTime(sec)
 	elseif sec < 3600 then
 		return UITheme.fmtClock(sec)
 	end
-	return string.format("%.1fh", sec / 3600)
+	return if sec >= 86400 then string.format("%dd", math.ceil(sec / 86400)) else string.format("%.1fh", sec / 3600)
 end
 HUDController.ShortTime = shortTime
 
@@ -698,53 +698,6 @@ local function hookTip(frame)
 	end)
 end
 
--- 2026-12-28 (owner: "also add on the bottom somewhere when it begins again, look at how other games do it"): the event's clock, one
--- quiet line at the lower edge of the hub, always there while the season runs and before its first day: when Frostfall begins, or how
--- long it still goes on
-local nextUp = {}
-local function buildNext(parent)
-	local g = UITheme.cluster(parent, "NextEvent", Vector2.new(0.5, 1), "stands on the lower edge (when Frostfall begins again)", 3, "fade")
-	g.Visible, g.Interactable = false, false
-	nextUp.Group = g
-	nextUp.Icon = UITheme.icon(g, "icon_frost", { Name = "Icon", ZIndex = 5 })
-	nextUp.Label = UITheme.label(g, { Name = "Text", Text = "", ZIndex = 5, Color = Color3.fromRGB(190, 236, 255), XAlign = Enum.TextXAlignment.Left, Glow = true })
-end
-local function layoutNext(mt)
-	local g, text = nextUp.Group, nextUp.Text
-	if not g then
-		return
-	end
-	local lp = Players.LocalPlayer
-	g.Visible = text ~= nil and hudMode == "Hub" and lp:GetAttribute("Training") ~= true and lp:GetAttribute("UIModalOpen") ~= true
-	if not g.Visible then
-		return
-	end
-	local h = if mt.Touch then 0.044 * mt.Soft else 0.04
-	local tw = UITheme.wide(string.gsub(text, "%d", "0"), h) + 0.3 * h -- the same width for every second
-	local w = 1.35 * h + tw
-	g.Size, g.Position = UDim2.fromScale(w, 1.4 * h), UDim2.fromScale(0.5, 0.985)
-	UITheme.placeU(nextUp.Icon, w, 1.4 * h, 0.65 * h, 0.7 * h, 1.3 * h, 1.3 * h)
-	UITheme.placeU(nextUp.Label, w, 1.4 * h, 1.35 * h + tw / 2, 0.7 * h, tw, h)
-end
-local function updateNext(now, frost)
-	if not nextUp.Group then
-		return
-	end
-	local text = nil
-	if frost.Active then
-		text = "FROSTFALL IS HERE! " .. UITheme.fmtClock(frost.EndsAt - now)
-	elseif now < frost.SeasonStarts or frost.Live and frost.NextAt < frost.SeasonEnds then
-		local left = (if now < frost.SeasonStarts then frost.SeasonStarts else frost.NextAt) - now
-		text = "FROSTFALL IN " .. (if left >= 86400 then string.format("%dd %dh", left // 86400, left % 86400 // 3600) else UITheme.fmtClock(left))
-	end
-	if text ~= nextUp.Text then
-		nextUp.Text, nextUp.Label.Text = text, text or ""
-	end
-	if lastMt then
-		layoutNext(lastMt)
-	end
-end
-
 -- inLayout: called from the layout pass (no second pass when the disc set changed)
 local function updateEvents(inLayout)
 	if not events.Group then
@@ -776,12 +729,21 @@ local function updateEvents(inLayout)
 		end
 	end
 	local F, frost = EventsConfig.Frost, EventsConfig.FrostState(now)
-	updateNext(now, frost)
 	local shown = type(st) == "table" and st.activeEvent == "Frost" and (tonumber(st.endsAtUnix) or 0) or 0 -- as long as his snow lies
 	local here = frost.Active or shown > now
-	if here or (frost.Live and frost.NextAt - now <= 60 and frost.NextAt < frost.SeasonEnds) then
-		want[9] = { World = "Frost", Color = majorById("Frost").Color, Ends = if frost.Active then frost.EndsAt elseif here then shown else frost.NextAt, Soon = not here, Title = "BOREAS", Wide = 0.5,
+	-- Frostfall's clock stands here all the time (owner, 2026-12-29: "Can you have the frostfall timer in the actual top bar instead of the
+	-- bottom?"): how long he still stays, when he comes again, and before the season's first day when it begins
+	local early = now < frost.SeasonStarts
+	if here or early or (frost.Live and frost.NextAt < frost.SeasonEnds) then
+		want[9] = { World = "Frost", Color = majorById("Frost").Color, Ends = if frost.Active then frost.EndsAt elseif here then shown elseif early then frost.SeasonStarts else frost.NextAt, Soon = not here, Title = if early then "FROSTFALL" else "BOREAS", Wide = 0.5,
+			Full = if here then F.ActiveSeconds elseif early then nil else F.CycleSeconds - F.ActiveSeconds,
 			Rows = { { string.format("%d-%d", F.Snow.PerRun, F.Snow.PerRun + F.Snow.PerClaim * F.Snow.MaxClaims), "Snowflakes a flight" }, { "Flurry, Blizzard, Borealis", "pets" } } }
+	end
+	if here ~= events.Here then
+		if events.Here ~= nil then -- he comes or goes
+			UITheme.pop(events.Slots[9].Frame, 0.3, 0.45)
+		end
+		events.Here, events.Max[9] = here, nil
 	end
 	local profile = if ctxRef and ctxRef.State then ctxRef.State.Profile else {}
 	for _, b in SAVED_BOOSTS do
@@ -825,7 +787,7 @@ local function updateEvents(inLayout)
 			key ..= i .. ","
 			-- the ring runs down from the longest time this boost has shown since it started
 			local left = if data.Ends then data.Ends - now else 1
-			events.Max[i] = math.max(events.Max[i] or 0, left)
+			events.Max[i] = math.max(events.Max[i] or 0, left, data.Full or 0)
 			slot.Label.Text = data.Text or shortTime(left)
 			slot.Tint(data.Color)
 			slot.Gauge(left / events.Max[i])
@@ -1241,7 +1203,6 @@ function layout(mt) -- assigns the forward-declared local
 		or (callBack and (mt.Touch or lp:GetAttribute("CallBackDocked") ~= true))
 	welcome.Wait = popup
 	layoutWelcome(mt)
-	layoutNext(mt)
 	local pushTop = if coach.H > 0 then coach.Top + coach.H - 0.013 else 0
 	local capBottom = math.max(events.Bottom, welcome.Bottom or 0) + 0.012 -- Day 17: banners and toasts start under the boost capsule (on a phone under the welcome card)
 	if M.LuckBanner then
@@ -1576,7 +1537,6 @@ function HUDController.Init(ctx)
 	end)
 	buildEvents(hud)
 	buildCoach(hud)
-	buildNext(hud)
 	buildWelcome(hud)
 	local luckDue = false -- a sky event has come and its luck card is on its way: the offer card waits for it
 	if M.OfferCard then

@@ -19,6 +19,8 @@ landings, reveals, sections, hub films, windows, signs). "Same as the one egg co
 | The card with the stats | "make the shop pet card that lets you view stats higher quality like the others too" | it wears the world of the card it comes from (the bundle's sky with clouds, the egg's northern lights), the pet stands in its halo, every perk is a card of the Shop with its colour and sign; the STATS button no longer lies on the wing |
 | Event rarity | "scale the capybara so its a higher rating than all pets ... Make a seperate rating for event / limiteds", "just have 1, and have like a higher tier like timeless and eternal but something more creative" | Starborn, one rarity for all nine, above the others (docs/CREATURES.md); the capybara is the highest: 400 percent, 3x in events |
 | Winter Eggs by saving up | "Make sure players are able ti get the winter eggs via saving up in events too" | one egg for 400 Snowflakes, beside its Robux price (docs/WINTER_EGG.md) |
+| Frostfall timer | "Can you have the frostfall timer in the actual top bar instead of the bottom?" | it stands on the pill in the top bar all the time: when Boreas comes, how long he stays; the line at the foot of the screen is gone |
+| The lightning he pulls (way 4 into a pet's reveal, `Pets/RevealWayRope.luau`) | "the lightning / string you pull on in the cutscenes still needs a little work" | a cord of lightning in place of the flat white strip: white core, glowing sheath in the knock's colour, arcs, forks, sparks; through both hands, a whipping end |
 
 ## For the review page (tools/review_page.py shows these first)
 
