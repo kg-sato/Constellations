@@ -11,7 +11,7 @@ M = pathlib.Path(__file__).resolve().parents[1] / "assets" / "models"
 GAME, KEEP = M / "BeastsVoxel", M / "BeastsVoxel" / "before_plates"
 # how high a boss stands in the game, in studs. Their own files say up to 28 (their films show them larger still); behind a player that hid him, the launch bar and half
 # of the hub (tools/beasts_look.py behind, 31 December). So they are the largest pets by far, but not over 20 to 21 high and 24 wide
-HIGH = dict(AuroraWyrm=20, SunScarab=15.6, SirenManatee=20, RadiantLlama=21, BlizzardTitan=18, FrozenHydra=18, AngelCapybara=16.8)
+HIGH = dict(AuroraWyrm=20, SunScarab=14.4, SirenManatee=20, RadiantLlama=21, BlizzardTitan=18, FrozenHydra=18, AngelCapybara=16.8)
 have = {f.stem: f for d in ("BeastsPlates", "BeastsBoss") for f in (M / d).glob("*.glb")}
 want = sys.argv[1:]
 if not want:
