@@ -3,7 +3,8 @@
 -- eight beams; they open like an umbrella and fall over the plain, past him and over the lens, and where they lie the plain
 -- becomes a wheel of eight colours. The wheel folds up round the player like a flower at night:
 -- inside, every wall is a mirror and seven more of him do what he does. He puts his hand to his own. Then the colours run out,
--- a diamond closes round the pet, and when it bursts the walls fall open on a world of white light.
+-- a diamond as tall as a tower closes round a dark shape, and when it bursts the walls fall open on a world of white light, and the pet stands
+-- over us: from there on we see with his eyes (LookUp).
 local Kit = require(script.Parent:WaitForChild("RareWorldKit")) :: any
 local FXKit = Kit.FX
 local T = FXKit.T
@@ -18,9 +19,10 @@ local PLAN = Kit.Plan({
 	{ "mirror", 2.5 },
 	{ "touch", 1.5 },
 	{ "drain", 0.8 },
-	{ "diamond", 2.7, 2.4 },
-	{ "face", 1.1 },
-	{ "hero", 2.7, 2.6 },
+	{ "diamond", 2.7, 2.3 },
+	{ "bend", 1.4, 1.0 },
+	{ "roar", 1.4 },
+	{ "hero", 2.3, 2.5 },
 	{ "two", 4.7, 3.35 },
 })
 local AT = PLAN.At
@@ -36,8 +38,8 @@ local PEARL = RGB(176, 178, 210) -- what the colours fade to once the walls lie 
 local RIDE = { { 0, 0.06 }, { AT.mirror, 0.3 }, { AT.touch, 0.05 } }
 
 -- his moves in this world: he sits down cross-legged under the glass sky, bends over backwards under its beams, holds the closing walls up, lies
--- on his back with his images and opens and shuts like a flower, meets himself palm to palm, wilts with the colours, and turns a cartwheel as they
--- come back (the signs of the angles: Flight/BodyPose)
+-- on his back with his images and opens and shuts like a flower, meets himself palm to palm, and wilts with the colours
+-- (the signs of the angles: Flight/BodyPose)
 local BodyPose = require(script.Parent.Parent.Parent:WaitForChild("Flight"):WaitForChild("BodyPose")) :: any
 local function K(x: number, y: number?, z: number?): Vector3
 	return V(x, y or 0, z or 0) * math.rad(1)
@@ -48,7 +50,6 @@ BodyPose.POSES.prismHold = { Waist = K(4), Neck = K(10), LArm = K(152, 0, -34), 
 BodyPose.POSES.prismRay = { Root = K(90), RootDrop = V(0.9), Neck = K(0), LArm = K(0, 0, -20), RArm = K(0, 0, 20), LLeg = K(0, 0, 2), RLeg = K(0, 0, -2) }
 BodyPose.POSES.prismPalm = { Waist = K(-14), Neck = K(8), LArm = K(94, 0, 4), RArm = K(94, 0, -4), LElbow = K(6), RElbow = K(6), LLeg = K(26, 0, -5), RLeg = K(-18, 0, 6), LKnee = K(-34), RKnee = K(-8) }
 BodyPose.POSES.prismWilt = { RootDrop = V(-0.04), Waist = K(-42), Neck = K(-30), LArm = K(40, 0, -3), RArm = K(40, 0, 3), LElbow = K(4), RElbow = K(4), LLeg = K(30, 0, 5), RLeg = K(26, 0, -5), LKnee = K(-56), RKnee = K(-50) }
-BodyPose.POSES.prismStar = { Waist = K(8), Neck = K(16), LArm = K(0, 0, -132), RArm = K(0, 0, 132), LLeg = K(0, 0, -36), RLeg = K(0, 0, 36) }
 BodyPose.POSES.prismSleeve = { Waist = K(-6), Neck = K(-18), LArm = K(40, 0, -26), RArm = K(40, 0, 26), LElbow = K(40), RElbow = K(40), LLeg = K(4, 0, -7), RLeg = K(4, 0, 7), LKnee = K(-8), RKnee = K(-8) }
 BodyPose.REACTIONS.prismGaze = { Loop = 1, { "prismSit", 0.5, Add = { Waist = K(0, 0, 6), Neck = K(0, 0, 8) } }, { "prismSit", 0.6, Add = { Waist = K(0, 0, -6), Neck = K(0, 0, -8) } } }
 BodyPose.REACTIONS.prismLimbo = { Loop = 2, { "prismArch", 0.26, "out" }, { "prismArch", 0.15, Hop = 0.12, Add = { Root = K(0, 0, 7), LLeg = K(12), RLeg = K(-6), LArm = K(0, 0, 12), RArm = K(0, 0, 12) } }, { "prismArch", 0.15, Hop = 0.12, Add = { Root = K(0, 0, -7), LLeg = K(-6), RLeg = K(12), LArm = K(0, 0, -12), RArm = K(0, 0, -12) } } }
@@ -57,9 +58,6 @@ BodyPose.REACTIONS.prismCarry = { Loop = 3, { "prismHold", 0.35, "out", Hold = 0
 BodyPose.REACTIONS.prismFlower = { Loop = 1, { "prismRay", 0.42, Move = V(0, 1.2, 0), Add = { LArm = K(0, 0, -112), RArm = K(0, 0, 112), LLeg = K(0, 0, -34), RLeg = K(0, 0, 34) } }, { "prismRay", 0.42, Move = V(0, 1.2, 0) } }
 BodyPose.REACTIONS.prismMeet = { { "prismPalm", 0.5, Add = { LArm = K(-60, 0, -10), RArm = K(-60, 0, 10), LElbow = K(70), RElbow = K(70), Waist = K(12) } }, { "prismPalm", 0.34 }, { "prismPalm", 0.4, Add = { Neck = K(0, 0, 18), Waist = K(-4) } } }
 BodyPose.REACTIONS.prismFade = { { "prismWilt", 0.6 } }
-BodyPose.REACTIONS.prismWheel = { { "prismStar", 0.16, "out", Add = { Root = K(0, -78) } }, { "prismStar", 0.8, Hop = 1.7, Move = V(0, 0, 2.6), Add = { Root = K(0, -78, -360) } }, { "prismStar", 0.001, Move = V(0, 0, 2.6), Add = { Root = K(0, -78) } },
-	{ "prismSleeve", 0.12, "in", Move = V(0, 0, 2.6), Add = { Root = K(0, -78), RootDrop = V(0.12), LLeg = K(26), RLeg = K(26), LKnee = K(-46), RKnee = K(-46) } }, { "prismSleeve", 0.24, Move = V(0, 0, 2.6), Add = { Root = K(0, -50) } } }
-BodyPose.REACTIONS.prismCheck = { { "prismSleeve", 0.16, "out", Hold = 0.14, Add = { Neck = K(0, 42), Waist = K(0, 12), LArm = K(22, 0, -20) } }, { "prismSleeve", 0.18, "out", Hold = 0.14, Add = { Neck = K(0, -42), Waist = K(0, -12), RArm = K(22, 0, 20) } }, { "prismSleeve", 0.22, "over", Add = { Neck = K(30), Waist = K(16), LArm = K(-46), RArm = K(-46) } } }
 
 local World = { Length = PLAN.Length, Short = PLAN.Short, Settle = AT.two, SettleShort = PLAN.AtShort.two }
 
@@ -118,7 +116,10 @@ function World.Prepare(env: any)
 		r.shards[i] = { p = set:Piece(if i % 2 == 0 then "ShardWide" else "ShardLong", { Scale = 0.18 + 0.42 * Kit.rnd(i, 8), Color = HUE[(i - 1) % 8 + 1]:Lerp(WHITE, 0.25), Alpha = 0.1 }), dir = V(math.cos(a) * math.cos(e), math.sin(e), math.sin(a) * math.cos(e) + 0.25).Unit, v = 34 + 70 * Kit.rnd(i, 9),
 			spin = V(Kit.rnd(i, 10) - 0.5, Kit.rnd(i, 11) - 0.5, Kit.rnd(i, 12) - 0.5) * 11 }
 	end
-	r.gem = math.max(env.PetSize.X, env.PetSize.Z, env.PetSize.Y) * 1.75 / 88
+	-- (looked up at every film: a test puts a newer one in)
+	r.up = (require((script.Parent :: Instance):FindFirstChild("LookUp") :: ModuleScript) :: any).New(env, set, PLAN, {
+		Shots = { birth = "diamond", bend = "bend", roar = "roar", hero = "hero" }, Snap = 1.45, Deep = RGB(34, 36, 80), Night = 1, Rim = RGB(214, 236, 255), Key = RGB(240, 244, 255), Bright = 0.6, Dust = FXKit.cs(RGB(214, 218, 240), RGB(140, 146, 186)) })
+	r.gem = math.max(env.PetSize.X, env.PetSize.Z, env.PetSize.Y) * r.up.K * 1.5 / 88 -- (it holds the giant)
 	r.diamond = set:Piece("Diamond", { Scale = r.gem, Alpha = 0.42, Color = RGB(214, 232, 255) })
 	r.pane = set:Piece("Facet", { Scale = 0.17, Alpha = 0.55, Color = RGB(206, 232, 255) })
 	r.beam = set:Ribbon(V(0, 0, 0), V(0, 240, 0), V(0, 500, 0), V(0, 760, 0), { Texture = Kit.Ray, Width = math.max(env.PetSize.X, 9) * 1.3, WidthEnd = 40, Bright = 0.5, Segments = 8, Face = true, Root = true, Color = ColorSequence.new(RGB(206, 220, 255), RGB(196, 170, 255)) })
@@ -143,7 +144,6 @@ function World.Prepare(env: any)
 	})
 	set:Burst("Meet", { { n = 8, spec = { tex = T.shard, life = NumberRange.new(0.5, 0.9), size = FXKit.seq({ 0.3, 0.5, 0 }), alpha = FXKit.fade(0, 0.05, 0.4), speed = NumberRange.new(5, 14), drag = 2, spin = NumberRange.new(-300, 300), color = FXKit.cs(RGB(190, 230, 255)) } },
 		{ n = 18, spec = { tex = T.star4, life = NumberRange.new(0.5, 1.2), size = FXKit.seq({ 0, 0.4, 0 }), alpha = FXKit.fade(0, 0.1, 0.4), speed = NumberRange.new(3, 11), drag = 2, brightness = 2 } } })
-	set:Burst("Land", FXKit.recipe.impact(8, 0.7))
 	r.glitter = set:Stream("Glitter", V(110, 40, 90), { tex = T.twinkle, book = "loop", life = NumberRange.new(1.6, 3.2), size = FXKit.seq({ 0, 0.9, 0 }), alpha = FXKit.fade(0, 0.2, 0.4), speed = NumberRange.new(0.3, 1.6), accel = V(0, -0.8, 0), shape = Enum.ParticleEmitterShape.Box,
 		color = ColorSequence.new({ ColorSequenceKeypoint.new(0, HUE[1]), ColorSequenceKeypoint.new(0.25, HUE[3]), ColorSequenceKeypoint.new(0.5, HUE[5]), ColorSequenceKeypoint.new(0.75, HUE[6]), ColorSequenceKeypoint.new(1, HUE[8]) }), brightness = 1.6 })
 	Kit.Preload(env, { "Prism" }, { "RimSupreme" })
@@ -154,23 +154,11 @@ end
 function World.Film(env: any, short: boolean)
 	local A, P, C = env.Marks.Avatar, env.Marks.Pet, env.Marks.Cloud
 	local set, r = env.Rare.set, env.Rare
-	local toPet = (V(P.X, 0, P.Z) - V(A.X, 0, A.Z)).Unit
 	local h = env.Avatar.Height
 	local face = env.Dist(2.8, 70, 0.62)
-	local mid = Kit.PetMid(env)
-	local gem = 88 * r.gem
 	local two, twoLook = Kit.Two(env, 4, -4.3, 31, Kit.Room(env))
-	-- the world swells: the lens draws back and grows longer at the same rate, so the pet stays as large as it was and the glass star
-	-- behind it opens up until it fills the picture
-	local near, mark = Kit.Hero(env, 14, 0.8, 24, 0.46)
-	local long = math.min(54, 28 * 24 / (near - mark).Magnitude) -- from farther than 28 studs the edge of the plate would stand in the picture
-	local hero0, heroLook0 = Kit.Hero(env, 17, 0, 0.41 * long, 0.44)
-	local hero1, heroLook1 = Kit.Hero(env, 14, 0.8, long, 0.46)
-	local face0, faceLook = Kit.Face(env, V(6.2, -1.3, 5.2), 70, 0.54, V(0, 0.1, 0))
-	local face1 = Kit.Face(env, V(5.2, -1.4, 5.6), 70, 0.62)
-	r.behind = { face = CFrame.lookAt(A, A - V(5.7, 0, 5.4)) * CFrame.new(0, -20, 58), hero = Kit.Behind(env, hero1, hero0), two = Kit.Behind(env, two) } -- the fan of colours stands behind the player's head, then behind the pet's
+	r.behind = { two = Kit.Behind(env, two) } -- the star of glass stands behind the giant, then behind the two
 	r.far = (two - P).Magnitude
-	local gd = env.Dist(gem, 27, 0.6)
 	local cues: { any } = {
 		{ "dive", 0, Sky = "Prism", Sfx = "WhooshBig", Act = { "prismGaze", 0.4 }, Gaze = false, Light = { { Brightness = 1.8, Ambient = RGB(140, 154, 206), OutdoorAmbient = RGB(178, 194, 246), AtmosphereDensity = 0.12 }, 0.25 } },
 		{ "dive", 1.15, Only = "Whole", Sfx = "WhooshBig", Opts = { Volume = 0.5 } }, -- the storm shuts over the lens again
@@ -222,23 +210,16 @@ function World.Film(env: any, short: boolean)
 			env.AvatarAt(CFrame.lookAt(A, A + V(1, 0, -0.15)))
 		end },
 		{ "drain", 0.1, Sfx = "Hush", Opts = { For = 1.3, To = 0.02 } }, -- the sound leaves with the colours, until the diamond shuts
-		{ "diamond", 0, Sfx = "RiserReverse", Land = { "diamond", 1.4 }, Do = function()
-			env.PetAt(CFrame.lookAt(P, P + V(-0.3, 0, 1)))
-			env.PetShow(true)
-			env.PetBlack(true, RGB(214, 236, 255))
-			env.PetPose("sit", 1.4)
-		end, Light = { { Brightness = 1.1, Ambient = RGB(104, 114, 160), OutdoorAmbient = RGB(134, 146, 200) }, 0.2 } },
+		{ "diamond", 0, Sfx = "RiserReverse", Land = { "diamond", 1.4 }, Light = { { Brightness = 1.1, Ambient = RGB(104, 114, 160), OutdoorAmbient = RGB(134, 146, 200) }, 0.2 } },
 		{ "diamond", 0, Loose = true, Do = function()
 			env.Cloud.Pop(1)
 		end },
 		{ "diamond", 0.5, Sfx = "HitGlass", Shake = { 1.2, 0.5 } },
 		{ "diamond", 1.4, Loose = true, Flash = { WHITE, 0.55 }, Sfx = "HitGlass", Opts = { Speed = 0.7, Volume = 1.3 }, Shake = { 2.6, 0.9 }, Do = function()
-			set:Fire("Shatter", mid)
+			set:Fire("Shatter", r.up.Mid)
 		end },
 		{ "diamond", 1.4, Sfx = "HitBraam", Gap = true },
-		{ "diamond", 1.45, Act = { if env.Calm then "prismSleeve" else "prismWheel", 0.1 }, Do = function()
-			env.PetBlack(false)
-			env.PetPose("perk", 1.4)
+		{ "diamond", 1.45, Do = function()
 			env.Cloud.Hide()
 			r.open = true
 		end, Light = { { Brightness = 1.35, Ambient = RGB(100, 104, 130), OutdoorAmbient = RGB(132, 138, 168) }, 0.25 } },
@@ -250,16 +231,7 @@ function World.Film(env: any, short: boolean)
 			end
 			set:FireAll("Fall", ring)
 		end },
-		{ "face", 0, Act = { "prismCheck", 0.16 }, Do = function()
-			env.Face("laugh")
-			env.AvatarAt(CFrame.lookAt(A, A + (toPet + V(0, 0, 0.7)).Unit))
-		end },
-		{ "face", 0.62, Gaze = function()
-			return mid
-		end },
-		{ "hero", 0, Do = function()
-			env.AvatarAt(CFrame.lookAt(A, A + (toPet + V(0, 0, 0.5)).Unit))
-		end },
+		{ "roar", 0.5, Loose = true, Flash = { WHITE, 0.3 } },
 		{ "hero", 0.7, Sfx = "PetJoy" },
 	}
 	for i = 1, 8 do -- each beam lands with its own note, each eighth of the wheel lights with its own
@@ -268,9 +240,8 @@ function World.Film(env: any, short: boolean)
 	for i = 1, 8 do
 		table.insert(cues, { "wheel", 0.15 + i * 0.2, Sfx = "CrystalRing", Opts = { Volume = 0.5, Speed = 0.75 + i * 0.1 }, Shake = { 0.25, 0.15 } })
 	end
-	local x = env.Either(1, -1)
-	return PLAN:Film(env, short, {
-		Cards = "hero",
+	local film = {
+		Cards = if short then "hero" else "roar",
 		Faces = true,
 		Bed = "BedVoid",
 		Music = { "CueFusion", "diamond", 1.45 },
@@ -282,14 +253,12 @@ function World.Film(env: any, short: boolean)
 			mirror = { Cam = { V(0, 103, 11.5), V(0, 77, 8.6) }, Look = V(0, 0, 0), Mm = 27, Roll = { -10, 56 }, Ease = "InOut" },
 			touch = { Cam = { V(1.6, h * 0.8, 14 + face * 1.7), V(0, h * 0.8, 14 + face * 1.35) }, Look = V(0, h * 0.76, 14), Mm = 65, Soft = 0.5, Hand = 0.08 },
 			drain = { Cam = { C + V(-14, 5, 40), C + V(-11, 4, 35) }, Look = C + V(-2, -1, 0), Mm = 30, Ease = "Linear" },
-			diamond = { Cam = { mid + V(5 * x, 1.5, gd * 0.82), mid + V(-4 * x, 2.5, gd * 1.2) }, Look = { mid, mid + V(0, 3, 0) }, Mm = { 29, 24 }, Hand = 0.2 },
-			face = { Cam = { face0, face1 }, Look = faceLook, Mm = 70, Soft = 0.6, Hand = 0.1 },
-			hero = { Cam = { hero0, hero1 }, Look = { heroLook0, heroLook1 }, Mm = { 0.41 * long, long }, Ease = "InOut", Hand = 0.06 },
 			two = { Cam = { two + V(-4, 0.4, 0), two }, Look = twoLook, Mm = 31, Ease = "Out", Hand = 0.05 },
 		},
-		Slow = { { "diamond", 1.36, Speed = 0.2, For = 1.5, In = 0.08, Out = 0.12 } },
 		Cues = cues,
-	})
+	}
+	r.up.Dress(film)
+	return PLAN:Film(env, short, film)
 end
 
 function World.Step(env: any, film: any, dt: number)
@@ -298,7 +267,7 @@ function World.Step(env: any, film: any, dt: number)
 	local w, shot = PLAN:Now(film, env.Short, dt)
 	local P, C = env.Marks.Pet, env.Marks.Cloud
 	set:Clock(film.Speed)
-	local mid = Kit.PetMid(env)
+	local mid = r.up.Mid
 
 	-- the shard of light the camera follows down
 	local drop = Kit.lerp(300, C.Y, Kit.into(w, 0, AT.dive + 1.95, 1.7))
@@ -473,7 +442,7 @@ function World.Step(env: any, film: any, dt: number)
 			local a = f.a + w * 0.16
 			local up = Kit.back(w, SNAP + 0.5 + i * 0.06, SNAP + 1.2 + i * 0.06, 1.2)
 			set:Size(f.p, V(0.9, 1, 1) * 0.86 * math.max(up, 0.02))
-			set:Put(f.p, (r.behind[shot] or CFrame.new(P)) * CFrame.new(0, if shot == "hero" then 13 else 34, -118 - (i % 2) * 3) * CFrame.Angles(0, 0, a) * CFrame.new(0, 5, 0))
+			set:Put(f.p, (r.behind[shot] or CFrame.new(P)) * CFrame.new(0, if shot == "two" then 34 else 86, -118 - (i % 2) * 3) * CFrame.Angles(0, 0, a) * CFrame.new(0, 5, 0))
 		else
 			set:Hide(f.p)
 		end
@@ -482,25 +451,22 @@ function World.Step(env: any, film: any, dt: number)
 		local t = w - SNAP + 0.04
 		if t > 0 and t < 1.9 then
 			local gone = (1 - math.exp(-t * 1.5)) / 1.5
-			set:Put(s.p, CFrame.new(mid + s.dir * (5 + s.v * gone * 2) - V(0, 16 * t * t, 0)) * CFrame.Angles(s.spin.X * t, s.spin.Y * t, s.spin.Z * t))
+			set:Put(s.p, CFrame.new(mid + s.dir * (12 + s.v * gone * 3) - V(0, 16 * t * t, 0)) * CFrame.Angles(s.spin.X * t, s.spin.Y * t, s.spin.Z * t))
 		else
 			set:Hide(s.p)
 		end
 	end
-	set:Put(r.beam, CFrame.new(P + V(0, -30, -7)))
+	set:Put(r.beam, CFrame.new(P + V(0, -30, if shot == "two" then -7 else -90)))
 	set:Unroll(r.beam, if r.open then Kit.smooth(w, SNAP, SNAP + 0.35) else 0) -- all the colours are one white beam again; then it dims
 	r.beam.Beam.Brightness = Kit.lerp(0.8, 0.14, Kit.smooth(w, SNAP + 0.35, SNAP + 1.1))
 
 	-- coloured light that slides over his face
 	for i, l in r.lamps do
-		local gem = w >= AT.diamond and w < SNAP
-		local on = gem or shot == "face" or shot == "split" or shot == "touch"
+		local on = shot == "split" or shot == "touch"
 		local a = w * 1.7 + i * 2.1
 		local head = Kit.Head(env)
 		if shot == "touch" then
 			head = V(0, env.Avatar.Height * 0.8, 14)
-		elseif gem then
-			head = Kit.PetMid(env)
 		end
 		set:Put(l, CFrame.new(head + V(math.sin(a) * 5, 1.5 + math.cos(a * 0.7) * 2, 4.5)))
 		l.Light.Brightness = if on then 1 else 0
@@ -510,6 +476,7 @@ function World.Step(env: any, film: any, dt: number)
 	-- crystals grow out of the film's black bars where the beams land, reach in as the wheel shuts, and go with the colours
 	local grown = Kit.back(w, AT.split + 0.8, AT.split + 1.5) * (1 - Kit.into(w, AT.drain + 0.05, AT.drain + 0.55, 2)) + Kit.back(w, SNAP, SNAP + 0.45, 2.2)
 	set:Grow(0.95 * grown + 0.6 * Kit.smooth(w, AT.fold + 0.4, AT.fold + 2.2) * (1 - Kit.smooth(w, AT.touch, AT.touch + 0.5)), Kit.Ride(w, RIDE))
+	r.up.Step(w, shot, dt)
 	set:Flush()
 end
 

@@ -2,7 +2,7 @@
 -- Eternal: time. A pebble lifts off the ground in ticks; then everything runs backwards: rubble flies up, the crater heals, the
 -- fallen temple stands again, the storm un-breaks, only the player goes on as before. The healed ground is a clock face, rings and hands as tall as mountains
 -- turn behind it, every move of the player leaves an after-image. At twelve it stops. Then time slams forward, and the pet
--- arrives out of all its hours at once.
+-- arrives out of all its hours at once, over us, as tall as the clock's hands: from there on we see with his eyes (LookUp).
 local Kit = require(script.Parent:WaitForChild("RareWorldKit")) :: any
 local FXKit = Kit.FX
 local T = FXKit.T
@@ -15,14 +15,14 @@ local PLAN = Kit.Plan({
 	{ "rings", 2.8 },
 	{ "echo", 1.5 },
 	{ "stop", 0.9 },
-	{ "slam", 2.4, 2.1 },
-	{ "face", 1.3 },
-	{ "hero", 2.6, 2.6 },
+	{ "slam", 2.3, 2.0 },
+	{ "bend", 1.4, 1.0 },
+	{ "roar", 1.4 },
+	{ "hero", 2.1, 2.5 },
 	{ "two", 4.8, 3.35 },
 })
 local AT = PLAN.At
 local SNAP = AT.slam + 1.2
-local TICK = 0.38 -- the lens's own seconds round the pet
 local CRIMSON, HOT, GOLD = Color3.fromRGB(255, 70, 74), Color3.fromRGB(255, 214, 160), Color3.fromRGB(255, 190, 96)
 
 -- where the great clock stands at second w: turns, backwards below zero, whole numbers at twelve
@@ -42,7 +42,7 @@ local function clock(w: number): number
 end
 
 -- his moves in this world, all of them in ticks: he comes up with the pebble like a hand of a clock, walks on while all runs backwards, tells the
--- hours with his arms, taps at his wrist as at a watch that has stopped, and hurries to catch up with time (the signs of the angles: Flight/BodyPose)
+-- hours with his arms, and taps at his wrist as at a watch that has stopped (the signs of the angles: Flight/BodyPose)
 local BodyPose = require(script.Parent.Parent.Parent:WaitForChild("Flight"):WaitForChild("BodyPose")) :: any
 local function K(x: number, y: number?, z: number?): Vector3
 	return V(x, y or 0, z or 0) * math.rad(1)
@@ -53,8 +53,6 @@ BodyPose.POSES.hourStepR = { Waist = K(-4, -6), LArm = K(38, 0, -6), RArm = K(-3
 BodyPose.POSES.hourUp = { Waist = K(24), Neck = K(30), LArm = K(-24, 0, -14), RArm = K(-24, 0, 14), LElbow = K(6), RElbow = K(6), LLeg = K(-4, 0, -5), RLeg = K(-4, 0, 5) }
 BodyPose.POSES.hourDial = { Waist = K(2), Neck = K(4), LArm = K(0, 0, -158), RArm = K(0, 0, 22), LElbow = K(2), RElbow = K(2), LLeg = K(0, 0, -4), RLeg = K(0, 0, 4) }
 BodyPose.POSES.hourWatch = { Root = K(0, -44), Waist = K(-8), Neck = K(-24, 12), LArm = K(14, -60, -6), RArm = K(30, 50), LElbow = K(88), RElbow = K(92), LLeg = K(6, 0, -6), RLeg = K(6, 0, 6), LKnee = K(-10), RKnee = K(-10) }
-BodyPose.POSES.hourBrake = { Root = K(28), Waist = K(-20), Neck = K(-4), LArm = K(92, 0, -14), RArm = K(92, 0, 14), LElbow = K(8), RElbow = K(8), LLeg = K(22, 0, -9), RLeg = K(8, 0, 9), LKnee = K(-8), RKnee = K(-14) }
-BodyPose.POSES.hourDaze = { RootDrop = V(-0.08), Waist = K(-8), Neck = K(-8), LArm = K(12, 0, -26), RArm = K(12, 0, 26), LElbow = K(24), RElbow = K(24), LLeg = K(8, 0, -9), RLeg = K(-4, 0, 9), LKnee = K(-14), RKnee = K(-6) }
 BodyPose.REACTIONS.hourRise = { { "hourBent", 0.08, "over", Hold = 0.22 }, { "hourBent", 0.06, "over", Hold = 0.24, Add = { Waist = K(14), Neck = K(0, 0, -24), LArm = K(-16), RArm = K(-16), LLeg = K(-8), RLeg = K(-8), LKnee = K(12), RKnee = K(12) } }, { "hourBent", 0.06, "over", Hold = 0.24, Add = { Waist = K(30), LArm = K(-34), RArm = K(-34), LLeg = K(-18), RLeg = K(-18), LKnee = K(27), RKnee = K(27) } },
 	{ "hourBent", 0.06, "over", Hold = 0.24, Add = { Waist = K(46), Neck = K(4, 0, -24), LArm = K(-54), RArm = K(-54), LLeg = K(-28), RLeg = K(-28), LKnee = K(42), RKnee = K(42) } }, { "hourBent", 0.06, "over", Add = { Waist = K(60), Neck = K(10), LArm = K(-70, 0, -10), RArm = K(-70, 0, 10), LLeg = K(-36), RLeg = K(-36), LKnee = K(50), RKnee = K(50) } } }
 BodyPose.REACTIONS.hourWalk = { Loop = 1, { "hourStepL", 0.24 }, { "hourStepR", 0.24 } }
@@ -62,8 +60,6 @@ BodyPose.REACTIONS.hourHands = { Loop = 1, { "hourDial", 0.05, "over", Hold = 0.
 	{ "hourDial", 0.05, "over", Hold = 0.07, Add = { LArm = K(0, 0, 136), RArm = K(0, 0, 136) } }, { "hourDial", 0.05, "over", Hold = 0.07, Add = { LArm = K(0, 0, 102), RArm = K(0, 0, 102) } }, { "hourDial", 0.05, "over", Hold = 0.07, Add = { LArm = K(0, 0, 68), RArm = K(0, 0, 68) } }, { "hourDial", 0.05, "over", Hold = 0.07, Add = { LArm = K(0, 0, 34), RArm = K(0, 0, 34) } } }
 BodyPose.REACTIONS.hourSelf = { { "hourWatch", 0.16, "out", Add = { RArm = K(20, -4), RElbow = K(16) } }, { "hourWatch", 0.06, "in" }, { "hourWatch", 0.08, Add = { RArm = K(20, -4), RElbow = K(16) } }, { "hourWatch", 0.06, "in" }, { "hourWatch", 0.08, Add = { RArm = K(20, -4), RElbow = K(16) } }, { "hourWatch", 0.06, "in" },
 	{ "hourWatch", 0.16, "out", Add = { Waist = K(12), Neck = K(42, -10), RArm = K(-20), RElbow = K(-50) } } } -- taps at his wrist as at a watch that has stopped, and looks up at the sky
-BodyPose.REACTIONS.hourCatch = { { "hourStepL", 0.06 }, { "hourStepR", 0.07 }, { "hourStepL", 0.07 }, { "hourStepR", 0.07 }, { "hourStepL", 0.07 }, { "hourStepR", 0.07 }, { "hourStepL", 0.07 }, { "hourStepR", 0.07 }, { "hourBrake", 0.14, "out" }, { "hourBrake", 0.5, Add = { Root = K(-8), LArm = K(-20), RArm = K(-20) } } }
-BodyPose.REACTIONS.hourShake = { { "hourDaze", 0.08, "out", Add = { Neck = K(0, 38) } }, { "hourDaze", 0.11, Add = { Neck = K(0, -38) } }, { "hourDaze", 0.1, Add = { Neck = K(0, 32) } }, { "hourDaze", 0.1, Add = { Neck = K(0, -26) } }, { "hourDaze", 0.1, Add = { Neck = K(0, 16) } }, { "hourDaze", 0.2, "out", Hold = 0.1, Add = { Neck = K(14), Waist = K(6) } }, { "hourDaze", 0.3, "out", Add = { Neck = K(14, 0, 12), Waist = K(8) } } }
 
 local World = { Length = PLAN.Length, Short = PLAN.Short, Settle = AT.two, SettleShort = PLAN.AtShort.two }
 
@@ -129,7 +125,7 @@ function World.Prepare(env: any)
 		r.me[i] = set:Copy(env.Avatar.Model, { Material = Enum.Material.Neon, Color = CRIMSON:Lerp(GOLD, i / 5), Transparency = 0.38 + i * 0.09 })
 	end
 	r.hours = {}
-	for i = 1, if env.Phone then 4 else 6 do
+	for i = 1, if env.Phone then 2 else 3 do -- (few: they are giants)
 		r.hours[i] = set:Copy(env.Pet, ghost)
 	end
 	r.hist, r.head = {}, 0 -- where the player's parts were in the last frames
@@ -145,12 +141,14 @@ function World.Prepare(env: any)
 		{ n = 4, spec = { tex = T.gear or T.star4, life = NumberRange.new(1.2, 1.9), size = FXKit.seq({ 1.6, 3.4, 2.6 }), alpha = FXKit.fade(0.1, 0.06, 0.5), speed = NumberRange.new(30, 64), drag = 1.8, spin = NumberRange.new(-260, 260), color = FXKit.cs(GOLD, Color3.fromRGB(196, 104, 48)), light = 0.15 } },
 		{ n = 16, spec = { tex = T.smoke, book = "once", life = NumberRange.new(1, 1.8), size = FXKit.seq({ 8, 22, 28 }), alpha = FXKit.fade(0.5, 0.05, 0.6), speed = NumberRange.new(30, 60), drag = 3, color = FXKit.cs(Color3.fromRGB(196, 60, 60)), light = 0.3 } },
 	})
-	set:Burst("Land", FXKit.recipe.impact(8, 0.9))
 	-- sand that runs upward out of the ground
 	r.sand = set:Stream("Sand", V(150, 1, 150), { tex = T.spark or T.glow, life = NumberRange.new(2.4, 4), size = FXKit.seq({ 0.5, 0.42, 0 }), alpha = FXKit.fade(0.05, 0.05, 0.3), speed = NumberRange.new(9, 24), spread = Vector2.new(4, 4),
 		accel = V(0, 7, 0), color = FXKit.cs(GOLD, HOT), brightness = 1.6, shape = Enum.ParticleEmitterShape.Box })
 	r.near = set:Stream("Near", V(26, 1, 12), { tex = T.spark or T.glow, life = NumberRange.new(1.2, 2.2), size = FXKit.seq({ 0.16, 0.14, 0 }), alpha = FXKit.fade(0, 0.05, 0.3), speed = NumberRange.new(2, 7), spread = Vector2.new(5, 5),
 		color = FXKit.cs(HOT, GOLD), brightness = 1.6, shape = Enum.ParticleEmitterShape.Box })
+	-- (looked up at every film: a test puts a newer one in)
+	r.up = (require((script.Parent :: Instance):FindFirstChild("LookUp") :: ModuleScript) :: any).New(env, set, PLAN, {
+		Shots = { birth = "slam", bend = "bend", roar = "roar", hero = "hero" }, Out = 0.16, Snap = 1.2, Deep = Color3.fromRGB(84, 8, 20), Rim = CRIMSON, Under = HOT, Key = Color3.fromRGB(226, 236, 255), Bright = 1.6, Dust = FXKit.cs(Color3.fromRGB(190, 120, 110), Color3.fromRGB(96, 48, 54)), Wind = FXKit.cs(HOT, CRIMSON) })
 	Kit.Preload(env, { "Hours" }, { "RimEternal" })
 	set:Edge("Eternal")
 end
@@ -158,19 +156,8 @@ end
 function World.Film(env: any, short: boolean)
 	local A, P, C = env.Marks.Avatar, env.Marks.Pet, env.Marks.Cloud
 	local set, r = env.Rare.set, env.Rare
-	local toPet = (V(P.X, 0, P.Z) - V(A.X, 0, A.Z)).Unit
 	local two, twoLook = Kit.Two(env, -4, -4.3, 30, Kit.Room(env))
-	-- the lens goes round the pet like the hand of a clock: six ticks, and between them it stands still
-	local hero, heroLook = Kit.Track(env, function(): number
-		return r.w
-	end, 27, AT.two, function(w: number): (number, number, number)
-		local k = math.clamp((w - AT.hero) / TICK, 0, 6)
-		local n = math.floor(k) + Kit.back(k % 1, 0, 0.36, 1.6)
-		return 45 - 5.5 * n, -0.66 * n, 0.38 + 0.0133 * n
-	end)
-	local face0, faceLook = Kit.Face(env, V(6.4, -1.2, 5), 75, 0.55, V(0, 0.1, 0))
-	local face1 = Kit.Face(env, V(5.4, -1.3, 5.4), 75, 0.62)
-	r.behind = { hero = Kit.Behind(env, (Kit.Hero(env, 12, -4, 27, 0.46))), two = Kit.Behind(env, two) }
+	r.behind = { two = Kit.Behind(env, two) }
 	r.far = (two - P).Magnitude
 	local ticks = {}
 	local cues: { any } = {
@@ -220,34 +207,13 @@ function World.Film(env: any, short: boolean)
 		{ "slam", 0.1, Loose = true, Do = function()
 			env.Cloud.Pop(2)
 		end },
-		{ "slam", 0.14, Do = function()
-			env.PetAt(CFrame.lookAt(P, P + V(-0.3, 0, 1)))
-			env.PetPose("stand", 2)
-			env.Face("wince")
-		end, Act = { "hourCatch", 0.08 } },
 		{ "slam", 1.18, Loose = true, Flash = { HOT, 0.65 }, Sfx = "HitBraam", Gap = true, Shake = { 2.6, 0.9 }, Do = function()
-			set:Fire("Slam", Kit.PetMid(env))
-			set:Fire("Land", CFrame.new(P), CRIMSON, 1.3)
+			set:Fire("Slam", V(0, 16, 0))
 		end },
-		{ "slam", 1.2, Sfx = "HitMetal", Do = function()
-			env.Cloud.Hide()
-			env.PetShow(true)
-			env.PetPose("perk", 1.6)
-		end },
-		{ "face", 0, Act = { "hourShake", 0.1 }, Gaze = function()
-			return Kit.PetMid(env)
-		end, Do = function()
-			env.Face("awe")
-			env.AvatarAt(CFrame.lookAt(A, A + (toPet + V(0, 0, 0.7)).Unit))
-		end },
-		{ "hero", 0, Do = function()
-			env.AvatarAt(CFrame.lookAt(A, A + (toPet + V(0, 0, 0.5)).Unit))
-		end },
+		{ "slam", 1.2, Sfx = "HitMetal" },
+		{ "roar", 0.5, Loose = true, Flash = { CRIMSON, 0.3 } },
 		{ "hero", 0.6, Sfx = "PetJoy" },
 	}
-	for i = 0, 5 do -- the lens goes round the pet in ticks
-		table.insert(cues, { "hero", i * TICK, Sfx = "HitMetal", Opts = { Volume = 0.2, Speed = 2.2 } })
-	end
 	for i = 0, 7 do -- the ticks of the pebble, the strokes of the twelve hours under the player
 		table.insert(cues, { "tick", 0.1 + i * 0.2, Sfx = "HitMetal", Opts = { Volume = 0.16, Speed = 2.6 } })
 	end
@@ -260,8 +226,8 @@ function World.Film(env: any, short: boolean)
 		end })
 	end
 	local x = env.Either(1, -1)
-	return PLAN:Film(env, short, {
-		Cards = "hero",
+	local film = {
+		Cards = if short then "hero" else "roar",
 		Faces = true,
 		Bed = "BedVoid",
 		Music = { "CueMythic", "slam", 1.2 },
@@ -272,14 +238,12 @@ function World.Film(env: any, short: boolean)
 			rings = { Cam = { V(64, 5, 196), V(24, 11, 168) }, Look = { V(-20, 190, -700), V(0, 236, -700) }, Mm = { 22, 20 }, Hand = 0.15 },
 			echo = { Cam = { A + V(-2, 2, 21), A + V(-6.5, 2.4, 17) }, Look = { A + V(-7, 3.8, -4), A + V(-7.5, 4, -4) }, Mm = 32, Soft = 0.2, Hand = 0.1 },
 			stop = { Cam = { A + V(13, 1.6, 24), A + V(9, 1.8, 22) }, Look = C + V(-2.4, 3.4, 0), Mm = 28, Ease = "Linear" },
-			slam = { Cam = { V(P.X + 16, 6.5, P.Z + 46), V(P.X + 5, 3.6, P.Z + 30) }, Look = { Kit.PetMid(env) + V(0, 6, 0), Kit.PetMid(env) + V(0, 1, 0) }, Mm = { 24, 32 }, Hand = 0.3, Roll = { 8, 0 }, Ease = "Out" },
-			face = { Cam = { face0, face1 }, Look = faceLook, Mm = 75, Soft = 0.6, Hand = 0.12 },
-			hero = { Cam = hero, Look = heroLook, Mm = 27 },
 			two = { Cam = { two + V(3, 0.3, 0), two }, Look = twoLook, Mm = 30, Ease = "Out", Hand = 0.06 },
 		},
-		Slow = { { "slam", 0.62, Speed = 0.2, For = 1.35, In = 0.12, Out = 0.06 } },
 		Cues = cues,
-	})
+	}
+	r.up.Dress(film)
+	return PLAN:Film(env, short, film)
 end
 
 function World.Step(env: any, film: any, dt: number)
@@ -391,7 +355,11 @@ function World.Step(env: any, film: any, dt: number)
 			set:Hide(r.floorShort)
 		end
 		local rise = (1 - Kit.out(w, AT.dial + 1.4, AT.rings + 1.5, 2)) * -980
-		-- the last two pictures: the whole clock behind the pet's head, as that lens sees it
+		-- the last pictures: the whole clock behind the pet's head, as that lens sees it; high up while we look up at it
+		local over = r.up.On and w > SNAP
+		if over then
+			stage = CFrame.new(P + V(0, 700, 0))
+		end
 		for i, g in r.rings do
 			local cf = (if stage then stage * CFrame.new(if i <= 2 then V(0, 440, -1720) else V(g.at.X * 1.35, 210, -1180)) else CFrame.new(g.at + V(0, rise, 0))) * g.tilt
 			if g.spin then
@@ -434,13 +402,16 @@ function World.Step(env: any, film: any, dt: number)
 			end
 		end
 	end
-	-- the pet out of all its hours: images from either side run into one, never between the lens and the place they meet
+	r.up.Step(w, shot, dt)
+	-- the pet out of all its hours, each as tall as itself: images from either side run into one, never between the lens and the place they meet
 	local meet = Kit.into(w, AT.slam + 0.15, SNAP, 1.6)
 	for i, copy in r.hours do
 		if w > AT.slam + 0.15 and w < SNAP then
 			local a = (i / #r.hours) * math.pi * 2 + (1 - meet) * 2.4
 			local d = 1 - meet
-			set:Ghost(copy, CFrame.new(P + V(math.sin(a) * d * 34, math.sin(meet * math.pi) * 4, math.cos(a) * d * 16 - d * 14)) * CFrame.Angles(0, d * (a + 1), 0) * CFrame.new(-P))
+			local feet = CFrame.new(P) * CFrame.Angles(0, math.pi, 0)
+			env.PetAt(feet)
+			set:Giant(copy, CFrame.new(r.up.At + V(math.sin(a) * d * 110, math.sin(meet * math.pi) * 12, math.cos(a) * d * 30 - d * 40)) * CFrame.Angles(0, math.pi + d * math.sin(a), 0), feet, r.up.K)
 		else
 			set:HideCopy(copy)
 		end

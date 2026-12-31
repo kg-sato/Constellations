@@ -1,7 +1,8 @@
 --!strict
 -- Cosmic: gravity and galaxies. Gravity lets go: pebbles, the water of the puddles and the player leave the ground, the plain
 -- tears into plates, then drops away and a galaxy turns under the player's feet. Small between planets, he plays with worlds
--- the size of marbles. Then everything falls into one point, and out of it a new galaxy is born with the pet at its heart.
+-- the size of marbles. Then everything falls into one point, and out of it a new galaxy is born with the pet at its heart, as large as a world: we
+-- look up at it with his eyes (LookUp).
 -- The camera is weightless too: it rolls slowly through every shot until the ground is back.
 local Kit = require(script.Parent:WaitForChild("RareWorldKit")) :: any
 local FXKit = Kit.FX
@@ -15,9 +16,10 @@ local PLAN = Kit.Plan({
 	{ "speck", 2.6 },
 	{ "play", 1.7 },
 	{ "implode", 1.2 },
-	{ "nova", 2.4, 2.1 },
-	{ "face", 1.2 },
-	{ "hero", 2.7, 2.6 },
+	{ "nova", 2.5, 2.0 },
+	{ "bend", 1.4, 1.0 },
+	{ "roar", 1.4 },
+	{ "hero", 2.2, 2.5 },
 	{ "two", 4.7, 3.35 },
 })
 local AT = PLAN.At
@@ -29,8 +31,8 @@ local SPOT = V(-9, 0, 8.6) -- the edge of the shared plain's nearest puddle, in 
 -- how fast the stones drift along the film's bars: strips a second, from which second on
 local RIDE = { { 0, 0.03 }, { AT.implode, 0.4 }, { AT.nova, 0.03 } }
 
--- his moves in this world: he grows light, is lifted by the scruff and grabs for the ground, paddles like a dog, spins a planet on his finger, is
--- drawn off feet first, tumbles as a ball and sticks the landing like a gymnast (the signs of the angles: Flight/BodyPose)
+-- his moves in this world: he grows light, is lifted by the scruff and grabs for the ground, paddles like a dog, spins a planet on his finger, and is
+-- drawn off feet first (the signs of the angles: Flight/BodyPose)
 local BodyPose = require(script.Parent.Parent.Parent:WaitForChild("Flight"):WaitForChild("BodyPose")) :: any
 local function K(x: number, y: number?, z: number?): Vector3
 	return V(x, y or 0, z or 0) * math.rad(1)
@@ -41,18 +43,10 @@ BodyPose.POSES.orbDogL = { Waist = K(4), Neck = K(26), LArm = K(128, 0, -10), RA
 BodyPose.POSES.orbDogR = { Waist = K(4), Neck = K(26), LArm = K(44, 0, -14), RArm = K(128, 0, 10), LElbow = K(86), RElbow = K(14), LLeg = K(-12, 0, -8), RLeg = K(44, 0, 8), LKnee = K(-16), RKnee = K(-62) }
 BodyPose.POSES.orbTip = { Waist = K(4, -8, 6), Neck = K(8, -4, -8), LArm = K(-10, 0, -46), RArm = K(74, 0, 8), LElbow = K(14, 0, 86), RElbow = K(28), LLeg = K(8, 0, -4), RLeg = K(34, 0, 4), LKnee = K(-14), RKnee = K(-70) }
 BodyPose.POSES.orbLong = { Root = K(80), Waist = K(6), Neck = K(-16), LArm = K(170, 0, -14), RArm = K(170, 0, 14), LElbow = K(4), RElbow = K(4), LLeg = K(-3, 0, -5), RLeg = K(-3, 0, 5) }
-BodyPose.POSES.orbBall = { Waist = K(-34), Neck = K(-26), LArm = K(78, 0, 14), RArm = K(78, 0, -14), LElbow = K(70), RElbow = K(70), LLeg = K(118, 0, -6), RLeg = K(118, 0, 6), LKnee = K(-128), RKnee = K(-128) }
-BodyPose.POSES.orbStick = { RootDrop = V(0.34), Waist = K(-32), Neck = K(26), LArm = K(96, 0, -30), RArm = K(96, 0, 30), LElbow = K(4), RElbow = K(4), LLeg = K(78, 0, -7), RLeg = K(78, 0, 7), LKnee = K(-98), RKnee = K(-98) }
-BodyPose.POSES.orbProud = { RootDrop = V(-0.05), Waist = K(18), Neck = K(10), LArm = K(-6, 0, -146), RArm = K(-6, 0, 146), LElbow = K(2), RElbow = K(2), LLeg = K(-3, 0, 3), RLeg = K(-3, 0, -3) }
-BodyPose.POSES.orbHug = { Waist = K(6), Neck = K(6), LArm = K(-4, 0, -12), RArm = K(-4, 0, 12), LElbow = K(84), RElbow = K(84), LLeg = K(4, 0, 2), RLeg = K(4, 0, -2), LKnee = K(-8), RKnee = K(-8) }
 BodyPose.REACTIONS.orbGrab = { Loop = 2, { "orbCat", 0.5 }, { "orbCat", 0.26, Add = { LArm = K(-28), RArm = K(28), LLeg = K(28), RLeg = K(-28), LKnee = K(-18), RKnee = K(18) } }, { "orbCat", 0.26 } }
 BodyPose.REACTIONS.orbPaddle = { Loop = 1, { "orbDogL", 0.22 }, { "orbDogR", 0.22 } }
 BodyPose.REACTIONS.orbSpin = { Loop = 2, { "orbTip", 0.45 }, { "orbTip", 0.17, Add = { RArm = K(6), Neck = K(0, 0, 5) } }, { "orbTip", 0.17 } }
 BodyPose.REACTIONS.orbDragged = { Loop = 2, { "orbLong", 0.4, "in" }, { "orbLong", 0.09, Add = { LArm = K(-16), RArm = K(12), LLeg = K(8), RLeg = K(-8) } }, { "orbLong", 0.09, Add = { LArm = K(12), RArm = K(-16), LLeg = K(-8), RLeg = K(8) } } }
-BodyPose.REACTIONS.orbRoll = { Loop = 2, { "orbBall", 0.1, "out" }, { "orbBall", 0.001 }, { "orbBall", 0.62, Add = { Root = K(360) } } }
-BodyPose.REACTIONS.orbLand = { { "orbStick", 0.1, "out" }, { "orbStick", 0.3, Add = { RootDrop = V(0.08), Waist = K(-6) } }, { "orbStick", 0.3 } }
-BodyPose.REACTIONS.orbTada = { { "orbProud", 0.2, "over" }, { "orbProud", 0.12, Add = { Root = K(0, 0, 12), RLeg = K(0, 0, 26), LLeg = K(0, 0, -12) } }, { "orbProud", 0.14, Add = { Root = K(0, 0, -8), LLeg = K(0, 0, -16), RLeg = K(0, 0, 8) } }, { "orbProud", 0.14, "out" } }
-BodyPose.REACTIONS.orbGlee = { Loop = 1, { "orbHug", 0.2, "out", Hop = 0.08, Add = { Waist = K(0, 0, 8), Neck = K(4, 0, 12) } }, { "orbHug", 0.22, Hop = 0.08, Add = { Waist = K(0, 0, -8), Neck = K(4, 0, -12) } } }
 
 local World = { Length = PLAN.Length, Short = PLAN.Short, Settle = AT.two, SettleShort = PLAN.AtShort.two }
 
@@ -114,13 +108,15 @@ function World.Prepare(env: any)
 		{ n = 26, spec = { tex = T.ember, life = NumberRange.new(1.2, 2.4), size = FXKit.seq({ 1.5, 1, 0 }), alpha = FXKit.fade(0, 0.05, 0.4), speed = NumberRange.new(20, 66), drag = 1.2, accel = V(0, 14, 0),
 			spread = Vector2.new(60, 60), color = FXKit.cs(ICE, MAGENTA), brightness = 2.2 } },
 	})
-	set:Burst("Land", FXKit.recipe.impact(8, 0.8))
 	r.up = set:Stream("Up", V(90, 1, 80), { tex = T.spark, life = NumberRange.new(2.4, 4), size = FXKit.seq({ 0.3, 0.26, 0 }), alpha = FXKit.fade(0.05, 0.1, 0.3), speed = NumberRange.new(2, 8), spread = Vector2.new(6, 6), accel = V(0, 2.4, 0),
 		color = FXKit.cs(ICE, MAGENTA), brightness = 1.8, shape = Enum.ParticleEmitterShape.Box })
 	r.suck = set:Stream("Suck", V(110, 110, 110), { tex = T.streak, life = NumberRange.new(0.5, 0.8), size = FXKit.seq({ 0.5, 5, 0.5 }), alpha = FXKit.fade(0.1, 0.3, 0.3), speed = NumberRange.new(60, 80), spread = Vector2.zero,
 		orient = Enum.ParticleOrientation.VelocityParallel, color = FXKit.cs(ICE, MAGENTA), brightness = 2, shape = Enum.ParticleEmitterShape.Sphere, style = Enum.ParticleEmitterShapeStyle.Surface, inward = true })
 	r.twinkle = set:Stream("Twinkle", V(110, 60, 90), { tex = T.twinkle, book = "loop", life = NumberRange.new(2, 4), size = FXKit.seq({ 0, 0.8, 0 }), alpha = FXKit.fade(0.05, 0.2, 0.4), speed = NumberRange.new(0.2, 1), color = FXKit.cs(Color3.new(1, 1, 1), ICE, MAGENTA),
 		shape = Enum.ParticleEmitterShape.Box })
+	-- (looked up at every film: a test puts a newer one in)
+	r.view = (require((script.Parent :: Instance):FindFirstChild("LookUp") :: ModuleScript) :: any).New(env, set, PLAN, {
+		Shots = { birth = "nova", bend = "bend", roar = "roar", hero = "hero" }, Out = 0.06, Snap = 1.3, Deep = Color3.fromRGB(60, 14, 96), Haze = 0.1, Rim = MAGENTA, Key = Color3.fromRGB(236, 226, 255), Bright = 0.75, Dust = FXKit.cs(Color3.fromRGB(176, 146, 206), Color3.fromRGB(84, 66, 120)), Wind = FXKit.cs(ICE, MAGENTA) })
 	Kit.Preload(env, { "Deep" }, { "Galaxy", "RimCosmic" })
 	set:Edge("Cosmic")
 end
@@ -129,21 +125,15 @@ function World.Film(env: any, short: boolean)
 	local A, P, C = env.Marks.Avatar, env.Marks.Pet, env.Marks.Cloud + V(0, FLOAT, 0)
 	local AWAY = CFrame.new(C) * CFrame.Angles(-math.pi / 2, 0, 0) -- a burst fired here opens away from the lens
 	local set, r = env.Rare.set, env.Rare
-	local toPet = (V(P.X, 0, P.Z) - V(A.X, 0, A.Z)).Unit
 	local air = V(0, FLOAT, 0)
 	local two, twoLook = Kit.Two(env, 6, -4.2, 32, Kit.Room(env))
-	local turn0, heroLook0 = Kit.Hero(env, 66, 2, 28, 0.38)
-	local turn1, heroLook1 = Kit.Hero(env, 42, -1.5, 28, 0.43)
-	local turn2, heroLook2 = Kit.Hero(env, 16, -4, 28, 0.46)
 	local play0, playLook = Kit.Face(env, V(5.6, 0.4, 7), 70, 0.4, V(0.7, -0.3, 0.8))
 	local play1 = Kit.Face(env, V(3.2, 0.2, 8), 70, 0.46)
-	local face0, faceLook = Kit.Face(env, V(6.2, 0.3, 5.4), 75, 0.54)
-	local face1 = Kit.Face(env, V(5.2, 0.1, 5.8), 75, 0.62)
-	r.behind = { hero = Kit.Behind(env, turn2, turn0), two = Kit.Behind(env, two) }
+	r.behind = { two = Kit.Behind(env, two) }
 	r.far = (two - P).Magnitude
 	local x = env.Either(1, -1)
-	return PLAN:Film(env, short, {
-		Cards = "hero",
+	local film = {
+		Cards = if short then "hero" else "roar",
 		Faces = true,
 		Bed = "BedVoid",
 		Music = { "CueLegendary", "nova", 1.3 },
@@ -154,12 +144,8 @@ function World.Film(env: any, short: boolean)
 			speck = { Cam = { A + V(16 * x, 6, 150), A + V(30 * x, 22, 168) }, Look = { A + V(-8 * x, 14, 0), A + V(-20 * x, 20, 0) }, Mm = 24, Roll = { 12 * x, -8 * x }, Ease = "Linear" },
 			play = { Cam = { play0, play1 }, Look = playLook, Mm = 70, Soft = 0.45, Roll = { 6, -4 } },
 			implode = { Cam = { C + V(9, 1, 25), C + V(20, 3, 62) }, Look = C, Mm = { 20, 50 }, Roll = { -4, 8 }, Ease = "Out" }, -- the lens closes in as the camera backs away: the sky rushes into the point, then all of it hangs still
-			nova = { Cam = { C + V(5, -1.5, 27), P + V(-2, 5, 38) }, Look = { C, Kit.PetMid(env) + V(-1, 3, 0) }, Mm = { 26, 22 }, Hand = 0.25, Roll = { 8, 0 } },
-			face = { Cam = { face0, face1 }, Look = faceLook, Mm = 75, Soft = 0.6, Hand = 0.1 },
-			hero = { Cam = { turn0, turn1, turn2 }, Look = { heroLook0, heroLook1, heroLook2 }, Mm = 28, Ease = "Out" },
 			two = { Cam = { two + V(-4, 0.5, 1), two }, Look = twoLook, Mm = 32, Ease = "Out", Hand = 0.05 },
 		},
-		Slow = { { "nova", 0.3, Speed = 0.17, For = 1.5, In = 0.1, Out = 0.06 } },
 		Cues = {
 			{ "drift", 0, Sfx = "TimeStop", Opts = { Volume = 0.6 }, Act = { "orbLight", 0.3 }, Gaze = A + V(5, 0, 5), Do = function()
 				env.Plain.Rain(0.9, 0.08)
@@ -222,41 +208,23 @@ function World.Film(env: any, short: boolean)
 				env.Cloud.Hide()
 			end },
 			{ "implode", 0.56, Sfx = "Hush", Opts = { For = 1.1, To = 0.02 } }, -- the held breath: all that was is one small thing in the air
-			{ "nova", 0, Act = { "orbRoll", 0.1 }, Do = function()
-				env.Face("wince")
-				env.PetShow(true)
-				env.PetAir(true)
-				env.PetBlack(true, MAGENTA)
-				env.PetPose("hop", 2)
-			end },
 			{ "nova", 0.06, Loose = true, Sfx = "HitBoom", Shake = { 2.4, 1 }, Do = function()
 				set:Fire("Nova", AWAY)
 			end },
 			{ "nova", 0.1, Sfx = "ChoirHit" },
-			{ "nova", 1.26, Loose = true, Flash = { Color3.fromRGB(255, 206, 255), 0.4 }, Sfx = "HitBraam", Gap = true, Shake = { 2.2, 0.8 }, Do = function()
+			{ "nova", 1.26, Loose = true, Flash = { MAGENTA, 0.35 }, Sfx = "HitBraam", Gap = true, Shake = { 2.2, 0.8 }, Do = function()
 				set:Fire("Nova", AWAY, nil, 0.8)
-				set:Fire("Land", CFrame.new(A), MAGENTA)
 			end },
-			{ "nova", 1.3, Act = { "orbLand", 0.1 }, Do = function()
-				env.PetBlack(false)
+			{ "nova", 1.3, Do = function()
 				env.Wings("fold")
 			end },
-			{ "nova", 2.1, Loose = true, Sfx = "HitMagic", Do = function()
-				set:Fire("Land", CFrame.new(P), MAGENTA, 1.2)
-			end },
-			{ "nova", 2.12, Act = { "orbTada", 0.2 }, Do = function()
-				env.Face("laugh")
-				env.PetAir(false)
-			end },
-			{ "face", 0, Act = { "orbGlee", 0.2 }, Gaze = function()
-				return Kit.PetMid(env)
-			end, Do = function()
-				env.Face("laugh")
-				env.AvatarAt(CFrame.lookAt(A, A + (toPet + V(0, 0, 0.6)).Unit))
-			end },
+			{ "nova", 2.1, Loose = true, Sfx = "HitMagic" },
+			{ "roar", 0.5, Loose = true, Flash = { MAGENTA, 0.3 } },
 			{ "hero", 0.7, Sfx = "PetJoy" },
 		},
-	})
+	}
+	r.view.Dress(film)
+	return PLAN:Film(env, short, film)
 end
 
 function World.Step(env: any, film: any, dt: number)
@@ -369,7 +337,9 @@ function World.Step(env: any, film: any, dt: number)
 			k = (0.2 + 5.85 * born) * math.max(Kit.smooth(w, AT.nova, AT.nova + 0.12), 0.05)
 			cf = CFrame.new(C:Lerp(V(P.X * 0.4, 210, -880), born)) * CFrame.Angles(math.rad(12 + 50 * born), 0, math.rad(-16 * born))
 			spin = CFrame.Angles(0, w * 0.22 - (1 - born) * 4, 0)
-			if stage then -- its heart behind the pet's head, as the lens of the last two pictures sees it
+			if r.view.On then -- high over the ground: we look up at it past the giant's head
+				cf += V(0, 330 * born, 0)
+			elseif stage then -- its heart behind the pet's head, as the lens of the last two pictures sees it
 				k = 4.6
 				cf = stage * CFrame.new(0, 262, -980) * CFrame.Angles(math.rad(58), 0, math.rad(-16))
 			end
@@ -437,6 +407,9 @@ function World.Step(env: any, film: any, dt: number)
 		if r.space and shot ~= "drop" then
 			local a, d = q.a + w * 0.1, q.d + (if gone then 26 else 0)
 			local at = V(math.cos(a) * d, q.y + (if gone then -4 else FLOAT) + math.sin(w * 0.7 + i) * 1.5, math.sin(a) * d - (if gone then 18 else 0))
+			if r.view.On then
+				at = V(at.X, at.Y, -math.abs(at.Z)) -- behind the giant: between it and our eyes one was a black wall
+			end
 			set:Size(q.p, left)
 			set:Put(q.p, CFrame.new(drawn(at)) * CFrame.Angles(q.spin.X * w, q.spin.Y * w, q.spin.Z * w))
 		else
@@ -444,12 +417,7 @@ function World.Step(env: any, film: any, dt: number)
 		end
 	end
 
-	if w >= AT.nova then
-		local d = Kit.smooth(w, SNAP - 0.1, AT.nova + 2.1)
-		local pos = (C - V(0, env.PetSize.Y * 0.5, 0)):Lerp(P, d)
-		local turn = (1 - Kit.out(w, AT.nova, SNAP + 0.3, 2)) * 2.4
-		env.PetAt(CFrame.lookAt(pos, pos + V(Kit.lerp(0.1, -0.35, d), 0, 1)) * CFrame.Angles(0, turn, 0))
-	end
+	r.view.Step(w, shot, dt)
 	set:Put(r.up, CFrame.new(0, 0.5, 6))
 	set:Rate(r.up, if w < AT.drop then 60 else 0)
 	set:Put(r.suck, CFrame.new(C))

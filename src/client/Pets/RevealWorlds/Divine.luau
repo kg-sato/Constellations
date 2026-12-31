@@ -10,14 +10,15 @@ local T = FXKit.T
 local V = Vector3.new
 
 local PLAN = Kit.Plan({
-	{ "fall", 3.0 },
+	{ "fall", 2.6 },
 	{ "horses", 2.3 },
 	{ "wheels", 2.1, 1.3 },
 	{ "shield", 1.1 },
-	{ "sigil", 2.1 },
+	{ "sigil", 1.9 },
 	{ "breath", 0.8 },
-	{ "burn", 2.1, 2.0 },
-	{ "hero", 2.7, 2.6 },
+	{ "burn", 2.2, 1.9 },
+	{ "bend", 1.35, 1.0 },
+	{ "hero", 2.7, 2.5 },
 	{ "two", 3.3, 2.8 },
 })
 local AT = PLAN.At
@@ -44,7 +45,7 @@ local DUSK = { Brightness = 0.7, Ambient = Color3.fromRGB(88, 44, 46), OutdoorAm
 local RIDE = { { 0, 0.12 }, { AT.wheels, 0.5 }, { AT.shield, 0.12 } }
 
 -- his moves in this world: he sinks down with the sun, stands thin as a reed while the horses pass, is spun like a top by the wheels, flaps
--- his jacket for air, takes the reins and hauls them in, and calms the team down (the signs of the angles: Flight/BodyPose)
+-- his jacket for air, and takes the reins (the signs of the angles: Flight/BodyPose)
 local BodyPose = require(script.Parent.Parent.Parent:WaitForChild("Flight"):WaitForChild("BodyPose")) :: any
 local function K(x: number, y: number?, z: number?): Vector3
 	return V(x, y or 0, z or 0) * math.rad(1)
@@ -57,14 +58,10 @@ BodyPose.POSES.reinReel = { RootDrop = V(-0.15), Root = K(0, 0, 13), Waist = K(-
 BodyPose.POSES.reinFan = { Waist = K(12), Neck = K(16, 0, 14), LArm = K(20, 0, -26), RArm = K(20, 0, 26), LElbow = K(104, 0, 34), RElbow = K(104, 0, -34), LLeg = K(-4, 0, -9), RLeg = K(-4, 0, 9) }
 BodyPose.POSES.reinDare = { Waist = K(-18, 6), Neck = K(24, 0, 7), LArm = K(-24, 0, -26), RArm = K(-24, 0, 26), LElbow = K(24), RElbow = K(24), LLeg = K(6, 0, -6), RLeg = K(6, 0, 6), LKnee = K(-10), RKnee = K(-10) }
 BodyPose.POSES.reinTake = { Waist = K(-24), Neck = K(12), LArm = K(84, 0, 8), RArm = K(84, 0, -8), LElbow = K(8), RElbow = K(8), LLeg = K(-22, 0, -5), RLeg = K(36, 0, 6), LKnee = K(-14), RKnee = K(-42) }
-BodyPose.POSES.reinHaul = { Root = K(26), RootDrop = V(0.12), Waist = K(12), Neck = K(-14), LArm = K(28, 0, 6), RArm = K(28, 0, -6), LElbow = K(78), RElbow = K(78), LLeg = K(16, 0, -8), RLeg = K(40, 0, 8), LKnee = K(-46), RKnee = K(-8) }
-BodyPose.POSES.reinEasy = { RootDrop = V(-0.07), Waist = K(-6), Neck = K(18), LArm = K(80, 0, -42), RArm = K(80, 0, 42), LElbow = K(6), RElbow = K(6), LLeg = K(18, 0, -13), RLeg = K(18, 0, 13), LKnee = K(-30), RKnee = K(-30) }
 BodyPose.REACTIONS.reinSink = { { "reinUp", 0.5, "out", Hold = 0.3 }, { "reinLow", 1.25 }, { "reinLow", 0.3, Hop = 0.9 }, { "reinLow", 0.3, Hop = 0.3 } }
 BodyPose.REACTIONS.reinSway = { Loop = 1, { "reinReed", 0.2, Add = { Root = K(15), Neck = K(-9) } }, { "reinReed", 0.2, Add = { Root = K(-15), Neck = K(9) } } }
 BodyPose.REACTIONS.reinTop = { Loop = 3, { "reinSpin", 0.1, "out" }, { "reinSpin", 0.85, Turn = 1080 }, { "reinReel", 0.2, "out" }, { "reinReel", 0.28, Add = { Root = K(0, 0, -26), Waist = K(0, 0, -28), Neck = K(0, 0, -32), LArm = K(-14, 0, 36), RArm = K(14, 0, 36), LLeg = K(6, 0, 14), RLeg = K(-6, 0, 14), LKnee = K(-22), RKnee = K(22) } } }
 BodyPose.REACTIONS.reinHot = { Loop = 1, { "reinFan", 0.11, "out", Add = { LArm = K(0, 0, -40), RArm = K(0, 0, 40), LElbow = K(0, 0, 28), RElbow = K(0, 0, -28) } }, { "reinFan", 0.11 } }
-BodyPose.REACTIONS.reinPull = { Loop = 2, { "reinHaul", 0.26, "out" }, { "reinHaul", 0.1, Add = { Waist = K(5), LElbow = K(10), RElbow = K(10) } }, { "reinHaul", 0.1 } }
-BodyPose.REACTIONS.reinWhoa = { { "reinEasy", 0.2, "out" }, { "reinEasy", 0.22, Add = { RootDrop = V(0.05), LArm = K(-36), RArm = K(-36), Neck = K(6), LLeg = K(14), RLeg = K(14), LKnee = K(-22), RKnee = K(-22) } }, { "reinEasy", 0.2, "out" }, { "reinEasy", 0.3, Add = { RootDrop = V(0.05), LArm = K(-36), RArm = K(-36), Neck = K(6), LLeg = K(14), RLeg = K(14), LKnee = K(-22), RKnee = K(-22) } } } -- easy, easy: both hands calm the team down
 
 local World = { Length = PLAN.Length, Short = PLAN.Short, Settle = AT.two, SettleShort = PLAN.AtShort.two }
 
@@ -152,7 +149,6 @@ function World.Prepare(env: any)
 			color = FXKit.cs(WHITE, GOLD, FIRE), brightness = 1.8 } },
 		{ n = 1, flash = true, spec = { tex = T.flare, life = NumberRange.new(0.26), size = FXKit.seq({ 8, 28, 8 }), alpha = FXKit.fade(0.15, 0.1, 0.4), color = FXKit.hot(GOLD) } },
 	})
-	set:Burst("Land", FXKit.recipe.impact(9, 0.9))
 	local ember = { tex = T.ember, life = NumberRange.new(2, 3.6), size = FXKit.seq({ 0.55, 0.4, 0 }), alpha = FXKit.fade(0, 0.1, 0.4), speed = NumberRange.new(2, 7), accel = V(3, 5, 6), drag = 0.6,
 		color = FXKit.cs(WHITE, GOLD, FIRE), brightness = 2.2, shape = Enum.ParticleEmitterShape.Box }
 	r.embers = set:Stream("Embers", V(70, 8, 70), ember)
@@ -164,6 +160,9 @@ function World.Prepare(env: any)
 	end
 	r.veins, r.veinsOn = set:Picture("Cracks", Vector2.new(60, 60), 3)
 	r.veinsOn[1].ImageColor3 = Color3.fromRGB(255, 146, 44)
+	-- (looked up at every film: a test puts a newer one in)
+	r.up = (require((script.Parent :: Instance):FindFirstChild("LookUp") :: ModuleScript) :: any).New(env, set, PLAN, {
+		Shots = { birth = "burn", bend = "bend", hero = "hero" }, Out = 0.34, Snap = 1.15, Deep = Color3.fromRGB(104, 30, 14), Rim = GOLD, Key = Color3.fromRGB(255, 232, 200), Bright = 0.9, Dust = FXKit.cs(Color3.fromRGB(236, 160, 104), Color3.fromRGB(150, 84, 54)), Wind = FXKit.cs(WHITE, GOLD, FIRE) })
 	Kit.Preload(env, { "Solar" }, { "Cracks", "SunSign", "RimDivine" })
 	set:Edge("Divine")
 end
@@ -173,20 +172,12 @@ function World.Film(env: any, short: boolean)
 	local set, r = env.Rare.set, env.Rare
 	local toPet = (V(P.X, 0, P.Z) - V(A.X, 0, A.Z)).Unit
 	local two, twoLook = Kit.Two(env, -5, -4.4, 28, Kit.Room(env))
-	-- the lens arrives as the chariot did: it races in over the burning cracks, brakes hard and rocks back once
-	local hero, heroLook = Kit.Track(env, function(): number
-		return r.w
-	end, 24, AT.two, function(w: number): (number, number, number)
-		local t = w - AT.hero
-		local go = math.exp(-3.4 * t)
-		return 9 - 7 * go, -4.6 + 3.6 * go + 1.6 * math.sin(t * 9) * math.exp(-2.6 * t), 0.46 / (1 + 4 * go)
-	end)
 	local face0, faceLook = Kit.Face(env, V(3.4, -0.6, -8), 65, 0.56)
 	local face1 = Kit.Face(env, V(4.8, -0.2, -8), 65, 0.62)
-	r.behind = { hero = Kit.Behind(env, (Kit.Hero(env, 9, -4.6, 24, 0.46))), two = Kit.Behind(env, two) }
+	r.behind = { two = Kit.Behind(env, two) } -- (while we look up at it, sun and team stand behind it as they came)
 	r.far = (two - P).Magnitude
 	local x = env.Either(1, -1)
-	return PLAN:Film(env, short, {
+	local film = {
 		Cards = "hero",
 		Faces = true,
 		Bed = "BedForge",
@@ -198,11 +189,9 @@ function World.Film(env: any, short: boolean)
 			shield = { Cam = { face0, face1 }, Look = faceLook, Mm = 65, Soft = 0.7, Hand = 0.5 },
 			sigil = { Cam = { V(0, 390, 43), V(0, 440, 48) }, Look = V(0, 0, 0), Mm = 20, Roll = { -34, 12 }, Ease = "InOut" },
 			breath = { Cam = { C + V(-6, -0.9, 27), C + V(-4, -1, 23) }, Look = C + V(-2.4, 1.3, 0), Mm = 45, Hand = 0.1 },
-			burn = { Cam = { A + V(-2, 1.7, 18), A + V(3, 1.9, 31) }, Look = { C + V(-2, 2, 0), V(2, 34, -140) }, Mm = { 30, 22 }, Hand = 0.2 },
-			hero = { Cam = hero, Look = heroLook, Mm = 24, Hand = 0.1 },
 			two = { Cam = { two + V(3, 0, 1), two }, Look = twoLook, Mm = 28, Hand = 0.06, Ease = "Out" },
 		},
-		Slow = { { "wheels", 0.72, Speed = 0.3, For = 0.7, In = 0.1, Out = 0.08 }, { "burn", 0.55, Speed = 0.24, For = 1.25, In = 0.14, Out = 0.08 } },
+		Slow = { { "wheels", 0.72, Speed = 0.3, For = 0.7, In = 0.1, Out = 0.08 } },
 		Cues = {
 			{ "fall", 0, Do = function()
 				env.Face("awe")
@@ -266,35 +255,16 @@ function World.Film(env: any, short: boolean)
 				set:Fire("Burn", C, nil, 0.7)
 				env.Cloud.Pop(2)
 			end },
-			{ "burn", 0.37, Act = { "reinPull", 0.26 }, Do = function() -- the slow beat finds the flames at their widest
-				env.PetShow(true)
-				env.PetBlack(true, GOLD)
-				env.PetAir(true)
-				env.PetPose("lean", 2)
-			end },
 			{ "burn", 1.12, Loose = true, Flash = { WHITE, 0.6 }, Sfx = "HitBoom", Shake = { 2.2, 0.8 }, Do = function()
 				set:Fire("Burn", C, nil, 0.9)
 			end },
 			{ "burn", 1.12, Sfx = "HitBraam", Gap = true },
-			{ "burn", 1.15, Do = function()
-				env.PetBlack(false)
-				env.Cloud.Hide()
-			end },
-			{ "burn", 1.7, Do = function()
-				env.PetAir(false)
-				env.Face("laugh")
-			end, Act = { "reinWhoa", 0.2 } },
-			{ "burn", 1.7, Loose = true, Sfx = "HitCrater", Opts = { Volume = 0.6 }, Do = function()
-				set:Fire("Land", CFrame.new(P), GOLD, 1.3)
-			end },
-			{ "hero", 0, Do = function()
-				env.AvatarAt(CFrame.lookAt(A, A + (toPet + V(0, 0, 0.5)).Unit))
-			end },
-			{ "hero", 0, Sfx = "WhooshBig" },
-			{ "hero", 0.5, Loose = true, Sfx = "HitCrater", Opts = { Volume = 0.35 }, Shake = { 0.6, 0.4 } },
+			{ "hero", 0, Sfx = "WhooshBig", Opts = { Volume = 0.6 } },
 			{ "hero", 0.9, Sfx = "PetJoy" },
 		},
-	})
+	}
+	r.up.Dress(film)
+	return PLAN:Film(env, short, film)
 end
 
 -- one horse at a set point, galloping toward `cf`'s look side turned round (its front is +Z)
@@ -314,7 +284,7 @@ function World.Step(env: any, film: any, dt: number)
 	local w, shot = PLAN:Now(film, env.Short, dt)
 	r.w = w
 	set:Clock(film.Speed)
-	local C, P = env.Marks.Cloud, env.Marks.Pet
+	local P = env.Marks.Pet
 
 	-- the storm glows from behind, then the falling sun burns it open; the short film begins with the team breaking out of it
 	if not r.own then
@@ -328,7 +298,7 @@ function World.Step(env: any, film: any, dt: number)
 	local drop = Kit.into(w, 0, LAND, 1.7)
 	local settle = if w > LAND then math.exp(-(w - LAND) * 2.4) * math.cos((w - LAND) * 7) * 26 else 0
 	local sunAt = SUN + V(0, (1 - drop) * 1250 - settle, 0)
-	if shot == "burn" or shot == "breath" then
+	if shot == "burn" or shot == "breath" or r.up.On then
 		sunAt = SUN + V(P.X * 0.6, 0, 0)
 	end
 	-- the last two pictures: it rises behind the pet as that lens sees it, wheels and team beside it
@@ -406,7 +376,7 @@ function World.Step(env: any, film: any, dt: number)
 		end
 	else
 		for _, h in r.horses do
-			if (shot == "hero" or shot == "two" or shot == "burn") and w > AT.burn then -- the team rears at the sides of the picture
+			if (r.up.On or shot == "two") and w > AT.burn then -- the team rears at the sides of the picture
 				local side = math.sign(h.x)
 				local out = if math.abs(h.x) > 30 then 1 else 0
 				local rear = 0.30 + 0.05 * math.sin(w * 1.9 + h.ph)
@@ -467,11 +437,6 @@ function World.Step(env: any, film: any, dt: number)
 	set:Put(r.embers, CFrame.new(0, 6, 0))
 	set:Rate(r.embers, if w > LAND then (if shot == "shield" then 60 else 26) else 0)
 
-	if w >= AT.burn + 0.15 then
-		local d = Kit.into(w, SNAP, AT.burn + 1.7, 2)
-		local pos = (C - V(0, env.PetSize.Y * 0.5, 0)):Lerp(P, d)
-		env.PetAt(CFrame.lookAt(pos, pos + V(Kit.lerp(0.1, -0.3, d), 0, 1)))
-	end
 	if w >= AT.breath then -- what burns below glows through the cracks of the floor; its first beat of wings splits them wide open
 		local split = Kit.out(w, SNAP, SNAP + 0.6, 3)
 		set:Lay(r.veins, P, r.far * (2 * Kit.out(w, AT.breath, AT.burn, 2) + 1.4 * split), 0.4)
@@ -482,6 +447,7 @@ function World.Step(env: any, film: any, dt: number)
 	local fire = 0.85 * Kit.out(w, LAND, LAND + 0.5) - 0.6 * held + Kit.Surge(w, LAND, 0.1, 2.5) + 1.2 * Kit.Surge(w, PASS, 0.5, 2.4) + 1.4 * Kit.Surge(w, SNAP, 0.12, 1.8)
 	set:Grow(fire * (1 + 0.06 * math.sin(w * 11) + 0.05 * math.sin(w * 17.3)), Kit.Ride(w, RIDE))
 	-- first the stones of the plain stand in front of the sun, and from above the plain itself in front of the flames
+	r.up.Step(w, shot, dt)
 	set.Reach = if shot == "sigil" then 620 elseif r.own then 480 else 760
 	set:Flush(film)
 end

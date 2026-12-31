@@ -310,11 +310,14 @@ function M.Dress(Kit: any, env: any, o: any)
 			end)
 		end
 	end
-	table.insert(o.Cues, { "hero", 0, Do = function()
+	table.insert(o.Cues, { if o.LookUp then "two" else "hero", 0, Do = function() -- (from Legendary up `hero` is what he sees himself, from its foot: LookUp)
 		take.Spot = if e.Near or env.Tier <= 6 then spot(env, e.Near or 2.9) else CFrame.lookAt(A, A + V(1, 0, 0.7))
 		play(e.Hero)
 	end })
 	table.insert(o.Cues, { "hero", 0.3, Do = function() -- its signature move, in the picture that is its own: in most last ones he sits on it or it on him
+		if o.LookUp then
+			return -- the giant does it there
+		end
 		env.PetLook(env.Marks.Pet + V(3, env.PetSize.Y * 0.8, 24)) -- to the lens side: a hound breathed its fire over him
 		env.PetMove(true)
 	end })

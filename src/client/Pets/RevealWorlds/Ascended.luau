@@ -2,7 +2,8 @@
 -- Ascended: the lost feather goes home. Everything here goes up. The storm cloud with the pet in it floats off by itself, a great white
 -- feather lifts out of the grass and will not be caught; under the player's foot a step of pearl lights up in the empty air, then the
 -- next, round and round, out through the storm. Above it is a deep blue noon with stars in it, and in it hangs a bud of six folded wings
--- with one gap. He holds the feather up, it flies home, and the wings open pair by pair; at the third the pet stands in their middle.
+-- with one gap. He holds the feather up, it flies home, and the wings open pair by pair; at the third the pet stands in their middle, over us: from
+-- there on we see with his eyes (LookUp).
 -- A white pet on white would be lost: the sky and the floor behind it are dark blue, and the wings stand in the shade.
 local Kit = require(script.Parent:WaitForChild("RareWorldKit")) :: any
 local FXKit = Kit.FX
@@ -14,27 +15,28 @@ local PLAN = Kit.Plan({
 	{ "lift", 2.4, 1.3 },
 	{ "steps", 2.3 },
 	{ "climb", 2.4 },
-	{ "above", 2.7, 1.5 },
+	{ "above", 2.5, 1.5 },
 	{ "give", 2.0 },
-	{ "open", 3.0, 2.5 },
-	{ "hero", 2.7, 2.7 },
+	{ "open", 2.7, 2.2 },
+	{ "bend", 1.4, 1.0 },
+	{ "hero", 2.6, 2.6 },
 	{ "two", 4.7, 3.25 },
 })
 local AT = PLAN.At
-local PAIRS = { AT.open + 0.15, AT.open + 0.8, AT.open + 1.5 } -- the wings: up, to the sides, down
-local SNAP = AT.open + 1.95
+local PAIRS = { AT.open + 0.15, AT.open + 0.6, AT.open + 1.1 } -- the wings: up, to the sides, down
+local SNAP = AT.open + 1.55
 local HOME = AT.give + 1.62 -- the feather is in its place
 local PEARL, PALE, BLUE = RGB(255, 255, 255), RGB(206, 232, 255), RGB(120, 190, 255)
 local FAR = 1000 -- how far off the six wings are, studs
-local SHADE = { hero = RGB(156, 174, 226), two = RGB(156, 174, 226) } -- darker behind the pet: it must not be lost in them
+local SHADE = { bend = RGB(156, 174, 226), hero = RGB(156, 174, 226), two = RGB(156, 174, 226) } -- darker behind the pet: it must not be lost in them
 -- a wing: its arm goes this many degrees round from straight up when it is open; shut, it stands in the bud
 local ARM, SHUT = { 27, 77, 126 }, { 3, 9, 15 }
 local LOST = 5 -- the feather of the first wing that was missing
 -- the stair winds round the place the cloud rose from
 local ROUND, TURN, RISE = 13, 0.235, 1.42
 
--- his moves in this world: he claps after the feather as after a fly, runs up the air with his arms out, has to push down on his knees, gives
--- the feather up on his toes, and shows with his arms what each pair of wings does (the signs of the angles: Flight/BodyPose)
+-- his moves in this world: he claps after the feather as after a fly, runs up the air with his arms out, has to push down on his knees, and gives
+-- the feather up on his toes (the signs of the angles: Flight/BodyPose)
 local BodyPose = require(script.Parent.Parent.Parent:WaitForChild("Flight"):WaitForChild("BodyPose")) :: any
 local function K(x: number, y: number?, z: number?): Vector3
 	return V(x, y or 0, z or 0) * math.rad(1)
@@ -49,8 +51,6 @@ BodyPose.POSES.risePushR = { RootDrop = V(0.04), Waist = K(-40, -6), Neck = K(30
 BodyPose.POSES.riseCatch = { Waist = K(8), Neck = K(26), LArm = K(112, 0, 2), RArm = K(112, 0, -2), LElbow = K(34), RElbow = K(34), LLeg = K(-4, 0, -7), RLeg = K(8, 0, 7), LKnee = K(-4), RKnee = K(-16) }
 BodyPose.POSES.riseGive = { RootDrop = V(-0.14), Waist = K(12), Neck = K(34), LArm = K(172, 0, 9), RArm = K(172, 0, -9), LElbow = K(3), RElbow = K(3), LLeg = K(-4, 0, -2), RLeg = K(-4, 0, 2) }
 BodyPose.POSES.riseUp = { RootDrop = V(-0.1), Waist = K(8), Neck = K(20), LArm = K(168, 0, -30), RArm = K(168, 0, 30), LElbow = K(2), RElbow = K(2), LLeg = K(0, 0, -5), RLeg = K(0, 0, 5) }
-BodyPose.POSES.riseSide = { Waist = K(10), Neck = K(14), LArm = K(4, 0, -94), RArm = K(4, 0, 94), LElbow = K(2), RElbow = K(2), LLeg = K(0, 0, -14), RLeg = K(0, 0, 14) }
-BodyPose.POSES.riseDown = { RootDrop = V(0.02), Waist = K(16), Neck = K(28), LArm = K(-24, 0, -42), RArm = K(-24, 0, 42), LElbow = K(2), RElbow = K(2), LLeg = K(-2, 0, -20), RLeg = K(-2, 0, 20) }
 BodyPose.REACTIONS.riseFly = { Loop = 1, { "riseOpen", 0.2, "out" }, { "riseClap", 0.12, "in", Hop = 0.9 }, { "riseHands", 0.24, "over", Hold = 0.16 } }
 BodyPose.REACTIONS.riseRun = { Loop = 1, { "riseStepL", 0.31, "out" }, { "riseStepR", 0.31, "out" } }
 BodyPose.REACTIONS.risePuff = { Loop = 1, { "risePushL", 0.43, "out" }, { "risePushR", 0.43, "out" } }
@@ -112,12 +112,14 @@ function World.Prepare(env: any)
 			spin = NumberRange.new(-140, 140), color = FXKit.cs(PEARL, PALE), light = 0.2 } },
 		{ n = 30, spec = { tex = T.star4, life = NumberRange.new(1, 2.4), size = FXKit.seq({ 0.3, 1.4, 0.7, 0 }), alpha = FXKit.fade(0, 0.05, 0.5), speed = NumberRange.new(20, 74), drag = 1.7, spread = Vector2.new(100, 100), color = FXKit.cs(PEARL, BLUE), brightness = 2.2 } },
 	})
-	set:Burst("Land", FXKit.recipe.impact(8, 0.8))
 	-- feathers rise where others would fall
 	r.down = set:Stream("Rise", V(90, 2, 70), { tex = T.feather, life = NumberRange.new(4, 6.5), size = FXKit.seq({ 0, 0.8, 0.8, 0 }), alpha = FXKit.fade(0, 0.1, 0.3), speed = NumberRange.new(3, 6), accel = V(0, 0.8, 0), dir = Enum.NormalId.Top,
 		spread = Vector2.new(16, 16), spin = NumberRange.new(-50, 50), color = FXKit.cs(PEARL, PALE), light = 0.2 })
 	r.glint = set:Stream("Glint", V(110, 44, 90), { tex = T.twinkle, book = "loop", life = NumberRange.new(1.6, 3.2), size = FXKit.seq({ 0, 0.6, 0 }), alpha = FXKit.fade(0.05, 0.2, 0.4), speed = NumberRange.new(0.3, 1.2), accel = V(0, 0.6, 0), color = FXKit.cs(PEARL, BLUE), brightness = 1.8 })
 	r.lamp = set:Lamp(40, RGB(226, 240, 255), 0)
+	-- (looked up at every film: a test puts a newer one in)
+	r.up = (require((script.Parent :: Instance):FindFirstChild("LookUp") :: ModuleScript) :: any).New(env, set, PLAN, {
+		Shots = { birth = "open", bend = "bend", hero = "hero" }, Out = 0.8, Snap = 1.55, Deep = RGB(30, 54, 120), Night = 0.95, Rim = PALE, Key = RGB(236, 242, 255), Bright = 0.8, Dust = FXKit.cs(RGB(226, 234, 255), RGB(150, 172, 220)) })
 	Kit.Preload(env, { "Zenith" }, { "RimAscended" })
 	set:Edge("Ascended")
 end
@@ -140,16 +142,12 @@ end
 function World.Film(env: any, short: boolean)
 	local A, P = env.Marks.Avatar, env.Marks.Pet
 	local set, r = env.Rare.set, env.Rare
-	local toPet = (V(P.X, 0, P.Z) - V(A.X, 0, A.Z)).Unit
 	local head = Kit.Head(env)
-	local mid = Kit.PetMid(env)
 	local s0 = step(env, 0)
 	local two, twoLook = Kit.Two(env, 4, -4.3, 30, Kit.Room(env))
-	local hero0, heroLook0 = Kit.Hero(env, 30, -1, 26, 0.38)
-	local hero1, heroLook1 = Kit.Hero(env, -7, -4.4, 26, 0.46)
 	local above = V(-7, 5.6, 40)
 	local give = A + V(3.4, 0.9, 13)
-	local open = V(1.5, 1.6, 31)
+	local eyes = V(0, 4, 52) -- where he stands and looks up (LookUp)
 	-- the six wings stand behind the pet for each lens: how high, and how large (a share of the picture's height)
 	local function behind(shot: string, cam: Vector3, at: number, mm: number, share: number, first: Vector3?)
 		r.behind[shot] = Kit.Behind(env, cam, first)
@@ -160,26 +158,24 @@ function World.Film(env: any, short: boolean)
 	r.behind = {}
 	behind("above", above, 11.5, 22, 0.86)
 	behind("give", give, 10.5, 24, 0.9)
-	behind("open", open, 7.5, 24, 1.02)
-	behind("hero", hero1, P.Y + env.PetSize.Y * 0.62, 26, 1.0, hero0)
+	for _, shot in { "open", "bend", "hero" } do -- high over the ground, so that they stand round its head and shoulders
+		behind(shot, eyes, 37, 20, 1.9)
+	end
 	behind("two", two, P.Y + env.PetSize.Y * 0.62, 31, 0.86)
 	local climbing = step(env, 32)
-	return PLAN:Film(env, short, {
+	local film = {
 		Cards = "hero",
 		Faces = true,
 		Bed = "BedStars",
-		Music = { "CueHero", "open", 1.95 },
+		Music = { "CueHero", "open", 1.55 },
 		Shots = {
 			lift = { Cam = { A + V(6.5, 1.0, 11.5), A + V(5.2, 1.7, 12.5) }, Look = { A + V(2.4, 2.6, 0), A + V(2.2, 5.2, 0) }, Mm = 22, Hand = 0.12, Ease = "InOut" },
 			steps = { Cam = { V(-15, 2.2, 33), V(-7, 8.5, 37) }, Look = { s0 + V(1, 4, 1), s0 + V(9.5, 11, 5) }, Mm = 27, Hand = 0.14, Ease = "Linear" },
 			climb = { Cam = { climbing * V(0.2, 1, 0.2) + V(0, 19, 4), climbing * V(0.2, 1, 0.2) + V(0, 40, 3) }, Look = { climbing * V(0.6, 1, 0.6), climbing * V(0.4, 1, 0.4) + V(0, 6, 0) }, Mm = 24, Roll = { -8, 6 }, Hand = 0.1, Ease = "Linear" },
 			above = { Cam = { V(-20, -10, 94), V(-12, 9, 62), above }, Look = { V(-8, 8, 0), V(-3, 13, 0), V(-3.5, 9.5, 0) }, Mm = 22, Ease = "Out", Hand = 0.06 },
 			give = { Cam = { give, give + V(0.8, 0.3, 1.6) }, Look = { head + V(1.2, 2, 0), head + V(2.6, 3.4, 0) }, Mm = 24, Ease = "InOut", Hand = 0.08 },
-			open = { Cam = { open + V(-3, 0.8, 5), open }, Look = { V(-2.2, 7.2, 0), V(-1.6, 6.4, 0) }, Mm = 24, Ease = "Out", Hand = 0.08 },
-			hero = { Cam = { hero0, hero1 }, Look = { heroLook0, heroLook1 }, Mm = 26, Ease = "Out", Hand = 0.05 },
 			two = { Cam = { two + V(3.2, 0.4, 0), two }, Look = twoLook, Mm = 31, Ease = "Out", Hand = 0.05 },
 		},
-		Slow = { { "open", 1.56, Speed = 0.2, For = 1.1, In = 0.06, Out = 0.12 } },
 		Cues = {
 			{ "lift", 0, Sfx = "FeatherFlutter", Act = { "rest", 0.3 }, Do = function()
 				env.Face("awe")
@@ -239,43 +235,25 @@ function World.Film(env: any, short: boolean)
 			{ "give", 1.62, Loose = true, Sfx = "BellToll", Opts = { Speed = 1.5, Volume = 0.6 }, Shake = { 0.4, 0.4 }, Do = function()
 				r.docked = true
 			end },
-			{ "open", 0, Act = { "riseUp", 0.24 }, Gaze = false, Sfx = "WingUnfurl", Opts = { Speed = 0.7 }, Do = function()
-				env.Face("awe")
+			{ "open", 0, Sfx = "WingUnfurl", Opts = { Speed = 0.7 }, Do = function()
 				env.Wings("fold")
-				env.AvatarAt(CFrame.lookAt(A, A + V(0.8, 0, -0.6)))
 			end },
 			{ "open", 0.25, Sfx = "HarpGliss", Opts = { Speed = 0.84 } },
 			{ "open", 0.3, Loose = true, Shake = { 0.7, 0.4 } },
-			{ "open", 0.72, Act = { "riseSide", 0.2 }, Sfx = "WingUnfurl", Opts = { Speed = 0.6 } },
-			{ "open", 0.95, Loose = true, Sfx = "HitMagic", Opts = { Volume = 0.6 }, Shake = { 1, 0.4 } },
-			{ "open", 1.36, Sfx = "WingUnfurl", Opts = { Speed = 0.5, Volume = 1.2 }, Do = function()
-				env.PetAt(CFrame.lookAt(P, P + V(-0.3, 0, 1)))
-				env.PetShow(true)
-				env.PetBlack(true, PALE)
-				env.PetPose("sit", 1.4)
-			end },
-			{ "open", 1.4, Loose = true, Sfx = "CloudShatter", Do = function()
+			{ "open", 0.52, Sfx = "WingUnfurl", Opts = { Speed = 0.6 } },
+			{ "open", 0.75, Loose = true, Sfx = "HitMagic", Opts = { Volume = 0.6 }, Shake = { 1, 0.4 } },
+			{ "open", 0.96, Sfx = "WingUnfurl", Opts = { Speed = 0.5, Volume = 1.2 } },
+			{ "open", 0.8, Loose = true, Sfx = "CloudShatter", Do = function()
 				env.Cloud.Pop(1)
 			end },
-			{ "open", 1.5, Act = { "riseDown", 0.2 }, Do = function()
-				env.Wings("open")
-			end },
-			{ "open", 1.92, Loose = true, Flash = { PALE, 0.5 }, Sfx = "ChoirHit", Shake = { 1.8, 0.8 }, Do = function()
-				set:Fire("Crown", mid)
-				set:Fire("Land", CFrame.new(P), BLUE, 1.2)
-			end },
-			{ "open", 1.95, Do = function()
-				env.Face("laugh")
-				env.PetBlack(false)
-				env.PetPose("perk", 1.6)
-				env.Cloud.Hide()
-			end },
-			{ "hero", 0, Do = function()
-				env.AvatarAt(CFrame.lookAt(A, A + (toPet + V(0, 0, 0.5)).Unit))
+			{ "open", 1.52, Loose = true, Flash = { PALE, 0.5 }, Sfx = "ChoirHit", Shake = { 1.8, 0.8 }, Do = function()
+				set:Fire("Crown", r.up.Mid)
 			end },
 			{ "hero", 0.6, Sfx = "PetJoy" },
 		},
-	})
+	}
+	r.up.Dress(film)
+	return PLAN:Film(env, short, film)
 end
 
 function World.Step(env: any, film: any, dt: number)
@@ -460,8 +438,9 @@ function World.Step(env: any, film: any, dt: number)
 	set:Rate(r.glint, if r.top then 14 else 0)
 	-- a cool light from the lens' side on the pet's chest: its shaded side stays apart from the sky
 	set:Put(r.lamp, CFrame.new(P + V(-4, 5 + env.PetSize.Y, 9 + env.PetSize.Z)))
-	r.lamp.Light.Brightness = if w > SNAP then 0.5 else 0
+	r.lamp.Light.Brightness = if shot == "two" then 0.5 else 0
 	set:Grow(Kit.back(w, AT.above + 0.35, AT.above + 0.7, 1.6), w * 0.012)
+	r.up.Step(w, shot, dt)
 	set.Reach = 480
 	set:Flush(film)
 end

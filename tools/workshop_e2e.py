@@ -512,8 +512,9 @@ def solo():
         s1 = grab("SNAP", run(SNAP))
         rep["train"] = {"run": tr, "snap": s1}
         earned = (s1.get("WingPower") or 0) - (s0.get("WingPower") or 0)
-        check("train: feathers earn Wing Power, and the lifetime grows by the same amount",
-              tr.get("training") and tr.get("left") and earned > 0 and (s1.get("WingPowerLifetime") or 0) - (s0.get("WingPowerLifetime") or 0) == earned,
+        gate = 3 * sum(COSTS[: s1["Workshop"][0]])  # since 31 December he flies through the gate of the next level as soon as he can pay it
+        check("train: feathers earn Wing Power, and the lifetime grows by the same amount plus what the gates cost",
+              tr.get("training") and tr.get("left") and len(set(s1["Workshop"])) == 1 and earned + gate > 0 and (s1.get("WingPowerLifetime") or 0) - (s0.get("WingPowerLifetime") or 0) == earned + gate,
               f"Training seen {tr.get('training')}, Wing Power {s0.get('WingPower')} -> {s1.get('WingPower')} (+{earned}), lifetime "
               f"{s0.get('WingPowerLifetime')} -> {s1.get('WingPowerLifetime')}")
 
@@ -523,18 +524,19 @@ def solo():
         rep["cards"] = {"run": c, "snap": s2}
         st, song = c.get("steps") or [], ("WingUnfurl", "ZapDash")  # the glide's shimmer gives way to them since the quiet mix (docs/SOUND_MIX.md)
         spent = round((s2.get("WingPowerLifetime") or 0) - (s1.get("WingPowerLifetime") or 0) - (s2.get("WingPower") or 0) + (s1.get("WingPower") or 0))
-        check("the training's card sells the wings' first level: Cost(1) = 130 paid for each of the three stats, neither the lifetime nor luck ever lower (the training itself raises both)",
-              s2.get("Workshop") == [1, 1, 1] and spent == 3 * COSTS[0] and s2["WingPowerLifetime"] >= s1["WingPowerLifetime"] and s2.get("Luck") >= s1.get("Luck"),
+        had, has_now = s1["Workshop"][0], s2["Workshop"][0]
+        check("the training sells the wings' next levels: each stat's cost paid once a level, neither the lifetime nor luck ever lower (the training itself raises both)",
+              has_now > had and len(set(s2["Workshop"])) == 1 and spent == 3 * sum(COSTS[had:has_now]) and s2["WingPowerLifetime"] >= s1["WingPowerLifetime"] and s2.get("Luck") >= s1.get("Luck"),
               f"Workshop {s1.get('Workshop')} -> {s2.get('Workshop')}, {spent} paid, luck {s1.get('Luck')} -> {s2.get('Luck')}")
         check(f"it brings the film to its end, with its sounds ({', '.join(song)}), and he flies on and gets out",
               re.match(r"WorkshopSet \| End \| total 3\.", str(c.get("film"))) and all(has(c, k) for k in song) and c.get("after") == "fly" and c.get("left"),
               f"{c.get('film')}, then {c.get('after')}, left {c.get('left')}; " + "; ".join(c.get("sfx", [])))
 
         # --- the rest to the tier 3 cap through the remote, then one past it
-        r = act("WorkshopBuy", [{"Stat": "Wings"}] * 2, 1.0)
+        r = act("WorkshopBuy", [{"Stat": "Wings"}] * (3 - has_now), 1.0)
         rep["to_cap"] = r
         check("buy each stat to the tier 3 cap (3,3,3), each level paid", r.get("after", {}).get("ws") == "3,3,3"
-              and all(x.get("ok") for x in r.get("res", [])) and (r["before"]["wp"] - r["after"]["wp"]) == 3 * (COSTS[1] + COSTS[2]),
+              and all(x.get("ok") for x in r.get("res", [])) and (r["before"]["wp"] - r["after"]["wp"]) == 3 * sum(COSTS[has_now:3]),
               f"{r.get('before', {}).get('ws')} -> {r.get('after', {}).get('ws')}, Wing Power {r.get('before', {}).get('wp')} -> {r.get('after', {}).get('wp')}, replies ok {[x.get('ok') for x in r.get('res', [])]}")
         r = act("WorkshopBuy", [{"Stat": "Wings"}], 1.0)
         rep["cap"] = r

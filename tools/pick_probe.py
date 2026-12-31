@@ -41,6 +41,12 @@ if not string.find(' ' .. tostring(p:GetAttribute('QARevealMarks')), ' pick=', 1
 task.wait(0.6)
 local f, cam = workspace:FindFirstChild('PickStage'), workspace.CurrentCamera
 if not f then return 'POS none' end
+local was, still, t1 = cam.CFrame, 0, os.clock() -- the lens looks at one pet after the other first: until it has come to rest
+while still < 3 and os.clock() - t1 < 14 do
+  task.wait(0.15)
+  still = if (cam.CFrame.Position - was.Position).Magnitude < 0.35 and cam.CFrame.LookVector:Dot(was.LookVector) > 0.99995 then still + 1 else 0
+  was = cam.CFrame
+end
 local out = {}
 for _, h in f:GetDescendants() do
   if h.Name == 'Hit' and h:IsA('BasePart') then

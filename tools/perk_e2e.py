@@ -792,9 +792,13 @@ def tree():
         said = {e.get("Key"): e for e in (news("Buys", b + len(up) - 1) or [])[-len(up):]}
         time.sleep(1.15)
         r, flap = read(), news("Flap", flaps + 1).get("Rate", 0)
-        for k in up:
+        sold = [k for k in up if said.get(k, {}).get("Ok") is True]  # the tree is one path: only the next upgrade is sold, and it may be another one's turn right after
+        if not sold:
+            W.check(f"The next upgrade of the tree is sold (still open: {', '.join(up)})", False, json.dumps(said))
+            break
+        for k in sold:
             was, at[k] = want[k](at[k]), at[k] + 1
-            ok = said.get(k, {}).get("Ok") is True and near(r[key_of[k]], want[k](at[k]), 0.004)
+            ok = near(r[key_of[k]], want[k](at[k]), 0.004)
             line(f"{k} level {at[k]}", was, r[key_of[k]], ok and (k != "Training" or near(flap, r["TrainRate"])), NUMBERS[key_of[k]] + (f"; a flap at {show(flap)}" if k == "Training" else "") + ("" if ok else f"; wanted {show(want[k](at[k]))}, bought: {json.dumps(said.get(k))}"))
     b, r = heard("Buys"), read()
     client(" ".join(f"RS.Remotes.HubAction:FireServer('BuyLevel', {{ Key = '{k}' }})" for k in L) + " return 1")

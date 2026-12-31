@@ -72,6 +72,7 @@
 --     PetMove(on, model?)  its signature move and effect (Pets/CreatureMoves), or an end to it; nothing for a pet without one
 --     Twin(times, black?) -> Model   a second, living copy at `times` the pet's size, hidden until PetShow (a shadow as
 --                          tall as a tower, a spirit); every pet function above takes it as its last argument
+--     Giant                true while such a twin is the picture (RevealWorlds/LookUp, from Legendary up): its lens is left alone, its size not told
 --   the player: Avatar = { Model, Rig, Root, Height }
 --     AvatarAt(cf)         its feet and its facing, every frame if it moves or floats
 --     Act(name, seconds?, add?)   a reaction (the list at the top of Flight/BodyPose: jumpForJoy, handsToCheeks, bowledOver ...) or
@@ -619,7 +620,7 @@ function RevealFilm.Play(p: any): any
 		guard("OnBeat", env.OnBeat, what)
 	end
 	function env.Card(fact: string)
-		if f.shown[fact] or f.closed or (fact == "Size" and f.clock < f.landBy) then
+		if f.shown[fact] or f.closed or (fact == "Size" and (f.clock < f.landBy or env.Giant)) then -- (a giant has no size of its own to tell)
 			return
 		end
 		f.shown[fact] = true
@@ -928,20 +929,22 @@ function RevealFilm.Play(p: any): any
 				end
 			end
 		end
-		local jump = STUDIO and f.ready and f.phase == "ramp" and not f.guest and Players.LocalPlayer:GetAttribute("QARevealFrom") == "hero"
+		local jump = STUDIO and f.ready and f.phase == "ramp" and not f.guest and Players.LocalPlayer:GetAttribute("QARevealFrom") -- a shot's name, or "world"
 		if jump and boss then -- a test of the last two pictures, or of all that follows the knocks
 			film:Jump(film.Length)
 		elseif jump then
 			open()
 			film = f.film
 			for _, s in f.made.Shots do
-				if s.Name == "hero" then
+				if s.Name == jump then
 					film:Jump(s.At)
 				end
 			end
-			env.Cloud.Hide()
-			env.PetBlack(false)
-			env.PetShow(true)
+			if jump == "hero" then
+				env.Cloud.Hide()
+				env.PetBlack(false)
+				env.PetShow(true)
+			end
 		end
 		if boss and (f.skipped or f.phase == "ramp" and film.T >= film.Length) then
 			task.spawn(entrance)
@@ -1047,7 +1050,12 @@ function RevealFilm.Play(p: any): any
 			-- first picture with the card: the next one shows the player too. A grown pet (up to 7 times, 2026-12-23) stands above the
 			-- card, not behind its edge, or the player, small beside it, is hidden; the lens may tip up for that, and where opening it
 			-- is not enough for the head the camera goes farther back
-			local plate = if f.shown.Name then guard("PlateTop", RevealUI.PlateTop) else nil
+			-- A giant (env.Giant, RevealWorlds/LookUp) is framed by its own lens: he stands at its foot
+			local plate = if f.shown.Name and not env.Giant then guard("PlateTop", RevealUI.PlateTop) else nil
+			if f.shown.Name and env.Giant then
+				local n = f.film:Shot()
+				f.cardShot, f.dipShot, f.open, f.openTo, f.dip, f.dipTo, f.rise, f.riseTo = f.cardShot or n, n, 1, 1, 0, 0, 0, 0
+			end
 			if plate then
 				local huge = beat ~= nil and env.Pet == grown
 				local at, box = SPACE * pets[env.Pet].at, if huge then big else env.PetSize

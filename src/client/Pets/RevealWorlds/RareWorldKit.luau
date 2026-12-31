@@ -1134,6 +1134,9 @@ function Kit.OpenView(env: any, half: number?)
 end
 
 function Kit.Clean(env: any)
+	if env.LookUp then
+		env.LookUp.Off() -- the light of the look up at the giant
+	end
 	local set = env.Rare and env.Rare.set
 	for _, im in set and set.Edges or {} do
 		im:Destroy()

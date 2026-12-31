@@ -2,7 +2,8 @@
 -- Primordial: the first spark. The storm, the ruins and the light in the cloud go out one after another; what is left is a floor of black
 -- stone and nobody else. He strikes two stones together. Each spark lights the world for a moment, and each time there is more of it and
 -- less of him. The third one stays: it burns his fingers, hops off from stone to stone, and wherever it comes down a column of black
--- rock rises with fire in its joints. All of them throw their fire into the cloud; it opens, and the first fire stands up behind the pet.
+-- rock rises with fire in its joints. All of them throw their fire into the cloud; it opens, the first fire stands up, and before it, over us,
+-- stands the pet: from there to the last picture we see with his eyes (LookUp).
 -- A dark pet on black would be lost: whatever stands behind it burns, and it has a warm light before it and an edge of light behind.
 local Kit = require(script.Parent:WaitForChild("RareWorldKit")) :: any
 local FXKit = Kit.FX
@@ -11,15 +12,16 @@ local V = Vector3.new
 local RGB = Color3.fromRGB
 
 local PLAN = Kit.Plan({
-	{ "dark", 2.3, 1.1 },
+	{ "dark", 2.1, 1.0 },
 	{ "strike", 1.35 },
 	{ "again", 1.35 },
 	{ "stays", 1.6, 1.1 },
-	{ "ember", 2.4 },
+	{ "ember", 2.3 },
 	{ "hops", 3.0, 1.5 },
-	{ "arch", 2.0 },
-	{ "birth", 2.6, 2.2 },
-	{ "hero", 2.7, 2.5 },
+	{ "arch", 1.7 },
+	{ "birth", 2.4, 2.0 },
+	{ "bend", 1.4, 1.0 },
+	{ "hero", 2.6, 2.1 },
 	{ "two", 4.7, 3.1 },
 })
 local AT = PLAN.At
@@ -35,7 +37,7 @@ local ROUND = { { -112, 62, "ColumnA", 0.5 }, { -86, 64, "ColumnC", 0.62 }, { -6
 local BACK = { { -70, 128, "ColumnB", 1 }, { -46, 136, "ColumnC", 1.1 }, { 45, 134, "ColumnA", 1.05 }, { 69, 128, "ColumnC", 1.15 } }
 
 -- his moves in this world: he feels his way as in blind man's buff, kneels and strikes stone on stone, tosses the hot ember from hand to hand,
--- blows on it, shakes his burnt fingers, works his arms and wings like a bellows, and warms his hands (the signs of the angles: Flight/BodyPose)
+-- blows on it, shakes his burnt fingers, and works his arms and wings like a bellows (the signs of the angles: Flight/BodyPose)
 local BodyPose = require(script.Parent.Parent.Parent:WaitForChild("Flight"):WaitForChild("BodyPose")) :: any
 local function K(x: number, y: number?, z: number?): Vector3
 	return V(x, y or 0, z or 0) * math.rad(1)
@@ -50,17 +52,12 @@ BodyPose.POSES.sparkCup = { Waist = K(-4), Neck = K(-10), LArm = K(56, 0, 22), R
 BodyPose.POSES.sparkBurnt = { Waist = K(8), Neck = K(12), LArm = K(-8, 0, -14), RArm = K(58, 0, 22), LElbow = K(20), RElbow = K(74), LLeg = K(-4, 0, -8), RLeg = K(6, 0, 6), LKnee = K(-4), RKnee = K(-14) }
 BodyPose.POSES.sparkWide = { RootDrop = V(-0.06), Waist = K(16), Neck = K(16), LArm = K(84, 0, -74), RArm = K(84, 0, 74), LElbow = K(10), RElbow = K(10), LLeg = K(8, 0, -14), RLeg = K(-12, 0, 14), LKnee = K(-6), RKnee = K(-6) }
 BodyPose.POSES.sparkPress = { RootDrop = V(0.08), Waist = K(-24), Neck = K(34), LArm = K(88, 0, 22), RArm = K(88, 0, -22), LElbow = K(12), RElbow = K(12), LLeg = K(42, 0, -14), RLeg = K(10, 0, 14), LKnee = K(-62), RKnee = K(-44) }
-BodyPose.POSES.sparkBlast = { Waist = K(24), Neck = K(4), LArm = K(74, 0, -34), RArm = K(74, 0, 34), LElbow = K(40), RElbow = K(40), LLeg = K(28, 0, -8), RLeg = K(-22, 0, 8), LKnee = K(-6), RKnee = K(-12) }
-BodyPose.POSES.sparkWarm = { RootDrop = V(0.03), Waist = K(-6), Neck = K(14), LArm = K(80, 0, -4), RArm = K(80, 0, 4), LElbow = K(16), RElbow = K(16), LLeg = K(16, 0, -7), RLeg = K(-6, 0, 7), LKnee = K(-26), RKnee = K(-14) }
-BodyPose.POSES.sparkRub = { RootDrop = V(0.03), Waist = K(4), Neck = K(8), LArm = K(46, 0, 18), RArm = K(46, 0, -18), LElbow = K(76), RElbow = K(76), LLeg = K(12, 0, -7), RLeg = K(-6, 0, 7), LKnee = K(-22), RKnee = K(-14) }
 BodyPose.REACTIONS.sparkFeel = { Loop = 1, { "sparkFeelL", 0.5, Hold = 0.12 }, { "sparkFeelR", 0.5, Hold = 0.12 } }
 BodyPose.REACTIONS.sparkStrike = { { "sparkLift", 0.02 }, { "sparkLift", 0.42, Add = { Waist = K(8), RArm = K(16) } }, { "sparkHit", 0.12, "in", Hold = 0.12 }, { "sparkHit", 0.45, Add = { Waist = K(12), Neck = K(10), RArm = K(6, 0, 20) } } }
 BodyPose.REACTIONS.sparkToss = { Loop = 1, { "sparkTossL", 0.19, "out", Hop = 0.1 }, { "sparkTossR", 0.19, "out", Hop = 0.1 } }
 BodyPose.REACTIONS.sparkBlow = { { "sparkCup", 0.2, "out", Add = { Waist = K(14), Neck = K(12) } }, { "sparkCup", 0.16, "in", Add = { Waist = K(-8), Neck = K(-6) } }, { "sparkCup", 0.5, Add = { Waist = K(-10), Neck = K(-6) } } }
 BodyPose.REACTIONS.sparkShake = { Loop = 1, { "sparkBurnt", 0.08, Add = { RElbow = K(26), RArm = K(0, 0, 8) } }, { "sparkBurnt", 0.08, Add = { RElbow = K(-26), RArm = K(0, 0, -8) } } }
 BodyPose.REACTIONS.sparkBellows = { Loop = 1, { "sparkWide", 0.3, "out" }, { "sparkPress", 0.2, "in", Hold = 0.06 } }
-BodyPose.REACTIONS.sparkGlad = { Loop = 3, { "sparkBlast", 0.14, "out", Hold = 0.25 }, { "sparkWarm", 0.4, "over", Hold = 0.4 }, { "sparkRub", 0.24 }, { "sparkRub", 0.1, Add = { LArm = K(12), RArm = K(-12) } }, { "sparkRub", 0.1, Add = { LArm = K(-12), RArm = K(12) } },
-	{ "sparkRub", 0.1, Add = { LArm = K(12), RArm = K(-12) } }, { "sparkRub", 0.1, Add = { LArm = K(-12), RArm = K(12) } }, { "sparkWarm", 0.24, Hold = 0.5 } }
 
 local World = { Length = PLAN.Length, Short = PLAN.Short, Settle = AT.two, SettleShort = PLAN.AtShort.two }
 
@@ -124,11 +121,13 @@ function World.Prepare(env: any)
 		{ n = 1, flash = true, spec = { tex = T.flare, life = NumberRange.new(0.36), size = FXKit.seq({ 10, 40, 14 }), alpha = FXKit.fade(0, 0.1, 0.6), color = FXKit.hot(EMBER) } },
 		{ n = 60, spec = { tex = T.ember, life = NumberRange.new(1.6, 3.6), size = FXKit.seq({ 0.7, 1.1, 0.6, 0 }), alpha = FXKit.fade(0, 0.05, 0.5), speed = NumberRange.new(26, 90), drag = 1.7, accel = V(0, 5, 0), spread = Vector2.new(80, 80), color = FXKit.cs(PALE, EMBER), brightness = 2.6 } },
 	})
-	set:Burst("Land", FXKit.recipe.impact(8, 0.8))
 	r.sparks = set:Stream("Sparks", V(84, 3, 60), { tex = T.ember, life = NumberRange.new(3, 5.5), size = FXKit.seq({ 0, 0.62, 0.4, 0 }), alpha = FXKit.fade(0, 0.1, 0.4), speed = NumberRange.new(4, 9), accel = V(0, 1.2, 0), dir = Enum.NormalId.Top, spread = Vector2.new(18, 18),
 		color = FXKit.cs(PALE, EMBER), brightness = 2.2 })
 	r.key = set:Lamp(48, RGB(255, 214, 172), 0)
 	r.rim, r.rim2 = set:Lamp(30, EMBER, 0), set:Lamp(12, RGB(150, 180, 255), 0)
+	-- (looked up at every film: a test puts a newer one in)
+	r.up = (require((script.Parent :: Instance):FindFirstChild("LookUp") :: ModuleScript) :: any).New(env, set, PLAN, {
+		Shots = { birth = "birth", bend = "bend", hero = "hero" }, Out = 0.5, Snap = 1.5, Deep = RGB(34, 14, 14), Night = 0.6, Haze = 0.06, Rim = EMBER, Under = COAL, Key = RGB(226, 232, 255), Bright = 1.7, Dust = FXKit.cs(RGB(120, 74, 56), RGB(44, 34, 40)), Wind = FXKit.cs(PALE, EMBER) })
 	Kit.Preload(env, { "Unlit", "FirstFire" }, { "RimPrimordial" })
 	set:Edge("Primordial")
 end
@@ -151,11 +150,8 @@ function World.Film(env: any, short: boolean)
 	local head = Kit.Head(env)
 	local mid = Kit.PetMid(env)
 	local two, twoLook = Kit.Two(env, 4, -4.3, 30, Kit.Room(env))
-	local hero0, heroLook0 = Kit.Hero(env, 26, 5, 26, 0.38)
-	local hero1, heroLook1 = Kit.Hero(env, -5, -4.2, 26, 0.46)
-	local birth0, birth1 = P + V(9, 1.4, 32), P + V(3, 1.8, 24 + env.PetSize.Y)
-	r.behind.birth = Kit.Behind(env, birth1, birth0)
-	r.behind.hero = Kit.Behind(env, hero1, hero0)
+	r.behind.birth = Kit.Behind(env, V(0, 0, 52))
+	r.behind.bend, r.behind.hero = r.behind.birth, r.behind.birth
 	r.behind.two = Kit.Behind(env, two)
 	local lap = A + V(0.9, 2.2, 1.6) -- where the two stones meet
 	local NIGHT = { Brightness = 0.45, Ambient = RGB(40, 46, 74), OutdoorAmbient = RGB(50, 58, 94), AtmosphereDensity = 0, AtmosphereColor = RGB(20, 24, 40) }
@@ -225,17 +221,10 @@ function World.Film(env: any, short: boolean)
 		{ "arch", 0.44, Loose = true, Sfx = "WingFlapBig" },
 		{ "arch", 1.0, Loose = true, Sfx = "WingFlapBig", Opts = { Speed = 1.08 } },
 		{ "arch", 1.56, Loose = true, Sfx = "WingFlapBig", Opts = { Speed = 1.16 } },
-		{ "birth", 0, Act = { "sparkBlast", 0.2 }, Do = function()
-			env.Face("wince")
-			env.Wings("fold")
-			env.AvatarAt(CFrame.lookAt(A, A + toPet + V(0, 0, -0.35)))
-			env.PetAt(CFrame.lookAt(P, P + V(-0.3, 0, 1)))
-			env.PetShow(true)
-			env.PetBlack(true, EMBER)
-			env.PetPose("sit", 1.4)
+		{ "birth", 0, Do = function()
 			r.alight = true
 		end },
-		{ "birth", 0.48, Loose = true, Flash = { PALE, 0.7 }, Shake = { 2, 0.8 }, Sfx = "ForgeWhoomph", Do = function()
+		{ "birth", 0.48, Loose = true, Flash = { EMBER, 0.6 }, Shake = { 2, 0.8 }, Sfx = "ForgeWhoomph", Do = function()
 			env.Cloud.Pop(2)
 			set:Fire("First", mid)
 		end },
@@ -244,19 +233,11 @@ function World.Film(env: any, short: boolean)
 			env.Plain.Show(false)
 			r.black = true
 		end },
-		{ "birth", 1.46, Loose = true, Flash = { PALE, 0.45 }, Sfx = "HitBoom", Shake = { 2.4, 0.9 }, Do = function()
-			set:Fire("Land", CFrame.new(P), EMBER, 1.2)
-		end },
-		{ "birth", 1.5, Act = { "sparkGlad", 0.2 }, Do = function()
-			env.Face("laugh")
-			env.PetBlack(false)
-			env.PetPose("perk", 1.6)
+		{ "birth", 1.46, Loose = true, Flash = { EMBER, 0.4 }, Sfx = "HitBoom", Shake = { 2.4, 0.9 } },
+		{ "birth", 1.5, Do = function()
 			env.Cloud.Hide()
 			r.lit = true
 		end, Light = { { Brightness = 0.95, Ambient = RGB(74, 78, 92), OutdoorAmbient = RGB(96, 102, 118) }, 0.25 } },
-		{ "hero", 0, Do = function()
-			env.AvatarAt(CFrame.lookAt(A, A + (toPet + V(0, 0, 0.5)).Unit))
-		end },
 		{ "hero", 0.6, Sfx = "PetJoy" },
 	}
 	for i, shot in { "strike", "again", "stays" } do -- a spark: the whole world is there, and gone again
@@ -275,7 +256,7 @@ function World.Film(env: any, short: boolean)
 			table.insert(cues, { "hops", at, Loose = true, Sfx = "StoneRise", Opts = { Speed = 1.2, Volume = 0.7 } })
 		end
 	end
-	return PLAN:Film(env, short, {
+	local film = {
 		Cards = "hero",
 		Faces = true,
 		Bed = "BedVoid",
@@ -288,13 +269,12 @@ function World.Film(env: any, short: boolean)
 			ember = { Cam = { A + V(3.6, 2.4, 8.4), A + V(2.6, 2.7, 6.6) }, Look = { A + V(0.6, 4.0, 0), A + V(0.4, 4.2, 0) }, Mm = 34, Hand = 0.1, Ease = "InOut" },
 			hops = { Cam = { V(3, 3.4, 60), V(-3, 4.6, 57) }, Look = { V(-46, 22, -10), V(-14, 27, -36), V(16, 27, -36), V(26, 25, -28) }, Mm = 17, Hand = 0.12, Ease = "Linear" },
 			arch = { Cam = { A + V(-6, 1.2, 25), A + V(-3, 1.4, 29) }, Look = { V(-2, 14, 0), V(-1, 17, 0) }, Mm = 16, Hand = 0.14, Ease = "Linear" },
-			birth = { Cam = { birth0, birth1 }, Look = { mid + V(-1, 5.5, 0), mid + V(-1.5, 1.6, 0) }, Mm = { 22, 26 }, Hand = 0.16, Ease = "Out" },
-			hero = { Cam = { hero0, hero1 }, Look = { heroLook0, heroLook1 }, Mm = 26, Ease = "Out", Hand = 0.05 },
 			two = { Cam = { two + V(-3, 1.4, 0), two }, Look = twoLook, Mm = 31, Ease = "Out", Hand = 0.05 },
 		},
-		Slow = { { "birth", 0.52, Speed = 0.24, For = 0.8, In = 0.06, Out = 0.12 } },
 		Cues = cues,
-	})
+	}
+	r.up.Dress(film)
+	return PLAN:Film(env, short, film)
 end
 
 function World.Step(env: any, film: any, dt: number)
@@ -423,8 +403,9 @@ function World.Step(env: any, film: any, dt: number)
 	if w > FIRE and stage then
 		set:Put(r.key, CFrame.new(P + V(-5, 6 + env.PetSize.Y, 13 + env.PetSize.Z)))
 		set:Put(r.rim, CFrame.new(P + V(2, 7 + env.PetSize.Y, -9 - env.PetSize.Z)))
-		key.Color, key.Brightness = RGB(196, 222, 255), if r.lit then 0.6 else 0.1 -- cool, or the fire turns every pet to cream
-		rim.Color, rim.Brightness = COAL, 2.2 * flicker
+		local own = if r.up.On then 0 else 1 -- (the giant has lamps of its own)
+		key.Color, key.Brightness = RGB(196, 222, 255), own * (if r.lit then 0.6 else 0.1) -- cool, or the fire turns every pet to cream
+		rim.Color, rim.Brightness = COAL, 2.2 * own * flicker
 		rim2.Brightness = 0
 	else
 		local spark = 0
@@ -454,6 +435,7 @@ function World.Step(env: any, film: any, dt: number)
 
 	set:Put(r.sparks, CFrame.new(0, -1, -12))
 	set:Rate(r.sparks, if w > FIRE and stage then 26 else 0)
+	r.up.Step(w, shot, dt)
 	set:Grow(Kit.back(w, FIRST, FIRST + 0.35, 1.8) + 0.25 * Kit.Surge(w, FIRE, 0.05, 4), 0.02 * math.sin(w * 0.4))
 	set:Flush(film)
 end

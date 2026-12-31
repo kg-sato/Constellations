@@ -9,7 +9,7 @@ rewards that bring a pet).
 Falls (Pets/FallOpenings, FallEndings): open<n> = up to the ending's first second, end<n> = from the last second before it to the pick, fall_s = the everyday
 landing (_e<n>: its ending); _l = the short film of a lucky landing; with _z<section> (else 3), _r, _k.
 Pet reveals (Pets/RevealRamp, RevealWorlds/Takes): rv_<Rarity>_ramp = the way to the cloud up to the world's first second, rv_<Rarity>_end = the last two
-pictures, rv_<Rarity>[_s] = all of it (its first 28 s); with _w<way> _h<hush> _l<last picture> _z<section> _n<number> _exit-dig _end-hug _Huge _MoonRabbit _r _k _god (the potion's golden cloud),
+pictures, rv_<Rarity>_from-world = the world's own film without the way in (or from-<shot>), rv_<Rarity>[_s] = all of it (its first 28 s); with _w<way> _h<hush> _l<last picture> _z<section> _n<number> _exit-dig _end-hug _Huge _MoonRabbit _r _k _god (the potion's golden cloud),
 e.g. rv_Epic_ramp_w2_h3   rv_Rare_end_l4_Huge   rv_Common_s_w3
 Take-off (Cine/TakeoffFilm): up0 = the whole one, up1 .. = the short ones by number; up4_t14 = with the wings of tier 14 on his back (any film of a flight takes _t<tier> at its end). Homecoming alone (Cine/HomecomingFilm): home1 to home4; home4_b = with the largest pets.
 Workshop (Cine/WorkshopFilm): ws_set = all three upgrades have a new level, ws_grow2 to ws_grow5 = and it comes to that look (_v1, _v2). Sky events (Cine/EventFilm): event_Solar event_Storm
@@ -26,6 +26,8 @@ fall skipped), _l (lucky: a new section, the long way in), _first, _two, _all, _
 cover, with _v1 to _v4 = the block clouds that close and open (UI/CloudCover, straight from disk, beside the running one).
 bag and bag3 (three pets), with _v1 to _v4 = a saved pet's way into the Pets button (UI/PetToBag, from disk).
 hit, with _v1 to _v3 = into a storm cloud, and how it throws him about (Cine/MomentsFilm; no film, 5.2 s, the hit at about 3.5).
+giants1 to giants7 = every pet from Legendary up, 20 a clip, as the giant of RevealWorlds/LookUp (tools/lookup_probe.luau): dark, bent down to the lens, and in the hero picture; giants1_come = as it comes
+and as it roars, giants1_bend = only eye to eye; giants_<Id>-<Id> = those only. In the text one line a pet: where it stands in the picture and how near it gets to the lens. With _n<number> (which way it comes).
 The small gifts' picture (UI/CineUI Pop, no camera): pop popday popchest, with _k or _r; it has no shots: pictures with --still.
 A film with versions that take turns: _v<n> picks one (merge_s_v2, unbox_s_v3, ws_grow2_v2): the film reads the LocalPlayer attribute QAFilmWay.
 A case with pets plays with others too: its name, then the creatures in the order they stand in the case, e.g. merge_s_v3_ZeusEagle   unbox3_s_v2_LunaMoth-CircuitCobra-MarbleCerberus.
@@ -207,6 +209,8 @@ def case_of(name):
         return {"Greet": greet_of(name)}
     if pick_of(name):
         return {"Pick": pick_of(name)[0]}
+    if giants_of(name):
+        return {"Giants": name}
     if reveal_of(name):
         return {"Reveal": name}
     if land_of(name):
@@ -683,10 +687,43 @@ def play_flight(name, st):
     return [str(clip), "[" + " ".join(lengths) + "]", str(clip.with_suffix(".jpg"))]
 
 
+def giants_of(name):
+    m = re.fullmatch(r"giants(\d*)(_come|_bend)?(_n\d+)?(_r)?((?:_[A-Z][\w-]+)?)", name)
+    if not m:
+        return None
+    n = int(m[1] or 1)
+    q = {"From": 20 * n - 19, "To": 20 * n, "Beats": {"_come": ["come", "roar"], "_bend": ["bend"]}.get(m[2], ["shade", "bend", "hero"]), "N": int((m[3] or "_n0")[2:]), "Mix": True, "Calm": bool(m[4]), "Phone": DEV.startswith("phone")}
+    if m[5]:
+        q.update(Only=m[5][1:].split("-"), Beats=["shade", "come", "bend", "roar", "hero"], Hold=0.5)
+    return q
+
+
+def play_giants(name, st):
+    q = giants_of(name)
+    review_play.front()
+    src = (ROOT / "tools" / "lookup_probe.luau").read_text(encoding="utf-8")
+    studio.run(LP + f"local old = p.PlayerScripts:FindFirstChild('LookProbe') if old then old:Destroy() end p:SetAttribute('LookProbe', {json.dumps(json.dumps(q))}) return 1", "Client")
+    studio.call("video_capture", {"is_start": True, "datamodel_type": "Client"})
+    studio.run(LP + f"local s = Instance.new('LocalScript') s.Name, s.Source, s.Parent = 'LookProbe', {studio.lstr(src)}, p.PlayerScripts return 1", "Client")
+    t0 = time.time()
+    while time.time() - t0 < 60 and "done" not in studio.run(LP + "return tostring(p:GetAttribute('LookProbe'))", "Client"):
+        time.sleep(0.5)
+    r = studio.call("video_capture", {"is_start": False, "datamodel_type": "Client"})
+    st["films"] += 1
+    m = re.search(r'"video"\s*:\s*"([^"]+)"', r)
+    if not m:
+        print("NO VIDEO", r[-300:])
+        return None
+    clip = OUT / f"{ARGS[0]}_{DEV}_{name}.mp4"
+    shutil.copyfile(m[1].replace("\\\\", "\\"), clip)
+    print("CASE", name, f"{time.time() - t0:.0f} s", flush=True)
+    return [str(clip), None, ""]
+
+
 def play_reveal(name, st):
     q, part, skip = reveal_of(name)
     lawn()
-    studio.run(LP + f"p:SetAttribute('QARevealFrom', {chr(39) + 'hero' + chr(39) if part == 'end' else 'nil'}) return 1", "Client")
+    studio.run(LP + f"p:SetAttribute('QARevealFrom', {chr(39) + q.pop('From', 'hero') + chr(39) if part == 'end' or 'From' in q else 'nil'}) return 1", "Client")
     review_play.front()
     studio.call("video_capture", {"is_start": True, "datamodel_type": "Client"})
     t0, marks, state = time.time(), [], ""
@@ -741,6 +778,8 @@ def play(name, st):
         return play_greet(name, st)
     if pick_of(name):
         return play_pick(name, st)
+    if giants_of(name):
+        return play_giants(name, st)
     if reveal_of(name):
         return play_reveal(name, st)
     if land_of(name):
@@ -825,6 +864,7 @@ def inside():
         bad = [x[:300] for x in rows if re.search(r"error|Stack Begin|attempt to|unknown sound|\[FallFilm\]|\[WakeReveal\]|\[HorizonFilm\]|\[RevealFilm\] \w+ [\w ]+:(?! knocks)|RareWorldKit|\[Cinematics\]|\[Sets\]|\[BossFilm\]|\[PetToBag\]|\[Cine\]|warn", x, re.I) and not re.search(r"TeamCreate|QACine|asset content representation|vfx_\w+ failed", x)]
         bad += [rows[i - 1][:300] for i, x in enumerate(rows) if "Stack Begin" in x and i]  # what a trace is about stands before it
         print("errors and warnings", len(bad), *bad[-14:], sep="\n  ", flush=True)
+        print(*[x[:900] for x in rows if " knocks " in x or "[LookProbe]" in x], sep="\n", flush=True)  # the lengths of the pet reveals, as the game counts them
         SESSION.write_text(json.dumps(st))
         waiting = [f.name for f in sorted(QUEUE.glob("*")) if time.time() - f.stat().st_mtime < 30] if QUEUE.exists() else []
         go_on = bool(waiting) and waiting[0].split("_")[1].startswith("lab-")
@@ -849,6 +889,7 @@ def bosses():
 def mods():
     own = ["WingStage"] * bool(tiers()) + [f"Sets{FILMS[t]}" for t in tiers() if t != 7] + ["HorizonFilm"] * any(map(land_of, ARGS[1:])) + ["FallOpenings", "FallEndings"] * any(map(fall_of, ARGS[1:]))
     own += ["RevealWayKit", "RevealWayRodeo", "RevealWayFire", "RevealWayRope", "RevealWays", "RevealRamp", "LastPictures", "Takes"] * any(map(reveal_of, ARGS[1:])) + ["PopWays"] * any(a.startswith("pop") for a in ARGS[1:]) + ["PickStage"] * any(map(pick_of, ARGS[1:]))
+    own += ["LookUp", *(r for r in RARITIES if RARITIES.index(r) > 3 and any(re.match(rf"rv_{r}(_|$)", a) for a in ARGS[1:]))] * (any(giants_of(a) or reveal_of(a) for a in ARGS[1:]))
     own += [m for start, two in {"merge": "FusionWays SetsFusion", "colossal": "FusionWays SetsFusion", "unbox": "GiftWays SetsGift", "grand": "GiftWays SetsGift", "gift": "GiftWays SetsGift", "daily": "GiftWays SetsGift", "index": "SetsHall", "egg": "SetsEgg", "boss": " ".join(["BossStage", *bosses(), "SetsBoss"]), "callback": "SetsCallBack", "bundle": "SetsBundle"}.items()
             if any(a.startswith(start) for a in ARGS[1:]) for m in two.split()]
     kinds = {f[0] for f in map(flight_of, ARGS[1:]) if f}
