@@ -176,6 +176,15 @@ def mist(w=512, h=1024):
     return np.clip(ramp(.30, .74, n) * side * ramp(0, .12, np.minimum(x, 1 - x)) * .95, 0, 1)
 
 
+def fog(w=512, h=1024):
+    """soft cloud without a line in it, for what is close before the lens; it repeats along its length (the picture's height)"""
+    y, x = np.meshgrid((np.arange(h) + .5) / h, (np.arange(w) + .5) / w, indexing="ij")
+    wx, wy = x + .22 * (fbm(x, y, 2, 3, 12, 2) - .5), y + .12 * (fbm(x, y, 2, 3, 22, 2) - .5)
+    n = .75 * fbm(wx, wy, 3, 4, 32, 3) + .25 * fbm(wx, wy, 7, 8, 42, 3)
+    side = np.minimum(x, 1 - x) + .22 * (fbm(x, y, 3, 5, 62, 2) - .5)
+    return np.clip(ramp(.28, .68, n) * ramp(.06, .40, side) * ramp(0, .1, np.minimum(x, 1 - x)), 0, 1)
+
+
 def drops(a, r, n, where, size, bright):
     """splats: where(i) -> x, y, direction, stretch"""
     h, w = a.shape
@@ -275,6 +284,7 @@ AIR = {"vfx_strike_a": (lambda: strike(3), "Beam 512x1024, Stretch, half as wide
        "vfx_strike_b": (lambda: strike(8), "Like vfx_strike_a, another shape"), "vfx_strike_c": (lambda: strike(21), "Like vfx_strike_a, another shape"),
        "vfx_arcs": (arcs, "Sheet 2x2 (1024): four sparks that spring from the middle of the cell and branch. BossStage.Arcs, round a crown"),
        "vfx_mist": (mist, "Beam strip 512x1024, repeats along the beam: a torn bank of soft cloud. BossStage.Mist"),
+       "vfx_fog": (fog, "Beam strip 512x1024, repeats along the beam: soft cloud without a line in it. BossStage.Mist, close before the lens"),
        "vfx_plume_fb": (plumes, "Flipbook 2x2 (1024, pick one): water or snow thrown up, mist and hundreds of drops. BossStage.Splash"),
        "vfx_airring": (airring, "Sprite 1024: a soft thick ring of pushed air, grown by Size. BossStage.AirRings"),
        "vfx_foam": (foam, "Sprite 1024: a ragged ring of foam or blown snow, laid flat on the ground. BossStage.Foam"),

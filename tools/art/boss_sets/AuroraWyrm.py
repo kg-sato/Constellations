@@ -14,22 +14,60 @@ for name, c in dict(Rock=(27, 31, 58), RockM=(36, 42, 74), RockL=(50, 60, 98), R
 B.body("AuroraWyrm", TALL)
 
 
-@T.model
-def AuroraWyrmRing():
-    """one ring of its body, 0 = its middle, its belly down, its front edge at -Z; 7.5 long, 10 to each side, a blade of ice on its back"""
+def one_ring():
+    """[part, corners, triangles, colours, normals] of one ring of its body"""
     W = B.creature("AuroraWyrm")
     W.LINE = np.array([(0, -20.0 + 3 * i, 40, 3.2) for i in range(22)])
     w = W.Wyrm()
     s = 20 + .8
     W.ring(w, "Body", s - 1.2, s + 1.2, np.random.default_rng(3), ("BodyGlow", (255, 255, 255)))
-    m = Raw("AuroraWyrmRing")
+    out = []
     for key, part in (("Body", ""), ("BodyGlow", "GlowBelly")):
         q = flat(W.pieces(w.cells[key], W.plain), B.TURN, TALL * .2096)
         q[0] -= np.array((0, 40, -.8)) * TALL * .2096
-        m.raw.append([part, *q])
-    g = m.cubes(1, (-3, 8, -5), (3, 20, 6))
+        out.append([part, *q])
+    return out
+
+
+@T.model
+def AuroraWyrmRing():
+    """one ring of its body, 0 = its middle, its belly down, its front edge at -Z; 7.5 long, 10 to each side, a blade of ice on its back"""
+    m = Raw("AuroraWyrmRing")
+    m.raw = one_ring()
+    g = m.cubes(1, (-3, 8, -5), (3, 20, 6), "Blade")
     for i, (z0, z1) in enumerate(((-3, 4), (-2, 4), (-1, 5), (0, 5), (1, 5), (2, 5), (3, 5))):
         g.put("RimeD" if i < 4 else "Rime", g.box((-1, 9 + 1.4 * i, z0), (1, 10.6 + 1.4 * i, z1)))
+    return m
+
+
+@T.model
+def AuroraWyrmFlank():
+    """the plates of one ring for where it passes close by the lens: each lifts its rear edge, a pale rim on it and light under it. It lies over a AuroraWyrmRing"""
+    m, got = Raw("AuroraWyrmFlank"), {"": [], "GlowEdge": []}
+    cube = np.array([(x, y, z) for x in (-.5, .5) for y in (-.5, .5) for z in (-.5, .5)])
+    faces = np.array(((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)))
+    pts, hull = sorted({(round(float(x), 2), round(float(y), 2)) for x, y in one_ring()[0][1][:, :2]}), []
+    for way in (pts, pts[::-1]):                                            # its outline, seen from the front
+        side = []
+        for q in way:
+            while len(side) > 1 and np.cross(np.subtract(side[-1], side[-2]), np.subtract(q, side[-1])) <= 0:
+                side.pop()
+            side.append(q)
+        hull += side[:-1]
+    for p, q in zip(hull, hull[1:] + hull[:1]):
+        p, q = np.array(p), np.array(q)
+        long, out = np.linalg.norm(q - p), np.array((q[1] - p[1], p[0] - q[0], 0)) / max(np.linalg.norm(q - p), 1e-6)
+        if long < 1.6 or out[1] < -.8:                                      # none on its belly: that is light
+            continue
+        back, n = np.array((0, 0, 1.0)), max(1, round(long / 4.4))
+        R = np.stack([np.cross(out, back), out, back], 1) @ S.turn(-6, 0, 0)       # across, outward, back; its rear edge lifted: the lens looks along it toward the head
+        for i in range(n):
+            mid = np.array((*(p + (q - p) * (i + .5) / n), 0)) + out * .55
+            wide = long / n * .92
+            for key, size, at, tone in (("", (wide, .7, 6.6), (0, 0, 0), (52, 68, 132)), ("", (wide * .8, .5, 4.4), (0, .5, -.6), (88, 114, 192)), ("", (wide, .8, .7), (0, .4, 3.2), (168, 204, 244)),
+                                        ("GlowEdge", (wide * .86, .45, .5), (0, -.3, 3.5), (255, 255, 255))):
+                got[key].append(dict(V=(cube * size + at) @ R.T + mid, F=faces, C=np.tile(np.array(tone, float), (8, 1))))
+    m.raw = [[k, *flat(q, np.eye(3))] for k, q in got.items()]
     return m
 
 

@@ -49,6 +49,21 @@ local function snake(w, way, long, s, o)
 				Stage.Put(r, cf * (q.rel[n].Rotation + q.rel[n].Position * k))
 			end
 			q.k = k
+			if o.Near then -- the plates of nine rings: each stays on its ring while that is close, then it goes to the next one
+				local d = p.Z - o.Near
+				if d < 4.6 * LONG * size and d > -4.4 * LONG * size then
+					local f = S.flank[i % 9 + 1]
+					w.Show(f, true)
+					f.seen = true
+					for n, r in ipairs(f) do
+						r.Size = f.size[n] * k
+						Stage.Put(r, cf * (f.rel[n].Rotation + f.rel[n].Position * k))
+					end
+					for _, g in f.glow do
+						g.Color = q.band
+					end
+				end
+			end
 			if i == 5 and o.Head then
 				for _, j in { "WingL", "WingR" } do
 					b.Hang(j, cf * ALONG * CF(b.at[j].X * k, 0, 0) * ANG(0, 0, (if j == "WingL" then 1 else -1) * rad(o.Flap or 0)), k)
@@ -95,9 +110,29 @@ local function build(w, S, home)
 				local u = (1 - i / RINGS) * (#BANDS - 1)
 				local n = math.min(math.floor(u) + 1, #BANDS - 1)
 				p.Color = BANDS[n]:Lerp(BANDS[n + 1], u - n + 1)
+				q.band = p.Color
 			end
 		end
 		S.rings[i] = q
+	end
+	-- plates with light along their edges for the rings that are close to the lens
+	S.flank = {}
+	for i = 1, 9 do
+		local q = { size = {}, rel = {}, glow = {} }
+		for k, p in Sets.Parts(w.Prop("AuroraWyrmFlank", CF())) do
+			q[k], q.size[k], q.rel[k] = p, p.Size, w.Space:ToObjectSpace(p.CFrame)
+			if p.Name:find("Glow", 1, true) then
+				table.insert(q.glow, p)
+			end
+		end
+		S.flank[i] = q
+	end
+	S.past = {} -- spray that runs past between the lens and its flank
+	for i = 1, if few then 4 else 7 do
+		S.past[i] = Stage.Stream(w, { Tex = if i % 2 == 0 then Stage.SPRAY else Stage.STRANDS, Tile = 70 + 20 * (i % 3), Speed = 4.5 + i % 3, W0 = 5 + 2 * (i % 3), W1 = 12, Segments = 10, Glow = 0.5, Color = ColorSequence.new(PALE, SPRAY), Fade = { 0, 1, 0.12, 0.45, 0.7, 0.5, 1, 1 } })
+		local a = 2.1 + 0.42 * i
+		local d = V(math.cos(a), math.sin(a), 0)
+		S.past[i].At(INSIDE + d * 11 + V(-3, 0, 16), INSIDE + d * 12 + V(-4, 0, -30), INSIDE + d * 11 + V(-5, 0, -90), INSIDE + d * 8 + V(0, 0, -190))
 	end
 	-- the ribbon: many sheets of fine lines, each on a way of its own
 	S.ribbon = {}
@@ -132,9 +167,10 @@ local function build(w, S, home)
 			Sets.Paint(Sets.Parts(home("AuroraWyrmPillar", CF(q[2] * side, 0, q[1]) * ANG(0, if side < 0 then 0 else -PI / 2, 0)), "GlowVein"), RGB(44, 120, 160))
 		end
 		if i < 5 then
-			home("AuroraWyrmRib", CF(0, 138, q[1]))
+			home("AuroraWyrmRib", CF(0, ({ 76, 104, 128, 138 })[i], q[1])) -- lower the nearer they are: they stand behind it, never behind the words
 		end
 	end
+	home("AuroraWyrmFloeSmall", CF(-27, 5.6, 70) * ANG(0, 0.5, 0)) -- a block of ice for him: from down there one would not see him on the floor
 	for _, m in S.home do -- a tone deeper than what stands in it
 		for _, p in Sets.Parts(m) do
 			if not p.Name:find("Glow", 1, true) then
@@ -181,6 +217,7 @@ return Stage.New({
 	Sign = { At = V(0, 10, 0), Fire = FIRE, Tint = RGB(150, 158, 196), Sleep = { RGB(24, 44, 92), RGB(40, 92, 128) }, Top = V(0, 69, 0), Tips = { V(-34, 46, 7), V(-19, 60, 3), V(0, 70, 0), V(19, 60, 3), V(34, 46, 7) } },
 	Stand = STAND,
 	Sky = { "97805831165320", "96130853994944", "130992995822913", "135627491762820", "91775431827974", "105716542501168" }, -- Bk Dn Ft Lf Rt Up
+	GreySky = { "98490382696125", "124364512822651", "121261260094502", "126685073298319", "134758575806784", "121857919661972" },
 	HomeSky = { "80409445732485", "89663803033855", "136290055431817", "83022648089859", "91140613006832", "77723549216443" },
 	Eyes = EYES,
 	-- in 1 to 4 the light comes out of the eye, from behind everything, in 5 from the side as a rim, in 6 it is on its face
@@ -201,12 +238,12 @@ return Stage.New({
 		Stage.Sea(w, false, V(0, -4, -4), V(500, 8, 480))
 	end,
 
-	Rim = "Neck", Banks = { { 0.55, 0.16, 0.1 } },
+	Rim = "Neck",
 	Drips = { "WingTipL", "WingTipR", "FinTipL", "FinTipR", "Mouth" },
 	Floaters = { Tex = TX.bubble, Color = PALE, Rise = 2.2 },
 	Lens = { From = V(-33, 5, 58), To = V(-28, 7, 50) },
 	Stroke = { From = V(-150, 330, -150), To = { "Crown", "Tip2", "Tip4", "Tip1", "Tip5" } },
-	Home = { At = V(0, 0, 4), Turn = 5.7, Cam = { V(7, 2.4, 160), V(0, 2.7, 176) }, Look = { V(0, 82, 4), V(0, 89, 4) }, Him = V(-23, 0, 132) },
+	Home = { At = V(0, 0, 4), Turn = 5.7, Him = V(-27, 9.6, 70) },
 	-- bent over like this its crown stands up behind its brow for a lens that is low; as it roars the head comes up, or the jaw would go into its neck
 	Poses = {
 		rise = { Chest = { 6 }, Neck = { 6 }, Head = { 6 }, Jaw = { -24 } },
@@ -294,6 +331,9 @@ return Stage.New({
 				q.x.Width1 = 40 + 34 * up
 			end
 		end
+		for _, r in S.past do
+			r.x.Enabled = shot == 4
+		end
 		for _, b in S.tunnel do
 			b.Enabled = shot == 4
 		end
@@ -309,8 +349,8 @@ return Stage.New({
 			a.Play(T, K.light + 0.1, V(12, 0, -34), 24, 74)
 			b.Play(T, K.coil + 0.1, V(66, 0, -60), 22, 60)
 		elseif shot == 5 or shot == 6 then
-			a.Play(T, K.rise - 0.08, SEA_AT + V(0, 0, 10), 46, 120)
-			b.Play(T, K.rise + 0.6, SEA_AT + V(0, 0, 14), 60, 74)
+			a.Play(T, K.rise - 0.08, SEA_AT + V(0, 0, 4), 84, 230)
+			b.Play(T, K.rise + 0.5, SEA_AT + V(0, 0, 10), 100, 150)
 		else
 			a.Play(-9, 0, UP, 1, 1)
 			b.Play(-9, 0, UP, 1, 1)
@@ -339,12 +379,18 @@ return Stage.New({
 			snake(w, w.line, w.lineLong, 560 + 400 * (T - K.far), { Back = facing, Head = true, Flap = 16 * math.sin(9 * T), Size = 2.2 })
 			w.lit = { 1, 0.8, 0.9 }
 		elseif shot == 4 then
-			snake(w, w.tube, w.tubeLong, 548 + 148 * (T - K.near), { Head = true, Size = 1.5, Jaw = 6, Back = function(p)
+			snake(w, w.tube, w.tubeLong, 548 + 148 * (T - K.near), { Head = true, Size = 1.5, Jaw = 6, Near = INSIDE.Z - 22, Back = function(p)
 				local d = INSIDE + V(0, 0, p.Z - INSIDE.Z) - p -- its belly to the middle, a little down
 				return (UP * 0.75 - d.Unit).Unit
 			end })
 			w.lit = { 1, 0.8, 0.9 }
-			S.lamp.Parent.Position, S.lamp.Brightness = w.Space * (INSIDE + V(4, 6, -16)), 1.1
+			S.lamp.Parent.Position, S.lamp.Brightness = w.Space * (INSIDE + V(-3, 7, -4)), 2.4
+		end
+		for _, f in S.flank do
+			if not f.seen then
+				w.Show(f, false)
+			end
+			f.seen = false
 		end
 		if w.lit[1] > 0 then
 			w.boss.Only(FRONT)

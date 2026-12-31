@@ -77,23 +77,24 @@ local function build(w, S, home)
 	S.snow = { Stage.Splash(w, if S.few then 6 else 10, { Color = SNOW }), Stage.Splash(w, if S.few then 5 else 8, { Color = SNOW }) }
 	S.throw = Stage.Spray(w, 10, RGB(226, 230, 252), RGB(160, 168, 226))
 	-- its home
-	Sets.Paint(Sets.Parts(home("BlizzardTitanHall", CF(0, 0, 40)), "GlowSeam"), RGB(84, 48, 140))
+	Sets.Paint(Sets.Parts(home("BlizzardTitanHall", CF()), "GlowSeam"), RGB(84, 48, 140))
 	Sets.Paint(Sets.Parts(home("BlizzardTitanThrone", CF()), "GlowVein"), RGB(100, 62, 152))
 	for i, q in { { 206, -60, 1.15 }, { 216, 14, 0.9 }, { 168, 78, 0.5 } } do
 		for _, side in { -1, 1 } do
 			Sets.Paint(Sets.Parts(home("BlizzardTitanSpire", CF(q[1] * side, 0, q[2]) * ANG(0, -0.7 * side, 0), q[3]), "GlowVein"), RGB(84, 54, 134))
 		end
 	end
+	home("BlizzardTitanPlate", CF(-31, 5.2, 72) * ANG(PI / 2, 0, 0.4), 0.62) -- a block of ice for him: from down there one would not see him on the floor
 	S.motes = w.Emitter(CF(Stage.HIGH + V(0, 50, -10)), V(190, 100, 170), { tex = TX.twinkle or TX.glow, book = if TX.twinkle then "loop" else nil, rate = 30, life = NumberRange.new(1.4, 2.6), size = FXKit.seq({ 0, 5, 0 }, 3), alpha = FXKit.fade(0, 0.2, 0.7),
 		speed = NumberRange.new(0.5, 2), color = ColorSequence.new(PALE), light = 1 })
 end
 
--- an arm that holds on: turns for the shoulder and the elbow, so that its palm stays on `at` (world) wherever the body goes
-local function hold(boss, side, body, at)
+-- an arm that holds on: turns for the shoulder and the elbow, so that its palm stays on `at` (world) wherever the body goes; k = how large it is
+local function hold(boss, side, body, at, k)
 	local arm, fore, mark = "Arm" .. side, "Fore" .. side, boss.mark["Hand" .. side][2]
-	local u, v = boss.at[fore] - boss.at[arm], mark - boss.at[fore]
+	local u, v = (boss.at[fore] - boss.at[arm]) * k, (mark - boss.at[fore]) * k
 	local a, b = u.Magnitude, v.Magnitude
-	local from = boss.at[arm] - boss.at.Body
+	local from = (boss.at[arm] - boss.at.Body) * k
 	local way = body:PointToObjectSpace(at) - from
 	local d = math.clamp(way.Magnitude, math.abs(a - b) + 0.5, a + b - 0.5)
 	way = way.Unit
@@ -120,6 +121,7 @@ return Stage.New({
 	Sign = { Top = V(0, 53, 6), Spark = 22, Tips = { V(-16, 48, 16), V(-5, 52, 16), V(7, 51, 16), V(17, 46, 16), V(4, 26, 26) }, At = V(0, -27, 0), Fire = V(0, 32, 18), Behind = V(0, 14, -30) },
 	Stand = STAND,
 	Sky = { "121782257975123", "98468028466078", "96318899694293", "125324672821347", "87129554543537", "121474733549619" }, -- Bk Dn Ft Lf Rt Up
+	GreySky = { "124725641301654", "132965005213801", "135053220014314", "124154933004681", "116407816259206", "81806415572862" },
 	HomeSky = { "74659435783731", "88827627107948", "137145780286779", "100641834939210", "123031982273901", "95891515893692" },
 	EyeAt = function(T, shot)
 		return Stage.Toward(EYES[shot][1] + 1.2 * T, EYES[shot][2] + 14) -- (its rays come from a little higher)
@@ -147,13 +149,13 @@ return Stage.New({
 	Rim = "Body", RimWide = 1.3,
 	Drips = { "HandL", "HandR", "Tip1", "Tip5" },
 	Floaters = { Color = RGB(236, 232, 255), Rise = -1 },
-	Wind = V(90, -8, 10), Depth = { [4] = 92 }, ShaftMuch = 0.36, Banks = { { 0.45, 0.14, 0.1 } },
+	Wind = V(90, -8, 10), Depth = { [4] = 92 }, ShaftMuch = 0.36, Banks = { { 0.7, 0.4, 0.28, 0.34 } },
 	EyeSize = 13,
 	Lens = { From = V(-30, 5, 62), To = V(-24, 7, 52), Sky = 16 },
 	Gape = 14,
 	Maw = V(0, -10, -6),
 	Stroke = { From = V(-60, 400, -120), To = { "Tip3", "Tip2", "Tip4", "Tip1", "Tip5" } },
-	Home = { At = V(0, 22, -6), Cam = { V(6, 2.4, 178), V(0, 2.7, 194) }, Look = { V(0, 91, 4), V(0, 98, 4) }, Him = V(-26, 0, 150), HimTurn = -16, Mm = 14.5 },
+	Home = { At = V(0, 22, -6), Him = V(-31, 9.6, 72), HimTurn = -16 },
 	Poses = {
 		rise = { Body = { 14 }, Head = { -10 }, Jaw = { 4 } },
 		struck = { Body = { 4 }, Head = { 6 }, Jaw = { 6 }, ArmL = { 0, -8, -4 }, ArmR = { 0, 8, 4 } },
@@ -172,15 +174,15 @@ return Stage.New({
 		local up = 0.56 * smooth(span(T, K.rise - 0.05, K.rise + 0.42)) + 0.44 * smooth(span(T, K.rise + 0.55, K.let + 0.2))
 		return CF(HOLE + V(0, -104 + 74 * up, 0)) * ANG(0, PI - (if shot == 5 then 0 else 0.1), 0)
 	end,
-	Limbs = function(w, T, shot, K, turns, root) -- its hands stay where they hold on; then it lets go and throws them up. At home they lie on its throne
+	Limbs = function(w, T, shot, K, turns, root, k) -- its hands stay where they hold on; then it lets go and throws them up. At home they lie on its throne
 		if shot == 6 then
 			return
 		end
 		local boss = w.boss
-		local body = root * CF(boss.at.Body) * (turns.Body or CFrame.identity)
+		local body = root * CF(boss.at.Body * k) * (turns.Body or CFrame.identity)
 		local free = if shot == 7 then 0 else smooth(span(T, K.let, K.strike + 0.05))
 		for i, side in { "R", "L" } do -- (it looks at us: its right hand is on the left)
-			local arm, fore = hold(boss, side, body, w.Space * (if shot == 7 then Stage.HIGH + REST[i] else HANDS[i] + V(0, 60 * free, 0)))
+			local arm, fore = hold(boss, side, body, w.Space * (if shot == 7 then Stage.HIGH + REST[i] else HANDS[i] + V(0, 60 * free, 0)), k)
 			turns["Arm" .. side] = arm:Lerp(turns["Arm" .. side] or CFrame.identity, free)
 			turns["Fore" .. side] = fore:Lerp(turns["Fore" .. side] or CFrame.identity, free)
 		end
@@ -293,8 +295,8 @@ return Stage.New({
 			a.Play(T, K.one, INSIDE + V(46, 2, 18), 26, 50)
 			b.Play(T, K.two, INSIDE + V(-46, 2, 18), 26, 50)
 		elseif shot == 5 or shot == 6 then
-			a.Play(T, K.rise - 0.08, HOLE + V(0, 0, 10), 58, 96)
-			b.Play(T, K.rise + 0.55, HOLE + V(0, 0, 20), 66, 60)
+			a.Play(T, K.rise - 0.08, HOLE + V(0, 0, 0), 96, 170)
+			b.Play(T, K.rise + 0.55, HOLE + V(0, 0, 10), 104, 116)
 		else
 			a.Play(-9, 0, UP, 1, 1)
 			b.Play(-9, 0, UP, 1, 1)

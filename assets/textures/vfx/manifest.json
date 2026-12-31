@@ -682,5 +682,10 @@
   "file": "vfx_strike_c.png",
   "name": "vfx_strike_c",
   "use": "Like vfx_strike_a, another shape"
+ },
+ {
+  "file": "vfx_fog.png",
+  "name": "vfx_fog",
+  "use": "Beam strip 512x1024, repeats along the beam: soft cloud without a line in it. BossStage.Mist, close before the lens"
  }
 ]

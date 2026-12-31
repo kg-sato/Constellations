@@ -1,5 +1,5 @@
 """The pictures one looks at while a boss's entrance is made (docs/BOSS_FILMS.md):
-    python tools/boss_sheet.py BlizzardTitan sky                     its two skies before they are uploaded: left the storm, right the home        -> qa/detail/boss/<Id>_sky.jpg
+    python tools/boss_sheet.py BlizzardTitan sky                     its two skies before they are uploaded: the storm, the same before the stroke, the home        -> qa/detail/boss/<Id>_sky.jpg
     python tools/boss_sheet.py BlizzardTitan models                  its set, after film_sets_boss.py <Id> views                                   -> qa/detail/boss/<Id>_set.jpg
     python tools/boss_sheet.py BlizzardTitan [worker] [phone_20x9]   the seven pictures of the owner's clip above, ours below (after film_lab.py)   -> qa/detail/boss/film_<Id>[_phone].jpg
     python tools/boss_sheet.py BlizzardTitan [worker] [phone_20x9] 3.2 5.9 ...      whole pictures at these seconds of the film                    -> qa/detail/boss/<Id>_frames[_phone].jpg
@@ -30,7 +30,7 @@ def sky(boss):
         f, r, t = K.dirv(0, pitch), np.array([1.0, 0, 0]), math.tan(math.radians(fov / 2))
         x, y = np.meshgrid(np.linspace(-1, 1, 960) * t * 16 / 9, np.linspace(1, -1, 540) * t)
         d = f + x[..., None] * r + y[..., None] * np.cross(r, f)
-        rows.append(np.hstack([K.paint(boss + w, d / np.linalg.norm(d, axis=-1, keepdims=True)) for w in ("Storm", "Home")]))
+        rows.append(np.hstack([K.paint(boss + w, d / np.linalg.norm(d, axis=-1, keepdims=True)) for w in ("Storm", "Grey", "Home")]))
     return Image.fromarray(np.vstack(rows))
 
 

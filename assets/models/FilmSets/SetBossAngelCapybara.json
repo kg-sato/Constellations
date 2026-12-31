@@ -1,0 +1,1268 @@
+{
+ "pack": "BossAngelCapybara",
+ "models": {
+  "AngelCapybaraBody": {
+   "parts": {
+    "AngelCapybaraBody_P__Body": {
+     "tris": 3822,
+     "centre": [
+      0.0,
+      28.9343,
+      3.4459
+     ],
+     "size": [
+      27.8782,
+      55.3541,
+      34.6275
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_Glow__Body": {
+     "tris": 240,
+     "centre": [
+      0.1265,
+      19.324,
+      -7.2171
+     ],
+     "size": [
+      11.8175,
+      28.5128,
+      7.6089
+     ],
+     "glow": true
+    },
+    "AngelCapybaraBody_P__LegFL": {
+     "tris": 538,
+     "centre": [
+      -9.2391,
+      28.4917,
+      -8.0349
+     ],
+     "size": [
+      11.4104,
+      19.6909,
+      14.7048
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_P__ShinFL": {
+     "tris": 778,
+     "centre": [
+      -10.0503,
+      10.5831,
+      -13.6797
+     ],
+     "size": [
+      11.6364,
+      20.8024,
+      17.3431
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_P__LegFR": {
+     "tris": 538,
+     "centre": [
+      9.2391,
+      28.4917,
+      -8.0349
+     ],
+     "size": [
+      11.4104,
+      19.6909,
+      14.7048
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_P__ShinFR": {
+     "tris": 776,
+     "centre": [
+      10.0503,
+      10.5831,
+      -13.6797
+     ],
+     "size": [
+      11.6364,
+      20.8024,
+      17.3431
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_P__LegHL": {
+     "tris": 844,
+     "centre": [
+      -13.2473,
+      13.0723,
+      6.8295
+     ],
+     "size": [
+      13.5388,
+      20.3209,
+      22.6705
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_P__ShinHL": {
+     "tris": 490,
+     "centre": [
+      -20.0791,
+      7.2542,
+      -1.8408
+     ],
+     "size": [
+      16.1391,
+      14.5084,
+      18.4327
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_P__LegHR": {
+     "tris": 780,
+     "centre": [
+      13.5097,
+      13.0363,
+      6.9086
+     ],
+     "size": [
+      13.014,
+      20.3929,
+      22.6793
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_P__ShinHR": {
+     "tris": 490,
+     "centre": [
+      20.0791,
+      7.2542,
+      -1.8408
+     ],
+     "size": [
+      16.1391,
+      14.5084,
+      18.4327
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_P__Head": {
+     "tris": 1514,
+     "centre": [
+      0.0,
+      52.8475,
+      -17.4902
+     ],
+     "size": [
+      29.6216,
+      29.2847,
+      40.0929
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_P__EarL": {
+     "tris": 88,
+     "centre": [
+      -9.7347,
+      67.2362,
+      -7.4028
+     ],
+     "size": [
+      7.6054,
+      7.6775,
+      4.8287
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_P__EarR": {
+     "tris": 88,
+     "centre": [
+      9.7347,
+      67.2362,
+      -7.4028
+     ],
+     "size": [
+      7.6054,
+      7.6775,
+      4.8287
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_P__Halo": {
+     "tris": 864,
+     "centre": [
+      0.0,
+      81.2259,
+      -12.4227
+     ],
+     "size": [
+      40.5967,
+      4.7822,
+      41.3614
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_GlowCrown__Halo": {
+     "tris": 144,
+     "centre": [
+      0.0,
+      81.2895,
+      -12.4227
+     ],
+     "size": [
+      27.2403,
+      1.6014,
+      27.2403
+     ],
+     "glow": true
+    },
+    "AngelCapybaraBody_P__WingL": {
+     "tris": 2382,
+     "centre": [
+      -26.4738,
+      73.9438,
+      17.5462
+     ],
+     "size": [
+      50.2719,
+      68.3225,
+      29.2669
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_Glow__WingL": {
+     "tris": 704,
+     "centre": [
+      -36.0172,
+      61.781,
+      20.7227
+     ],
+     "size": [
+      27.2726,
+      29.8784,
+      15.6791
+     ],
+     "glow": true
+    },
+    "AngelCapybaraBody_P__WingR": {
+     "tris": 2386,
+     "centre": [
+      26.4738,
+      73.9438,
+      17.5462
+     ],
+     "size": [
+      50.2719,
+      68.3225,
+      29.2669
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_Glow__WingR": {
+     "tris": 704,
+     "centre": [
+      36.0172,
+      61.781,
+      20.7227
+     ],
+     "size": [
+      27.2726,
+      29.8784,
+      15.6791
+     ],
+     "glow": true
+    },
+    "AngelCapybaraBody_P__Tail": {
+     "tris": 114,
+     "centre": [
+      0.0,
+      4.8158,
+      20.2241
+     ],
+     "size": [
+      5.5244,
+      5.4903,
+      5.0784
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_P__Wing2L": {
+     "tris": 1824,
+     "centre": [
+      -39.4554,
+      38.8977,
+      19.6106
+     ],
+     "size": [
+      74.9456,
+      41.7583,
+      27.6134
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_P__Wing2R": {
+     "tris": 1822,
+     "centre": [
+      39.4554,
+      38.8977,
+      19.6106
+     ],
+     "size": [
+      74.9456,
+      41.7583,
+      27.6134
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_P__Wing3L": {
+     "tris": 1230,
+     "centre": [
+      -31.3584,
+      17.6987,
+      15.3571
+     ],
+     "size": [
+      59.6703,
+      33.3223,
+      14.1351
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_P__Wing3R": {
+     "tris": 1252,
+     "centre": [
+      31.3584,
+      17.6987,
+      15.3571
+     ],
+     "size": [
+      59.6703,
+      33.3223,
+      14.1351
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_Glow__Wing2L": {
+     "tris": 384,
+     "centre": [
+      -42.9787,
+      27.6385,
+      18.6713
+     ],
+     "size": [
+      38.0782,
+      12.4379,
+      13.4467
+     ],
+     "glow": true
+    },
+    "AngelCapybaraBody_Glow__Wing2R": {
+     "tris": 384,
+     "centre": [
+      42.9787,
+      27.6385,
+      18.6713
+     ],
+     "size": [
+      38.0782,
+      12.4379,
+      13.4467
+     ],
+     "glow": true
+    },
+    "AngelCapybaraBody_Glow__Wing3L": {
+     "tris": 396,
+     "centre": [
+      -29.1862,
+      11.2014,
+      14.6613
+     ],
+     "size": [
+      25.8732,
+      15.7079,
+      5.9205
+     ],
+     "glow": true
+    },
+    "AngelCapybaraBody_Glow__Wing3R": {
+     "tris": 396,
+     "centre": [
+      29.1862,
+      11.2014,
+      14.6613
+     ],
+     "size": [
+      25.8732,
+      15.7079,
+      5.9205
+     ],
+     "glow": true
+    },
+    "AngelCapybaraBody_Glow__ShinFL": {
+     "tris": 36,
+     "centre": [
+      -9.7835,
+      12.055,
+      -10.8927
+     ],
+     "size": [
+      8.3511,
+      5.0777,
+      9.99
+     ],
+     "glow": true
+    },
+    "AngelCapybaraBody_Glow__ShinFR": {
+     "tris": 36,
+     "centre": [
+      9.7835,
+      12.055,
+      -10.8927
+     ],
+     "size": [
+      8.3511,
+      5.0777,
+      9.99
+     ],
+     "glow": true
+    },
+    "AngelCapybaraBody_P__Mane": {
+     "tris": 2344,
+     "centre": [
+      -0.0321,
+      35.7852,
+      -2.3398
+     ],
+     "size": [
+      47.4473,
+      27.5689,
+      36.94
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_P__Jaw": {
+     "tris": 206,
+     "centre": [
+      0.0587,
+      42.1814,
+      -20.2102
+     ],
+     "size": [
+      15.669,
+      15.3814,
+      22.9901
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_Glow__Jaw": {
+     "tris": 12,
+     "centre": [
+      -0.0102,
+      40.0491,
+      -19.4513
+     ],
+     "size": [
+      6.6271,
+      2.0155,
+      6.0313
+     ],
+     "glow": true
+    },
+    "AngelCapybaraBody_GlowEyes__Head": {
+     "tris": 16,
+     "centre": [
+      0.0,
+      58.3332,
+      -19.2485
+     ],
+     "size": [
+      27.7179,
+      3.4439,
+      3.9987
+     ],
+     "glow": true
+    },
+    "AngelCapybaraBody_At__Body__": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      17.133,
+      4.1175
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_At__LegFL__Body": {
+     "tris": 4,
+     "centre": [
+      -9.0975,
+      35.7405,
+      -7.737
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_At__ShinFL__LegFL": {
+     "tris": 4,
+     "centre": [
+      -9.648,
+      19.89,
+      -10.218
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_At__LegFR__Body": {
+     "tris": 4,
+     "centre": [
+      9.0975,
+      35.7405,
+      -7.737
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_At__ShinFR__LegFR": {
+     "tris": 4,
+     "centre": [
+      9.648,
+      19.89,
+      -10.218
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_At__LegHL__Body": {
+     "tris": 4,
+     "centre": [
+      -12.957,
+      14.1,
+      11.0085
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_At__ShinHL__LegHL": {
+     "tris": 4,
+     "centre": [
+      -15.162,
+      11.619,
+      -2.223
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_At__LegHR__Body": {
+     "tris": 4,
+     "centre": [
+      12.957,
+      14.1,
+      11.0085
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_At__ShinHR__LegHR": {
+     "tris": 4,
+     "centre": [
+      15.162,
+      11.619,
+      -2.223
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_At__Head__Body": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      53.2455,
+      -8.8395
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_At__EarL__Head": {
+     "tris": 4,
+     "centre": [
+      -9.1995,
+      65.886,
+      -10.9905
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_At__EarR__Head": {
+     "tris": 4,
+     "centre": [
+      9.1995,
+      65.886,
+      -10.9905
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_At__Halo__Head": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      81.2265,
+      -12.423
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_At__WingL__Body": {
+     "tris": 4,
+     "centre": [
+      -6.3405,
+      44.7,
+      7.701
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_At__WingR__Body": {
+     "tris": 4,
+     "centre": [
+      6.3405,
+      44.7,
+      7.701
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_At__Tail__Body": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      4.728,
+      18.7275
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_At__Wing2L__Body": {
+     "tris": 4,
+     "centre": [
+      -6.891,
+      37.8075,
+      10.458
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_At__Wing2R__Body": {
+     "tris": 4,
+     "centre": [
+      6.891,
+      37.8075,
+      10.458
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_At__Wing3L__Body": {
+     "tris": 4,
+     "centre": [
+      -6.3405,
+      29.538,
+      12.939
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_At__Wing3R__Body": {
+     "tris": 4,
+     "centre": [
+      6.3405,
+      29.538,
+      12.939
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_At__Mane__Body": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      47.457,
+      -1.3965
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_At__Jaw__Head": {
+     "tris": 4,
+     "centre": [
+      0.0585,
+      44.169,
+      -11.1885
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_Mk__WingL__WingL": {
+     "tris": 4,
+     "centre": [
+      -39.1785,
+      104.451,
+      28.4265
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_Mk__WingR__WingR": {
+     "tris": 4,
+     "centre": [
+      39.1785,
+      104.451,
+      28.4265
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_Mk__Halo__Halo": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      81.2265,
+      -12.423
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_Mk__Body__Heart": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      35.052,
+      -13.8015
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_Mk__Head__Head": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      64.6455,
+      -19.7505
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_Mk__Head__EyeL": {
+     "tris": 4,
+     "centre": [
+      -11.847,
+      58.5765,
+      -19.671
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_Mk__Head__EyeR": {
+     "tris": 4,
+     "centre": [
+      11.847,
+      58.5765,
+      -19.671
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_Mk__Halo__Tip1": {
+     "tris": 4,
+     "centre": [
+      -18.9163,
+      83.617,
+      -17.8283
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_Mk__Halo__Tip2": {
+     "tris": 4,
+     "centre": [
+      -11.3829,
+      83.617,
+      -24.5039
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_Mk__Halo__Tip3": {
+     "tris": 4,
+     "centre": [
+      -3.9705,
+      83.617,
+      -28.3267
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_Mk__Halo__Tip4": {
+     "tris": 4,
+     "centre": [
+      4.7767,
+      83.617,
+      -31.5075
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_Mk__Halo__Tip5": {
+     "tris": 4,
+     "centre": [
+      11.788,
+      83.617,
+      -23.8132
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AngelCapybaraBody_Mk__Halo__Tip6": {
+     "tris": 4,
+     "centre": [
+      18.9183,
+      83.617,
+      -17.8359
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    }
+   },
+   "tris": 28762
+  },
+  "AngelCapybaraSign": {
+   "parts": {
+    "AngelCapybaraSign": {
+     "tris": 864,
+     "centre": [
+      0.0,
+      48.9033,
+      0.0
+     ],
+     "size": [
+      96.0,
+      97.8067,
+      11.312
+     ],
+     "glow": false
+    },
+    "AngelCapybaraSign_GlowS01": {
+     "tris": 12,
+     "centre": [
+      0.0,
+      22.8045,
+      0.1504
+     ],
+     "size": [
+      18.8333,
+      11.312,
+      3.7907
+     ],
+     "glow": true
+    },
+    "AngelCapybaraSign_GlowS02": {
+     "tris": 12,
+     "centre": [
+      13.0494,
+      26.3011,
+      0.1504
+     ],
+     "size": [
+      21.9661,
+      19.2131,
+      3.7907
+     ],
+     "glow": true
+    },
+    "AngelCapybaraSign_GlowS03": {
+     "tris": 12,
+     "centre": [
+      22.6022,
+      35.8539,
+      0.1504
+     ],
+     "size": [
+      19.2131,
+      21.9661,
+      3.7907
+     ],
+     "glow": true
+    },
+    "AngelCapybaraSign_GlowS04": {
+     "tris": 12,
+     "centre": [
+      26.0988,
+      48.9033,
+      0.1504
+     ],
+     "size": [
+      11.312,
+      18.8333,
+      3.7907
+     ],
+     "glow": true
+    },
+    "AngelCapybaraSign_GlowS05": {
+     "tris": 12,
+     "centre": [
+      22.6022,
+      61.9527,
+      0.1504
+     ],
+     "size": [
+      19.2131,
+      21.9661,
+      3.7907
+     ],
+     "glow": true
+    },
+    "AngelCapybaraSign_GlowS06": {
+     "tris": 12,
+     "centre": [
+      13.0494,
+      71.5056,
+      0.1504
+     ],
+     "size": [
+      21.9661,
+      19.2131,
+      3.7907
+     ],
+     "glow": true
+    },
+    "AngelCapybaraSign_GlowS07": {
+     "tris": 12,
+     "centre": [
+      0.0,
+      75.0021,
+      0.1504
+     ],
+     "size": [
+      18.8333,
+      11.312,
+      3.7907
+     ],
+     "glow": true
+    },
+    "AngelCapybaraSign_GlowS08": {
+     "tris": 12,
+     "centre": [
+      -13.0494,
+      71.5056,
+      0.1504
+     ],
+     "size": [
+      21.9661,
+      19.2131,
+      3.7907
+     ],
+     "glow": true
+    },
+    "AngelCapybaraSign_GlowS09": {
+     "tris": 12,
+     "centre": [
+      -22.6022,
+      61.9527,
+      0.1504
+     ],
+     "size": [
+      19.2131,
+      21.9661,
+      3.7907
+     ],
+     "glow": true
+    },
+    "AngelCapybaraSign_GlowS10": {
+     "tris": 12,
+     "centre": [
+      -26.0988,
+      48.9033,
+      0.1504
+     ],
+     "size": [
+      11.312,
+      18.8333,
+      3.7907
+     ],
+     "glow": true
+    },
+    "AngelCapybaraSign_GlowS11": {
+     "tris": 12,
+     "centre": [
+      -22.6022,
+      35.8539,
+      0.1504
+     ],
+     "size": [
+      19.2131,
+      21.9661,
+      3.7907
+     ],
+     "glow": true
+    },
+    "AngelCapybaraSign_GlowS12": {
+     "tris": 12,
+     "centre": [
+      -13.0494,
+      26.3011,
+      0.1504
+     ],
+     "size": [
+      21.9661,
+      19.2131,
+      3.7907
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1008
+  },
+  "AngelCapybaraFeather": {
+   "parts": {
+    "AngelCapybaraFeather": {
+     "tris": 1522,
+     "centre": [
+      0.0,
+      0.8,
+      0.0
+     ],
+     "size": [
+      14.4,
+      8.0,
+      51.2
+     ],
+     "glow": false
+    }
+   },
+   "tris": 1522
+  },
+  "AngelCapybaraFloor": {
+   "parts": {
+    "AngelCapybaraFloor": {
+     "tris": 10696,
+     "centre": [
+      -7.5,
+      -12.5,
+      30.0
+     ],
+     "size": [
+      285.0,
+      25.0,
+      280.0
+     ],
+     "glow": false,
+     "stud": "painted"
+    },
+    "AngelCapybaraFloor_GlowRing": {
+     "tris": 160,
+     "centre": [
+      0.0,
+      0.0,
+      25.0
+     ],
+     "size": [
+      165.0,
+      0.0,
+      165.0
+     ],
+     "glow": true
+    }
+   },
+   "tris": 10856
+  },
+  "AngelCapybaraPillar": {
+   "parts": {
+    "AngelCapybaraPillar": {
+     "tris": 926,
+     "centre": [
+      0.0,
+      75.0,
+      0.0
+     ],
+     "size": [
+      40.0,
+      155.0,
+      40.0
+     ],
+     "glow": false
+    },
+    "AngelCapybaraPillar_GlowBand": {
+     "tris": 76,
+     "centre": [
+      0.0,
+      68.75,
+      0.0
+     ],
+     "size": [
+      30.0,
+      2.5,
+      30.0
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1002
+  },
+  "AngelCapybaraStep": {
+   "parts": {
+    "AngelCapybaraStep": {
+     "tris": 176,
+     "centre": [
+      0.0,
+      -6.0,
+      0.0
+     ],
+     "size": [
+      24.0,
+      12.0,
+      20.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 176
+  }
+ }
+}

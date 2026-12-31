@@ -1,0 +1,1761 @@
+{
+ "pack": "BossSunScarab",
+ "models": {
+  "SunScarabBody": {
+   "parts": {
+    "SunScarabBody_P__Body": {
+     "tris": 1262,
+     "centre": [
+      0.0,
+      32.8607,
+      10.5067
+     ],
+     "size": [
+      90.4308,
+      53.2134,
+      111.9787
+     ],
+     "glow": false
+    },
+    "SunScarabBody_Glow__Body": {
+     "tris": 224,
+     "centre": [
+      0.0,
+      30.6023,
+      -1.6489
+     ],
+     "size": [
+      82.5453,
+      50.8319,
+      86.1169
+     ],
+     "glow": true
+    },
+    "SunScarabBody_P__LegFL": {
+     "tris": 126,
+     "centre": [
+      -40.485,
+      28.9434,
+      -34.5187
+     ],
+     "size": [
+      38.5737,
+      29.7518,
+      29.4725
+     ],
+     "glow": false
+    },
+    "SunScarabBody_P__ShinFL": {
+     "tris": 746,
+     "centre": [
+      -61.0549,
+      20.6964,
+      -56.3808
+     ],
+     "size": [
+      29.2849,
+      41.4262,
+      39.0314
+     ],
+     "glow": false
+    },
+    "SunScarabBody_Glow__ShinFL": {
+     "tris": 108,
+     "centre": [
+      -58.6114,
+      23.3096,
+      -52.0944
+     ],
+     "size": [
+      16.1272,
+      26.3325,
+      18.0765
+     ],
+     "glow": true
+    },
+    "SunScarabBody_P__LegFR": {
+     "tris": 126,
+     "centre": [
+      40.485,
+      28.9434,
+      -34.5187
+     ],
+     "size": [
+      38.5737,
+      29.7518,
+      29.4725
+     ],
+     "glow": false
+    },
+    "SunScarabBody_P__ShinFR": {
+     "tris": 746,
+     "centre": [
+      61.0549,
+      20.6964,
+      -56.3808
+     ],
+     "size": [
+      29.2849,
+      41.4262,
+      39.0314
+     ],
+     "glow": false
+    },
+    "SunScarabBody_Glow__ShinFR": {
+     "tris": 108,
+     "centre": [
+      58.7064,
+      23.3096,
+      -52.0416
+     ],
+     "size": [
+      16.1272,
+      26.3325,
+      18.0765
+     ],
+     "glow": true
+    },
+    "SunScarabBody_P__LegHL": {
+     "tris": 126,
+     "centre": [
+      -42.4624,
+      28.1205,
+      39.0692
+     ],
+     "size": [
+      37.4972,
+      30.0384,
+      28.4497
+     ],
+     "glow": false
+    },
+    "SunScarabBody_P__ShinHL": {
+     "tris": 712,
+     "centre": [
+      -62.7273,
+      20.0692,
+      60.5619
+     ],
+     "size": [
+      29.2849,
+      40.1719,
+      39.0314
+     ],
+     "glow": false
+    },
+    "SunScarabBody_Glow__ShinHL": {
+     "tris": 108,
+     "centre": [
+      -60.3788,
+      23.3096,
+      56.2227
+     ],
+     "size": [
+      16.1272,
+      26.3325,
+      18.0765
+     ],
+     "glow": true
+    },
+    "SunScarabBody_P__LegHR": {
+     "tris": 126,
+     "centre": [
+      42.4624,
+      28.1205,
+      39.0692
+     ],
+     "size": [
+      37.4972,
+      30.0384,
+      28.4497
+     ],
+     "glow": false
+    },
+    "SunScarabBody_P__ShinHR": {
+     "tris": 712,
+     "centre": [
+      62.7273,
+      20.0692,
+      60.5619
+     ],
+     "size": [
+      29.2849,
+      40.1719,
+      39.0314
+     ],
+     "glow": false
+    },
+    "SunScarabBody_Glow__ShinHR": {
+     "tris": 108,
+     "centre": [
+      60.2838,
+      23.3096,
+      56.2755
+     ],
+     "size": [
+      16.1272,
+      26.3325,
+      18.0765
+     ],
+     "glow": true
+    },
+    "SunScarabBody_P__Head": {
+     "tris": 2428,
+     "centre": [
+      0.0,
+      48.4523,
+      -55.655
+     ],
+     "size": [
+      55.6856,
+      53.5683,
+      39.4086
+     ],
+     "glow": false
+    },
+    "SunScarabBody_GlowCrown__Head": {
+     "tris": 196,
+     "centre": [
+      0.0,
+      50.0473,
+      -51.287
+     ],
+     "size": [
+      31.3916,
+      17.1568,
+      7.4587
+     ],
+     "glow": true
+    },
+    "SunScarabBody_P__Jaw": {
+     "tris": 396,
+     "centre": [
+      0.0,
+      18.6904,
+      -70.2566
+     ],
+     "size": [
+      49.5356,
+      12.9354,
+      53.853
+     ],
+     "glow": false
+    },
+    "SunScarabBody_P__EarL": {
+     "tris": 82,
+     "centre": [
+      -27.3016,
+      41.5664,
+      -53.1657
+     ],
+     "size": [
+      31.8676,
+      27.0961,
+      12.1193
+     ],
+     "glow": false
+    },
+    "SunScarabBody_P__EarR": {
+     "tris": 82,
+     "centre": [
+      27.3016,
+      41.5664,
+      -53.1657
+     ],
+     "size": [
+      31.8676,
+      27.0961,
+      12.1193
+     ],
+     "glow": false
+    },
+    "SunScarabBody_P__ArmL": {
+     "tris": 426,
+     "centre": [
+      -28.7587,
+      82.556,
+      -35.4023
+     ],
+     "size": [
+      35.9332,
+      74.888,
+      36.8788
+     ],
+     "glow": false
+    },
+    "SunScarabBody_Glow__ArmL": {
+     "tris": 48,
+     "centre": [
+      -34.731,
+      85.1681,
+      -35.2268
+     ],
+     "size": [
+      21.2886,
+      51.4261,
+      27.2996
+     ],
+     "glow": true
+    },
+    "SunScarabBody_P__WingL": {
+     "tris": 1536,
+     "centre": [
+      -57.6747,
+      70.0131,
+      -3.8758
+     ],
+     "size": [
+      71.5461,
+      59.862,
+      30.2369
+     ],
+     "glow": false
+    },
+    "SunScarabBody_Glow__WingL": {
+     "tris": 672,
+     "centre": [
+      -60.2564,
+      70.2969,
+      -2.0837
+     ],
+     "size": [
+      50.8812,
+      46.6419,
+      23.6469
+     ],
+     "glow": true
+    },
+    "SunScarabBody_P__CaseL": {
+     "tris": 898,
+     "centre": [
+      -23.9645,
+      36.6071,
+      26.3305
+     ],
+     "size": [
+      44.921,
+      58.7362,
+      76.3269
+     ],
+     "glow": false
+    },
+    "SunScarabBody_Glow__CaseL": {
+     "tris": 24,
+     "centre": [
+      -22.1456,
+      34.7987,
+      25.7145
+     ],
+     "size": [
+      42.3406,
+      56.9602,
+      76.4598
+     ],
+     "glow": true
+    },
+    "SunScarabBody_P__ArmR": {
+     "tris": 426,
+     "centre": [
+      28.7587,
+      82.556,
+      -35.4023
+     ],
+     "size": [
+      35.9332,
+      74.888,
+      36.8788
+     ],
+     "glow": false
+    },
+    "SunScarabBody_Glow__ArmR": {
+     "tris": 48,
+     "centre": [
+      34.731,
+      85.1681,
+      -35.2268
+     ],
+     "size": [
+      21.2886,
+      51.4261,
+      27.2996
+     ],
+     "glow": true
+    },
+    "SunScarabBody_P__WingR": {
+     "tris": 1536,
+     "centre": [
+      57.6747,
+      70.0131,
+      -3.8758
+     ],
+     "size": [
+      71.5461,
+      59.862,
+      30.2369
+     ],
+     "glow": false
+    },
+    "SunScarabBody_Glow__WingR": {
+     "tris": 672,
+     "centre": [
+      60.2564,
+      70.2969,
+      -2.0837
+     ],
+     "size": [
+      50.8812,
+      46.6419,
+      23.6469
+     ],
+     "glow": true
+    },
+    "SunScarabBody_P__CaseR": {
+     "tris": 870,
+     "centre": [
+      23.9374,
+      36.6071,
+      26.3305
+     ],
+     "size": [
+      44.8668,
+      58.7362,
+      76.3269
+     ],
+     "glow": false
+    },
+    "SunScarabBody_Glow__CaseR": {
+     "tris": 24,
+     "centre": [
+      22.1456,
+      34.7987,
+      25.7145
+     ],
+     "size": [
+      42.3406,
+      56.9602,
+      76.4598
+     ],
+     "glow": true
+    },
+    "SunScarabBody_P__Sun": {
+     "tris": 1196,
+     "centre": [
+      0.4038,
+      97.9814,
+      -44.9234
+     ],
+     "size": [
+      36.9268,
+      36.2191,
+      33.5102
+     ],
+     "glow": false
+    },
+    "SunScarabBody_GlowCrown__Sun": {
+     "tris": 828,
+     "centre": [
+      -0.2091,
+      98.0048,
+      -45.7411
+     ],
+     "size": [
+      34.1905,
+      33.6844,
+      33.7898
+     ],
+     "glow": true
+    },
+    "SunScarabBody_P__LegML": {
+     "tris": 126,
+     "centre": [
+      -48.9741,
+      28.3989,
+      1.6645
+     ],
+     "size": [
+      36.48,
+      29.1075,
+      14.0164
+     ],
+     "glow": false
+    },
+    "SunScarabBody_P__ShinML": {
+     "tris": 642,
+     "centre": [
+      -75.8554,
+      21.3236,
+      0.1147
+     ],
+     "size": [
+      32.2638,
+      42.6806,
+      16.2941
+     ],
+     "glow": false
+    },
+    "SunScarabBody_P__LegMR": {
+     "tris": 126,
+     "centre": [
+      48.9741,
+      28.3989,
+      1.6645
+     ],
+     "size": [
+      36.48,
+      29.1075,
+      14.0164
+     ],
+     "glow": false
+    },
+    "SunScarabBody_P__ShinMR": {
+     "tris": 642,
+     "centre": [
+      75.8554,
+      21.3236,
+      0.1147
+     ],
+     "size": [
+      32.2638,
+      42.6806,
+      16.2941
+     ],
+     "glow": false
+    },
+    "SunScarabBody_Glow__ShinML": {
+     "tris": 96,
+     "centre": [
+      -70.3067,
+      23.9367,
+      0.5301
+     ],
+     "size": [
+      13.3119,
+      27.5868,
+      11.2817
+     ],
+     "glow": true
+    },
+    "SunScarabBody_Glow__ShinMR": {
+     "tris": 96,
+     "centre": [
+      70.3151,
+      23.9367,
+      0.5843
+     ],
+     "size": [
+      13.3119,
+      27.5868,
+      11.1733
+     ],
+     "glow": true
+    },
+    "SunScarabBody_Glow__Head": {
+     "tris": 36,
+     "centre": [
+      0.0,
+      20.8041,
+      -47.6052
+     ],
+     "size": [
+      12.5767,
+      7.8396,
+      3.3949
+     ],
+     "glow": true
+    },
+    "SunScarabBody_Glow__Jaw": {
+     "tris": 24,
+     "centre": [
+      -0.1254,
+      20.7727,
+      -50.9665
+     ],
+     "size": [
+      10.0681,
+      3.4521,
+      12.6093
+     ],
+     "glow": true
+    },
+    "SunScarabBody_GlowEyes__Head": {
+     "tris": 40,
+     "centre": [
+      0.0,
+      33.887,
+      -58.2377
+     ],
+     "size": [
+      33.1603,
+      7.9572,
+      8.9792
+     ],
+     "glow": true
+    },
+    "SunScarabBody_At__Body__": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      20.9055,
+      -2.508
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_At__LegFL__Body": {
+     "tris": 4,
+     "centre": [
+      -30.9405,
+      22.578,
+      -27.5955
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_At__ShinFL__LegFL": {
+     "tris": 4,
+     "centre": [
+      -54.354,
+      35.958,
+      -44.319
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_At__LegFR__Body": {
+     "tris": 4,
+     "centre": [
+      30.9405,
+      22.578,
+      -27.5955
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_At__ShinFR__LegFR": {
+     "tris": 4,
+     "centre": [
+      54.354,
+      35.958,
+      -44.319
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_At__LegHL__Body": {
+     "tris": 4,
+     "centre": [
+      -33.4485,
+      21.741,
+      32.613
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_At__ShinHL__LegHL": {
+     "tris": 4,
+     "centre": [
+      -56.0265,
+      35.5395,
+      48.501
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_At__LegHR__Body": {
+     "tris": 4,
+     "centre": [
+      33.4485,
+      21.741,
+      32.613
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_At__ShinHR__LegHR": {
+     "tris": 4,
+     "centre": [
+      56.0265,
+      35.5395,
+      48.501
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_At__Head__Body": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      33.03,
+      -41.811
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_At__Jaw__Head": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      24.465,
+      -45.6735
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_At__EarL__Head": {
+     "tris": 4,
+     "centre": [
+      -12.543,
+      31.395,
+      -50.448
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_At__EarR__Head": {
+     "tris": 4,
+     "centre": [
+      12.543,
+      31.395,
+      -50.448
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_At__ArmL__Body": {
+     "tris": 4,
+     "centre": [
+      -25.923,
+      50.1735,
+      -26.7585
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_At__WingL__Body": {
+     "tris": 4,
+     "centre": [
+      -27.5955,
+      51.009,
+      -13.5885
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_At__CaseL__Body": {
+     "tris": 4,
+     "centre": [
+      -2.508,
+      55.191,
+      -11.7075
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_At__ArmR__Body": {
+     "tris": 4,
+     "centre": [
+      25.923,
+      50.1735,
+      -26.7585
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_At__WingR__Body": {
+     "tris": 4,
+     "centre": [
+      27.5955,
+      51.009,
+      -13.5885
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_At__CaseR__Body": {
+     "tris": 4,
+     "centre": [
+      2.508,
+      55.191,
+      -11.7075
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_At__Sun__Body": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      97.8375,
+      -45.9915
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_At__LegML__Body": {
+     "tris": 4,
+     "centre": [
+      -39.3015,
+      21.741,
+      2.508
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_At__ShinML__LegML": {
+     "tris": 4,
+     "centre": [
+      -65.2245,
+      37.212,
+      0.8355
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_At__LegMR__Body": {
+     "tris": 4,
+     "centre": [
+      39.3015,
+      21.741,
+      2.508
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_At__ShinMR__LegMR": {
+     "tris": 4,
+     "centre": [
+      65.2245,
+      37.212,
+      0.8355
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_Mk__Head__Mouth": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      22.6515,
+      -63.186
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_Mk__Body__Heart": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      33.4485,
+      -15.0525
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_Mk__ArmL__HandL": {
+     "tris": 4,
+     "centre": [
+      -13.797,
+      116.235,
+      -50.1735
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_Mk__WingL__WingL": {
+     "tris": 4,
+     "centre": [
+      -87.846,
+      93.6885,
+      7.359
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_Mk__ArmR__HandR": {
+     "tris": 4,
+     "centre": [
+      13.797,
+      116.235,
+      -50.1735
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_Mk__WingR__WingR": {
+     "tris": 4,
+     "centre": [
+      87.846,
+      93.6885,
+      7.359
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_Mk__Sun__Sun": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      97.8375,
+      -45.9915
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_Mk__Sun__Lotus": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      82.368,
+      -45.9915
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_Mk__Head__EyeL": {
+     "tris": 4,
+     "centre": [
+      -10.5315,
+      33.3825,
+      -58.1115
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_Mk__Head__EyeR": {
+     "tris": 4,
+     "centre": [
+      10.5315,
+      33.3825,
+      -58.1115
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_Mk__Head__Tip1": {
+     "tris": 4,
+     "centre": [
+      -24.8936,
+      63.6477,
+      -50.0334
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_Mk__Head__Tip2": {
+     "tris": 4,
+     "centre": [
+      -11.4247,
+      68.6816,
+      -50.4398
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_Mk__Head__Tip3": {
+     "tris": 4,
+     "centre": [
+      1.0453,
+      75.2364,
+      -50.9359
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_Mk__Head__Tip4": {
+     "tris": 4,
+     "centre": [
+      11.4247,
+      68.6816,
+      -50.4398
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_Mk__Head__Tip5": {
+     "tris": 4,
+     "centre": [
+      24.8936,
+      63.6477,
+      -50.0334
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_Mk__Sun__Crown": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      98.0,
+      -46.0
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_Mk__Sun__Ball": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      98.0,
+      -46.0
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_Mk__ShinFL__FootL": {
+     "tris": 4,
+     "centre": [
+      -66.0,
+      2.0,
+      -72.0
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SunScarabBody_Mk__ShinFR__FootR": {
+     "tris": 4,
+     "centre": [
+      66.0,
+      2.0,
+      -72.0
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    }
+   },
+   "tris": 19726
+  },
+  "SunScarabSign": {
+   "parts": {
+    "SunScarabSign": {
+     "tris": 1622,
+     "centre": [
+      0.0,
+      27.1875,
+      0.0
+     ],
+     "size": [
+      99.8266,
+      61.883,
+      15.008
+     ],
+     "glow": false
+    },
+    "SunScarabSign_GlowSign": {
+     "tris": 196,
+     "centre": [
+      0.0,
+      13.125,
+      0.0
+     ],
+     "size": [
+      56.258,
+      30.008,
+      11.258
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1818
+  },
+  "SunScarabRim": {
+   "parts": {
+    "SunScarabRim_GlowR15": {
+     "tris": 10,
+     "centre": [
+      -25.3125,
+      0.9375,
+      0.0
+     ],
+     "size": [
+      5.625,
+      1.875,
+      15.0
+     ],
+     "glow": true
+    },
+    "SunScarabRim_GlowR14": {
+     "tris": 14,
+     "centre": [
+      -25.3125,
+      5.625,
+      0.0
+     ],
+     "size": [
+      5.625,
+      7.5,
+      15.0
+     ],
+     "glow": true
+    },
+    "SunScarabRim_GlowR13": {
+     "tris": 18,
+     "centre": [
+      -23.4375,
+      10.3125,
+      0.0
+     ],
+     "size": [
+      5.625,
+      5.625,
+      15.0
+     ],
+     "glow": true
+    },
+    "SunScarabRim_GlowR12": {
+     "tris": 28,
+     "centre": [
+      -20.625,
+      15.9375,
+      0.0
+     ],
+     "size": [
+      7.5,
+      5.625,
+      15.0
+     ],
+     "glow": true
+    },
+    "SunScarabRim_GlowR11": {
+     "tris": 36,
+     "centre": [
+      -16.875,
+      20.625,
+      0.0
+     ],
+     "size": [
+      7.5,
+      7.5,
+      15.0
+     ],
+     "glow": true
+    },
+    "SunScarabRim_GlowR10": {
+     "tris": 18,
+     "centre": [
+      -12.1875,
+      23.4375,
+      0.0
+     ],
+     "size": [
+      5.625,
+      5.625,
+      15.0
+     ],
+     "glow": true
+    },
+    "SunScarabRim_GlowR07": {
+     "tris": 18,
+     "centre": [
+      5.625,
+      25.3125,
+      0.0
+     ],
+     "size": [
+      7.5,
+      5.625,
+      15.0
+     ],
+     "glow": true
+    },
+    "SunScarabRim_GlowR06": {
+     "tris": 24,
+     "centre": [
+      11.25,
+      23.4375,
+      0.0
+     ],
+     "size": [
+      7.5,
+      5.625,
+      15.0
+     ],
+     "glow": true
+    },
+    "SunScarabRim_GlowR05": {
+     "tris": 36,
+     "centre": [
+      16.875,
+      20.625,
+      0.0
+     ],
+     "size": [
+      7.5,
+      7.5,
+      15.0
+     ],
+     "glow": true
+    },
+    "SunScarabRim_GlowR04": {
+     "tris": 28,
+     "centre": [
+      20.625,
+      15.9375,
+      0.0
+     ],
+     "size": [
+      7.5,
+      5.625,
+      15.0
+     ],
+     "glow": true
+    },
+    "SunScarabRim_GlowR03": {
+     "tris": 24,
+     "centre": [
+      23.4375,
+      11.25,
+      0.0
+     ],
+     "size": [
+      5.625,
+      7.5,
+      15.0
+     ],
+     "glow": true
+    },
+    "SunScarabRim_GlowR01": {
+     "tris": 10,
+     "centre": [
+      25.3125,
+      -0.9375,
+      0.0
+     ],
+     "size": [
+      5.625,
+      5.625,
+      15.0
+     ],
+     "glow": true
+    },
+    "SunScarabRim_GlowR02": {
+     "tris": 14,
+     "centre": [
+      25.3125,
+      5.625,
+      0.0
+     ],
+     "size": [
+      5.625,
+      7.5,
+      15.0
+     ],
+     "glow": true
+    },
+    "SunScarabRim_GlowR09": {
+     "tris": 14,
+     "centre": [
+      -5.625,
+      25.3125,
+      0.0
+     ],
+     "size": [
+      7.5,
+      5.625,
+      15.0
+     ],
+     "glow": true
+    },
+    "SunScarabRim_GlowR08": {
+     "tris": 16,
+     "centre": [
+      0.0,
+      25.3125,
+      0.0
+     ],
+     "size": [
+      7.5,
+      5.625,
+      15.0
+     ],
+     "glow": true
+    }
+   },
+   "tris": 308
+  },
+  "SunScarabDunes": {
+   "parts": {
+    "SunScarabDunes": {
+     "tris": 10116,
+     "centre": [
+      0.0,
+      27.5,
+      -27.5
+     ],
+     "size": [
+      520.0,
+      85.0,
+      485.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 10116
+  },
+  "SunScarabFront": {
+   "parts": {
+    "SunScarabFront": {
+     "tris": 7780,
+     "centre": [
+      0.0,
+      -1.25,
+      140.0
+     ],
+     "size": [
+      220.0,
+      12.5,
+      120.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 7780
+  },
+  "SunScarabFar": {
+   "parts": {
+    "SunScarabFar": {
+     "tris": 436,
+     "centre": [
+      -36.0,
+      30.0,
+      0.0
+     ],
+     "size": [
+      528.0,
+      84.0,
+      96.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 436
+  },
+  "SunScarabStone": {
+   "parts": {
+    "SunScarabStone_Tint": {
+     "tris": 18,
+     "centre": [
+      0.0,
+      -23.0,
+      0.0
+     ],
+     "size": [
+      10.7,
+      46.0,
+      10.7
+     ],
+     "glow": false
+    }
+   },
+   "tris": 18
+  },
+  "SunScarabFloor": {
+   "parts": {
+    "SunScarabFloor": {
+     "tris": 2160,
+     "centre": [
+      0.0,
+      -5.0,
+      -20.0
+     ],
+     "size": [
+      280.0,
+      10.0,
+      210.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 2160
+  },
+  "SunScarabHeart": {
+   "parts": {
+    "SunScarabHeart_GlowHeart": {
+     "tris": 328,
+     "centre": [
+      0.0,
+      7.5,
+      0.0
+     ],
+     "size": [
+      70.0,
+      35.0,
+      70.0
+     ],
+     "glow": true
+    }
+   },
+   "tris": 328
+  },
+  "SunScarabObelisk": {
+   "parts": {
+    "SunScarabObelisk": {
+     "tris": 174,
+     "centre": [
+      0.0,
+      63.0,
+      0.0
+     ],
+     "size": [
+      24.0,
+      132.0,
+      24.0
+     ],
+     "glow": false
+    },
+    "SunScarabObelisk_GlowLine": {
+     "tris": 10,
+     "centre": [
+      0.0,
+      55.5,
+      7.5
+     ],
+     "size": [
+      6.0,
+      81.0,
+      3.0
+     ],
+     "glow": true
+    }
+   },
+   "tris": 184
+  },
+  "SunScarabHall": {
+   "parts": {
+    "SunScarabHall": {
+     "tris": 3096,
+     "centre": [
+      0.0,
+      -2.5,
+      2.5
+     ],
+     "size": [
+      380.0,
+      5.0,
+      345.0
+     ],
+     "glow": false,
+     "stud": "painted"
+    },
+    "SunScarabHall_GlowSeam": {
+     "tris": 1246,
+     "centre": [
+      0.0,
+      -2.25,
+      2.5
+     ],
+     "size": [
+      380.0,
+      2.5,
+      345.0
+     ],
+     "glow": true
+    }
+   },
+   "tris": 4342
+  },
+  "SunScarabDais": {
+   "parts": {
+    "SunScarabDais": {
+     "tris": 464,
+     "centre": [
+      0.0,
+      3.0,
+      -7.5
+     ],
+     "size": [
+      258.0,
+      6.0,
+      219.0
+     ],
+     "glow": false
+    },
+    "SunScarabDais_GlowSun": {
+     "tris": 18,
+     "centre": [
+      0.0,
+      3.75,
+      93.0
+     ],
+     "size": [
+      225.0,
+      1.5,
+      0.0
+     ],
+     "glow": true
+    }
+   },
+   "tris": 482
+  },
+  "SunScarabPillar": {
+   "parts": {
+    "SunScarabPillar": {
+     "tris": 1212,
+     "centre": [
+      0.0,
+      84.0,
+      0.0
+     ],
+     "size": [
+      54.0,
+      168.0,
+      54.0
+     ],
+     "glow": false
+    },
+    "SunScarabPillar_GlowBand": {
+     "tris": 8,
+     "centre": [
+      0.0,
+      84.0,
+      0.0
+     ],
+     "size": [
+      42.0,
+      6.0,
+      42.0
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1220
+  },
+  "SunScarabBeam": {
+   "parts": {
+    "SunScarabBeam": {
+     "tris": 386,
+     "centre": [
+      0.0,
+      19.5,
+      0.0
+     ],
+     "size": [
+      54.0,
+      39.0,
+      330.0
+     ],
+     "glow": false
+    },
+    "SunScarabBeam_GlowSun": {
+     "tris": 20,
+     "centre": [
+      0.0,
+      13.5,
+      0.0
+     ],
+     "size": [
+      42.0,
+      9.0,
+      252.0
+     ],
+     "glow": true
+    }
+   },
+   "tris": 406
+  },
+  "SunScarabPylon": {
+   "parts": {
+    "SunScarabPylon": {
+     "tris": 272,
+     "centre": [
+      0.0,
+      90.0,
+      0.0
+     ],
+     "size": [
+      104.0,
+      180.0,
+      24.0
+     ],
+     "glow": false
+    },
+    "SunScarabPylon_GlowSlit": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      86.0,
+      12.0
+     ],
+     "size": [
+      56.0,
+      84.0,
+      0.0
+     ],
+     "glow": true
+    }
+   },
+   "tris": 276
+  }
+ }
+}

@@ -65,10 +65,11 @@ def some(skies):
     for s in skies:
         folder = ROOT / "assets" / HOME.get(s, "sky_sections")
         to = folder / "uploads.json"
-        log = json.loads(to.read_text(encoding="utf-8"))
+        log = json.loads(to.read_text(encoding="utf-8")) if to.exists() else {}
         files = [f"{s}_{f}.png" for f in FACES]
         old = {f: log.get(f, {}).get("id") for f in files}
         upload(folder, files, log, "tools/section_sky.py, skybox face", to)
+        print(s, '= { "' + '", "'.join(log[f]["id"] for f in files if f in log) + '" }', "-- Bk Dn Ft Lf Rt Up")
         new |= {old[f]: log[f]["id"] for f in files if old[f] and log[f]["id"] != old[f]}
     for p in (ROOT / "src").rglob("*.luau"):
         raw = p.read_bytes().decode("utf-8")

@@ -34,6 +34,7 @@ BossStage.STRANDS, BossStage.FAR, BossStage.SPRAY = FXKit.tex("vfx_strands") or 
 -- the seconds at which the pictures begin (sign is the second one's: the first begins at 0) and what happens in them
 local TIMES = { wake = 2.9, sign = 2.6, call = 3.62, light = 4.1, near = 6.4, rise = 7.8, strike = 8.95, bolt = 9.15, roar = 9.65, gulp = 10.35, home = 11.1, word = 11.62, still = 12.5, End = 14.4 }
 local STILLS = { 1.6, 3.9, 5.35, 7.1, 8.7, 9.9, 13 } -- Reduced Motion: the second each picture stands at
+local UNDER = 0.285 -- at home the words fill the picture down to a quarter, its crown begins here
 local FACES = { "Bk", "Dn", "Ft", "Lf", "Rt", "Up" }
 
 do -- his poses, in degrees
@@ -159,7 +160,7 @@ end
 -- What lies between the lens and the creature (31 December 2026; owner: "more / higher quality vfx, in terms of for example the tiktok video had, where it made it more cinematic"):
 -- few, large, soft pictures (tools/art/vfx_boss.py), all slow, each one call. All places in set space. Phones get fewer of them. The stage uses them in its own pictures, a way
 -- takes what it needs for its place. What plays at a time (T, t0) is worked out from it, so it stands still in Reduced Motion too.
---   Mist(w, o)      a torn bank of cloud from one point to another     .At(from, to, rise) .Show(0..1)       o: High, Color, Speed, Tile, Glow
+--   Mist(w, o)      a torn bank of cloud from one point to another     .At(from, to, rise) .Show(0..1)       o: High, Color, Speed, Tile, Glow, Tex (vfx_fog: softer, for what is near)
 --   Shafts(w, o)    light that falls in soft rays                      .At(from, to) .Show(0..1)             o: W0, W1, Color
 --   Near(w, o)      close before the lens: long streaks, a few flakes or drops out of focus      call it with true / false once a frame      o: Wind, Color, Streaks, Blobs
 --   Strike(w, o)    a stroke of lightning: three quick blows, branches that thin out             .Play(T, t0, from, to) -> how bright it is now     o: Color, Wide, First (vfx_strike_b)
@@ -216,7 +217,8 @@ local function shows(r, points)
 end
 
 function BossStage.Mist(w, o)
-	local r = BossStage.Stream(w, { Tex = picture("vfx_mist"), Tile = o.Tile or 340, Speed = o.Speed or 0.05, W0 = o.High, Segments = 8, Glow = o.Glow or 0.12, Color = o.Color })
+	local tex = FXKit.tex(o.Tex or "vfx_mist") or picture("vfx_mist") -- (a Beam without a picture is a solid sheet)
+	local r = BossStage.Stream(w, { Tex = tex, Tile = o.Tile or 340, Speed = o.Speed or 0.05, W0 = o.High, Segments = 8, Glow = o.Glow or 0.12, Color = o.Color })
 	return { x = r.x, Show = shows(r, { 0, 0, 0.22, 1, 0.78, 1, 1, 0 }), At = function(from, to, rise)
 		local d, up = (to - from) / 3, UP * (rise or 0)
 		r.At(from, from + d + up, to - d + up, to)
@@ -300,7 +302,29 @@ function BossStage.Splash(w, n, o)
 	for i = 1, n do
 		list[i] = card(w, "vfx_plume_fb", { Cell = 512, Color = o.Color, Bright = 1.1 })
 	end
+	local ropes = {} -- a high one falls back in ropes: sheets of strands that bow over to all sides
+	for i = 1, math.ceil(0.6 * n) do
+		local x = BossStage.Stream(w, { Tex = if i % 3 == 0 then BossStage.SPRAY else BossStage.STRANDS, Tile = 90, Speed = 1.5 + 0.3 * (i % 3), W0 = 1, Segments = 16, Glow = 0.4, Color = o.Color })
+		ropes[i] = { x = x.x, At = x.At, Show = shows(x, { 0, 0.9, 0.5, 0.85, 0.85, 0.5, 1, 0 }) }
+	end
+	local function rope(i) -- none that comes at the lens: it would stand before it like a sheet
+		local a = 2 * PI * (i + 0.5) / #ropes
+		return if math.abs(math.cos(a)) > 0.6 then 1 elseif math.sin(a) > 0 then 0 else 0.45
+	end
 	return { Play = function(T, t0, at, wide, high)
+		for i, q in ropes do
+			local u = (T - t0 - 0.04 * i) / 1.5
+			local on = high >= 60 and u > 0 and u < 1
+			q.Show(if on then math.min(u / 0.1, 1) * (1 - u) ^ 0.7 * rope(i) else 0)
+			if on then
+				local a = 2 * PI * (i + 0.5) / #ropes
+				local out, h = V(math.cos(a), 0, 0.6 * math.sin(a)), high * (0.62 + 0.3 * dice(i, 5)) * (if math.sin(a) > 0.2 then 0.55 else 1)
+				local p0 = at + out * wide * 0.55
+				local p3 = at + out * (wide + (0.45 + 0.3 * dice(i, 6)) * high)
+				q.At(BossStage.First(math.clamp(u / 0.4, 0.05, 1), p0, p0 + UP * h * 1.35 + out * 0.1 * high, p3 + UP * h * 0.95, p3))
+				q.x.Width0, q.x.Width1 = 0.2 * high, 0.34 * high
+			end
+		end
 		for i, c in list do
 			local a, r = 2 * PI * i / n, dice(i, 3)
 			local u = (T - t0 - 0.05 * (i % 4)) / (1 + 0.5 * r)
@@ -311,7 +335,7 @@ function BossStage.Splash(w, n, o)
 			local h = high * (0.6 + 0.4 * r) * (if math.sin(a) > 0.2 then 0.5 else 1) -- (low before it, so that it is never hidden)
 				* (0.3 + 0.8 * (1 - (1 - u) ^ 2.6))
 			local p = at + V(wide * math.cos(a), 0, 0.7 * wide * math.sin(a)) * (1 + 0.25 * u)
-			c(p + UP * (0.4 * h - 0.5 * high * math.max(u - 0.45, 0) ^ 2), 1.25 * h, h, math.min(u / 0.07, 1) * (1 - u) ^ 1.2 * 0.95, i)
+			c(p + UP * (0.4 * h - 0.5 * high * math.max(u - 0.45, 0) ^ 2), 1.25 * h, h, math.min(u / 0.07, 1) * (1 - u) ^ 1.2 * (if math.abs(math.cos(a)) < 0.6 then 0.4 else 0.95), i) -- (thin before and behind it: it has to be seen)
 		end
 	end }
 end
@@ -436,6 +460,8 @@ function BossStage.Puppet(w, name)
 		end
 		p.Parent = nil
 	end
+	b.mark.Crown = b.mark.Crown or b.mark.Halo or b.mark.Head -- (not every creature has a crown or a mouth of its own)
+	b.mark.Mouth = b.mark.Mouth or b.mark.Head
 	for j, a in b.axis do
 		a[1] = (a[1] - b.at[j]).Unit
 	end
@@ -517,6 +543,21 @@ function BossStage.New(d)
 		K[name] = at
 	end
 	local still = d.Stills or STILLS
+	local H = d.Home -- how it is seen at home if the way does not say it: low at its foot, its crown right under the words
+	H.Cam = H.Cam or { V(6, 2, 104), V(0, 2.4, 116) }
+	H.Look = H.Look or { V(0, 80, 4), V(0, 90, 4) }
+	-- the storm is nearly without colour until the stroke, so that the light of the sign and of the creature is the only strong one; then it has all of its colour
+	local function dull(c, k)
+		local l = 0.3 * c.R + 0.59 * c.G + 0.11 * c.B
+		return c:Lerp(Color3.new(0.93 * l, 0.99 * l, math.min(1.12 * l, 1)), k)
+	end
+	local colours, greys = {}, table.clone(d.Storm)
+	for name, c in d.Storm do
+		if typeof(c) == "Color3" then
+			colours[name], greys[name] = c, dull(c, 0.62)
+		end
+	end
+	local gentle = d.Gentle == true -- the calm one: no strokes, no roar, no swallowing. At bolt its light wakes, at roar it lowers its head to us, and warm light fills the picture
 	local burn = d.Burn or 1 -- how bright its light burns: neon goes toward white, violet is violet at about 0.6
 	local dim = d.Dim or { 0.4, 0.62 } -- its crown and the rest of its light before the stroke wakes them
 	local head, rimOn = d.Head or "Head", d.Rim or d.Head or "Head"
@@ -548,8 +589,8 @@ function BossStage.New(d)
 		A.sparks = BossStage.Arcs(w, if few then 3 else 5, { Color = d.Pale })
 		-- the air: a bank of cloud behind what we look at, one before it, one close by; light that falls through them; what flies past the lens
 		A.banks = {}
-		for i, speed in { 0.035, 0.06, -0.12 } do
-			A.banks[i] = BossStage.Mist(w, { High = 60, Color = d.Mist:Lerp(RGB(40, 50, 96), 0.3), Speed = speed, Tile = ({ 420, 230, 90 })[i], Glow = 0.1 })
+		for i, speed in { 0.03, 0.05, -0.045, 0.09 } do -- behind it, before its foot, across it, close before the lens
+			A.banks[i] = BossStage.Mist(w, { High = 60, Color = dull(d.Mist, 0.75):Lerp(RGB(52, 60, 84), if i == 1 then 0.1 else 0.3), Speed = speed, Glow = 0.1, Tex = if i > 2 then "vfx_fog" else nil })
 		end
 		A.shafts = {}
 		for i = 1, if few then 2 else 3 do
@@ -617,7 +658,7 @@ function BossStage.New(d)
 			for _, name in { "vfx_mist", "vfx_shafts", "vfx_strike_a", "vfx_strike_b", "vfx_strike_c", "vfx_arcs", "vfx_plume_fb", "vfx_airring", "vfx_foam", "vfx_blur_fb" } do
 				table.insert(list, picture(name))
 			end
-			for _, sky in { d.HomeSky, d.Sky } do
+			for _, sky in { d.HomeSky, d.Sky, d.GreySky or {} } do
 				for _, id in sky do
 					table.insert(list, "rbxassetid://" .. id)
 				end
@@ -644,17 +685,19 @@ function BossStage.New(d)
 		---------------------------------------------------------------- what is heard: the stage's part; d.Sounds has other keys for it, false = none
 		local snd = setmetatable(d.Sounds or {}, { __index = { bed = "BedStorm", cue = "CueDread", wake = "CrystalRing", choir = "ChoirSwell", light = "WhooshBig", voice = "VoiceDragon", home = "BedIce", reveal = "RevealSecret" } })
 		sound(0, snd.bed, 0.5)
-		sound(0, snd.cue)
+		sound(0, snd.cue, if gentle then 0.4 else nil)
 		sound(0.3, "StormGust", 0.35)
 		sound(K.wake, snd.wake, 0.4, 0.55)
 		sound(K.wake + 0.1, snd.choir, 0.35, 0.8)
 		sound(K.light - 0.05, snd.light, 0.45, 0.7)
 		cue(K.light, { Sfx = "HitSub", Opts = { Volume = 0.5 }, Shake = { 0.6, 0.9 } })
-		cue(K.bolt, { Sfx = "BoltStrike", Opts = { Volume = 0.8, Pitch = 0.8 }, Shake = { 0.7, 0.35 } })
-		sound(K.bolt + 0.12, "EyeOpen", 0.5, 0.7)
-		cue(K.roar, { Sfx = snd.voice, Opts = { Volume = 1, Pitch = d.VoicePitch or 0.62 }, Shake = { 1.3, 1 } })
-		sound(K.roar + 0.05, "HitBraam", 0.4)
-		sound(K.gulp + 0.2, "WhooshBig", 0.5, 0.6)
+		if not gentle then
+			cue(K.bolt, { Sfx = "BoltStrike", Opts = { Volume = 0.8, Pitch = 0.8 }, Shake = { 0.7, 0.35 } })
+			sound(K.bolt + 0.12, "EyeOpen", 0.5, 0.7)
+			cue(K.roar, { Sfx = snd.voice, Opts = { Volume = 1, Pitch = d.VoicePitch or 0.62 }, Shake = { 1.3, 1 } })
+			sound(K.roar + 0.05, "HitBraam", 0.4)
+			sound(K.gulp + 0.2, "WhooshBig", 0.5, 0.6)
+		end
 		sound(K.home - 0.06, "ChoirHit", 0.5)
 		cue(K.home, { Keep = true, Do = function()
 			FX.Air(d.HomeAir and d.HomeAir() or { tex = TX.dust or TX.glow, Box = V(120, 70, 120), rate = 30, life = NumberRange.new(3, 5), size = FXKit.seq({ 0.3, 0.5, 0.3 }, 0.2), alpha = FXKit.fade(0.2, 0.2, 0.6), speed = NumberRange.new(0.5, 2), accel = V(0, 0.6, 0), light = 0.8, color = ColorSequence.new(d.Pale) })
@@ -663,16 +706,16 @@ function BossStage.New(d)
 		sound(K.word, snd.reveal, 0.6)
 
 		---------------------------------------------------------------- the words, in the air over its head: rarity, name, then money and chance side by side
-		local chance = nil
+		local chance = d.Chance -- (one that is sold says so in its place)
 		for _, h in EventsConfig.WinterEgg.Hatch do
 			if h.Id == Id then
 				chance = EventsConfig.WinterEggPercent(h.Parts)
 			end
 		end
 		local money = "$" .. UITheme.fmtShort(ScreenKit.PetIncome({ SpeciesId = Id, SizeTier = "Normal", MutMod = "None" })) .. "/s"
-		local rows = { { "Rarity", string.upper(def.Rarity), "gold", 0.102, 0.05, 0.5, 0.5 }, { "Name", string.upper(def.Name), "white", 0.171, 0.1, 0.86, 0.5 }, { "Money", money, "cash", 0.247, 0.056, 0.2, if chance then 0.435 else 0.5 } }
+		local rows = { { "Rarity", string.upper(def.Rarity), "gold", 0.093, 0.046, 0.5, 0.5 }, { "Name", string.upper(def.Name), "white", 0.156, 0.092, 0.86, 0.5 }, { "Money", money, "cash", 0.225, 0.052, 0.2, if chance then 0.435 else 0.5 } }
 		if chance then -- (one that no egg holds has none)
-			table.insert(rows, { "Chance", chance, "sky", 0.247, 0.056, 0.2, 0.565 })
+			table.insert(rows, { "Chance", chance, "sky", 0.225, 0.052, 0.2, 0.565 })
 		end
 		for i, q in rows do
 			cue(K.word + 0.12 * (i - 1), { Keep = true, Sfx = if i > 1 then "RevealPop" else nil, Opts = { Volume = 0.3, Pitch = 0.85 + 0.08 * i }, Do = function()
@@ -689,7 +732,7 @@ function BossStage.New(d)
 				if i == 2 then -- a soft light behind the name, and sparks that rise as it lands
 					local g = Instance.new("ImageLabel")
 					g.Name, g.BackgroundTransparency, g.Image, g.ImageColor3, g.ImageTransparency, g.ZIndex = "BossGlow", 1, TX.glow or "", d.Light, 0.5, 5
-					g.AnchorPoint, g.Position, g.Size, g.Parent = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.175), UDim2.fromScale(0.72, 0.42), gui
+					g.AnchorPoint, g.Position, g.Size, g.Parent = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.16), UDim2.fromScale(0.72, 0.4), gui
 					w.words.Glow = g
 					A.landed:Emit(math.ceil(22 * FXKit.DeviceScale))
 				end
@@ -707,7 +750,6 @@ function BossStage.New(d)
 			return if w.throat then at:Lerp(w.throat, smooth(span(w.now, K.gulp, K.gulp + 0.3))) else at
 		end, Mm = d.Lens.Mm or { 31, 18 }, Hand = 0.3, Ease = "InOut" }
 		-- 7: its home: one slow step back, then it stands still for the words
-		local H = d.Home
 		local function back(from, to)
 			return function()
 				local u = span(w.now or 0, K.home, K.still - 0.2)
@@ -726,7 +768,7 @@ function BossStage.New(d)
 		return {
 			Length = K.End, Settle = K.still, Shots = shots, Cues = cues,
 			Track = d.Track or { { 0, "bossSmall", 0.01 }, { K.light + 0.05, "bossWind", 0.16 }, { K.near + 0.3, "bossAwe", 0.1 } },
-			Look = { Sky = 8, Turn = 0, Haze = d.Mist, Cloud = d.DoorCloud or RGB(120, 130, 176), Light = d.Storm },
+			Look = { Sky = 8, Turn = 0, Haze = d.Mist, Cloud = d.DoorCloud or RGB(120, 130, 176), Light = greys },
 			Start = function()
 				me:Mode("idle")
 				FX.Air(d.Air())
@@ -750,10 +792,15 @@ function BossStage.New(d)
 			Sets.Look({ Light = d.Hall }, 0)
 			Lighting.GeographicLatitude = d.HallLat or 62
 		end
+		local vivid = home or T >= K.bolt
+		if vivid and not home and not w.vivid then
+			w.vivid = true
+			Sets.Look({ Light = colours }, 0.2)
+		end
 		w.Show(S.out, out)
 		w.Show(S.home, home)
 		w.Show(S.place, shot <= 3)
-		S.mist.Set(d.Mist, if out then d.MistMuch or 0.5 else 0)
+		S.mist.Set(if vivid then d.Mist else dull(d.Mist, 0.6), if out then d.MistMuch or 0.5 else 0)
 
 		-- the sign wakes
 		local wake = smooth(span(T, K.wake, K.wake + 0.75))
@@ -793,7 +840,7 @@ function BossStage.New(d)
 		if not s then
 			return
 		end
-		local ids = if shot == 7 then d.HomeSky else d.Sky
+		local ids = if shot == 7 then d.HomeSky elseif T < K.bolt then d.GreySky or d.Sky else d.Sky
 		if w.sky ~= ids then
 			w.sky = ids
 			for i, f in FACES do
@@ -843,6 +890,23 @@ function BossStage.New(d)
 		return turns
 	end
 
+	-- how large it stands in its home: so that the highest of its marks (crown, wing tips) lies right under the words
+	function X.Fit(w, root, turns)
+		local boss, cam, look = w.boss, H.Cam[2], H.Look[2]
+		boss.Stand(root, turns)
+		local t = math.tan(math.atan((look.Y - cam.Y) / (cam.Z - look.Z)) + math.atan((0.5 - UNDER) * 2 * math.min(12 / (H.Mm or 15), 0.7))) -- (the engine's lens gets no wider than 70 degrees)
+		local k = 2.4
+		for name in boss.mark do
+			local at = boss.Mark(name) - root.Position
+			if at.Y > 30 then
+				k = math.min(k, (t * (cam.Z - H.At.Z) - H.At.Y + cam.Y) / (at.Y + t * at.Z))
+			end
+		end
+		table.clear(parts)
+		table.clear(places)
+		return k
+	end
+
 	function X.Late(w, film)
 		local S, A, boss = w.Set, w.air, w.boss
 		local T, shot = w.now, w.shot
@@ -854,19 +918,24 @@ function BossStage.New(d)
 			d.Late(w, T, shot, K, lens)
 		end
 		local whole = shot >= 5
-		local near = 1 - 0.8 * smooth(span(T, K.gulp, K.gulp + 0.3)) -- close to the lens the light on it would burn its fangs out
+		local near = 1 - (if gentle then 0 else 0.8) * smooth(span(T, K.gulp, K.gulp + 0.3)) -- close to the lens the light on it would burn its fangs out
 		if whole then
-			local m = { T = T, home = shot == 7, breath = if w.Calm then 0 else math.sin(1.7 * T), struck = smooth(span(T, K.bolt, K.bolt + 0.14)), roar = smooth(span(T, K.roar - 0.1, K.roar + 0.16)) }
-			m.g = if m.home then 0 else smooth(span(T, K.gulp, K.gulp + 0.34))
+			local m = { T = T, home = shot == 7, breath = if w.Calm then 0 else math.sin(1.7 * T), struck = smooth(span(T, K.bolt, K.bolt + (if gentle then 0.5 else 0.14))), roar = smooth(span(T, K.roar - 0.1, K.roar + (if gentle then 0.9 else 0.16))) }
+			m.g = if m.home or gentle then 0 else smooth(span(T, K.gulp, K.gulp + 0.34))
 			m.open = if m.home then 0 else m.roar * (1 - m.g)
-			m.tremble = if w.Calm then 0 else m.open * math.sin(38 * T)
+			m.tremble = if w.Calm or gentle then 0 else m.open * math.sin(38 * T)
 			local turns = posed(w, m)
 			local root = w.Space * (if m.home then CF(HIGH + d.Home.At) * ANG(0, PI + rad(d.Home.Turn or 0), 0) else d.Root(w, T, shot, K))
-			if d.Limbs then -- what the poses cannot say: hands that stay where they hold on
-				d.Limbs(w, T, shot, K, turns, root)
-			end
 			boss.Only(true)
-			boss.Stand(root, turns)
+			local k = 1
+			if m.home then
+				w.homeK = w.homeK or H.Scale or X.Fit(w, root, turns)
+				k = w.homeK
+			end
+			if d.Limbs then -- what the poses cannot say: hands that stay where they hold on
+				d.Limbs(w, T, shot, K, turns, root, k)
+			end
+			boss.Stand(root, turns, k)
 			if m.g > 0 then
 				-- its mouth comes over the lens: first it is all round the picture, then we are drawn into its throat. out = the way its mouth looks, d.Gape degrees under the way its head looks
 				local out = (boss.frame[head] * ANG(rad(-(d.Gape or 48)), 0, 0)).LookVector
@@ -886,11 +955,11 @@ function BossStage.New(d)
 		end
 		local eyes, crown, rest = w.lit[1], w.lit[2], w.lit[3]
 		local live = if w.Calm then 1 else 0.94 + 0.06 * math.sin(2.6 * T) -- its light breathes
-		boss.Light(eyes, crown * burn * live, rest * burn * live)
+		boss.Light(if gentle then 0.62 * eyes else eyes, crown * burn * live, rest * burn * live)
 		S.crownFire.Brightness = if whole then (if shot == 7 then 0.35 else 0.5) * crown else 0
 		S.halo.Show(if whole then (if shot == 7 then 0.4 else 0.75) * crown else 0)
 		for _, q in S.gaze do -- the light of its eyes
-			q.h.Show(eyes)
+			q.h.Show(if gentle then 0.25 * eyes else eyes) -- (a kind eye has a pupil, that must be seen)
 			if eyes > 0 and boss.frame[boss.mark[q.name][1]] then
 				local at = boss.Mark(q.name)
 				q.p.Position = at + (lens - at).Unit * 2.5
@@ -902,7 +971,7 @@ function BossStage.New(d)
 				l.Parent.Position = if i == 3 then boss.frame[head].Position + V(8, 34, -44) else boss.frame[rimOn].Position + (if i == 1 then V(-44, -34, 10) else V(42, -4, -14)) * (d.RimWide or 1)
 			end
 		end
-		local deep = if shot == 6 then smooth(span(T, K.roar - 0.05, K.roar + 0.2)) else 0
+		local deep = if shot == 6 and not gentle then smooth(span(T, K.roar - 0.05, K.roar + 0.2)) else 0
 		S.maw.Show(deep)
 		if deep > 0 then
 			S.mawAt.Position = (boss.frame[head] * CF(d.Maw or V(0, -5, 1))).Position
@@ -936,24 +1005,28 @@ function BossStage.New(d)
 			local side, floor = look:Cross(UP), if shot == 7 then HIGH elseif shot == 4 then INSIDE else Vector3.zero
 			local on = if shot <= 3 then d.Sign.At elseif shot == 7 then HIGH + d.Home.At elseif shot == 4 then nil else d.Root(w, T, shot, K).Position
 			local far = if d.Depth and d.Depth[shot] then d.Depth[shot] elseif on then ((on - eye) * V(1, 0, 1)).Magnitude else 0
-			local much = d.Banks and d.Banks[shot] or (if far == 0 then { 0, 0, 0 } elseif shot == 7 then { 0.4, 0.16, 0 } else { 0.62, 0.3, 0.2 })
-			for i, q in { { far + 80, 170, 46 }, { 0.58 * far, 0.36 * far, 0.05 * far }, { 0.24 * far, 0.2 * far, 0.02 * far } } do -- how far away, how high, where its middle lies over the ground
-				local c, half = (eye + look * q[1]) * V(1, 0, 1) + floor * UP + UP * q[3], q[1] * 2.1 + 60
-				local m = A.banks[i]
-				m.x.Width0, m.x.Width1 = q[2], q[2]
-				m.At(c - side * half, c + side * half, 0.02 * half)
-				m.Show(much[i])
+			local much = d.Banks and d.Banks[shot] or (if far == 0 then { 0, 0, 0 } elseif shot == 7 then { 0.4, 0.16, 0 } elseif shot == 6 then { 0.8, 0.45, 0.15, 0.3 } else { 0.8, 0.5, 0.4, 0.45 }) -- (in 6 its face stays clear)
+			local up = math.asin(math.clamp(workspace.CurrentCamera.CFrame.LookVector.Y, -1, 1))
+			for i, m in A.banks do
+				local q = ({ far + 80, 0.6 * far, 0.8 * far, 0.17 * far + 6 })[i] -- how far away; then how high it is and how high its middle lies
+				local high = ({ 200, 0.42 * far, 0.36 * far, 0.62 * q })[i]
+				local y = if i == 1 then 52 elseif i == 2 then 0.05 * far else eye.Y - floor.Y + q * math.tan(up + (if i == 3 then -0.12 else -0.46))
+				local c, half = (eye + look * q) * V(1, 0, 1) + floor * UP + UP * y, q * 2.1 + 60
+				local lean = UP * ({ 0, 0, 0.05, -0.12 })[i] * half
+				m.x.Width0, m.x.Width1, m.x.TextureLength = high, high, 2.6 * high
+				m.At(c - side * half - lean, c + side * half + lean, 0.02 * half)
+				m.Show(much[i] or 0)
 			end
 			local e = if shot == 7 then V(0.12, 0.9, -0.42) elseif d.EyeAt then d.EyeAt(T, shot) else toward(d.Eyes[shot][1], d.Eyes[shot][2])
 			local lit = if far == 0 then 0 else (if shot == 7 then 0.55 else d.ShaftMuch or 0.5)
 			for i, m in A.shafts do
-				local foot = (eye + look * far * ({ 1.3, 1.5, 0.7 })[i] + side * far * ({ -0.34, 0.42, -0.62 })[i]) * V(1, 0, 1) + floor * UP
+				local foot = (eye + look * far * ({ 1.3, 1.5, 1.15 })[i] + side * far * ({ -0.34, 0.42, -0.62 })[i]) * V(1, 0, 1) + floor * UP
 				m.x.Width0, m.x.Width1 = 0.26 * far, 0.8 * far
 				m.At(eye + e * (3.4 * far + 60), foot)
-				m.Show(lit * ({ 1, 0.8, 0.45 })[i])
+				m.Show(lit * ({ 1, 0.8, 0.4 })[i])
 			end
 		end
-		A.near(shot ~= 7)
+		A.near(shot ~= 7 and T < (d.Quiet or 99)) -- d.Quiet: the second at which the storm falls silent
 		A.floaters.On(shot == 7)
 		-- lightning: it calls the sign awake, it stands in the sky as the creature rises, it hits the crown; its light lies on everything for that moment
 		local flash, from = 0, nil
@@ -963,8 +1036,10 @@ function BossStage.New(d)
 				flash, from = k, a
 			end
 		end
-		local whole6 = shot == 6 and boss.frame[head] ~= nil
-		if whole6 then
+		local whole6 = shot == 6 and boss.frame[head] ~= nil and not gentle
+		if gentle then
+			whole6 = false
+		elseif whole6 then
 			for i = 1, 3 do -- (into the point: the blow bends its head, and the stroke stays on it)
 				strike(i, K.bolt + 0.05 * (i - 1), d.Stroke.From + V(({ 0, -70, 90 })[i], 0, 0), w.Space:PointToObjectSpace(boss.Mark(d.Stroke.To[i]) - UP * 3), if i == 1 then 1 else 0.6)
 			end
@@ -987,10 +1062,12 @@ function BossStage.New(d)
 		end
 		-- sparks: on the sign once it is awake, on its crown after the stroke, seldom at home
 		local tips, size, much = nil, 0, 0
-		if shot == 2 or shot == 3 and T < K.light + 1 then
+		if gentle then
+			tips = nil
+		elseif shot == 2 or shot == 3 and T < K.light + 1 then
 			tips, size, much = d.Sign.Tips, d.Sign.Spark or 26, w.wake
 		elseif whole6 or shot == 7 then
-			tips, size, much = {}, if shot == 7 then 84 else 40, if shot == 7 then 0.85 elseif T > K.bolt + 0.1 then 1 - 0.6 * span(T, K.bolt + 0.5, K.gulp) else 0
+			tips, size, much = {}, if shot == 7 then 62 else 40, if shot == 7 then 0.7 elseif T > K.bolt + 0.1 then 1 - 0.6 * span(T, K.bolt + 0.5, K.gulp) else 0
 			for i = 1, 7 do
 				if boss.Has("Tip" .. i) then
 					table.insert(tips, w.Space:PointToObjectSpace(boss.Mark("Tip" .. i)))
@@ -1004,7 +1081,7 @@ function BossStage.New(d)
 		end
 		A.sparks.Play(T, if tips and #tips > 0 then tips else { UP }, size, if tips then much else 0, eye, if shot == 7 then 0.26 else nil)
 		-- its roar, what runs off it, the ground round it
-		A.rings.Play(if shot == 6 then T else -9, K.roar + 0.04, if whole6 then w.Space:PointToObjectSpace(boss.Mark("Mouth")) else UP, eye)
+		A.rings.Play(if whole6 then T else -9, K.roar + 0.04, if whole6 then w.Space:PointToObjectSpace(boss.Mark("Mouth")) else UP, eye)
 		local wet = {}
 		for i, name in d.Drips or {} do
 			wet[i] = if whole and boss.Has(name) then boss.Mark(name) else nil
@@ -1016,7 +1093,7 @@ function BossStage.New(d)
 
 		if w.pane then -- (the first second still carries the hub's bright sky in its haze and reflections: it comes out of the dark)
 			w.pane.BackgroundColor3 = if shot == 1 then d.Dark or RGB(20, 26, 66) else d.White or RGB(206, 246, 236)
-			w.pane.BackgroundTransparency = if w.Calm then 1 elseif shot == 1 then 0.35 + 0.65 * smooth(span(T, 0.75, 1.5)) elseif shot == 4 then 0.35 + 0.65 * smooth(span(T, K.near, K.near + 0.32)) elseif shot == 5 then 0.35 + 0.65 * smooth(span(T, K.rise, K.rise + 0.32)) elseif T < K.home then 1 - smooth(span(T, K.home - 0.2, K.home - 0.04)) else smooth(span(T, K.home + 0.05, K.home + 0.6))
+			w.pane.BackgroundTransparency = if w.Calm then 1 elseif shot == 1 then 0.35 + 0.65 * smooth(span(T, 0.75, 1.5)) elseif shot == 4 then 0.35 + 0.65 * smooth(span(T, K.near, K.near + 0.32)) elseif shot == 5 then 0.35 + 0.65 * smooth(span(T, K.rise, K.rise + 0.32)) elseif T < K.home then 1 - smooth(span(T, K.home - (if gentle then 0.75 else 0.2), K.home - 0.04)) else smooth(span(T, K.home + 0.05, K.home + 0.6))
 		end
 	end
 

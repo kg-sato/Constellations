@@ -37260,7 +37260,8 @@
   "type": "Model",
   "assetId": "127557287762478",
   "name": "Constellation_Beast_AuroraStag",
-  "time": "2026-12-30 21:49"
+  "time": "2026-12-30 21:49",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\AriesRam.glb",
@@ -37289,7 +37290,8 @@
   "type": "Model",
   "assetId": "106394087267239",
   "name": "Constellation_BeastFar_AuroraStag",
-  "time": "2026-12-30 21:49"
+  "time": "2026-12-30 21:49",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\AriesRam.glb",
@@ -37340,7 +37342,8 @@
   "type": "Model",
   "assetId": "103032023236173",
   "name": "Constellation_Beast_BlazePanda",
-  "time": "2026-12-30 21:49"
+  "time": "2026-12-30 21:49",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\AuroraWyrm.glb",
@@ -37369,7 +37372,8 @@
   "type": "Model",
   "assetId": "114334992890946",
   "name": "Constellation_BeastFar_BlazePanda",
-  "time": "2026-12-30 21:50"
+  "time": "2026-12-30 21:50",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\BlossomSloth.glb",
@@ -37390,14 +37394,16 @@
   "type": "Model",
   "assetId": "127092092115836",
   "name": "Constellation_Beast_BygoneDodo",
-  "time": "2026-12-30 21:50"
+  "time": "2026-12-30 21:50",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\CinderSalamander.glb",
   "type": "Model",
   "assetId": "75220540813606",
   "name": "Constellation_Beast_CinderSalamander",
-  "time": "2026-12-30 21:50"
+  "time": "2026-12-30 21:50",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\CapricornSeagoat.glb",
@@ -37411,14 +37417,16 @@
   "type": "Model",
   "assetId": "119497333410116",
   "name": "Constellation_BeastFar_BygoneDodo",
-  "time": "2026-12-30 21:50"
+  "time": "2026-12-30 21:50",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\CinderSalamander.glb",
   "type": "Model",
   "assetId": "80888032446120",
   "name": "Constellation_BeastFar_CinderSalamander",
-  "time": "2026-12-30 21:50"
+  "time": "2026-12-30 21:50",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\CapricornSeagoat.glb",
@@ -37432,56 +37440,64 @@
   "type": "Model",
   "assetId": "99569827716813",
   "name": "Constellation_Beast_ClockworkCuckoo",
-  "time": "2026-12-30 21:50"
+  "time": "2026-12-30 21:50",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\CoralFlamingo.glb",
   "type": "Model",
   "assetId": "122385752708488",
   "name": "Constellation_Beast_CoralFlamingo",
-  "time": "2026-12-30 21:50"
+  "time": "2026-12-30 21:50",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\CloudPuppy.glb",
   "type": "Model",
   "assetId": "90835690317108",
   "name": "Constellation_Beast_CloudPuppy",
-  "time": "2026-12-30 21:50"
+  "time": "2026-12-30 21:50",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\ClockworkCuckoo.glb",
   "type": "Model",
   "assetId": "90710442858225",
   "name": "Constellation_BeastFar_ClockworkCuckoo",
-  "time": "2026-12-30 21:50"
+  "time": "2026-12-30 21:50",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\CosmicLion.glb",
   "type": "Model",
   "assetId": "105926140999218",
   "name": "Constellation_Beast_CosmicLion",
-  "time": "2026-12-30 21:50"
+  "time": "2026-12-30 21:50",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\CoralFlamingo.glb",
   "type": "Model",
   "assetId": "84791959350359",
   "name": "Constellation_BeastFar_CoralFlamingo",
-  "time": "2026-12-30 21:50"
+  "time": "2026-12-30 21:50",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\CloudPuppy.glb",
   "type": "Model",
   "assetId": "84850263836106",
   "name": "Constellation_BeastFar_CloudPuppy",
-  "time": "2026-12-30 21:50"
+  "time": "2026-12-30 21:50",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\CosmicLion.glb",
   "type": "Model",
   "assetId": "112755863754396",
   "name": "Constellation_BeastFar_CosmicLion",
-  "time": "2026-12-30 21:50"
+  "time": "2026-12-30 21:50",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\CrownQuetzal.glb",
@@ -37502,7 +37518,8 @@
   "type": "Model",
   "assetId": "82835115789779",
   "name": "Constellation_Beast_DawnFalcon",
-  "time": "2026-12-30 21:50"
+  "time": "2026-12-30 21:50",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\CrownQuetzal.glb",
@@ -37558,14 +37575,16 @@
   "type": "Model",
   "assetId": "129547230971117",
   "name": "Constellation_Beast_EarthdiverBeaver",
-  "time": "2026-12-30 21:50"
+  "time": "2026-12-30 21:50",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\DawnFalcon.glb",
   "type": "Model",
   "assetId": "119695673260706",
   "name": "Constellation_BeastFar_DawnFalcon",
-  "time": "2026-12-30 21:50"
+  "time": "2026-12-30 21:50",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\DustArmadillo.glb",
@@ -37586,7 +37605,8 @@
   "type": "Model",
   "assetId": "115140876020520",
   "name": "Constellation_BeastFar_EarthdiverBeaver",
-  "time": "2026-12-30 21:51"
+  "time": "2026-12-30 21:51",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\FrostYeti.glb",
@@ -37658,7 +37678,8 @@
   "type": "Model",
   "assetId": "87588304442721",
   "name": "Constellation_Beast_GoldenRobin",
-  "time": "2026-12-30 21:51"
+  "time": "2026-12-30 21:51",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\FruitbeakToucan.glb",
@@ -37679,7 +37700,8 @@
   "type": "Model",
   "assetId": "137739915122410",
   "name": "Constellation_BeastFar_GoldenRobin",
-  "time": "2026-12-30 21:51"
+  "time": "2026-12-30 21:51",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\GravitonHippo.glb",
@@ -37707,7 +37729,8 @@
   "type": "Model",
   "assetId": "93009511301330",
   "name": "Constellation_Beast_HalcyonKingfisher",
-  "time": "2026-12-30 21:51"
+  "time": "2026-12-30 21:51",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\HeraldRooster.glb",
@@ -37728,7 +37751,8 @@
   "type": "Model",
   "assetId": "107324201887670",
   "name": "Constellation_BeastFar_HalcyonKingfisher",
-  "time": "2026-12-30 21:51"
+  "time": "2026-12-30 21:51",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\HeraldRooster.glb",
@@ -37756,7 +37780,8 @@
   "type": "Model",
   "assetId": "136145238515007",
   "name": "Constellation_Beast_KaleidoChameleon",
-  "time": "2026-12-30 21:51"
+  "time": "2026-12-30 21:51",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\KrampusRam.glb",
@@ -37784,7 +37809,8 @@
   "type": "Model",
   "assetId": "124547718572898",
   "name": "Constellation_BeastFar_KaleidoChameleon",
-  "time": "2026-12-30 21:51"
+  "time": "2026-12-30 21:51",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\KrampusRam.glb",
@@ -37812,14 +37838,16 @@
   "type": "Model",
   "assetId": "107603102622852",
   "name": "Constellation_Beast_LunarWolf",
-  "time": "2026-12-30 21:52"
+  "time": "2026-12-30 21:52",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\MagmaHound.glb",
   "type": "Model",
   "assetId": "117333308684291",
   "name": "Constellation_Beast_MagmaHound",
-  "time": "2026-12-30 21:52"
+  "time": "2026-12-30 21:52",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\LaserPanther.glb",
@@ -37840,14 +37868,16 @@
   "type": "Model",
   "assetId": "111833648653046",
   "name": "Constellation_BeastFar_LunarWolf",
-  "time": "2026-12-30 21:52"
+  "time": "2026-12-30 21:52",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\MagmaHound.glb",
   "type": "Model",
   "assetId": "129217510121043",
   "name": "Constellation_BeastFar_MagmaHound",
-  "time": "2026-12-30 21:52"
+  "time": "2026-12-30 21:52",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\MillenniumCrane.glb",
@@ -37861,7 +37891,8 @@
   "type": "Model",
   "assetId": "96795466435396",
   "name": "Constellation_Beast_MoonRabbit",
-  "time": "2026-12-30 21:52"
+  "time": "2026-12-30 21:52",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\NectarHummingbird.glb",
@@ -37875,7 +37906,8 @@
   "type": "Model",
   "assetId": "123340167944834",
   "name": "Constellation_Beast_MarbleCerberus",
-  "time": "2026-12-30 21:52"
+  "time": "2026-12-30 21:52",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\MillenniumCrane.glb",
@@ -37889,7 +37921,8 @@
   "type": "Model",
   "assetId": "86589999181708",
   "name": "Constellation_BeastFar_MoonRabbit",
-  "time": "2026-12-30 21:52"
+  "time": "2026-12-30 21:52",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\NectarHummingbird.glb",
@@ -37903,14 +37936,16 @@
   "type": "Model",
   "assetId": "89437267308113",
   "name": "Constellation_BeastFar_MarbleCerberus",
-  "time": "2026-12-30 21:52"
+  "time": "2026-12-30 21:52",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\ParadoxPtero.glb",
   "type": "Model",
   "assetId": "121763767247294",
   "name": "Constellation_Beast_ParadoxPtero",
-  "time": "2026-12-30 21:52"
+  "time": "2026-12-30 21:52",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\PlanetOtter.glb",
@@ -37924,21 +37959,24 @@
   "type": "Model",
   "assetId": "101201857879467",
   "name": "Constellation_Beast_NeonAxolotl",
-  "time": "2026-12-30 21:52"
+  "time": "2026-12-30 21:52",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\PlasmaRex.glb",
   "type": "Model",
   "assetId": "84581751597893",
   "name": "Constellation_Beast_PlasmaRex",
-  "time": "2026-12-30 21:52"
+  "time": "2026-12-30 21:52",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\ParadoxPtero.glb",
   "type": "Model",
   "assetId": "136959847905794",
   "name": "Constellation_BeastFar_ParadoxPtero",
-  "time": "2026-12-30 21:52"
+  "time": "2026-12-30 21:52",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\PlanetOtter.glb",
@@ -37952,14 +37990,16 @@
   "type": "Model",
   "assetId": "82787986427539",
   "name": "Constellation_BeastFar_NeonAxolotl",
-  "time": "2026-12-30 21:52"
+  "time": "2026-12-30 21:52",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\PlasmaRex.glb",
   "type": "Model",
   "assetId": "128308718399809",
   "name": "Constellation_BeastFar_PlasmaRex",
-  "time": "2026-12-30 21:52"
+  "time": "2026-12-30 21:52",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\PolarisBear.glb",
@@ -37973,7 +38013,8 @@
   "type": "Model",
   "assetId": "110205221967994",
   "name": "Constellation_Beast_PrismFox",
-  "time": "2026-12-30 21:52"
+  "time": "2026-12-30 21:52",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\RadarBat.glb",
@@ -37994,7 +38035,8 @@
   "type": "Model",
   "assetId": "110389362126320",
   "name": "Constellation_BeastFar_PrismFox",
-  "time": "2026-12-30 21:52"
+  "time": "2026-12-30 21:52",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\QuasarPangolin.glb",
@@ -38030,7 +38072,8 @@
   "type": "Model",
   "assetId": "122111065774092",
   "name": "Constellation_Beast_RainbowPegasus",
-  "time": "2026-12-30 21:53"
+  "time": "2026-12-30 21:53",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\RingletSeal.glb",
@@ -38044,7 +38087,8 @@
   "type": "Model",
   "assetId": "96493474930916",
   "name": "Constellation_Beast_RimeWolf",
-  "time": "2026-12-30 21:53"
+  "time": "2026-12-30 21:53",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\RadiantLlama.glb",
@@ -38059,7 +38103,8 @@
   "type": "Model",
   "assetId": "93495464999639",
   "name": "Constellation_BeastFar_RainbowPegasus",
-  "time": "2026-12-30 21:53"
+  "time": "2026-12-30 21:53",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\RingletSeal.glb",
@@ -38073,21 +38118,24 @@
   "type": "Model",
   "assetId": "111997150429839",
   "name": "Constellation_BeastFar_RimeWolf",
-  "time": "2026-12-30 21:53"
+  "time": "2026-12-30 21:53",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\RunetailSquirrel.glb",
   "type": "Model",
   "assetId": "139323348325349",
   "name": "Constellation_Beast_RunetailSquirrel",
-  "time": "2026-12-30 21:53"
+  "time": "2026-12-30 21:53",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\SabreCub.glb",
   "type": "Model",
   "assetId": "103795920657756",
   "name": "Constellation_Beast_SabreCub",
-  "time": "2026-12-30 21:53"
+  "time": "2026-12-30 21:53",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\SapdropGecko.glb",
@@ -38101,7 +38149,8 @@
   "type": "Model",
   "assetId": "92973592197483",
   "name": "Constellation_BeastFar_RunetailSquirrel",
-  "time": "2026-12-30 21:53"
+  "time": "2026-12-30 21:53",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\SeleneSwan.glb",
@@ -38115,7 +38164,8 @@
   "type": "Model",
   "assetId": "132747614990705",
   "name": "Constellation_BeastFar_SabreCub",
-  "time": "2026-12-30 21:53"
+  "time": "2026-12-30 21:53",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\SapdropGecko.glb",
@@ -38143,14 +38193,16 @@
   "type": "Model",
   "assetId": "128961402260975",
   "name": "Constellation_Beast_SkyChick",
-  "time": "2026-12-30 21:53"
+  "time": "2026-12-30 21:53",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\SkyUnicorn.glb",
   "type": "Model",
   "assetId": "92563141535961",
   "name": "Constellation_Beast_SkyUnicorn",
-  "time": "2026-12-30 21:53"
+  "time": "2026-12-30 21:53",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\SherbetMacaw.glb",
@@ -38164,28 +38216,32 @@
   "type": "Model",
   "assetId": "84580313219940",
   "name": "Constellation_Beast_SlumberKoala",
-  "time": "2026-12-30 21:53"
+  "time": "2026-12-30 21:53",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\SkyChick.glb",
   "type": "Model",
   "assetId": "127393992082046",
   "name": "Constellation_BeastFar_SkyChick",
-  "time": "2026-12-30 21:53"
+  "time": "2026-12-30 21:53",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\SkyUnicorn.glb",
   "type": "Model",
   "assetId": "125538346112100",
   "name": "Constellation_BeastFar_SkyUnicorn",
-  "time": "2026-12-30 21:53"
+  "time": "2026-12-30 21:53",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\SlumberKoala.glb",
   "type": "Model",
   "assetId": "99486486730602",
   "name": "Constellation_BeastFar_SlumberKoala",
-  "time": "2026-12-30 21:53"
+  "time": "2026-12-30 21:53",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\SnowLeopard.glb",
@@ -38199,21 +38255,24 @@
   "type": "Model",
   "assetId": "134451792888397",
   "name": "Constellation_Beast_SnowPenguin",
-  "time": "2026-12-30 21:53"
+  "time": "2026-12-30 21:53",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\SnowOwlKnight.glb",
   "type": "Model",
   "assetId": "111056146540297",
   "name": "Constellation_Beast_SnowOwlKnight",
-  "time": "2026-12-30 21:53"
+  "time": "2026-12-30 21:53",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\SparkWolf.glb",
   "type": "Model",
   "assetId": "79880624460178",
   "name": "Constellation_Beast_SparkWolf",
-  "time": "2026-12-30 21:53"
+  "time": "2026-12-30 21:53",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\SnowLeopard.glb",
@@ -38227,21 +38286,24 @@
   "type": "Model",
   "assetId": "119803195518055",
   "name": "Constellation_BeastFar_SnowPenguin",
-  "time": "2026-12-30 21:53"
+  "time": "2026-12-30 21:53",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\SnowOwlKnight.glb",
   "type": "Model",
   "assetId": "88540389736431",
   "name": "Constellation_BeastFar_SnowOwlKnight",
-  "time": "2026-12-30 21:53"
+  "time": "2026-12-30 21:53",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\SparkWolf.glb",
   "type": "Model",
   "assetId": "113264669142854",
   "name": "Constellation_BeastFar_SparkWolf",
-  "time": "2026-12-30 21:53"
+  "time": "2026-12-30 21:53",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\SpectrumGlider.glb",
@@ -38262,7 +38324,8 @@
   "type": "Model",
   "assetId": "115740691700781",
   "name": "Constellation_Beast_StaticHedgehog",
-  "time": "2026-12-30 21:54"
+  "time": "2026-12-30 21:54",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\SpectrumGlider.glb",
@@ -38276,7 +38339,8 @@
   "type": "Model",
   "assetId": "81202103602441",
   "name": "Constellation_Beast_StarhopKangaroo",
-  "time": "2026-12-30 21:54"
+  "time": "2026-12-30 21:54",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\StarHamster.glb",
@@ -38290,14 +38354,16 @@
   "type": "Model",
   "assetId": "71233205556081",
   "name": "Constellation_BeastFar_StaticHedgehog",
-  "time": "2026-12-30 21:54"
+  "time": "2026-12-30 21:54",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\StarhopKangaroo.glb",
   "type": "Model",
   "assetId": "85587256866548",
   "name": "Constellation_BeastFar_StarhopKangaroo",
-  "time": "2026-12-30 21:54"
+  "time": "2026-12-30 21:54",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\SunbaskIguana.glb",
@@ -38311,14 +38377,16 @@
   "type": "Model",
   "assetId": "87081210766674",
   "name": "Constellation_Beast_SunrisePeacock",
-  "time": "2026-12-30 21:54"
+  "time": "2026-12-30 21:54",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\SunfurMonkey.glb",
   "type": "Model",
   "assetId": "96882591808177",
   "name": "Constellation_Beast_SunfurMonkey",
-  "time": "2026-12-30 21:54"
+  "time": "2026-12-30 21:54",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\SunbaskIguana.glb",
@@ -38332,84 +38400,96 @@
   "type": "Model",
   "assetId": "116074263017259",
   "name": "Constellation_Beast_TaurusBull",
-  "time": "2026-12-30 21:54"
+  "time": "2026-12-30 21:54",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\SunrisePeacock.glb",
   "type": "Model",
   "assetId": "135450095908579",
   "name": "Constellation_BeastFar_SunrisePeacock",
-  "time": "2026-12-30 21:54"
+  "time": "2026-12-30 21:54",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\SunfurMonkey.glb",
   "type": "Model",
   "assetId": "138810975904099",
   "name": "Constellation_BeastFar_SunfurMonkey",
-  "time": "2026-12-30 21:54"
+  "time": "2026-12-30 21:54",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\TaurusBull.glb",
   "type": "Model",
   "assetId": "115528118154298",
   "name": "Constellation_BeastFar_TaurusBull",
-  "time": "2026-12-30 21:54"
+  "time": "2026-12-30 21:54",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\TidepoolPlatypus.glb",
   "type": "Model",
   "assetId": "97486873032964",
   "name": "Constellation_Beast_TidepoolPlatypus",
-  "time": "2026-12-30 21:54"
+  "time": "2026-12-30 21:54",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\ThunderOwl.glb",
   "type": "Model",
   "assetId": "71316511629857",
   "name": "Constellation_Beast_ThunderOwl",
-  "time": "2026-12-30 21:54"
+  "time": "2026-12-30 21:54",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\WindBunny.glb",
   "type": "Model",
   "assetId": "83333549969109",
   "name": "Constellation_Beast_WindBunny",
-  "time": "2026-12-30 21:54"
+  "time": "2026-12-30 21:54",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\VoidKitsune.glb",
   "type": "Model",
   "assetId": "75485257576165",
   "name": "Constellation_Beast_VoidKitsune",
-  "time": "2026-12-30 21:54"
+  "time": "2026-12-30 21:54",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\TidepoolPlatypus.glb",
   "type": "Model",
   "assetId": "93274509296829",
   "name": "Constellation_BeastFar_TidepoolPlatypus",
-  "time": "2026-12-30 21:54"
+  "time": "2026-12-30 21:54",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\ThunderOwl.glb",
   "type": "Model",
   "assetId": "139661131709887",
   "name": "Constellation_BeastFar_ThunderOwl",
-  "time": "2026-12-30 21:54"
+  "time": "2026-12-30 21:54",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\WindBunny.glb",
   "type": "Model",
   "assetId": "113033969804007",
   "name": "Constellation_BeastFar_WindBunny",
-  "time": "2026-12-30 21:54"
+  "time": "2026-12-30 21:54",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\VoidKitsune.glb",
   "type": "Model",
   "assetId": "112020352038417",
   "name": "Constellation_BeastFar_VoidKitsune",
-  "time": "2026-12-30 21:54"
+  "time": "2026-12-30 21:54",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\ZenithGiraffe.glb",
@@ -39196,5 +39276,1316 @@
   "assetId": "133120471690879",
   "name": "Constellation_BeastFar_AngelCapybara",
   "time": "2026-12-31 01:12"
+ },
+ {
+  "file": "assets/sky_boss/SirenManateeStorm_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "111438215050399",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SirenManateeStorm_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "130736138495976",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SirenManateeStorm_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "78827116503440",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SirenManateeStorm_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "102961656054202",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SirenManateeStorm_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "118018623773174",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SirenManateeStorm_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "77521870933209",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SirenManateeGrey_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "107327933909934",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SirenManateeGrey_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "123885910296103",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SirenManateeGrey_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "105507702405805",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SirenManateeGrey_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "138751711294199",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SirenManateeGrey_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "118662829751609",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SirenManateeGrey_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "114457357761110",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SirenManateeHome_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "76343370467642",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SirenManateeHome_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "110034071609354",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SirenManateeHome_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "71866547786505",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SirenManateeHome_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "109776722150783",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SirenManateeHome_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "100692624986963",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SirenManateeHome_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "91656328301674",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/FrozenHydraStorm_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "72226592188694",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/FrozenHydraStorm_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "108702277821238",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/FrozenHydraStorm_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "101144911116723",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/FrozenHydraStorm_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "81752180285501",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/FrozenHydraStorm_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "110917999135994",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/FrozenHydraStorm_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "77453320878619",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/FrozenHydraGrey_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "120419133097482",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/FrozenHydraGrey_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "94250375295922",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/FrozenHydraGrey_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "92429527204098",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/FrozenHydraGrey_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "72217397968556",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/FrozenHydraGrey_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "87979715639218",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/FrozenHydraGrey_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "79153356941533",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/FrozenHydraHome_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "102575822645091",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/FrozenHydraHome_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "75175604523000",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/FrozenHydraHome_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "92455028732466",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/FrozenHydraHome_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "121784088077592",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/FrozenHydraHome_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "99985064292606",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/FrozenHydraHome_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "91329039080174",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/AuroraWyrmGrey_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "98490382696125",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/AuroraWyrmGrey_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "124364512822651",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/AuroraWyrmGrey_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "121261260094502",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/AuroraWyrmGrey_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "126685073298319",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/AuroraWyrmGrey_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "134758575806784",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/AuroraWyrmGrey_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "121857919661972",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/BlizzardTitanGrey_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "124725641301654",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/BlizzardTitanGrey_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "132965005213801",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/BlizzardTitanGrey_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "135053220014314",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/BlizzardTitanGrey_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "124154933004681",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/BlizzardTitanGrey_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "116407816259206",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/BlizzardTitanGrey_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "81806415572862",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/AngelCapybaraStorm_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "122018240748734",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/AngelCapybaraStorm_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "111694312240926",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/AngelCapybaraStorm_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "129417662084148",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/AngelCapybaraStorm_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "92173168214102",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/AngelCapybaraStorm_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "83778122793389",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/AngelCapybaraStorm_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "114397653351622",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/AngelCapybaraGrey_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "94817798661626",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/AngelCapybaraGrey_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "133105673881571",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/AngelCapybaraGrey_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "89677657158959",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/AngelCapybaraGrey_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "73507137103989",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/AngelCapybaraGrey_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "123799434448899",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/AngelCapybaraGrey_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "122725264039442",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/AngelCapybaraHome_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "80582195367266",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/AngelCapybaraHome_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "106090668384890",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/AngelCapybaraHome_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "102386003683598",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/AngelCapybaraHome_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "105114603282393",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/AngelCapybaraHome_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "125122458428839",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/AngelCapybaraHome_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "137350055598012",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SunScarabStorm_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "134190577184380",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SunScarabStorm_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "86208780649708",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SunScarabStorm_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "109588811442799",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SunScarabStorm_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "114385451140853",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SunScarabStorm_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "120608112321612",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SunScarabStorm_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "74192881621508",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SunScarabGrey_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "131134252160287",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SunScarabGrey_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "122407962611890",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SunScarabGrey_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "71139994996844",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SunScarabGrey_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "139320388700638",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SunScarabGrey_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "84308400361503",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SunScarabGrey_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "110445823804528",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SunScarabHome_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "126881633894002",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SunScarabHome_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "98754087858773",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SunScarabHome_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "127273260598306",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SunScarabHome_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "121691521850894",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SunScarabHome_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "78844664202892",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SunScarabHome_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "119652608546311",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/RadiantLlamaStorm_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "96957709494664",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/RadiantLlamaStorm_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "91468728752747",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/RadiantLlamaStorm_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "112759946465657",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/RadiantLlamaStorm_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "127755266230094",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/RadiantLlamaStorm_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "129673582388178",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/RadiantLlamaStorm_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "89342570978978",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/RadiantLlamaGrey_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "121797084273616",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/RadiantLlamaGrey_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "82467478944437",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/RadiantLlamaGrey_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "127626630749357",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/RadiantLlamaGrey_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "85123336204887",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/RadiantLlamaGrey_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "81325969431818",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/RadiantLlamaGrey_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "98964013074006",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/RadiantLlamaHome_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "84100721727853",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/RadiantLlamaHome_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "71399302389374",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/RadiantLlamaHome_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "105944529344456",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/RadiantLlamaHome_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "107221670266353",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/RadiantLlamaHome_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "72139285869162",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/RadiantLlamaHome_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "122384020279435",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SirenManateeStorm_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "113190274398742",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SirenManateeStorm_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "99011328075135",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SirenManateeStorm_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "78223991347762",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SirenManateeStorm_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "95081854951576",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SirenManateeStorm_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "121070573883897",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SirenManateeStorm_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "122743550848502",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SirenManateeGrey_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "125940492229295",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SirenManateeGrey_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "119843787821429",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SirenManateeGrey_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "133238925197578",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SirenManateeGrey_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "97288902573888",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SirenManateeGrey_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "111142720342949",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SirenManateeGrey_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "140009361542086",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SirenManateeStillGrey_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "107327933909934",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SirenManateeStillGrey_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "123885910296103",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SirenManateeStillGrey_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "105507702405805",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SirenManateeStillGrey_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "138751711294199",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SirenManateeStillGrey_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "118662829751609",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/SirenManateeStillGrey_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "114457357761110",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetBossSirenManatee.glb",
+  "type": "Model",
+  "assetId": "96535285739733",
+  "name": "Constellation_FilmSet_BossSirenManatee",
+  "time": "2026-12-31 02:21"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetBossFrozenHydra.glb",
+  "type": "Model",
+  "assetId": "82123257972249",
+  "name": "Constellation_FilmSet_BossFrozenHydra",
+  "time": "2026-12-31 02:22"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetBossSunScarab.glb",
+  "type": "Model",
+  "assetId": "112484116654141",
+  "name": "Constellation_FilmSet_BossSunScarab",
+  "time": "2026-12-31 02:26"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetBossAuroraWyrm.glb",
+  "type": "Model",
+  "assetId": "123340429452212",
+  "name": "Constellation_FilmSet_BossAuroraWyrm",
+  "time": "2026-12-31 02:27"
+ },
+ {
+  "file": "assets/sky_boss/RadiantLlamaHome_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "135363378064407",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/RadiantLlamaHome_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "95467077276686",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/RadiantLlamaHome_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "132383256232599",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/RadiantLlamaHome_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "97482391806178",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/RadiantLlamaHome_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "126810437127930",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets/sky_boss/RadiantLlamaHome_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "85210459297559",
+  "note": "uploaded via Studio upload_image 2026-12-31"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetBossFrozenHydra.glb",
+  "type": "Model",
+  "assetId": "94038428006615",
+  "name": "Constellation_FilmSet_BossFrozenHydra",
+  "time": "2026-12-31 02:29"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetBossRadiantLlama.glb",
+  "type": "Model",
+  "assetId": "93244141447080",
+  "name": "Constellation_FilmSet_BossRadiantLlama",
+  "time": "2026-12-31 02:30"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetBossSunScarab.glb",
+  "type": "Model",
+  "assetId": "87145551498882",
+  "name": "Constellation_FilmSet_BossSunScarab",
+  "time": "2026-12-31 02:30"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetBossAuroraWyrm.glb",
+  "type": "Model",
+  "assetId": "73276871172761",
+  "name": "Constellation_FilmSet_BossAuroraWyrm",
+  "time": "2026-12-31 02:31"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\PrismFox.glb",
+  "type": "Model",
+  "assetId": "116993010414924",
+  "name": "Constellation_Beast_PrismFox",
+  "time": "2026-12-31 02:33"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\SkyUnicorn.glb",
+  "type": "Model",
+  "assetId": "92267748889272",
+  "name": "Constellation_Beast_SkyUnicorn",
+  "time": "2026-12-31 02:33"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\VoidKitsune.glb",
+  "type": "Model",
+  "assetId": "136473517549655",
+  "name": "Constellation_Beast_VoidKitsune",
+  "time": "2026-12-31 02:33"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\PrismFox.glb",
+  "type": "Model",
+  "assetId": "86945165452266",
+  "name": "Constellation_BeastFar_PrismFox",
+  "time": "2026-12-31 02:33"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\RainbowPegasus.glb",
+  "type": "Model",
+  "assetId": "96764143359485",
+  "name": "Constellation_Beast_RainbowPegasus",
+  "time": "2026-12-31 02:33"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\SkyUnicorn.glb",
+  "type": "Model",
+  "assetId": "131425323179364",
+  "name": "Constellation_BeastFar_SkyUnicorn",
+  "time": "2026-12-31 02:33"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\VoidKitsune.glb",
+  "type": "Model",
+  "assetId": "86126127403327",
+  "name": "Constellation_BeastFar_VoidKitsune",
+  "time": "2026-12-31 02:33"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\RainbowPegasus.glb",
+  "type": "Model",
+  "assetId": "124609341279366",
+  "name": "Constellation_BeastFar_RainbowPegasus",
+  "time": "2026-12-31 02:33"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\SnowPenguin.glb",
+  "type": "Model",
+  "assetId": "77254850537858",
+  "name": "Constellation_Beast_SnowPenguin",
+  "time": "2026-12-31 02:33"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\SnowPenguin.glb",
+  "type": "Model",
+  "assetId": "138149081327421",
+  "name": "Constellation_BeastFar_SnowPenguin",
+  "time": "2026-12-31 02:33"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\CloudPuppy.glb",
+  "type": "Model",
+  "assetId": "89374078165896",
+  "name": "Constellation_Beast_CloudPuppy",
+  "time": "2026-12-31 02:33"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\CosmicLion.glb",
+  "type": "Model",
+  "assetId": "131777158266525",
+  "name": "Constellation_Beast_CosmicLion",
+  "time": "2026-12-31 02:34"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\CloudPuppy.glb",
+  "type": "Model",
+  "assetId": "92074050656780",
+  "name": "Constellation_BeastFar_CloudPuppy",
+  "time": "2026-12-31 02:34"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\CosmicLion.glb",
+  "type": "Model",
+  "assetId": "120272842406360",
+  "name": "Constellation_BeastFar_CosmicLion",
+  "time": "2026-12-31 02:34"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetBossSirenManatee.glb",
+  "type": "Model",
+  "assetId": "132067251395916",
+  "name": "Constellation_FilmSet_BossSirenManatee",
+  "time": "2026-12-31 02:35"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetBossFrozenHydra.glb",
+  "type": "Model",
+  "assetId": "100544684493229",
+  "name": "Constellation_FilmSet_BossFrozenHydra",
+  "time": "2026-12-31 02:35"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetBossAuroraWyrm.glb",
+  "type": "Model",
+  "assetId": "118102174657638",
+  "name": "Constellation_FilmSet_BossAuroraWyrm",
+  "time": "2026-12-31 02:36"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\PlasmaRex.glb",
+  "type": "Model",
+  "assetId": "86683097090140",
+  "name": "Constellation_Beast_PlasmaRex",
+  "time": "2026-12-31 02:36"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\MagmaHound.glb",
+  "type": "Model",
+  "assetId": "99770821785248",
+  "name": "Constellation_Beast_MagmaHound",
+  "time": "2026-12-31 02:36"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\CinderSalamander.glb",
+  "type": "Model",
+  "assetId": "84165795268023",
+  "name": "Constellation_Beast_CinderSalamander",
+  "time": "2026-12-31 02:36"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\MarbleCerberus.glb",
+  "type": "Model",
+  "assetId": "99383238317248",
+  "name": "Constellation_Beast_MarbleCerberus",
+  "time": "2026-12-31 02:36"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\PlasmaRex.glb",
+  "type": "Model",
+  "assetId": "92395834968410",
+  "name": "Constellation_BeastFar_PlasmaRex",
+  "time": "2026-12-31 02:36"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\MagmaHound.glb",
+  "type": "Model",
+  "assetId": "112876461985993",
+  "name": "Constellation_BeastFar_MagmaHound",
+  "time": "2026-12-31 02:36"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\CinderSalamander.glb",
+  "type": "Model",
+  "assetId": "109467465957109",
+  "name": "Constellation_BeastFar_CinderSalamander",
+  "time": "2026-12-31 02:36"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\MarbleCerberus.glb",
+  "type": "Model",
+  "assetId": "120372510927342",
+  "name": "Constellation_BeastFar_MarbleCerberus",
+  "time": "2026-12-31 02:36"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\RimeWolf.glb",
+  "type": "Model",
+  "assetId": "83281547811353",
+  "name": "Constellation_Beast_RimeWolf",
+  "time": "2026-12-31 02:36"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\StaticHedgehog.glb",
+  "type": "Model",
+  "assetId": "79658077065347",
+  "name": "Constellation_Beast_StaticHedgehog",
+  "time": "2026-12-31 02:36",
+  "superseded": true
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\TaurusBull.glb",
+  "type": "Model",
+  "assetId": "95756081446673",
+  "name": "Constellation_Beast_TaurusBull",
+  "time": "2026-12-31 02:36"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\SabreCub.glb",
+  "type": "Model",
+  "assetId": "116811686924798",
+  "name": "Constellation_Beast_SabreCub",
+  "time": "2026-12-31 02:36"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\RimeWolf.glb",
+  "type": "Model",
+  "assetId": "76767746985208",
+  "name": "Constellation_BeastFar_RimeWolf",
+  "time": "2026-12-31 02:36"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\StaticHedgehog.glb",
+  "type": "Model",
+  "assetId": "94033742894465",
+  "name": "Constellation_BeastFar_StaticHedgehog",
+  "time": "2026-12-31 02:36",
+  "superseded": true
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\TaurusBull.glb",
+  "type": "Model",
+  "assetId": "97661316145958",
+  "name": "Constellation_BeastFar_TaurusBull",
+  "time": "2026-12-31 02:36"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\SabreCub.glb",
+  "type": "Model",
+  "assetId": "86302267186090",
+  "name": "Constellation_BeastFar_SabreCub",
+  "time": "2026-12-31 02:36"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\BlazePanda.glb",
+  "type": "Model",
+  "assetId": "91532402495216",
+  "name": "Constellation_Beast_BlazePanda",
+  "time": "2026-12-31 02:36"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\BlazePanda.glb",
+  "type": "Model",
+  "assetId": "89871650222388",
+  "name": "Constellation_BeastFar_BlazePanda",
+  "time": "2026-12-31 02:36"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetBossRadiantLlama.glb",
+  "type": "Model",
+  "assetId": "111414427545911",
+  "name": "Constellation_FilmSet_BossRadiantLlama",
+  "time": "2026-12-31 02:39"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetBossSunScarab.glb",
+  "type": "Model",
+  "assetId": "121115529427486",
+  "name": "Constellation_FilmSet_BossSunScarab",
+  "time": "2026-12-31 02:39"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\StaticHedgehog.glb",
+  "type": "Model",
+  "assetId": "77230084924495",
+  "name": "Constellation_Beast_StaticHedgehog",
+  "time": "2026-12-31 02:40"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetBossAuroraWyrm.glb",
+  "type": "Model",
+  "assetId": "106788020483196",
+  "name": "Constellation_FilmSet_BossAuroraWyrm",
+  "time": "2026-12-31 02:44"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\StaticHedgehog.glb",
+  "type": "Model",
+  "assetId": "94490103243414",
+  "name": "Constellation_BeastFar_StaticHedgehog",
+  "time": "2026-12-31 02:50"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\SparkWolf.glb",
+  "type": "Model",
+  "assetId": "76725036948418",
+  "name": "Constellation_Beast_SparkWolf",
+  "time": "2026-12-31 02:50"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\LunarWolf.glb",
+  "type": "Model",
+  "assetId": "74489212236636",
+  "name": "Constellation_Beast_LunarWolf",
+  "time": "2026-12-31 02:50"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\SparkWolf.glb",
+  "type": "Model",
+  "assetId": "94707499821792",
+  "name": "Constellation_BeastFar_SparkWolf",
+  "time": "2026-12-31 02:50"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\LunarWolf.glb",
+  "type": "Model",
+  "assetId": "111184702072833",
+  "name": "Constellation_BeastFar_LunarWolf",
+  "time": "2026-12-31 02:50"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\SkyChick.glb",
+  "type": "Model",
+  "assetId": "131704446573788",
+  "name": "Constellation_Beast_SkyChick",
+  "time": "2026-12-31 02:54"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\ThunderOwl.glb",
+  "type": "Model",
+  "assetId": "129807049522157",
+  "name": "Constellation_Beast_ThunderOwl",
+  "time": "2026-12-31 02:54"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\SunrisePeacock.glb",
+  "type": "Model",
+  "assetId": "102017417687087",
+  "name": "Constellation_Beast_SunrisePeacock",
+  "time": "2026-12-31 02:54"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\GoldenRobin.glb",
+  "type": "Model",
+  "assetId": "99752578479987",
+  "name": "Constellation_Beast_GoldenRobin",
+  "time": "2026-12-31 02:54"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\SkyChick.glb",
+  "type": "Model",
+  "assetId": "134926713387704",
+  "name": "Constellation_BeastFar_SkyChick",
+  "time": "2026-12-31 02:55"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\ThunderOwl.glb",
+  "type": "Model",
+  "assetId": "73288071562948",
+  "name": "Constellation_BeastFar_ThunderOwl",
+  "time": "2026-12-31 02:55"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\SunrisePeacock.glb",
+  "type": "Model",
+  "assetId": "120369369376393",
+  "name": "Constellation_BeastFar_SunrisePeacock",
+  "time": "2026-12-31 02:55"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\GoldenRobin.glb",
+  "type": "Model",
+  "assetId": "96087733175977",
+  "name": "Constellation_BeastFar_GoldenRobin",
+  "time": "2026-12-31 02:55"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\DawnFalcon.glb",
+  "type": "Model",
+  "assetId": "131669176982177",
+  "name": "Constellation_Beast_DawnFalcon",
+  "time": "2026-12-31 02:55"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\CoralFlamingo.glb",
+  "type": "Model",
+  "assetId": "124752897536364",
+  "name": "Constellation_Beast_CoralFlamingo",
+  "time": "2026-12-31 02:55"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\HalcyonKingfisher.glb",
+  "type": "Model",
+  "assetId": "84959904363675",
+  "name": "Constellation_Beast_HalcyonKingfisher",
+  "time": "2026-12-31 02:55"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\ClockworkCuckoo.glb",
+  "type": "Model",
+  "assetId": "81495300020879",
+  "name": "Constellation_Beast_ClockworkCuckoo",
+  "time": "2026-12-31 02:55"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\DawnFalcon.glb",
+  "type": "Model",
+  "assetId": "97561232782889",
+  "name": "Constellation_BeastFar_DawnFalcon",
+  "time": "2026-12-31 02:55"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\CoralFlamingo.glb",
+  "type": "Model",
+  "assetId": "129607584508412",
+  "name": "Constellation_BeastFar_CoralFlamingo",
+  "time": "2026-12-31 02:55"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\HalcyonKingfisher.glb",
+  "type": "Model",
+  "assetId": "126039246711254",
+  "name": "Constellation_BeastFar_HalcyonKingfisher",
+  "time": "2026-12-31 02:55"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\ClockworkCuckoo.glb",
+  "type": "Model",
+  "assetId": "87114311609359",
+  "name": "Constellation_BeastFar_ClockworkCuckoo",
+  "time": "2026-12-31 02:55"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\BygoneDodo.glb",
+  "type": "Model",
+  "assetId": "120387413758515",
+  "name": "Constellation_Beast_BygoneDodo",
+  "time": "2026-12-31 02:55"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\SnowOwlKnight.glb",
+  "type": "Model",
+  "assetId": "127904378852077",
+  "name": "Constellation_Beast_SnowOwlKnight",
+  "time": "2026-12-31 02:55"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\BygoneDodo.glb",
+  "type": "Model",
+  "assetId": "105104888043379",
+  "name": "Constellation_BeastFar_BygoneDodo",
+  "time": "2026-12-31 02:55"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\SnowOwlKnight.glb",
+  "type": "Model",
+  "assetId": "126709935712201",
+  "name": "Constellation_BeastFar_SnowOwlKnight",
+  "time": "2026-12-31 02:55"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetBossSirenManatee.glb",
+  "type": "Model",
+  "assetId": "116799306951068",
+  "name": "Constellation_FilmSet_BossSirenManatee",
+  "time": "2026-12-31 02:55"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetBossAngelCapybara.glb",
+  "type": "Model",
+  "assetId": "109776730457587",
+  "name": "Constellation_FilmSet_BossAngelCapybara",
+  "time": "2026-12-31 03:00"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\SlumberKoala.glb",
+  "type": "Model",
+  "assetId": "114221001871898",
+  "name": "Constellation_Beast_SlumberKoala",
+  "time": "2026-12-31 03:03"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\RunetailSquirrel.glb",
+  "type": "Model",
+  "assetId": "72009856758259",
+  "name": "Constellation_Beast_RunetailSquirrel",
+  "time": "2026-12-31 03:03"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\EarthdiverBeaver.glb",
+  "type": "Model",
+  "assetId": "81176446852568",
+  "name": "Constellation_Beast_EarthdiverBeaver",
+  "time": "2026-12-31 03:03"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\TidepoolPlatypus.glb",
+  "type": "Model",
+  "assetId": "117845040153934",
+  "name": "Constellation_Beast_TidepoolPlatypus",
+  "time": "2026-12-31 03:03"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\SlumberKoala.glb",
+  "type": "Model",
+  "assetId": "104085463956951",
+  "name": "Constellation_BeastFar_SlumberKoala",
+  "time": "2026-12-31 03:03"
  }
 ]

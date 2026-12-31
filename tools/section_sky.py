@@ -32,8 +32,9 @@ SKIES = ("BreezeValley", "RainbowCloudlands", "ThunderSpire", "StarlightOrbit", 
          "ChronoSanctum", "WorldTree", "StarseaLagoon", "FirstLight", "Morning", "Candy", "Solar", "Storm", "SolarEvent", "StormEvent", "Eclipse", "Frost")
 HOME = {"Morning": "sky_reveal", "Candy": "sky_reveal", "Solar": "sky_events", "Storm": "sky_events", "SolarEvent": "sky_events", "StormEvent": "sky_events", "Eclipse": "sky_events", "Frost": "sky_events"}  # the folder in assets/; the others: sky_sections
 UP = np.array([0.0, 1.0, 0.0])
-# the skies of the bosses' entrances: <Id>Storm and <Id>Home, painted by storm() and home() of tools/boss_skies/<Id>.py (docs/BOSS_FILMS.md). A file each, so that several can be painted at once
-BOSSES = {f.stem + w: f for f in sorted((_HERE / "boss_skies").glob("*.py")) for w in ("Storm", "Home")}
+# the skies of the bosses' entrances: <Id>Storm and <Id>Home, painted by storm() and home() of tools/boss_skies/<Id>.py (docs/BOSS_FILMS.md), and
+# <Id>Grey, the storm nearly without colour as it is until the stroke. A file each, so that several can be painted at once
+BOSSES = {f.stem + w: f for f in sorted((_HERE / "boss_skies").glob("*.py")) for w in ("Storm", "Grey", "Home")}
 SKIES += tuple(BOSSES)
 HOME.update(dict.fromkeys(BOSSES, "sky_boss"))
 
@@ -785,6 +786,12 @@ def boss_sky(sky):
     m = importlib.util.module_from_spec(spec)
     m.K = sys.modules[__name__]                                                                           # its helpers: K.ramp, K.fbm, K.swirl ...
     spec.loader.exec_module(m)
+    if sky.endswith("Grey"):
+        def grey(*a):
+            c = m.storm(*a)
+            slate = (c @ (.30, .59, .11))[..., None] * (.90, .98, 1.13)
+            return c + (slate - c) * .62
+        return grey
     return m.storm if sky.endswith("Storm") else m.home
 
 

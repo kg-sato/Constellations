@@ -1,0 +1,1551 @@
+{
+ "pack": "BossFrozenHydra",
+ "models": {
+  "FrozenHydraBody": {
+   "parts": {
+    "FrozenHydraBody_P__Body": {
+     "tris": 1052,
+     "centre": [
+      0.0,
+      50.3142,
+      19.1307
+     ],
+     "size": [
+      44.557,
+      78.8987,
+      71.5922
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_Glow__Body": {
+     "tris": 154,
+     "centre": [
+      -0.7733,
+      31.8165,
+      -13.6588
+     ],
+     "size": [
+      20.8927,
+      23.3858,
+      6.6945
+     ],
+     "glow": true
+    },
+    "FrozenHydraBody_P__LegFL": {
+     "tris": 144,
+     "centre": [
+      -23.6628,
+      28.1968,
+      -3.8305
+     ],
+     "size": [
+      27.2299,
+      31.9098,
+      29.0626
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_P__ShinFL": {
+     "tris": 212,
+     "centre": [
+      -23.9737,
+      10.8288,
+      -8.2308
+     ],
+     "size": [
+      21.4679,
+      21.6575,
+      31.2139
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_P__LegFR": {
+     "tris": 144,
+     "centre": [
+      23.6628,
+      28.1968,
+      -3.8305
+     ],
+     "size": [
+      27.2299,
+      31.9098,
+      29.0626
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_P__ShinFR": {
+     "tris": 212,
+     "centre": [
+      23.9737,
+      10.8288,
+      -8.2308
+     ],
+     "size": [
+      21.4679,
+      21.6575,
+      31.2139
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_P__LegHL": {
+     "tris": 60,
+     "centre": [
+      -21.6536,
+      24.6444,
+      31.9937
+     ],
+     "size": [
+      23.6498,
+      24.1558,
+      24.1452
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_P__ShinHL": {
+     "tris": 212,
+     "centre": [
+      -23.355,
+      10.7719,
+      25.1687
+     ],
+     "size": [
+      21.4679,
+      21.5438,
+      31.1959
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_P__LegHR": {
+     "tris": 60,
+     "centre": [
+      21.6536,
+      24.6444,
+      31.9937
+     ],
+     "size": [
+      23.6498,
+      24.1558,
+      24.1452
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_P__ShinHR": {
+     "tris": 212,
+     "centre": [
+      23.355,
+      10.7719,
+      25.1687
+     ],
+     "size": [
+      21.4679,
+      21.5438,
+      31.1959
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_P__Neck": {
+     "tris": 1614,
+     "centre": [
+      0.0,
+      58.1639,
+      0.5009
+     ],
+     "size": [
+      24.6496,
+      67.6835,
+      27.2543
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_P__NeckL": {
+     "tris": 1188,
+     "centre": [
+      -24.4743,
+      47.3307,
+      3.4437
+     ],
+     "size": [
+      41.0778,
+      50.9346,
+      28.59
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_P__NeckR": {
+     "tris": 1642,
+     "centre": [
+      23.7454,
+      33.6169,
+      -9.2488
+     ],
+     "size": [
+      39.3906,
+      30.3328,
+      47.7853
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_P__Head": {
+     "tris": 1314,
+     "centre": [
+      0.0,
+      93.4023,
+      -11.8491
+     ],
+     "size": [
+      34.9172,
+      58.7094,
+      39.8644
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_GlowCrown__Head": {
+     "tris": 84,
+     "centre": [
+      0.0,
+      106.6157,
+      -9.3964
+     ],
+     "size": [
+      32.9139,
+      12.2248,
+      6.9793
+     ],
+     "glow": true
+    },
+    "FrozenHydraBody_P__Jaw": {
+     "tris": 294,
+     "centre": [
+      -0.1299,
+      74.424,
+      -9.3382
+     ],
+     "size": [
+      14.8606,
+      30.2678,
+      29.7415
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_Glow__Jaw": {
+     "tris": 24,
+     "centre": [
+      -0.2413,
+      84.3351,
+      -1.3566
+     ],
+     "size": [
+      5.5804,
+      7.7497,
+      6.7587
+     ],
+     "glow": true
+    },
+    "FrozenHydraBody_P__HeadL": {
+     "tris": 1182,
+     "centre": [
+      -39.192,
+      79.9604,
+      -10.853
+     ],
+     "size": [
+      33.9543,
+      40.3812,
+      40.7615
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_GlowCrown__HeadL": {
+     "tris": 108,
+     "centre": [
+      -39.3521,
+      87.5709,
+      1.1643
+     ],
+     "size": [
+      31.6507,
+      18.2123,
+      9.1904
+     ],
+     "glow": true
+    },
+    "FrozenHydraBody_P__JawL": {
+     "tris": 294,
+     "centre": [
+      -37.6111,
+      60.6928,
+      -12.1384
+     ],
+     "size": [
+      16.8505,
+      20.4801,
+      30.9775
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_Glow__JawL": {
+     "tris": 24,
+     "centre": [
+      -37.3707,
+      66.4286,
+      -3.1526
+     ],
+     "size": [
+      6.3332,
+      5.5983,
+      8.3427
+     ],
+     "glow": true
+    },
+    "FrozenHydraBody_P__HeadR": {
+     "tris": 1242,
+     "centre": [
+      33.8631,
+      48.2056,
+      -40.7706
+     ],
+     "size": [
+      28.6609,
+      39.5946,
+      37.621
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_GlowCrown__HeadR": {
+     "tris": 84,
+     "centre": [
+      34.0448,
+      57.6089,
+      -31.8708
+     ],
+     "size": [
+      18.3425,
+      11.5331,
+      5.1229
+     ],
+     "glow": true
+    },
+    "FrozenHydraBody_P__JawR": {
+     "tris": 294,
+     "centre": [
+      36.118,
+      35.2857,
+      -41.5257
+     ],
+     "size": [
+      16.1642,
+      15.0282,
+      31.5372
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_Glow__JawR": {
+     "tris": 24,
+     "centre": [
+      36.27,
+      39.0367,
+      -31.5585
+     ],
+     "size": [
+      6.1515,
+      4.2507,
+      8.3086
+     ],
+     "glow": true
+    },
+    "FrozenHydraBody_P__Tail": {
+     "tris": 1100,
+     "centre": [
+      -13.0491,
+      20.5663,
+      40.1872
+     ],
+     "size": [
+      55.2588,
+      36.2438,
+      38.7878
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_P__Tail2": {
+     "tris": 364,
+     "centre": [
+      -46.3331,
+      21.2015,
+      31.7815
+     ],
+     "size": [
+      31.3552,
+      37.8511,
+      39.882
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_Glow__Tail2": {
+     "tris": 104,
+     "centre": [
+      -54.1431,
+      23.1163,
+      16.8157
+     ],
+     "size": [
+      8.2976,
+      13.4094,
+      11.2254
+     ],
+     "glow": true
+    },
+    "FrozenHydraBody_Glow__Neck": {
+     "tris": 368,
+     "centre": [
+      0.639,
+      51.5743,
+      -7.6024
+     ],
+     "size": [
+      12.4345,
+      53.0945,
+      12.6755
+     ],
+     "glow": true
+    },
+    "FrozenHydraBody_Glow__NeckL": {
+     "tris": 300,
+     "centre": [
+      -25.9621,
+      42.4859,
+      -3.7471
+     ],
+     "size": [
+      24.646,
+      37.9068,
+      12.0753
+     ],
+     "glow": true
+    },
+    "FrozenHydraBody_Glow__NeckR": {
+     "tris": 308,
+     "centre": [
+      22.8405,
+      27.5444,
+      -11.6168
+     ],
+     "size": [
+      29.9467,
+      13.8507,
+      25.9945
+     ],
+     "glow": true
+    },
+    "FrozenHydraBody_GlowEyes__Head": {
+     "tris": 48,
+     "centre": [
+      0.0,
+      88.2993,
+      -12.9442
+     ],
+     "size": [
+      25.7174,
+      7.6508,
+      5.4697
+     ],
+     "glow": true
+    },
+    "FrozenHydraBody_GlowEyes__HeadL": {
+     "tris": 48,
+     "centre": [
+      -39.2712,
+      76.3866,
+      -7.7131
+     ],
+     "size": [
+      22.3566,
+      6.6642,
+      9.1421
+     ],
+     "glow": true
+    },
+    "FrozenHydraBody_GlowEyes__HeadR": {
+     "tris": 48,
+     "centre": [
+      34.435,
+      45.9313,
+      -39.1674
+     ],
+     "size": [
+      22.6461,
+      7.6598,
+      7.9348
+     ],
+     "glow": true
+    },
+    "FrozenHydraBody_At__Body__": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      28.356,
+      13.4334
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_At__LegFL__Body": {
+     "tris": 4,
+     "centre": [
+      -20.7264,
+      28.356,
+      -0.7956
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_At__ShinFL__LegFL": {
+     "tris": 4,
+     "centre": [
+      -23.1999,
+      19.0757,
+      -1.7238
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_At__LegFR__Body": {
+     "tris": 4,
+     "centre": [
+      20.7264,
+      28.356,
+      -0.7956
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_At__ShinFR__LegFR": {
+     "tris": 4,
+     "centre": [
+      23.1999,
+      19.0757,
+      -1.7238
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_At__LegHL__Body": {
+     "tris": 4,
+     "centre": [
+      -20.1076,
+      28.356,
+      32.6128
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_At__ShinHL__LegHL": {
+     "tris": 4,
+     "centre": [
+      -22.5811,
+      19.0757,
+      31.6846
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_At__LegHR__Body": {
+     "tris": 4,
+     "centre": [
+      20.1076,
+      28.356,
+      32.6128
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_At__ShinHR__LegHR": {
+     "tris": 4,
+     "centre": [
+      22.5811,
+      19.0757,
+      31.6846
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_At__Neck__Body": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      40.2968,
+      -1.6507
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_At__NeckL__Body": {
+     "tris": 4,
+     "centre": [
+      -19.3647,
+      37.5649,
+      2.0757
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_At__NeckR__Body": {
+     "tris": 4,
+     "centre": [
+      19.9342,
+      31.5231,
+      -0.7701
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_At__Head__Neck": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      88.6771,
+      -3.5802
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_At__Jaw__Head": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      84.303,
+      -0.3094
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_At__HeadL__NeckL": {
+     "tris": 4,
+     "centre": [
+      -37.4306,
+      70.7353,
+      -1.7238
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_At__JawL__HeadL": {
+     "tris": 4,
+     "centre": [
+      -36.9291,
+      65.8631,
+      -2.1352
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_At__HeadR__NeckR": {
+     "tris": 4,
+     "centre": [
+      35.8836,
+      42.8961,
+      -31.7305
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_At__JawR__HeadR": {
+     "tris": 4,
+     "centre": [
+      36.6741,
+      38.2007,
+      -30.5048
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_At__Tail__Body": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      27.7372,
+      30.1376
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_At__Tail2__Tail": {
+     "tris": 4,
+     "centre": [
+      -35.7255,
+      8.8451,
+      45.5039
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_Mk__Head__Mouth": {
+     "tris": 4,
+     "centre": [
+      -0.1292,
+      75.8047,
+      -12.6871
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_Mk__HeadL__MouthL": {
+     "tris": 4,
+     "centre": [
+      -39.7698,
+      62.9731,
+      -15.0263
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_Mk__HeadR__MouthR": {
+     "tris": 4,
+     "centre": [
+      34.2907,
+      38.0664,
+      -43.8056
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_Mk__Body__Back": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      52.4841,
+      20.8573
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_Mk__Tail2__TailTip": {
+     "tris": 4,
+     "centre": [
+      -62.0109,
+      19.7846,
+      16.6277
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_Mk__Head__EyeL": {
+     "tris": 4,
+     "centre": [
+      -7.9458,
+      88.4731,
+      -13.6255
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_Mk__HeadL__EyeL2": {
+     "tris": 4,
+     "centre": [
+      -46.6259,
+      75.5276,
+      -6.7626
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_Mk__HeadR__EyeL3": {
+     "tris": 4,
+     "centre": [
+      27.081,
+      45.067,
+      -38.8535
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_Mk__Head__EyeR": {
+     "tris": 4,
+     "centre": [
+      7.9458,
+      88.4731,
+      -13.6255
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_Mk__HeadL__EyeR2": {
+     "tris": 4,
+     "centre": [
+      -32.8117,
+      77.2276,
+      -10.0589
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_Mk__HeadR__EyeR3": {
+     "tris": 4,
+     "centre": [
+      41.0754,
+      46.801,
+      -41.2539
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_Mk__Head__Tip1": {
+     "tris": 4,
+     "centre": [
+      -15.8769,
+      108.4865,
+      -2.7217
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_Mk__Head__Tip2": {
+     "tris": 4,
+     "centre": [
+      -10.4333,
+      117.5991,
+      -5.8013
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_Mk__Head__Tip3": {
+     "tris": 4,
+     "centre": [
+      -4.6661,
+      114.0137,
+      -7.0651
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_Mk__Head__Tip4": {
+     "tris": 4,
+     "centre": [
+      1.5915,
+      122.757,
+      -9.0189
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_Mk__Head__Tip5": {
+     "tris": 4,
+     "centre": [
+      10.4333,
+      117.5991,
+      -5.8013
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_Mk__Head__Tip6": {
+     "tris": 4,
+     "centre": [
+      15.8769,
+      108.4865,
+      -2.7217
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_Mk__Head__Crown": {
+     "tris": 4,
+     "centre": [
+      0.6767,
+      117.7281,
+      -11.5378
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_Mk__HeadL__CrownL": {
+     "tris": 4,
+     "centre": [
+      -24.7394,
+      101.677,
+      -2.1175
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_Mk__HeadR__CrownR": {
+     "tris": 4,
+     "centre": [
+      34.0335,
+      68.3754,
+      -31.1436
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    }
+   },
+   "tris": 14722
+  },
+  "FrozenHydraSign": {
+   "parts": {
+    "FrozenHydraSign": {
+     "tris": 1692,
+     "centre": [
+      3.5193,
+      36.7613,
+      0.0
+     ],
+     "size": [
+      72.5975,
+      73.5226,
+      24.4692
+     ],
+     "glow": false
+    },
+    "FrozenHydraSign_GlowKing": {
+     "tris": 84,
+     "centre": [
+      0.0,
+      59.4597,
+      1.2251
+     ],
+     "size": [
+      29.0274,
+      10.891,
+      5.4273
+     ],
+     "glow": true
+    },
+    "FrozenHydraSign_GlowRoar": {
+     "tris": 108,
+     "centre": [
+      22.0732,
+      39.505,
+      3.7317
+     ],
+     "size": [
+      33.1099,
+      17.3323,
+      6.2406
+     ],
+     "glow": true
+    },
+    "FrozenHydraSign_GlowWatch": {
+     "tris": 84,
+     "centre": [
+      -20.3806,
+      22.1228,
+      3.9397
+     ],
+     "size": [
+      16.9701,
+      10.392,
+      2.1078
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1968
+  },
+  "FrozenHydraCliff": {
+   "parts": {
+    "FrozenHydraCliff": {
+     "tris": 3986,
+     "centre": [
+      -25.0,
+      110.0,
+      -5.0
+     ],
+     "size": [
+      70.0,
+      240.0,
+      270.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 3986
+  },
+  "FrozenHydraFall": {
+   "parts": {
+    "FrozenHydraFall": {
+     "tris": 2386,
+     "centre": [
+      0.0,
+      96.0,
+      -30.0
+     ],
+     "size": [
+      224.0,
+      200.0,
+      108.0
+     ],
+     "glow": false
+    },
+    "FrozenHydraFall_Pane": {
+     "tris": 376,
+     "centre": [
+      0.0,
+      72.0,
+      0.0
+     ],
+     "size": [
+      104.0,
+      152.0,
+      8.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 2762
+  },
+  "FrozenHydraPool": {
+   "parts": {
+    "FrozenHydraPool": {
+     "tris": 1678,
+     "centre": [
+      0.0,
+      3.75,
+      30.0
+     ],
+     "size": [
+      180.0,
+      17.5,
+      280.0
+     ],
+     "glow": false,
+     "stud": "painted"
+    }
+   },
+   "tris": 1678
+  },
+  "FrozenHydraStump": {
+   "parts": {
+    "FrozenHydraStump": {
+     "tris": 398,
+     "centre": [
+      0.0,
+      8.0,
+      0.0
+     ],
+     "size": [
+      120.0,
+      24.0,
+      16.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 398
+  },
+  "FrozenHydraShard": {
+   "parts": {
+    "FrozenHydraShard": {
+     "tris": 288,
+     "centre": [
+      -1.25,
+      0.0,
+      0.0
+     ],
+     "size": [
+      27.5,
+      40.0,
+      10.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 288
+  },
+  "FrozenHydraSheet": {
+   "parts": {
+    "FrozenHydraSheet_Pane": {
+     "tris": 628,
+     "centre": [
+      0.0,
+      35.0,
+      -1.25
+     ],
+     "size": [
+      130.0,
+      90.0,
+      7.5
+     ],
+     "glow": false
+    },
+    "FrozenHydraSheet": {
+     "tris": 1840,
+     "centre": [
+      0.0,
+      35.0,
+      3.75
+     ],
+     "size": [
+      130.0,
+      90.0,
+      17.5
+     ],
+     "glow": false
+    },
+    "FrozenHydraSheet_GlowA1": {
+     "tris": 118,
+     "centre": [
+      -35.625,
+      15.0,
+      -0.65
+     ],
+     "size": [
+      11.25,
+      12.5,
+      5.0
+     ],
+     "glow": true
+    },
+    "FrozenHydraSheet_GlowA2": {
+     "tris": 38,
+     "centre": [
+      -25.625,
+      20.0,
+      0.6
+     ],
+     "size": [
+      8.75,
+      5.0,
+      2.5
+     ],
+     "glow": true
+    },
+    "FrozenHydraSheet_GlowA3": {
+     "tris": 98,
+     "centre": [
+      -17.5,
+      23.75,
+      1.85
+     ],
+     "size": [
+      10.0,
+      12.5,
+      5.0
+     ],
+     "glow": true
+    },
+    "FrozenHydraSheet_GlowA4": {
+     "tris": 42,
+     "centre": [
+      -8.125,
+      26.875,
+      0.6
+     ],
+     "size": [
+      11.25,
+      3.75,
+      7.5
+     ],
+     "glow": true
+    },
+    "FrozenHydraSheet_GlowA5": {
+     "tris": 48,
+     "centre": [
+      -1.875,
+      30.625,
+      -0.65
+     ],
+     "size": [
+      6.25,
+      6.25,
+      5.0
+     ],
+     "glow": true
+    },
+    "FrozenHydraSheet_GlowC5": {
+     "tris": 30,
+     "centre": [
+      1.875,
+      28.75,
+      0.6
+     ],
+     "size": [
+      3.75,
+      7.5,
+      2.5
+     ],
+     "glow": true
+    },
+    "FrozenHydraSheet_GlowC4": {
+     "tris": 54,
+     "centre": [
+      6.875,
+      23.125,
+      1.85
+     ],
+     "size": [
+      8.75,
+      6.25,
+      5.0
+     ],
+     "glow": true
+    },
+    "FrozenHydraSheet_GlowB5": {
+     "tris": 36,
+     "centre": [
+      4.375,
+      35.625,
+      0.6
+     ],
+     "size": [
+      6.25,
+      6.25,
+      2.5
+     ],
+     "glow": true
+    },
+    "FrozenHydraSheet_GlowC3": {
+     "tris": 50,
+     "centre": [
+      8.75,
+      17.5,
+      1.85
+     ],
+     "size": [
+      7.5,
+      10.0,
+      5.0
+     ],
+     "glow": true
+    },
+    "FrozenHydraSheet_GlowB4": {
+     "tris": 60,
+     "centre": [
+      11.25,
+      36.875,
+      1.85
+     ],
+     "size": [
+      7.5,
+      8.75,
+      5.0
+     ],
+     "glow": true
+    },
+    "FrozenHydraSheet_GlowC2": {
+     "tris": 50,
+     "centre": [
+      13.125,
+      10.0,
+      1.85
+     ],
+     "size": [
+      8.75,
+      5.0,
+      5.0
+     ],
+     "glow": true
+    },
+    "FrozenHydraSheet_GlowC1": {
+     "tris": 76,
+     "centre": [
+      23.125,
+      3.125,
+      0.6
+     ],
+     "size": [
+      11.25,
+      11.25,
+      7.5
+     ],
+     "glow": true
+    },
+    "FrozenHydraSheet_GlowB3": {
+     "tris": 42,
+     "centre": [
+      18.125,
+      43.125,
+      0.6
+     ],
+     "size": [
+      11.25,
+      6.25,
+      7.5
+     ],
+     "glow": true
+    },
+    "FrozenHydraSheet_GlowB2": {
+     "tris": 56,
+     "centre": [
+      26.875,
+      45.0,
+      -1.9
+     ],
+     "size": [
+      6.25,
+      10.0,
+      2.5
+     ],
+     "glow": true
+    },
+    "FrozenHydraSheet_GlowB1": {
+     "tris": 90,
+     "centre": [
+      33.125,
+      54.375,
+      -0.65
+     ],
+     "size": [
+      11.25,
+      8.75,
+      5.0
+     ],
+     "glow": true
+    }
+   },
+   "tris": 3356
+  },
+  "FrozenHydraHall": {
+   "parts": {
+    "FrozenHydraHall": {
+     "tris": 6508,
+     "centre": [
+      0.0,
+      10.0,
+      20.0
+     ],
+     "size": [
+      360.0,
+      40.0,
+      280.0
+     ],
+     "glow": false,
+     "stud": "painted"
+    }
+   },
+   "tris": 6508
+  },
+  "FrozenHydraPier": {
+   "parts": {
+    "FrozenHydraPier": {
+     "tris": 1706,
+     "centre": [
+      0.0,
+      86.0,
+      0.0
+     ],
+     "size": [
+      56.0,
+      172.0,
+      56.0
+     ],
+     "glow": false
+    },
+    "FrozenHydraPier_GlowVein": {
+     "tris": 12,
+     "centre": [
+      0.0,
+      84.0,
+      4.4
+     ],
+     "size": [
+      8.0,
+      64.0,
+      4.0
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1718
+  },
+  "FrozenHydraMouth": {
+   "parts": {
+    "FrozenHydraMouth": {
+     "tris": 3426,
+     "centre": [
+      0.0,
+      100.0,
+      0.0
+     ],
+     "size": [
+      400.0,
+      210.0,
+      40.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 3426
+  },
+  "FrozenHydraChain": {
+   "parts": {
+    "FrozenHydraChain": {
+     "tris": 228,
+     "centre": [
+      0.0,
+      -38.76,
+      0.0
+     ],
+     "size": [
+      15.88,
+      81.26,
+      15.88
+     ],
+     "glow": false
+    }
+   },
+   "tris": 228
+  }
+ }
+}

@@ -1,0 +1,1081 @@
+{
+ "pack": "BossSirenManatee",
+ "models": {
+  "SirenManateeBody": {
+   "parts": {
+    "SirenManateeBody_P__Body": {
+     "tris": 8498,
+     "centre": [
+      -0.0,
+      46.3845,
+      11.8506
+     ],
+     "size": [
+      63.7926,
+      92.769,
+      59.9724
+     ],
+     "glow": false
+    },
+    "SirenManateeBody_Glow__Body": {
+     "tris": 868,
+     "centre": [
+      -0.3939,
+      35.7813,
+      8.3633
+     ],
+     "size": [
+      35.2915,
+      69.8131,
+      51.0167
+     ],
+     "glow": true
+    },
+    "SirenManateeBody_P__Tail": {
+     "tris": 874,
+     "centre": [
+      -23.9732,
+      13.3342,
+      29.5339
+     ],
+     "size": [
+      26.6841,
+      23.3237,
+      24.9775
+     ],
+     "glow": false
+    },
+    "SirenManateeBody_P__Tail2": {
+     "tris": 1136,
+     "centre": [
+      -44.1819,
+      10.9371,
+      20.6694
+     ],
+     "size": [
+      32.6326,
+      19.9935,
+      30.8908
+     ],
+     "glow": false
+    },
+    "SirenManateeBody_P__Fluke": {
+     "tris": 1064,
+     "centre": [
+      -62.4024,
+      35.0767,
+      6.0199
+     ],
+     "size": [
+      39.3267,
+      47.5418,
+      9.7056
+     ],
+     "glow": false
+    },
+    "SirenManateeBody_P__FinL": {
+     "tris": 1202,
+     "centre": [
+      -36.6183,
+      42.3707,
+      -11.2863
+     ],
+     "size": [
+      45.6612,
+      66.5348,
+      28.6635
+     ],
+     "glow": false
+    },
+    "SirenManateeBody_P__FinR": {
+     "tris": 1202,
+     "centre": [
+      36.6617,
+      42.3707,
+      -11.4829
+     ],
+     "size": [
+      45.5745,
+      66.5348,
+      29.0568
+     ],
+     "glow": false
+    },
+    "SirenManateeBody_P__Collar": {
+     "tris": 1092,
+     "centre": [
+      0.0,
+      81.0261,
+      4.1455
+     ],
+     "size": [
+      107.4857,
+      56.5189,
+      33.6809
+     ],
+     "glow": false
+    },
+    "SirenManateeBody_Glow__Collar": {
+     "tris": 48,
+     "centre": [
+      0.0,
+      75.3586,
+      4.2434
+     ],
+     "size": [
+      95.2815,
+      16.0883,
+      31.6346
+     ],
+     "glow": true
+    },
+    "SirenManateeBody_P__Head": {
+     "tris": 1186,
+     "centre": [
+      0.0,
+      77.346,
+      -22.0589
+     ],
+     "size": [
+      41.3416,
+      44.4751,
+      39.9276
+     ],
+     "glow": false
+    },
+    "SirenManateeBody_P__Jaw": {
+     "tris": 422,
+     "centre": [
+      0.0,
+      65.6239,
+      -18.9918
+     ],
+     "size": [
+      22.0314,
+      21.4437,
+      23.0424
+     ],
+     "glow": false
+    },
+    "SirenManateeBody_Glow__Jaw": {
+     "tris": 12,
+     "centre": [
+      -0.1712,
+      77.6037,
+      -10.0939
+     ],
+     "size": [
+      7.3537,
+      4.3297,
+      4.3599
+     ],
+     "glow": true
+    },
+    "SirenManateeBody_P__Crown": {
+     "tris": 1152,
+     "centre": [
+      0.0,
+      110.7462,
+      -23.6094
+     ],
+     "size": [
+      39.8836,
+      36.5076,
+      19.3974
+     ],
+     "glow": false
+    },
+    "SirenManateeBody_GlowCrown__Crown": {
+     "tris": 60,
+     "centre": [
+      -0.6389,
+      102.9684,
+      -30.7132
+     ],
+     "size": [
+      7.5283,
+      15.5231,
+      3.1692
+     ],
+     "glow": true
+    },
+    "SirenManateeBody_Glow__Tail": {
+     "tris": 24,
+     "centre": [
+      -24.3609,
+      3.7066,
+      28.5025
+     ],
+     "size": [
+      13.812,
+      3.4669,
+      13.5206
+     ],
+     "glow": true
+    },
+    "SirenManateeBody_Glow__Tail2": {
+     "tris": 48,
+     "centre": [
+      -43.8577,
+      7.8689,
+      16.8675
+     ],
+     "size": [
+      22.0408,
+      12.7823,
+      22.2071
+     ],
+     "glow": true
+    },
+    "SirenManateeBody_Glow__Fluke": {
+     "tris": 740,
+     "centre": [
+      -61.2639,
+      36.9699,
+      6.1352
+     ],
+     "size": [
+      29.7445,
+      29.6458,
+      10.5556
+     ],
+     "glow": true
+    },
+    "SirenManateeBody_Glow__FinL": {
+     "tris": 360,
+     "centre": [
+      -40.2363,
+      33.8802,
+      -13.7508
+     ],
+     "size": [
+      27.0893,
+      28.0314,
+      18.0131
+     ],
+     "glow": true
+    },
+    "SirenManateeBody_Glow__FinR": {
+     "tris": 360,
+     "centre": [
+      39.5548,
+      33.6678,
+      -13.9765
+     ],
+     "size": [
+      27.0893,
+      28.0314,
+      18.0131
+     ],
+     "glow": true
+    },
+    "SirenManateeBody_GlowEyes__Head": {
+     "tris": 48,
+     "centre": [
+      0.0,
+      83.4611,
+      -31.1886
+     ],
+     "size": [
+      36.7726,
+      11.5018,
+      7.7895
+     ],
+     "glow": true
+    },
+    "SirenManateeBody_At__Body__": {
+     "tris": 4,
+     "centre": [
+      0.0135,
+      30.3765,
+      3.927
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SirenManateeBody_At__Tail__Body": {
+     "tris": 4,
+     "centre": [
+      -17.295,
+      13.2555,
+      29.5185
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SirenManateeBody_At__Tail2__Tail": {
+     "tris": 4,
+     "centre": [
+      -33.426,
+      10.626,
+      27.312
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SirenManateeBody_At__Fluke__Tail2": {
+     "tris": 4,
+     "centre": [
+      -55.5975,
+      16.9395,
+      7.3245
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SirenManateeBody_At__FinL__Body": {
+     "tris": 4,
+     "centre": [
+      -27.057,
+      61.0455,
+      -5.649
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SirenManateeBody_At__FinR__Body": {
+     "tris": 4,
+     "centre": [
+      27.057,
+      61.0455,
+      -5.649
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SirenManateeBody_At__Collar__Body": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      68.985,
+      1.3605
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SirenManateeBody_At__Head__Body": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      84.768,
+      -16.398
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SirenManateeBody_At__Jaw__Head": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      76.365,
+      -13.4895
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SirenManateeBody_At__Crown__Head": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      94.782,
+      -23.1465
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SirenManateeBody_Mk__Body__WingL": {
+     "tris": 4,
+     "centre": [
+      -35.9535,
+      76.9845,
+      2.505
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SirenManateeBody_Mk__FinL__FinL": {
+     "tris": 4,
+     "centre": [
+      -49.6455,
+      11.1345,
+      -15.0045
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SirenManateeBody_Mk__Body__WingR": {
+     "tris": 4,
+     "centre": [
+      35.9535,
+      76.9845,
+      2.505
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SirenManateeBody_Mk__FinR__FinR": {
+     "tris": 4,
+     "centre": [
+      49.6455,
+      11.1345,
+      -15.0045
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SirenManateeBody_Mk__Body__Pearl": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      64.011,
+      -17.139
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SirenManateeBody_Mk__Head__Mouth": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      67.929,
+      -25.746
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SirenManateeBody_Mk__Tail__Tail": {
+     "tris": 4,
+     "centre": [
+      -14.826,
+      4.707,
+      26.598
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SirenManateeBody_Mk__Crown__Crown": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      128.9565,
+      -25.9935
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SirenManateeBody_Mk__Head__EyeL": {
+     "tris": 4,
+     "centre": [
+      -11.124,
+      83.445,
+      -31.386
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SirenManateeBody_Mk__Head__EyeR": {
+     "tris": 4,
+     "centre": [
+      11.124,
+      83.445,
+      -31.386
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SirenManateeBody_Mk__Head__Tip1": {
+     "tris": 4,
+     "centre": [
+      -18.4779,
+      96.9408,
+      -14.2536
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SirenManateeBody_Mk__Head__Tip2": {
+     "tris": 4,
+     "centre": [
+      -11.0083,
+      99.5836,
+      -11.5834
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SirenManateeBody_Mk__Head__Tip3": {
+     "tris": 4,
+     "centre": [
+      -4.3249,
+      83.0427,
+      -34.3003
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SirenManateeBody_Mk__Head__Tip4": {
+     "tris": 4,
+     "centre": [
+      2.4011,
+      91.2527,
+      -32.6451
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SirenManateeBody_Mk__Head__Tip5": {
+     "tris": 4,
+     "centre": [
+      11.0083,
+      99.5836,
+      -11.5834
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "SirenManateeBody_Mk__Head__Tip6": {
+     "tris": 4,
+     "centre": [
+      18.4779,
+      96.9408,
+      -14.2536
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    }
+   },
+   "tris": 20500
+  },
+  "SirenManateeSign": {
+   "parts": {
+    "SirenManateeSign": {
+     "tris": 1152,
+     "centre": [
+      0.0,
+      33.4038,
+      -2.4643
+     ],
+     "size": [
+      83.7572,
+      77.1924,
+      41.032
+     ],
+     "glow": false
+    },
+    "SirenManateeSign_GlowSign": {
+     "tris": 60,
+     "centre": [
+      1.3417,
+      18.7512,
+      13.9243
+     ],
+     "size": [
+      15.8098,
+      32.3902,
+      4.3484
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1212
+  },
+  "SirenManateeReef": {
+   "parts": {
+    "SirenManateeReef": {
+     "tris": 1160,
+     "centre": [
+      -1.25,
+      15.0,
+      5.0
+     ],
+     "size": [
+      117.5,
+      30.0,
+      75.0
+     ],
+     "glow": false,
+     "stud": "painted"
+    }
+   },
+   "tris": 1160
+  },
+  "SirenManateeBelow": {
+   "parts": {
+    "SirenManateeBelow": {
+     "tris": 1152,
+     "centre": [
+      0.0,
+      -42.4038,
+      -2.4643
+     ],
+     "size": [
+      83.7572,
+      77.1924,
+      41.032
+     ],
+     "glow": false
+    },
+    "SirenManateeBelow_GlowSign": {
+     "tris": 60,
+     "centre": [
+      1.3417,
+      -27.7512,
+      13.9243
+     ],
+     "size": [
+      15.8098,
+      32.3902,
+      4.3484
+     ],
+     "glow": true
+    },
+    "SirenManateeBelow_Reef": {
+     "tris": 1160,
+     "centre": [
+      -1.25,
+      -15.0,
+      5.0
+     ],
+     "size": [
+      117.5,
+      30.0,
+      75.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 2372
+  },
+  "SirenManateeRing0": {
+   "parts": {
+    "SirenManateeRing0": {
+     "tris": 192,
+     "centre": [
+      0.0,
+      -28.0,
+      0.0
+     ],
+     "size": [
+      56.0,
+      56.0,
+      56.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 192
+  },
+  "SirenManateeRing1": {
+   "parts": {
+    "SirenManateeRing1": {
+     "tris": 736,
+     "centre": [
+      0.0,
+      -28.0,
+      0.0
+     ],
+     "size": [
+      104.0,
+      56.0,
+      104.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 736
+  },
+  "SirenManateeRing2": {
+   "parts": {
+    "SirenManateeRing2": {
+     "tris": 1272,
+     "centre": [
+      0.0,
+      -28.0,
+      0.0
+     ],
+     "size": [
+      144.0,
+      56.0,
+      144.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 1272
+  },
+  "SirenManateeRing3": {
+   "parts": {
+    "SirenManateeRing3": {
+     "tris": 1650,
+     "centre": [
+      0.0,
+      -28.0,
+      0.0
+     ],
+     "size": [
+      192.0,
+      56.0,
+      192.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 1650
+  },
+  "SirenManateeRing4": {
+   "parts": {
+    "SirenManateeRing4": {
+     "tris": 2270,
+     "centre": [
+      0.0,
+      -28.0,
+      0.0
+     ],
+     "size": [
+      232.0,
+      56.0,
+      232.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 2270
+  },
+  "SirenManateeRing5": {
+   "parts": {
+    "SirenManateeRing5": {
+     "tris": 2522,
+     "centre": [
+      0.0,
+      -28.0,
+      0.0
+     ],
+     "size": [
+      280.0,
+      56.0,
+      280.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 2522
+  },
+  "SirenManateeRing6": {
+   "parts": {
+    "SirenManateeRing6": {
+     "tris": 1594,
+     "centre": [
+      0.0,
+      -8.0,
+      0.0
+     ],
+     "size": [
+      296.0,
+      16.0,
+      296.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 1594
+  },
+  "SirenManateeFloor": {
+   "parts": {
+    "SirenManateeFloor": {
+     "tris": 5670,
+     "centre": [
+      0.0,
+      0.0,
+      20.0
+     ],
+     "size": [
+      360.0,
+      15.0,
+      280.0
+     ],
+     "glow": false,
+     "stud": "painted"
+    }
+   },
+   "tris": 5670
+  },
+  "SirenManateeRose": {
+   "parts": {
+    "SirenManateeRose": {
+     "tris": 1822,
+     "centre": [
+      0.0,
+      84.0,
+      2.0
+     ],
+     "size": [
+      224.0,
+      168.0,
+      20.0
+     ],
+     "glow": false
+    },
+    "SirenManateeRose_GlowSea": {
+     "tris": 76,
+     "centre": [
+      0.0,
+      100.0,
+      0.0
+     ],
+     "size": [
+      104.0,
+      104.0,
+      8.0
+     ],
+     "glow": true
+    },
+    "SirenManateeRose_GlowRose": {
+     "tris": 76,
+     "centre": [
+      0.0,
+      100.0,
+      0.0
+     ],
+     "size": [
+      104.0,
+      104.0,
+      8.0
+     ],
+     "glow": true
+    },
+    "SirenManateeRose_GlowPearl": {
+     "tris": 84,
+     "centre": [
+      0.0,
+      100.0,
+      0.0
+     ],
+     "size": [
+      64.0,
+      64.0,
+      8.0
+     ],
+     "glow": true
+    },
+    "SirenManateeRose_GlowCoral": {
+     "tris": 80,
+     "centre": [
+      0.0,
+      100.0,
+      0.0
+     ],
+     "size": [
+      64.0,
+      64.0,
+      8.0
+     ],
+     "glow": true
+    }
+   },
+   "tris": 2138
+  },
+  "SirenManateeBay": {
+   "parts": {
+    "SirenManateeBay": {
+     "tris": 670,
+     "centre": [
+      0.0,
+      72.0,
+      3.0
+     ],
+     "size": [
+      72.0,
+      144.0,
+      24.0
+     ],
+     "glow": false
+    },
+    "SirenManateeBay_GlowSea": {
+     "tris": 28,
+     "centre": [
+      -3.0,
+      67.5,
+      0.0
+     ],
+     "size": [
+      24.0,
+      93.0,
+      6.0
+     ],
+     "glow": true
+    },
+    "SirenManateeBay_GlowPearl": {
+     "tris": 32,
+     "centre": [
+      0.0,
+      57.0,
+      0.0
+     ],
+     "size": [
+      30.0,
+      72.0,
+      6.0
+     ],
+     "glow": true
+    },
+    "SirenManateeBay_GlowCoral": {
+     "tris": 20,
+     "centre": [
+      0.0,
+      64.5,
+      0.0
+     ],
+     "size": [
+      30.0,
+      87.0,
+      6.0
+     ],
+     "glow": true
+    }
+   },
+   "tris": 750
+  },
+  "SirenManateeCoral": {
+   "parts": {
+    "SirenManateeCoral": {
+     "tris": 424,
+     "centre": [
+      1.0,
+      18.0,
+      1.0
+     ],
+     "size": [
+      30.0,
+      36.0,
+      10.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 424
+  },
+  "SirenManateeBench": {
+   "parts": {
+    "SirenManateeBench": {
+     "tris": 42,
+     "centre": [
+      0.0,
+      4.0,
+      1.0
+     ],
+     "size": [
+      36.0,
+      16.0,
+      10.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 42
+  }
+ }
+}

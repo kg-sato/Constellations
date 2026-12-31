@@ -708,6 +708,20 @@
   },
   "AuroraWyrmRing": {
    "parts": {
+    "AuroraWyrmRing_Blade": {
+     "tris": 114,
+     "centre": [
+      0.0,
+      14.0,
+      1.0
+     ],
+     "size": [
+      2.0,
+      10.0,
+      8.0
+     ],
+     "glow": false
+    },
     "AuroraWyrmRing": {
      "tris": 196,
      "centre": [
@@ -737,7 +751,40 @@
      "glow": true
     }
    },
-   "tris": 208
+   "tris": 322
+  },
+  "AuroraWyrmFlank": {
+   "parts": {
+    "AuroraWyrmFlank": {
+     "tris": 576,
+     "centre": [
+      0.0,
+      0.2848,
+      0.106
+     ],
+     "size": [
+      23.5734,
+      23.0038,
+      6.8491
+     ],
+     "glow": false
+    },
+    "AuroraWyrmFlank_GlowEdge": {
+     "tris": 192,
+     "centre": [
+      0.0,
+      0.2142,
+      3.5122
+     ],
+     "size": [
+      21.8748,
+      21.4464,
+      0.5443
+     ],
+     "glow": true
+    }
+   },
+   "tris": 768
   },
   "AuroraWyrmSign": {
    "parts": {

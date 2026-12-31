@@ -1,0 +1,1543 @@
+{
+ "pack": "BossRadiantLlama",
+ "models": {
+  "RadiantLlamaBody": {
+   "parts": {
+    "RadiantLlamaBody_P__Body": {
+     "tris": 2206,
+     "centre": [
+      0.0,
+      33.1833,
+      -0.7266
+     ],
+     "size": [
+      27.9002,
+      27.7165,
+      51.653
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_P__LegFL": {
+     "tris": 488,
+     "centre": [
+      -10.1521,
+      30.0162,
+      -13.735
+     ],
+     "size": [
+      11.7332,
+      25.8212,
+      16.1273
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_P__ShinFL": {
+     "tris": 474,
+     "centre": [
+      -10.9094,
+      11.792,
+      -21.4742
+     ],
+     "size": [
+      12.4887,
+      23.6048,
+      20.4509
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_Glow__ShinFL": {
+     "tris": 12,
+     "centre": [
+      -10.9354,
+      17.55,
+      -17.3328
+     ],
+     "size": [
+      9.3717,
+      1.3759,
+      9.4032
+     ],
+     "glow": true
+    },
+    "RadiantLlamaBody_Glow__LegFL": {
+     "tris": 24,
+     "centre": [
+      -14.6131,
+      36.4084,
+      -13.4534
+     ],
+     "size": [
+      0.9794,
+      4.4819,
+      8.1448
+     ],
+     "glow": true
+    },
+    "RadiantLlamaBody_P__LegFR": {
+     "tris": 488,
+     "centre": [
+      10.1321,
+      30.0244,
+      -14.1623
+     ],
+     "size": [
+      11.7545,
+      24.515,
+      14.3116
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_P__ShinFR": {
+     "tris": 474,
+     "centre": [
+      10.9094,
+      11.7342,
+      -16.494
+     ],
+     "size": [
+      12.4887,
+      23.4891,
+      19.5019
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_Glow__ShinFR": {
+     "tris": 12,
+     "centre": [
+      10.8835,
+      17.5802,
+      -13.3955
+     ],
+     "size": [
+      9.3717,
+      1.0311,
+      9.3886
+     ],
+     "glow": true
+    },
+    "RadiantLlamaBody_Glow__LegFR": {
+     "tris": 24,
+     "centre": [
+      14.5895,
+      36.6691,
+      -14.1079
+     ],
+     "size": [
+      0.9841,
+      3.375,
+      7.8995
+     ],
+     "glow": true
+    },
+    "RadiantLlamaBody_P__LegHL": {
+     "tris": 488,
+     "centre": [
+      -9.6042,
+      30.5005,
+      14.424
+     ],
+     "size": [
+      12.009,
+      25.0597,
+      17.2119
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_P__ShinHL": {
+     "tris": 474,
+     "centre": [
+      -10.6497,
+      12.2721,
+      11.5588
+     ],
+     "size": [
+      12.4887,
+      24.565,
+      19.5019
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_Glow__LegHL": {
+     "tris": 24,
+     "centre": [
+      -14.0391,
+      36.4696,
+      14.5538
+     ],
+     "size": [
+      1.0552,
+      4.3373,
+      8.1284
+     ],
+     "glow": true
+    },
+    "RadiantLlamaBody_P__LegHR": {
+     "tris": 488,
+     "centre": [
+      9.5856,
+      30.4611,
+      14.3095
+     ],
+     "size": [
+      12.0283,
+      24.145,
+      16.1339
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_P__ShinHR": {
+     "tris": 476,
+     "centre": [
+      10.6497,
+      12.2799,
+      14.1563
+     ],
+     "size": [
+      12.4887,
+      24.5806,
+      19.5019
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_Glow__LegHR": {
+     "tris": 24,
+     "centre": [
+      14.0176,
+      36.6369,
+      14.2752
+     ],
+     "size": [
+      1.0597,
+      3.6356,
+      7.9814
+     ],
+     "glow": true
+    },
+    "RadiantLlamaBody_Glow__Body": {
+     "tris": 36,
+     "centre": [
+      -0.026,
+      33.1029,
+      -24.2979
+     ],
+     "size": [
+      7.8132,
+      10.179,
+      1.8567
+     ],
+     "glow": true
+    },
+    "RadiantLlamaBody_P__Neck": {
+     "tris": 2622,
+     "centre": [
+      0.0,
+      57.2189,
+      -16.4349
+     ],
+     "size": [
+      18.7975,
+      50.2652,
+      19.6077
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_Glow__Neck": {
+     "tris": 488,
+     "centre": [
+      0.0,
+      59.3396,
+      -18.4918
+     ],
+     "size": [
+      16.2291,
+      40.223,
+      12.3949
+     ],
+     "glow": true
+    },
+    "RadiantLlamaBody_P__Head": {
+     "tris": 1842,
+     "centre": [
+      0.0,
+      87.6875,
+      -28.6656
+     ],
+     "size": [
+      27.5112,
+      54.1944,
+      33.3548
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_GlowCrown__Head": {
+     "tris": 204,
+     "centre": [
+      -0.0162,
+      98.9064,
+      -26.699
+     ],
+     "size": [
+      8.1379,
+      7.4872,
+      5.0129
+     ],
+     "glow": true
+    },
+    "RadiantLlamaBody_P__Jaw": {
+     "tris": 108,
+     "centre": [
+      0.0,
+      68.8006,
+      -29.2055
+     ],
+     "size": [
+      9.5868,
+      15.9466,
+      21.8806
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_P__EarL": {
+     "tris": 92,
+     "centre": [
+      -13.399,
+      103.2946,
+      -25.1943
+     ],
+     "size": [
+      18.7282,
+      33.4108,
+      9.065
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_P__EarR": {
+     "tris": 92,
+     "centre": [
+      13.399,
+      103.2946,
+      -25.1943
+     ],
+     "size": [
+      18.7282,
+      33.4108,
+      9.065
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_P__RayL1": {
+     "tris": 320,
+     "centre": [
+      -9.4615,
+      76.2322,
+      -10.0351
+     ],
+     "size": [
+      23.4759,
+      30.2451,
+      10.4962
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_P__RayL2": {
+     "tris": 273,
+     "centre": [
+      -14.843,
+      71.6636,
+      -6.3559
+     ],
+     "size": [
+      32.689,
+      23.8859,
+      15.8892
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_P__RayL3": {
+     "tris": 264,
+     "centre": [
+      -17.6038,
+      65.5273,
+      -4.9077
+     ],
+     "size": [
+      36.7275,
+      12.9089,
+      18.7758
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_P__RayL4": {
+     "tris": 253,
+     "centre": [
+      -15.7319,
+      61.4812,
+      -4.1921
+     ],
+     "size": [
+      32.975,
+      11.3897,
+      19.4064
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_P__RayL5": {
+     "tris": 318,
+     "centre": [
+      -12.1645,
+      57.2326,
+      -5.8093
+     ],
+     "size": [
+      24.2811,
+      17.4983,
+      16.172
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_P__RayR1": {
+     "tris": 320,
+     "centre": [
+      9.3306,
+      76.1386,
+      -10.0351
+     ],
+     "size": [
+      23.7378,
+      30.4322,
+      10.4962
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_P__RayR2": {
+     "tris": 275,
+     "centre": [
+      15.2138,
+      71.6082,
+      -6.8473
+     ],
+     "size": [
+      31.9475,
+      23.9967,
+      16.872
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_P__RayR3": {
+     "tris": 262,
+     "centre": [
+      18.2597,
+      65.5764,
+      -4.9077
+     ],
+     "size": [
+      35.4155,
+      12.8108,
+      18.7758
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_P__RayR4": {
+     "tris": 254,
+     "centre": [
+      16.1234,
+      61.4357,
+      -4.3947
+     ],
+     "size": [
+      32.1921,
+      11.2987,
+      19.8116
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_P__RayR5": {
+     "tris": 317,
+     "centre": [
+      12.1645,
+      57.183,
+      -5.8093
+     ],
+     "size": [
+      24.2811,
+      17.3991,
+      16.172
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_Glow__RayL1": {
+     "tris": 24,
+     "centre": [
+      -10.5135,
+      77.4184,
+      -9.7127
+     ],
+     "size": [
+      13.7013,
+      16.3466,
+      8.1355
+     ],
+     "glow": true
+    },
+    "RadiantLlamaBody_Glow__RayL2": {
+     "tris": 24,
+     "centre": [
+      -15.5826,
+      73.0269,
+      -5.7792
+     ],
+     "size": [
+      19.3035,
+      13.0362,
+      11.5312
+     ],
+     "glow": true
+    },
+    "RadiantLlamaBody_Glow__RayL3": {
+     "tris": 24,
+     "centre": [
+      -18.3835,
+      66.5462,
+      -4.6258
+     ],
+     "size": [
+      21.4111,
+      6.6544,
+      13.3717
+     ],
+     "glow": true
+    },
+    "RadiantLlamaBody_Glow__RayL4": {
+     "tris": 24,
+     "centre": [
+      -16.3559,
+      60.4339,
+      -3.5973
+     ],
+     "size": [
+      19.4236,
+      5.1271,
+      13.0246
+     ],
+     "glow": true
+    },
+    "RadiantLlamaBody_Glow__RayL5": {
+     "tris": 24,
+     "centre": [
+      -12.4541,
+      55.7835,
+      -5.546
+     ],
+     "size": [
+      14.9643,
+      9.2922,
+      11.1561
+     ],
+     "glow": true
+    },
+    "RadiantLlamaBody_Glow__RayR1": {
+     "tris": 24,
+     "centre": [
+      10.5135,
+      77.4184,
+      -9.7127
+     ],
+     "size": [
+      13.7013,
+      16.3466,
+      8.1355
+     ],
+     "glow": true
+    },
+    "RadiantLlamaBody_Glow__RayR2": {
+     "tris": 24,
+     "centre": [
+      15.5826,
+      73.0269,
+      -5.7792
+     ],
+     "size": [
+      19.3035,
+      13.0362,
+      11.5312
+     ],
+     "glow": true
+    },
+    "RadiantLlamaBody_Glow__RayR3": {
+     "tris": 24,
+     "centre": [
+      18.3835,
+      66.5462,
+      -4.6258
+     ],
+     "size": [
+      21.4111,
+      6.6544,
+      13.3717
+     ],
+     "glow": true
+    },
+    "RadiantLlamaBody_Glow__RayR4": {
+     "tris": 24,
+     "centre": [
+      16.3559,
+      60.4339,
+      -3.5973
+     ],
+     "size": [
+      19.4236,
+      5.1271,
+      13.0246
+     ],
+     "glow": true
+    },
+    "RadiantLlamaBody_Glow__RayR5": {
+     "tris": 24,
+     "centre": [
+      12.4541,
+      55.7835,
+      -5.546
+     ],
+     "size": [
+      14.9643,
+      9.2922,
+      11.1561
+     ],
+     "glow": true
+    },
+    "RadiantLlamaBody_P__Tail": {
+     "tris": 136,
+     "centre": [
+      0.0,
+      46.7691,
+      23.796
+     ],
+     "size": [
+      7.8132,
+      20.1209,
+      11.8274
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_Glow__ShinHL": {
+     "tris": 12,
+     "centre": [
+      -10.6757,
+      18.1186,
+      12.072
+     ],
+     "size": [
+      9.3717,
+      2.3298,
+      9.3757
+     ],
+     "glow": true
+    },
+    "RadiantLlamaBody_Glow__ShinHR": {
+     "tris": 12,
+     "centre": [
+      10.6237,
+      17.962,
+      13.8404
+     ],
+     "size": [
+      9.3717,
+      2.7459,
+      9.3313
+     ],
+     "glow": true
+    },
+    "RadiantLlamaBody_Glow__Head": {
+     "tris": 12,
+     "centre": [
+      -0.0322,
+      73.354,
+      -22.0519
+     ],
+     "size": [
+      5.8184,
+      6.0358,
+      4.5292
+     ],
+     "glow": true
+    },
+    "RadiantLlamaBody_Glow__Jaw": {
+     "tris": 12,
+     "centre": [
+      -0.0319,
+      70.5724,
+      -27.7143
+     ],
+     "size": [
+      3.8858,
+      9.0407,
+      13.6517
+     ],
+     "glow": true
+    },
+    "RadiantLlamaBody_Glow__EarL": {
+     "tris": 48,
+     "centre": [
+      -12.7925,
+      100.2464,
+      -25.5195
+     ],
+     "size": [
+      14.7546,
+      23.8002,
+      4.7314
+     ],
+     "glow": true
+    },
+    "RadiantLlamaBody_Glow__EarR": {
+     "tris": 48,
+     "centre": [
+      12.7925,
+      100.2464,
+      -25.5195
+     ],
+     "size": [
+      14.7546,
+      23.8002,
+      4.7314
+     ],
+     "glow": true
+    },
+    "RadiantLlamaBody_GlowEyes__Head": {
+     "tris": 40,
+     "centre": [
+      0.0,
+      80.6438,
+      -29.4087
+     ],
+     "size": [
+      22.3943,
+      7.5573,
+      6.6198
+     ],
+     "glow": true
+    },
+    "RadiantLlamaBody_At__Body__": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      31.689,
+      -2.0775
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_At__LegFL__Body": {
+     "tris": 4,
+     "centre": [
+      -10.1295,
+      34.287,
+      -14.0265
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_At__ShinFL__LegFL": {
+     "tris": 4,
+     "centre": [
+      -10.9095,
+      21.039,
+      -17.1435
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_At__LegFR__Body": {
+     "tris": 4,
+     "centre": [
+      10.1295,
+      34.287,
+      -14.0265
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_At__ShinFR__LegFR": {
+     "tris": 4,
+     "centre": [
+      10.9095,
+      21.039,
+      -13.5075
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_At__LegHL__Body": {
+     "tris": 4,
+     "centre": [
+      -9.6105,
+      34.287,
+      14.0265
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_At__ShinHL__LegHL": {
+     "tris": 4,
+     "centre": [
+      -10.65,
+      21.819,
+      11.4285
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_At__LegHR__Body": {
+     "tris": 4,
+     "centre": [
+      9.6105,
+      34.287,
+      14.0265
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_At__ShinHR__LegHR": {
+     "tris": 4,
+     "centre": [
+      10.65,
+      21.819,
+      12.987
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_At__Neck__Body": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      40.0005,
+      -14.5455
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_At__Head__Neck": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      82.08,
+      -20.2605
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_At__Jaw__Head": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      74.7315,
+      -23.5515
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_At__EarL__Head": {
+     "tris": 4,
+     "centre": [
+      -6.4425,
+      89.466,
+      -22.881
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_At__EarR__Head": {
+     "tris": 4,
+     "centre": [
+      6.4425,
+      89.466,
+      -22.881
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_At__Mane__Neck": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      62.859,
+      -16.104
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_At__Tail__Body": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      40.521,
+      21.3
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_Mk__ShinFL__HoofL": {
+     "tris": 4,
+     "centre": [
+      -10.9095,
+      2.0775,
+      -23.637
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_Mk__ShinFR__HoofR": {
+     "tris": 4,
+     "centre": [
+      10.9095,
+      2.0775,
+      -18.183
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_Mk__ShinHL__HoofHL": {
+     "tris": 4,
+     "centre": [
+      -10.65,
+      2.0775,
+      9.87
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_Mk__ShinHR__HoofHR": {
+     "tris": 4,
+     "centre": [
+      10.65,
+      2.0775,
+      12.468
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_Mk__Body__Heart": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      32.7285,
+      -26.4945
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_Mk__Head__AntlerL": {
+     "tris": 4,
+     "centre": [
+      -10.3905,
+      110.013,
+      -27.5265
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_Mk__Head__AntlerR": {
+     "tris": 4,
+     "centre": [
+      10.3905,
+      110.013,
+      -27.5265
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_Mk__Jaw__Mouth": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      67.5,
+      -36.3285
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_Mk__Tail__TailTip": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      56.625,
+      28.572
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_Mk__Body__Silk": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      72.729,
+      -4.6755
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_Mk__Head__EyeL": {
+     "tris": 4,
+     "centre": [
+      -6.396,
+      80.808,
+      -28.887
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_Mk__Head__EyeR": {
+     "tris": 4,
+     "centre": [
+      6.396,
+      80.808,
+      -28.887
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_Mk__Head__Tip1": {
+     "tris": 4,
+     "centre": [
+      -8.9288,
+      110.7317,
+      -25.6827
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_Mk__Head__Tip2": {
+     "tris": 4,
+     "centre": [
+      -4.0586,
+      113.1635,
+      -25.8101
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_Mk__Head__Tip3": {
+     "tris": 4,
+     "centre": [
+      1.6234,
+      114.7847,
+      -25.8951
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_Mk__Head__Tip4": {
+     "tris": 4,
+     "centre": [
+      6.4937,
+      111.5423,
+      -25.7251
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_Mk__Head__Tip5": {
+     "tris": 4,
+     "centre": [
+      11.364,
+      110.7317,
+      -25.6827
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_At__RayL1__Mane": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      62.85,
+      -13.455
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_At__RayL2__Mane": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      62.85,
+      -13.455
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_At__RayL3__Mane": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      62.85,
+      -13.455
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_At__RayL4__Mane": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      62.85,
+      -13.455
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_At__RayL5__Mane": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      62.85,
+      -13.455
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_At__RayR1__Mane": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      62.85,
+      -13.455
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_At__RayR2__Mane": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      62.85,
+      -13.455
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_At__RayR3__Mane": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      62.85,
+      -13.455
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_At__RayR4__Mane": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      62.85,
+      -13.455
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_At__RayR5__Mane": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      62.85,
+      -13.455
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_Mk__Head__Crown": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      98.25,
+      -29.25
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "RadiantLlamaBody_Mk__Mane__Heart2": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      62.85,
+      -13.455
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    }
+   },
+   "tris": 15256
+  },
+  "RadiantLlamaSign": {
+   "parts": {
+    "RadiantLlamaSign": {
+     "tris": 848,
+     "centre": [
+      0.0,
+      30.0,
+      0.0
+     ],
+     "size": [
+      52.508,
+      60.008,
+      15.008
+     ],
+     "glow": false
+    },
+    "RadiantLlamaSign_GlowSign": {
+     "tris": 204,
+     "centre": [
+      0.0375,
+      23.4937,
+      0.0
+     ],
+     "size": [
+      18.758,
+      16.883,
+      11.258
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1052
+  },
+  "RadiantLlamaPeak": {
+   "parts": {
+    "RadiantLlamaPeak": {
+     "tris": 7708,
+     "centre": [
+      0.0,
+      -7.5,
+      0.0
+     ],
+     "size": [
+      216.0,
+      75.0,
+      192.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 7708
+  },
+  "RadiantLlamaFar": {
+   "parts": {
+    "RadiantLlamaFar": {
+     "tris": 282,
+     "centre": [
+      4.5,
+      49.5,
+      0.0
+     ],
+     "size": [
+      225.0,
+      135.0,
+      90.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 282
+  },
+  "RadiantLlamaStep": {
+   "parts": {
+    "RadiantLlamaStep": {
+     "tris": 1676,
+     "centre": [
+      0.0037,
+      -9.6484,
+      0.0
+     ],
+     "size": [
+      49.0073,
+      19.2968,
+      37.0
+     ],
+     "glow": false
+    },
+    "RadiantLlamaStep_GlowRim": {
+     "tris": 108,
+     "centre": [
+      0.0,
+      -6.2,
+      0.0
+     ],
+     "size": [
+      45.0,
+      1.6,
+      33.0
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1784
+  },
+  "RadiantLlamaTerrace": {
+   "parts": {
+    "RadiantLlamaTerrace": {
+     "tris": 1902,
+     "centre": [
+      0.0,
+      -10.5,
+      -7.5
+     ],
+     "size": [
+      336.0,
+      27.0,
+      261.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 1902
+  },
+  "RadiantLlamaPlinth": {
+   "parts": {
+    "RadiantLlamaPlinth": {
+     "tris": 1110,
+     "centre": [
+      0.0,
+      4.0,
+      0.0
+     ],
+     "size": [
+      112.0,
+      8.0,
+      112.0
+     ],
+     "glow": false
+    },
+    "RadiantLlamaPlinth_GlowRing": {
+     "tris": 96,
+     "centre": [
+      0.0,
+      5.0,
+      0.0
+     ],
+     "size": [
+      88.0,
+      2.0,
+      88.0
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1206
+  },
+  "RadiantLlamaLamp": {
+   "parts": {
+    "RadiantLlamaLamp": {
+     "tris": 128,
+     "centre": [
+      0.0,
+      38.0,
+      0.0
+     ],
+     "size": [
+      28.0,
+      76.0,
+      28.0
+     ],
+     "glow": false
+    },
+    "RadiantLlamaLamp_GlowSun": {
+     "tris": 154,
+     "centre": [
+      0.0,
+      86.0,
+      0.0
+     ],
+     "size": [
+      20.0,
+      20.0,
+      20.0
+     ],
+     "glow": true
+    }
+   },
+   "tris": 282
+  }
+ }
+}
