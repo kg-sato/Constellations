@@ -121,7 +121,7 @@ return Stage.New({
 	Light = LIGHT, High = RGB(170, 180, 255), Pale = PALE, LampMuch = 2.6, EyeLight = RGB(255, 206, 120), LampColor = RGB(255, 226, 184), White = RGB(255, 246, 222), Dark = RGB(20, 24, 62), Dead = 0.12,
 	Burn = 0.58, Dim = { 0.35, 0.6 },
 	-- its own seconds: the feather sinks, the wing draws aside, it touches the clouds
-	Times = { feather = 4.2, under = 4.7, aside = 6.75, land = 8.6 },
+	Times = { feather = 4.2, under = 4.7, aside = 6.75, land = 8.6, roar = 9.45 },
 	Quiet = 8.6,
 	Stills = { 1.6, 3.9, 5.3, 7.6, 8.75, 10.2, 13 },
 	Sign = { At = V(0, -13, 0), Fire = V(0, 36, 6), Behind = V(0, 0, -40), Tint = RGB(214, 206, 214), Sleep = { RGB(56, 50, 66), RGB(56, 50, 66) } },
@@ -136,7 +136,7 @@ return Stage.New({
 		local q = EYES[shot]
 		return ANG(0, -rad(q[1] + 0.5 * T), 0) * ANG(rad(q[2] - 24), 0, 0)
 	end,
-	Suns = { { 15.2, -24, 1.3 }, { 15.2, -24, 1.3 }, { 15.2, -24, 1.4 }, { 14.2, 50, 1.7 }, { 9.4, 58, 1.9 }, { 9.4, 58, 1.9 } },
+	Suns = { { 15.2, -24, 1.3 }, { 15.2, -24, 1.3 }, { 15.2, -24, 1.4 }, { 14.2, 50, 1.7 }, { 13, 62, 1.8 }, { 13, 62, 1.8 } },
 	Storm = { ClockTime = 15.2, Brightness = 1.4, ExposureCompensation = 0, FogEnd = 9000, Ambient = RGB(84, 88, 146), OutdoorAmbient = RGB(96, 100, 162), AtmosphereDensity = 0.3, AtmosphereColor = RGB(150, 160, 214), AtmosphereDecay = RGB(86, 92, 160) },
 	Hall = { ClockTime = 13, Brightness = 2, ExposureCompensation = 0, FogEnd = 9000, Ambient = RGB(150, 128, 130), OutdoorAmbient = RGB(168, 142, 138), AtmosphereDensity = 0.24, AtmosphereColor = RGB(255, 224, 180), AtmosphereDecay = RGB(226, 160, 130) },
 	Mist = RGB(140, 150, 206), MistMuch = 0.4, MistSpeed = 12, ShaftColor = RGB(255, 230, 186), ShaftMuch = 0.55, Wind = V(26, -10, 0),
@@ -270,10 +270,10 @@ return Stage.New({
 			S.glint.Parent.Position = w.Space * (p + V(-6, 8, 26))
 		end
 		if shot == 5 or shot == 6 then -- warm, before its face as it comes down and as it lowers its head
-			S.glint.Parent.Position = (w.Space * root(T, shot, K) * CF(8, if shot == 5 then 66 else 54, -64)).Position
+			S.glint.Parent.Position = (w.Space * root(T, shot, K) * CF(8, if shot == 5 then 66 else 54, if shot == 5 then -64 else -54)).Position
 		end
 		S.glint.Color = if shot == 6 then RGB(255, 214, 160) else RGB(255, 236, 206)
-		S.glint.Brightness = if shot == 3 then 1.6 elseif shot >= 5 and shot < 7 then 2 else 0
+		S.glint.Brightness = if shot == 3 then 1.6 elseif shot == 5 then 2 elseif shot == 6 then 3 else 0
 		for i, m in S.small do
 			local t = T - K.land + 0.9 - 0.13 * i
 			local on = (shot == 5 or shot == 6) and t > 0
@@ -304,7 +304,7 @@ return Stage.New({
 			S.lamp.Parent.Position, S.lamp.Brightness = w.Space * (INSIDE + V(-14, 14, 12)), 0.9
 		end
 		-- warm light out of its heart fills the picture
-		local u = if shot == 6 then span(T, K.gulp - 0.2, K.home) else 0
+		local u = if shot == 6 then span(T, K.gulp + 0.05, K.home) else 0
 		S.flood.Show(if u > 0 then 0.15 + 0.85 * u else 0)
 		if u > 0 then
 			S.heartAt.Position = w.Space * (PLACE + V(0, 40, 24))

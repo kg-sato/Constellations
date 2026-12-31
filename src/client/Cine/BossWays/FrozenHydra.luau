@@ -65,13 +65,13 @@ local function build(w, S, home)
 	end }
 	for _, side in { -1, 1 } do
 		local m = w.Prop("FrozenHydraCliff", CF(88 * side, 0, -8) * ANG(0, if side < 0 then 0 else PI, 0))
-		tint(Sets.Parts(m), RGB(116, 146, 202)) -- (the sun is warm, the rock must not be)
+		tint(Sets.Parts(m), RGB(128, 156, 212)) -- (the sun is warm, the rock must not be)
 		table.insert(S.out, m)
 	end
 	table.insert(S.out, w.Prop("FrozenHydraPool", CF()))
 	S.fall = w.Prop("FrozenHydraFall", CF(FALL))
 	table.insert(S.out, S.fall)
-	tint(Sets.Parts(S.fall), RGB(128, 144, 172)) -- deep enough that the pillar stands out before it
+	tint(Sets.Parts(S.fall), RGB(104, 122, 158)) -- deep enough that the pillar stands out before it
 	S.pane = Sets.Parts(S.fall, "Pane")
 	S.stump = w.Prop("FrozenHydraStump", CF(FALL + V(0, 0, 14)))
 	S.sheet = w.Prop("FrozenHydraSheet", CF(INSIDE))
@@ -94,7 +94,7 @@ local function build(w, S, home)
 		S.crowns[i] = { list = Sets.Parts(S.sign, q[1]), halo = Shine.Halo(at, { Color = LIGHT, Size = 46, Alpha = 0.75 }), at = q[2] }
 	end
 	S.shards = {}
-	for i = 1, 11 do
+	for i = 1, 6 do
 		S.shards[i] = w.Prop("FrozenHydraShard", CF(), 0.34 + 0.09 * (i % 5))
 	end
 	local plain = Instance.new("Part") -- beyond everything a plain of snow
@@ -118,49 +118,52 @@ local function build(w, S, home)
 	S.throw = Stage.Spray(w, 10, RGB(224, 240, 252), RGB(150, 186, 226))
 	-- the light behind the ice, by which one sees what moves there
 	local lit, gui, glow = Instance.new("Part"), Instance.new("SurfaceGui"), Instance.new("ImageLabel")
-	lit.Name, lit.Size, lit.Color, lit.Material = "Behind", V(254, 196, 1), RGB(14, 40, 58), Enum.Material.Neon
+	lit.Name, lit.Size, lit.Color, lit.Material = "Behind", V(270, 220, 1), RGB(14, 40, 58), Enum.Material.Neon
 	lit.Anchored, lit.CanCollide, lit.CanQuery, lit.CanTouch, lit.CastShadow = true, false, false, false, false
 	gui.Face, gui.LightInfluence, gui.Brightness, gui.CanvasSize, gui.Parent = Enum.NormalId.Back, 0, 1.4, Vector2.new(512, 512), lit
 	glow.BackgroundTransparency, glow.Image, glow.ImageColor3, glow.Size, glow.Parent = 1, TX.glow or "", RGB(110, 206, 246), UDim2.fromScale(1, 1), gui
 	S.lit, S.glow = lit, glow
-	-- its home: one looks out through the falling water
-	tint(Sets.Parts(home("FrozenHydraHall", CF())), RGB(150, 164, 190))
-	home("FrozenHydraMouth", CF(0, -6, -66), 1.62)
-	for _, q in { { 112, -22, 1.2 }, { 140, 40, 1.35 }, { 128, 92, 1.1 } } do
-		for _, side in { -1, 1 } do
-			local m = home("FrozenHydraPier", CF(q[1] * side, -4, q[2]) * ANG(0, -0.6 * side, 0), q[3])
-			tint(Sets.Parts(m), RGB(116, 130, 164))
-			tint(Sets.Parts(m, "GlowVein"), RGB(44, 70, 86))
-		end
+	-- its home, dark and still: a floor, four pillars, a black frame, and in it the falling water as one pale sheet. Before that its heads stand dark
+	for _, q in { { "Hall", CF() }, { "Mouth", CF(0, -6, -70) }, { "Pier", CF(-150, -6, -20) }, { "Pier", CF(150, -6, -20) }, { "Pier", CF(-176, -6, 60) }, { "Pier", CF(176, -6, 60) }, { "Shard", CF(31, 5, 70) * ANG(PI / 2, 0, -0.4), 0.8 } } do
+		tint(Sets.Parts(home("FrozenHydra" .. q[1], q[2], q[3])), RGB(120, 140, 190))
 	end
-	home("FrozenHydraChain", CF(-84, 190, 22) * ANG(0, 0.4, 0.08), 1.1)
-	home("FrozenHydraChain", CF(92, 210, 34) * ANG(0, 1.2, -0.06), 1.2)
-	home("FrozenHydraShard", CF(-30, 5, 70) * ANG(PI / 2, 0, 0.4), 0.8)
 	-- soft light on the pillar, on the ice before us, on its breast and at home. Each burns from the beginning: the engine needs about a second until a lamp lights anything
-	for _, q in { { V(0, 26, 48), 0.6 }, { INSIDE + V(-14, 24, 34), 0.9 }, { COMES + V(4, 44, 74), 0.5 }, { HIGH + V(-6, 46, 66), 2 } } do
+	for _, q in { { V(0, 26, 48), 0.6 }, { INSIDE + V(-14, 24, 34), 0.9 }, { COMES + V(4, 44, 74), 0.5 }, { HIGH + V(0, 40, 70), 0.7 } } do
 		local l = w.Light(60)
 		l.Color, l.Brightness, l.Parent.Position = RGB(190, 226, 255), q[2], w.Space * q[1]
 	end
 	S.shaft = Stage.Shafts(w, { Color = RGB(176, 222, 255) }) -- what falls through the gorge onto the pillar
 	S.shaft.x.Width0, S.shaft.x.Width1 = 50, 120
 	S.shaft.At(V(20, 330, -170), V(0, 6, -8))
+	local pale, shine, veil = Instance.new("Part"), Instance.new("SurfaceGui"), Instance.new("ImageLabel")
+	pale.Name, pale.Size, pale.CFrame, pale.Color, pale.Material = "PaleFall", V(330, 260, 1), w.Space * CF(HIGH + V(0, 124, -112)), RGB(74, 108, 126), Enum.Material.Neon
+	pale.Anchored, pale.CanCollide, pale.CanQuery, pale.CanTouch, pale.CastShadow = true, false, false, false, false
+	shine.Face, shine.LightInfluence, shine.Brightness, shine.CanvasSize, shine.Parent = Enum.NormalId.Back, 0, 1.3, Vector2.new(512, 512), pale
+	veil.BackgroundTransparency, veil.Image, veil.ImageColor3, veil.ImageTransparency, veil.Size, veil.Parent = 1, TX.glow or "", RGB(232, 248, 255), 0.25, UDim2.fromScale(1, 1), shine
+	table.insert(S.home, pale)
+	pale.Parent = w.Folder
+	-- cold that lies on the floor and creeps toward us
+	S.cold = {}
+	for i, q in { { -40, 26, 62, 0.05 }, { 24, 20, 46, -0.07 }, { 74, 11, 26, 0.09 } } do -- z, how high its middle lies, how high it is, how fast
+		S.cold[i] = Stage.Mist(w, { High = q[3], Color = RGB(150, 190, 220), Speed = q[4], Tile = 3 * q[3], Glow = 0.2, Tex = "vfx_fog" })
+		S.cold[i].At(HIGH + V(-210, q[2], q[1]), HIGH + V(210, q[2], q[1]), 2)
+	end
 	S.water = {}
-	for i = 1, if few then 9 else 15 do
-		local u = (i - 0.5) / (if few then 9 else 15) * 2 - 1
-		local wide = i % 3 == 0
-		local r = Stage.Stream(w, { Tex = if wide then Stage.SPRAY else Stage.FAR, Tile = if wide then 120 else 220, Speed = 1.3 + 0.3 * (i % 4), W0 = 44, W1 = 52, Segments = 6, Glow = 0.6, Color = ColorSequence.new(RGB(224, 246, 255), RGB(110, 190, 236)), Fade = { 0, 0.5, 0.3, 0.35, 0.8, 0.45, 1, 1 } })
-		local a = HIGH + V(152 * u, 214, -104 - 8 * (i % 3))
-		r.At(a, a - UP * 70, a - UP * 150, a - UP * 226)
+	for i = 1, if few then 6 else 9 do -- broad quiet strands that run down before it
+		local r = Stage.Stream(w, { Tex = Stage.SPRAY, Tile = 190, Speed = 0.9 + 0.2 * (i % 3), W0 = 62, W1 = 70, Segments = 6, Glow = 0.5, Color = if i % 2 == 0 then RGB(236, 250, 255) else RGB(120, 178, 214), Fade = { 0, 0.6, 0.3, 0.5, 0.8, 0.6, 1, 1 } })
+		local a = HIGH + V((i - 0.5) / (if few then 6 else 9) * 300 - 150, 250, -106 + 2 * (i % 2))
+		r.At(a, a - UP * 80, a - UP * 170, a - UP * 250)
 		S.water[i] = r
 	end
-	S.mist7 = Stage.Mist(w, { High = 70, Color = RGB(150, 206, 236), Speed = 0.05, Tile = 260, Glow = 0.3 })
-	S.mist7.At(HIGH + V(-190, 20, -92), HIGH + V(190, 20, -92), 4)
 	-- how dark its body is: what passes behind the ice is only an outline
 	local dark, body = nil, {}
+	S.ice = {} -- the ice of its crowns, by itself
 	for _, j in w.boss.order do
 		for _, p in ipairs(w.boss.list[j]) do
 			if p.Name:find("_P__", 1, true) then
 				table.insert(body, p)
+			elseif p.Name:find("_Crown__", 1, true) then
+				table.insert(S.ice, p)
 			end
 		end
 	end
@@ -237,7 +240,7 @@ local X = Stage.New({
 	Gape = 24,
 	Maw = V(0, -6, -6),
 	Stroke = { From = V(6, 400, -150), To = { "Crown", "CrownR", "CrownL" } },
-	Home = { At = V(5, -3, -2), Turn = 0, Him = V(-30, 9.6, 70), HimTurn = -18 },
+	Home = { At = V(0, -62, -6), Turn = 0, Scale = 1.7, Him = V(31, 9.6, 70), HimTurn = 20 },
 	Poses = {
 		rise = { Neck = { 4 }, Head = { 4 }, Jaw = { 2 }, HeadL = { 4 }, JawL = { -16 }, HeadR = { -4 }, JawR = { 4 } },
 		struck = { Neck = { 10 }, Head = { 10 }, Jaw = { 0 }, HeadL = { 6, 0, -4 }, JawL = { -14 }, NeckR = { -2 }, HeadR = { 4 }, JawR = { 2 } },
@@ -290,7 +293,7 @@ local X = Stage.New({
 			end, Mm = { 18, 18.5 }, Hand = 0.2, Ease = "InOut" },
 			-- before the ice
 			{ Cam = { INSIDE + V(-13, 7, 47), INSIDE + V(-8, 7.6, 38) }, Look = { INSIDE + V(2, 28, 0), INSIDE + V(0, 30, 0) }, Mm = { 19, 20 }, Hand = 0.22, Ease = "Out" },
-			{ Cam = { V(-6, 3, 40), V(-5, 3.4, 26) }, Look = { V(4, 46, -84), V(5, 60, -84) }, Mm = { 18.5, 18.5 }, Hand = 0.45, Ease = "Out" },
+			{ Cam = { V(-7, 2.2, 12), V(-4, 2.2, -4) }, Look = { V(4, 34, -84), V(6, 42, -84) }, Mm = { 18.5, 19 }, Hand = 0.45, Ease = "Out" },
 		}
 	end,
 
@@ -321,7 +324,7 @@ local X = Stage.New({
 		end })
 		sound(K.burst + 0.03, "GlassCrash", 0.45, 0.6)
 		cue(K.rise, { Sfx = "SnowBurst", Opts = { Volume = 0.6, Pitch = 0.6 }, Shake = { 1.2, 0.8 }, Do = function()
-			chunks(FALL + V(0, 40, 20), 30, 40, V(0, 0.5, 1), 66, { 2, 8 }, 1.6)
+			chunks(FALL + V(0, 40, 20), 12, 36, V(0, 0.5, 1), 60, { 2, 6 }, 1.4)
 		end })
 		for i = 1, 3 do
 			local at = comes(K, i)
@@ -338,7 +341,7 @@ local X = Stage.New({
 		elseif shot == 4 then
 			return CF(INSIDE + V(15, 0, 14 + 9 * smooth(span(T, K.near + 0.4, K.near + 1)))), INSIDE + V(0, 34, -10)
 		elseif shot >= 5 then
-			return CF(24, 0, -14), COMES + V(0, 80, 0)
+			return CF(24, 0, -44), COMES + V(0, 80, 0)
 		end
 		return nil
 	end,
@@ -373,7 +376,7 @@ local X = Stage.New({
 			end
 		end
 		w.Show({ S.lit }, shot == 3)
-		S.lit.CFrame = w.Space * CF(FALL + V(0, 78, -74))
+		S.lit.CFrame = w.Space * CF(FALL + V(0, 78, -113))
 		S.glow.ImageTransparency = 0.75 - 0.6 * smooth(span(T, K.light, K.light + 0.4))
 		-- the ice before us: three cracks that run until they meet
 		local whole = shot == 4 and T < K.burst
@@ -413,7 +416,9 @@ local X = Stage.New({
 		for _, r in S.water do
 			r.x.Enabled = shot == 7
 		end
-		S.mist7.Show(if shot == 7 then 0.7 else 0)
+		for i, m in S.cold do
+			m.Show(if shot == 7 then 0.9 - 0.15 * i else 0)
+		end
 	end,
 
 	Late = function(w, T, shot, K)
@@ -429,16 +434,16 @@ local X = Stage.New({
 					seen[n .. t] = on or nil
 				end
 				if on then
-					hang(boss, t, w.Space * at, if t == "L" then -14 else 4, 1.4)
+					hang(boss, t, w.Space * at, if t == "L" then -14 else 4, 2.1)
 				else
 					away(boss, t)
 				end
 			end
 			local a, b = span(T, K.light + 0.1, K.light + 1.05), span(T, K.light + 0.72, K.light + 1.6)
 			local c = smooth(span(T, K.light + 1.3, K.light + 1.95))
-			pass("R", a, CF(FALL + V(-84 + 168 * a, 32 + 5 * math.sin(3 * a), -30)) * ANG(0, -PI / 2 - 0.35, 0))
-			pass("L", b, CF(FALL + V(86 - 172 * b, 72 - 5 * math.sin(3 * b), -34)) * ANG(0, PI / 2 + 0.35, 0))
-			pass("", if c > 0 then 0.5 else 0, CF(FALL + V(0, 30 + 46 * c, -46 + 14 * c)) * ANG(0, PI, 0) * Stage.Turn({ 14 - 6 * c }))
+			pass("R", a, CF(FALL + V(-104 + 208 * a, 34 + 6 * math.sin(3 * a), -52)) * ANG(0, -PI / 2 - 0.35, 0))
+			pass("L", b, CF(FALL + V(108 - 216 * b, 66 - 6 * math.sin(3 * b), -54)) * ANG(0, PI / 2 + 0.35, 0))
+			pass("", if c > 0 then 0.5 else 0, CF(FALL + V(0, 14 + 46 * c, -88 + 16 * c)) * ANG(0, PI, 0) * Stage.Turn({ 14 - 6 * c }))
 			boss.Only(seen)
 			w.lit = { 1, 0.3, 0.3 }
 		elseif shot == 4 then -- an eye behind the ice: it comes in from the right, stands still, and then it comes through
@@ -468,6 +473,12 @@ function X.Late(w, film)
 			if S.near ~= k then
 				S.near = k
 				S.shade(RGB(254, 254, 254):Lerp(RGB(104, 128, 166), k))
+			end
+			local home = w.shot == 7 -- there it stands dark before the light; only its crowns are white, and their light is warm
+			tint(S.ice, WHITE)
+			if home then
+				S.shade(RGB(78, 98, 142))
+				tint(boss.crown, RGB(255, 170, 126))
 			end
 		end
 		return

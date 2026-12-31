@@ -186,15 +186,15 @@
      "glow": false
     },
     "FrozenHydraBody_P__Head": {
-     "tris": 1314,
+     "tris": 1008,
      "centre": [
       0.0,
-      93.4023,
+      87.2958,
       -11.8491
      ],
      "size": [
-      34.9172,
-      58.7094,
+      34.3929,
+      46.4964,
       39.8644
      ],
      "glow": false
@@ -242,15 +242,15 @@
      "glow": true
     },
     "FrozenHydraBody_P__HeadL": {
-     "tris": 1182,
+     "tris": 698,
      "centre": [
-      -39.192,
-      79.9604,
+      -38.5532,
+      71.8489,
       -10.853
      ],
      "size": [
-      33.9543,
-      40.3812,
+      26.414,
+      24.1581,
       40.7615
      ],
      "glow": false
@@ -298,15 +298,15 @@
      "glow": true
     },
     "FrozenHydraBody_P__HeadR": {
-     "tris": 1242,
+     "tris": 871,
      "centre": [
       33.8631,
-      48.2056,
+      42.6412,
       -40.7706
      ],
      "size": [
       28.6609,
-      39.5946,
+      28.4658,
       37.621
      ],
      "glow": false
@@ -997,6 +997,20 @@
      ],
      "glow": false
     },
+    "FrozenHydraBody_Crown__Head": {
+     "tris": 306,
+     "centre": [
+      0.0,
+      109.1396,
+      -7.4193
+     ],
+     "size": [
+      34.9172,
+      27.2348,
+      17.4856
+     ],
+     "glow": false
+    },
     "FrozenHydraBody_Mk__Head__Crown": {
      "tris": 4,
      "centre": [
@@ -1011,6 +1025,20 @@
      ],
      "glow": false
     },
+    "FrozenHydraBody_Crown__HeadL": {
+     "tris": 484,
+     "centre": [
+      -39.192,
+      86.6766,
+      -10.3306
+     ],
+     "size": [
+      33.9543,
+      26.9488,
+      38.2502
+     ],
+     "glow": false
+    },
     "FrozenHydraBody_Mk__HeadL__CrownL": {
      "tris": 4,
      "centre": [
@@ -1022,6 +1050,20 @@
       0.1,
       0.1,
       0.1
+     ],
+     "glow": false
+    },
+    "FrozenHydraBody_Crown__HeadR": {
+     "tris": 371,
+     "centre": [
+      33.5266,
+      58.6808,
+      -33.4425
+     ],
+     "size": [
+      27.865,
+      18.6442,
+      21.2566
      ],
      "glow": false
     },
@@ -1106,59 +1148,59 @@
   "FrozenHydraCliff": {
    "parts": {
     "FrozenHydraCliff": {
-     "tris": 3986,
+     "tris": 268,
      "centre": [
       -25.0,
-      110.0,
+      107.5,
       -5.0
      ],
      "size": [
       70.0,
-      240.0,
+      235.0,
       270.0
      ],
      "glow": false
     }
    },
-   "tris": 3986
+   "tris": 268
   },
   "FrozenHydraFall": {
    "parts": {
     "FrozenHydraFall": {
-     "tris": 2386,
+     "tris": 1194,
      "centre": [
       0.0,
-      96.0,
-      -30.0
+      88.0,
+      -50.0
      ],
      "size": [
       224.0,
-      200.0,
-      108.0
+      184.0,
+      148.0
      ],
      "glow": false
     },
     "FrozenHydraFall_Pane": {
-     "tris": 376,
+     "tris": 156,
      "centre": [
       0.0,
-      72.0,
+      78.0,
       0.0
      ],
      "size": [
-      104.0,
-      152.0,
+      112.0,
+      164.0,
       8.0
      ],
      "glow": false
     }
    },
-   "tris": 2762
+   "tris": 1350
   },
   "FrozenHydraPool": {
    "parts": {
     "FrozenHydraPool": {
-     "tris": 1678,
+     "tris": 1252,
      "centre": [
       0.0,
       3.75,
@@ -1173,7 +1215,7 @@
      "stud": "painted"
     }
    },
-   "tris": 1678
+   "tris": 1252
   },
   "FrozenHydraStump": {
    "parts": {
@@ -1459,74 +1501,60 @@
   "FrozenHydraHall": {
    "parts": {
     "FrozenHydraHall": {
-     "tris": 6508,
+     "tris": 210,
      "centre": [
       0.0,
-      10.0,
+      -2.5,
       20.0
      ],
      "size": [
-      360.0,
-      40.0,
+      400.0,
+      15.0,
       280.0
      ],
      "glow": false,
      "stud": "painted"
     }
    },
-   "tris": 6508
+   "tris": 210
   },
   "FrozenHydraPier": {
    "parts": {
     "FrozenHydraPier": {
-     "tris": 1706,
+     "tris": 74,
      "centre": [
       0.0,
-      86.0,
+      150.0,
       0.0
      ],
      "size": [
-      56.0,
-      172.0,
-      56.0
+      60.0,
+      300.0,
+      60.0
      ],
      "glow": false
-    },
-    "FrozenHydraPier_GlowVein": {
-     "tris": 12,
-     "centre": [
-      0.0,
-      84.0,
-      4.4
-     ],
-     "size": [
-      8.0,
-      64.0,
-      4.0
-     ],
-     "glow": true
     }
    },
-   "tris": 1718
+   "tris": 74
   },
   "FrozenHydraMouth": {
    "parts": {
     "FrozenHydraMouth": {
-     "tris": 3426,
+     "tris": 122,
      "centre": [
       0.0,
-      100.0,
+      200.0,
       0.0
      ],
      "size": [
+      600.0,
       400.0,
-      210.0,
       40.0
      ],
      "glow": false
     }
    },
-   "tris": 3426
+   "tris": 122
   },
   "FrozenHydraChain": {
    "parts": {
