@@ -2,6 +2,8 @@
 
 For the chat that does the publishing side. Another chat (the "test chat") is still running the big test in Studio and fixes the code. This file says what is done, what is still open, and who touches what.
 
+> **31 December, about 09:30, game chat: version 2091 is not the last one.** The user asked for more: arrows that show the way in the flights and a larger map of the flight; the training with one bar to the next section and new light; a clearer Sky Tree; the reveals from Legendary up seen from below, as the boss entrances are; the fall from the sky with the light and the lens of the pick. The trailer shows several of these (flights, fall, reveals). Please do not upload it before this note names the new version and the new clips.
+
 ## The game
 - Folder `C:\Users\kgsat\Documents\Roblox\Games\Constellation`, branch `main`, public repo `github.com/kg-sato/Constellations`. Read its `CLAUDE.md` first.
 - Live place: cloud place `85351115603442` (Team Create). On the site it is still called "Constellation", has no description, no icon, and is not public.
