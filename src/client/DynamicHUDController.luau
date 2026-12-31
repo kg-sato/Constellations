@@ -369,17 +369,16 @@ local function buildStamina(parent)
 	el.StStroke.Transparency = 1 -- Day 17 (owner: "the bar shouldnt have the black border"): outline only as the low pulse
 	el.StPulse = TweenService:Create(el.StStroke, TweenInfo.new(0.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Color = C.Red })
 	table.insert(flightGroups, g)
-	-- Day 21: three "+$N" ring-pay labels taken in turn (DynamicHUD.RingPay); CanvasGroups so one fade covers all of it,
-	-- higher than their line so the light round the letters is not cut. 2026-12-22: the lines ride along over the bar; each
-	-- used to stay where the bar had been, so they slid off it and over one another
+	-- Day 21: the "+$N" of a ring (DynamicHUD.RingPay); a CanvasGroup so one fade covers all of it, higher than its line so the light round the
+	-- letters is not cut. It rides along over the bar
 	el.Pays = UITheme.cluster(parent, "RingPays", nil, nil, 4) -- under the section pill (5): on a phone they rose over its words
-	el.Pay, el.PayNext = {}, 1
-	for i = 1, 3 do
-		local pg = UITheme.cluster(el.Pays, "RingPay" .. i, nil, nil, 12, true)
+	do
+		local pg = UITheme.cluster(el.Pays, "RingPay", nil, nil, 12, true)
 		pg.Size = UDim2.fromScale(4.6, 1.7)
+		pg.Position = UDim2.fromScale(0.5, 0.5)
 		pg.Visible = false
 		local pl = UITheme.label(pg, { Name = "Text", Text = "", Color = C.EquippedLime, Size = UDim2.fromScale(1, 1 / 1.7), ZIndex = 13, Glow = true })
-		table.insert(el.Pay, { Group = pg, Label = pl })
+		el.Pay = { Group = pg, Label = pl }
 	end
 end
 
@@ -735,49 +734,31 @@ function DynamicHUD.Init(ctx)
 end
 
 -- Day 21 (owner: "make sure players are being rewarded for hitting the golden rings"): "+$N" rises from the top of
--- the stamina bar and fades (fade only with ReducedMotion); FlightClient calls it with the Money FlightServer paid.
+-- the stamina bar and fades; FlightClient calls it with the Money FlightServer paid.
 -- 2026-12-25: streak = rings taken in a row ("x5  +$N"); luck = a luck pickup, in place of the money ("+1x LUCK").
 local LUCK = Color3.fromRGB(214, 178, 255)
-local LINE = 1.12 -- from one line to the next, in lines: their outlines stay apart
+-- 2026-12-31 (owner: "too many things going on"): one line that counts up where it stands (three rose over one another before). A luck
+-- pickup is rare: it keeps the line for LUCK_STAYS seconds, the rings' money goes on counting at the bottom left.
+local LUCK_STAYS, luckUntil = 0.7, 0
 function DynamicHUD.RingPay(amount, streak, luck)
-	local pay = el.Pay
-	if not pay or not flightShown or not el.StHolder.Visible then
+	local p, now = el.Pay, os.clock()
+	if not p or not flightShown or not el.StHolder.Visible or (not luck and now < luckUntil) then
 		return
 	end
-	local n = el.PayNext
-	local p = pay[n]
-	el.PayNext = n % #pay + 1
-	local g, from = p.Group, UDim2.fromScale(0.5, 0.5)
+	luckUntil = if luck then now + LUCK_STAYS else 0
+	local g = p.Group
 	p.Label.Text = if luck then "+1x LUCK"
 		else (if (streak or 0) >= 2 then "x" .. streak .. "  " else "") .. "+$" .. UITheme.fmtShort(amount)
 	p.Label.TextColor3 = if luck then LUCK elseif (streak or 0) >= 2 then C.Gold else C.EquippedLime
-	g.Position = from
-	g.GroupTransparency = 0
-	g.Visible = true
-	if p.Move then
-		p.Move:Cancel()
+	if p.Fade then
 		p.Fade:Cancel()
 	end
-	local still = UITheme.Motion and UITheme.Motion.reduced
-	local room = (el.Pays.AbsolutePosition.Y - el.ArrivalBody.AbsolutePosition.Y - el.ArrivalBody.AbsoluteSize.Y) / math.max(el.Pays.AbsoluteSize.Y, 1) -- lines up to the section pill's foot
-	local rise = if still then 0 else math.clamp(room, 0, 1.2)
-	for i = 1, #pay - 1 do -- the ones before it make room: each a line above the one that came after it
-		local o = pay[(n - 1 - i) % #pay + 1]
-		if o.Move then
-			o.Move:Cancel()
-			local up = rise + LINE * i
-			o.Group.Position = from - UDim2.fromScale(0, math.max(from.Y.Scale - o.Group.Position.Y.Scale, LINE * i)) -- at once, or the new line comes up under it
-			o.Group.Visible = o.Group.Visible and up <= room -- high on a phone's screen there is no room for it
-			o.Move = TweenService:Create(o.Group, TweenInfo.new(if still then 0 else 0.9, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = from - UDim2.fromScale(0, up) })
-			o.Move:Play()
-		end
-	end
-	p.Move = TweenService:Create(g, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = from - UDim2.fromScale(0, rise) })
-	p.Fade = TweenService:Create(g, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.4), { GroupTransparency = 1 })
-	p.Move:Play()
+	g.GroupTransparency = 0
+	g.Visible = true
+	p.Fade = TweenService:Create(g, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.8), { GroupTransparency = 1 })
 	p.Fade:Play()
-	if not still then
-		UITheme.pop(p.Label, 0.6, 0.2)
+	if not (UITheme.Motion and UITheme.Motion.reduced) then
+		UITheme.pop(p.Label, 0.85, 0.15)
 	end
 end
 

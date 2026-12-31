@@ -32,6 +32,8 @@
 -- 2026-12-27 (owner: "half opacity particles ... make sure those arent there ... so its not just clutter"): nothing in a section is
 -- see-through any more. Haze puffs, sky beams, wind ribbons and the big see-through hoops are gone; what is left are solid pieces
 -- that grow in and shrink away.
+-- 2026-12-31 (owner: "too many things going on"): one layer of ambience a section and a third of its pieces, farther off (SIGN, THIRD), half the pieces
+-- of the bursts, a tenth of the speed lines, no air specks. The decor's part of it is WorldBuilder/Calm, the haze's ZonesConfig (HAZE).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -99,8 +101,6 @@ local deepHolder: BasePart? = nil -- Day 8: big sparse sprites 230 studs ahead, 
 local starEmitter: ParticleEmitter? = nil
 local flashImg: ImageLabel? = nil
 local sheetEmitter: ParticleEmitter? = nil -- Day 8: flipbook sheet lightning in the far Z3 cloud bank
-local airEmitters: { ParticleEmitter } = {} -- Day 8: air specks rushing past at high speed
-local airRate = 0
 -- Day 8 layered bursts (FXKit.burst, built in Init only when their textures are uploaded; nil = the Day 3 burst runs)
 local rich: { [string]: any } = {}
 local fxBudget: any = nil -- FXKit budget shared by every corridor burst
@@ -706,7 +706,7 @@ local function gateShatter(zoneId: number, first: boolean?)
 			return
 		end
 		ride.layers[1].e.Color = ColorSequence.new(secondColor(zone))
-		playRich("GateRide", ride.part.CFrame, zone.Colors.Accent)
+		playRich("GateRide", ride.part.CFrame, zone.Colors.Accent, 0.5)
 		if run then -- a short light where he is a tenth of a second from now
 			FXKit.pulse(CorridorMath.worldPos(zone.StartS + 0.1 * run.MaxSpeed, run.Ox, run.Oy), zone.Colors.Accent, 50, 0.25)
 		end
@@ -981,14 +981,14 @@ local function onPickup(item: any)
 	-- so a ring's gold never repaints a pickup's colour mid-flight
 	-- Day 12 (V2): a ring through the ring's own plane, lines shot past, an FOV tick and a 0.6 s boost for the speed
 	-- lines and wing trails (State.Boost). The third ring inside 2.5 s and on burns hotter and bigger.
-	local scale = 1
+	local scale = 0.5 -- of the pieces of its burst (2026-12-31: half, so that the next ring is seen through it)
 	if item.Kind == "Ring" then
 		local now = os.clock()
 		local alone = now - lastRingAt > 0.6
 		ringChain = if now - lastRingAt < 2.5 then ringChain + 1 else 1
 		lastRingAt = now
 		if ringChain >= 3 then
-			scale, color = 1.12, GOLD:Lerp(PALE_GOLD, 0.4)
+			scale, color = 0.6, GOLD:Lerp(PALE_GOLD, 0.4)
 		end
 		if State.FilmAlone or Players.LocalPlayer:GetAttribute("FilmName") then -- a film's picture has no room for it
 			return
@@ -996,7 +996,7 @@ local function onPickup(item: any)
 		State.Boost = now
 		if runOn and not reduced() then
 			for _, e in speedEmitters do -- a burst of lines with the boost
-				e:Emit(3)
+				e:Emit(1)
 			end
 		end
 		playRich("RingPlane", CorridorMath.frameAt(item.S, item.Ox, item.Oy) * CFrame.Angles(math.rad(90), 0, 0), color, scale)
@@ -1041,7 +1041,18 @@ local function onZone(zoneId: number, first: boolean?)
 	end
 	local fs = State.FlightState
 	if zone and fs ~= "Revealing" and fs ~= "Hub" then
-		LightingFx.TweenTo(zone.Lighting, 0.2) -- with its sky, behind the gate's splinters: over 1.2 s the old section's haze lay on the new one like a pink sheet
+		local air = zone.Air
+		if runOn and zoneId > 1 and not first then
+			-- the haze takes its colour from the sky, and the engine needs over half a second to light the world by a new one: thinner at the gate, then it closes
+			air = table.clone(air)
+			air.AtmosphereDensity = 0.26
+			task.delay(0.35, function()
+				if runOn and ambZone == zoneId and not Players.LocalPlayer:GetAttribute("FilmName") then
+					LightingFx.TweenTo(zone.Air, 0.6)
+				end
+			end)
+		end
+		LightingFx.TweenTo(air, 0.2) -- with its sky, behind the gate's splinters: over 1.2 s the old section's haze lay on the new one like a pink sheet
 		if eventSkyMod then
 			-- the section's own skybox, grade and clock at once, behind the gate's splinters (EventSky's own flash hid the way in
 			-- white for half a second); the first time Cine/HorizonFilm covers the swap
@@ -1204,16 +1215,7 @@ local function step(dt: number)
 				e.Enabled = State.FlightState == "Flying"
 			end
 		end
-		setSpeedRate(if flying then math.floor((4 + 16 * k) * (if boosted then 2 else 1)) else 0)
-		-- Day 8: air specks only past ~150 s/s (k 0.45), up to 13 / s per emitter at the cap
-		local air = if flying and k > 0.45 then math.floor(4 + 18 * (k - 0.45)) else 0
-		if air ~= airRate then
-			airRate = air
-			for _, e in airEmitters do
-				e.Rate = air
-				e.Enabled = air > 0
-			end
-		end
+		setSpeedRate(if flying then (0.6 + 1.6 * k) * (if boosted then 1.5 else 1) else 0) -- 2026-12-31: a tenth of the lines there were, and no air specks
 		if cam and ambZone > 0 then
 			local ah, fh = ambHolder, farHolder
 			if ah then
@@ -1421,29 +1423,6 @@ function M.Init(c: any)
 		}))
 	end
 
-	-- Day 8: air specks, tiny hot dots whipping past close to the lens once the run is past ~150 s/s
-	if T.ember then
-		for _, off in { Vector3.new(12, -6, 8), Vector3.new(-12, 7, 8), Vector3.new(4, -10, 8) } do
-			local a = Instance.new("Attachment")
-			a.Position = off
-			a.Parent = holder
-			table.insert(airEmitters, FXKit.emitter(a, {
-				tex = T.ember,
-				life = NumberRange.new(0.18, 0.3),
-				size = FXKit.seq({ 0.22, 0.12 }, 0.4),
-				alpha = FXKit.seqT({ 0, 1, 0.2, 0.35, 1, 1 }),
-				color = ColorSequence.new(Color3.fromRGB(240, 250, 255)),
-				speed = NumberRange.new(170, 230),
-				spread = Vector2.new(30, 30),
-				dir = Enum.NormalId.Back,
-				orient = Enum.ParticleOrientation.VelocityParallel,
-				squash = NumberSequence.new(2),
-				rot = NumberRange.new(90),
-				light = 1,
-			}))
-		end
-	end
-
 	-- zone ambience: a world-aligned 120 x 70 x 120 box 50 studs ahead of the camera (particles stay in world space, so
 	-- flying through them gives the parallax); one far holder for shooting stars and sheet lightning
 	-- Day 8: a deep 360 x 140 x 360 box 230 studs ahead carries big, sparse, faint sprites (haze, far petals, nebula
@@ -1460,6 +1439,9 @@ function M.Init(c: any)
 	-- after the older rows (day18Looks below), and `amb` drops the older rows of those sections: a section shows its
 	-- Day 18 look or, while an id is nil, exactly what it showed before
 	local d18: { [number]: boolean } = {
+		[1] = T.petalFb ~= nil,
+		[2] = T.twinkle ~= nil,
+		[3] = T.rain ~= nil,
 		[4] = (T.cubes and T.twinkle) ~= nil,
 		[5] = (T.cubes and T.twinkle) ~= nil,
 		[6] = T.star4 ~= nil,
@@ -1475,8 +1457,12 @@ function M.Init(c: any)
 		[16] = (T.shard and T.twinkle) ~= nil,
 	}
 	local d18On = false -- true while day18Looks itself builds
+	-- 2026-12-31 (owner: "the flying areas has currently too many things going on"): of a section's layers only the one a child would name is left
+	-- (its picture here), a third of its pieces
+	local SIGN: { [number]: string? } = { T.petalFb, T.twinkle, T.rain, T.cubes, T.cubes, T.star4, T.cubes, T.cubes, T.cubestreak, T.cubes, T.cubefeather, T.star4, T.gear, T.petalFb, T.bubble, T.shard }
+	local THIRD = 0.34
 	local function amb(zoneId: number, motion: boolean, rate: number, props: { [string]: any }, host: BasePart?, rr: number?, pre: number?)
-		if d18[zoneId] and not d18On then
+		if d18[zoneId] and (not d18On or props.Texture ~= SIGN[zoneId]) then
 			return
 		end
 		props.Shape = Enum.ParticleEmitterShape.Box
@@ -1986,11 +1972,11 @@ function M.Init(c: any)
 			p.Anchored = false -- from here the weld carries it whenever step() moves the box
 			return p
 		end
-		-- the near four reach from 28 to 118 studs from the camera: closer than that they are off the screen's edge
-		local sT = slab("AmbienceT", 0, 45, 23, Vector3.new(208, 30, 90))
-		local sB = slab("AmbienceB", 0, -47, 23, Vector3.new(208, 30, 90))
-		local sL = slab("AmbienceL", -70, -1, 23, Vector3.new(68, 62, 90))
-		local sR = slab("AmbienceR", 70, -1, 23, Vector3.new(68, 62, 90))
+		-- 2026-12-31: 75 to 165 (28 to 118 before), and none within 52 studs of the flyer's line: nothing right before the lens or in the middle
+		local sT = slab("AmbienceT", 0, 60, 70, Vector3.new(230, 30, 90))
+		local sB = slab("AmbienceB", 0, -62, 70, Vector3.new(230, 30, 90))
+		local sL = slab("AmbienceL", -86, -1, 70, Vector3.new(68, 90, 90))
+		local sR = slab("AmbienceR", 86, -1, 70, Vector3.new(68, 90, 90))
 		local fL = slab("AmbienceFarL", -190, 40, 240, Vector3.new(180, 180, 200)) -- 190 to 390 studs from the camera
 		local fR = slab("AmbienceFarR", 190, 40, 240, Vector3.new(180, 180, 200))
 		local ALL, SIDES, UPPER, LOWER, CAPS, FAR = { sT, sB, sL, sR }, { sL, sR }, { sT, sL, sR }, { sB, sL, sR }, { sT, sB }, { fL, fR }
@@ -2011,7 +1997,7 @@ function M.Init(c: any)
 			end
 			local life = props.Lifetime :: NumberRange
 			for _, h in hosts do
-				local r = rate * h.Size.X * h.Size.Y * h.Size.Z / total
+				local r = THIRD * rate * h.Size.X * h.Size.Y * h.Size.Z / total
 				amb(zoneId, motion, r, props, h, if motion then 0 else r * (calm or 0.5), if pre then math.floor(r * (life.Min + life.Max) * 0.5 * pre + 0.5) else nil)
 			end
 		end
@@ -2045,6 +2031,21 @@ function M.Init(c: any)
 				Acceleration = accel,
 				Rotation = NR(0, 360), RotSpeed = NR(-50, 50),
 			}, 0.4, 0.4)
+		end
+
+		if d18[1] then -- Breeze Valley: blossom on the wind
+			petals(1, ALL, 26, ColorSequence.new(RGB(255, 190, 220), RGB(255, 228, 238)), 0.3, 4.4, 14, V3(1.5, -3, 0))
+		end
+		if d18[2] then -- Rainbow Cloudlands: pastel sparkles
+			glints(2, ALL, 30, cs(RGB(255, 170, 225), RGB(200, 170, 255), RGB(150, 220, 255)), 4.5, 1)
+		end
+		if d18[3] then -- Thunder Spire: rain (its lightning: ambienceEvent)
+			lane(3, SIDES, true, 90, {
+				Texture = T.rain, Color = ColorSequence.new(RGB(190, 215, 255), RGB(230, 240, 255)), LightEmission = 0.4,
+				Size = seqK({ 3.4, 3 }, 0.3), Squash = NumberSequence.new(1.6),
+				Orientation = VPAR, Rotation = NR(90), -- the drop's head is at the bottom
+				Lifetime = NR(0.7, 1), Speed = NR(72, 90), SpreadAngle = V2(4, 4), EmissionDirection = N.Bottom,
+			}, nil, 0.4)
 		end
 
 		-- 2026-12-26: sections 4 to 12 shared the same drifting sparkles; each now has one thing a child can name. Particles a
@@ -2097,16 +2098,16 @@ function M.Init(c: any)
 				starEmitter.Parent = slab("AmbienceSky", 110, 150, 270, V3(140, 50, 40))
 			end
 		end
-		if d18[6] then -- Zodiac Nebula: gold stars that stay in their place and twinkle
+		if d18[6] then -- Zodiac Nebula: pale stars that stay in their place and twinkle
 			lane(6, ALL, false, 15, {
-				Texture = T.star4, Color = ColorSequence.new(RGB(255, 196, 40), RGB(255, 222, 90)), LightEmission = 0.35, -- on violet more glow turns gold to pink
-				Size = seqK({ 0, 13, 4, 13, 4, 12, 0 }, 0.3), -- big, small, big
+				Texture = T.star4, Color = ColorSequence.new(RGB(214, 190, 255), RGB(240, 226, 255)), LightEmission = 0.35, -- (gold until 2026-12-31: gold is for the rings)
+				Size = seqK({ 0, 9, 3, 9, 3, 8, 0 }, 0.3), -- big, small, big
 				Lifetime = NR(2.2, 3),
 				Speed = NR(0.5, 2), SpreadAngle = V2(180, 180),
 				Rotation = NR(-8, 8),
 			}, 0.5, 0.45)
 			lane(6, FAR, false, 2, {
-				Texture = T.star4, Color = ColorSequence.new(RGB(255, 206, 60)), LightEmission = 0.35,
+				Texture = T.star4, Color = ColorSequence.new(RGB(214, 190, 255)), LightEmission = 0.35,
 				Size = seqK({ 0, 30, 10, 30, 0 }, 0.3),
 				Lifetime = NR(2.4, 3.2),
 				Speed = NR(0.5, 2), SpreadAngle = V2(180, 180),
@@ -2182,10 +2183,10 @@ function M.Init(c: any)
 			}, nil, 0.4)
 			glints(10, { sL, sT, sB }, 6, cs(RGB(170, 120, 255), RGB(255, 255, 255)), 2.4, 1, RT * 8)
 		end
-		if d18[11] then -- Mount Olympus: golden feathers sailing down
+		if d18[11] then -- Mount Olympus: white feathers sailing down
 			local function feathers(hosts: { BasePart }, rate: number, dir: Enum.NormalId, s0: number, s1: number)
 				lane(11, hosts, false, rate, {
-					Texture = T.cubefeather, Color = ColorSequence.new(RGB(255, 176, 30), RGB(255, 200, 60)), LightEmission = 0, -- white marble behind: colour, not glow
+					Texture = T.cubefeather, Color = ColorSequence.new(RGB(214, 228, 255), RGB(244, 248, 255)), LightEmission = 0, -- (gold until 2026-12-31: a golden feather is a pick-up)
 					Size = seqK({ 7.5, 7.5 }, 0.3), -- small enough that rings and storm clouds stay easy to see
 					Lifetime = NR(2.4, 3.2),
 					Speed = NR(s0, s1), SpreadAngle = V2(25, 25), EmissionDirection = dir,
@@ -2541,7 +2542,7 @@ function M.Init(c: any)
 			local z = tonumber(workspace:GetAttribute("QASection"))
 			local zone = if z then ZonesConfig.Get(z) else nil
 			if zone then
-				LightingFx.TweenTo(zone.Lighting, 0)
+				LightingFx.TweenTo(zone.Air, 0)
 				if eventSkyMod then
 					eventSkyMod.SetSection(z, true)
 				end

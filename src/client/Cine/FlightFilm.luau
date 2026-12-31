@@ -139,7 +139,7 @@ function FlightFilm.Light(values, seconds)
 end
 
 function FlightFilm.Day(zone, seconds, exposure, bloom)
-	local own = if zone > 0 then ZonesConfig.Get(zone).Lighting else ctx.Get("CorridorVFXClient").HubLight()
+	local own = if zone > 0 then ZonesConfig.Get(zone).Air else ctx.Get("CorridorVFXClient").HubLight()
 	local t = table.clone(own or {})
 	t.ExposureCompensation = (t.ExposureCompensation or 0) + (exposure or 0)
 	t.Bloom = bloom

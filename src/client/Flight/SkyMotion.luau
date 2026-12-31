@@ -77,7 +77,7 @@ local function build(folder: Folder)
 		d.Transparency = 1
 		d.Size = Vector3.one * DOME
 		stars = FXKit.emitter(d, {
-			tex = tw, life = NumberRange.new(1.6, 2.8), size = FXKit.seq({ 0, 15, 0 }, 0.4), alpha = FXKit.fade(0.1, 0.3, 0.6), rate = 26,
+			tex = tw, life = NumberRange.new(1.6, 2.8), size = FXKit.seq({ 0, 15, 0 }, 0.4), alpha = FXKit.fade(0.1, 0.3, 0.6), rate = 10,
 			book = "loop", fps = NumberRange.new(8, 14), rot = NumberRange.new(0), locked = true, name = "Twinkle",
 			shape = Enum.ParticleEmitterShape.Sphere, style = Enum.ParticleEmitterShapeStyle.Surface,
 		})
@@ -124,7 +124,7 @@ function M.Start(State: any, sky: Sky)
 			swing = math.clamp(swing + (if M.Still then -0.03 else 0.01), 0, 1) -- 1.7 s to hang straight, 5 s to swing again
 			local k = if calm then 0 else swing * swing * (3 - 2 * swing)
 			sky.SkyboxOrientation = Vector3.new(1.5 * math.sin(t / 41), 14 * math.sin(t / 70) + 4 * math.sin(t / 23), 0) * k
-			local want = if calm then 9 else 26
+			local want = if calm then 5 else 10 -- (26 until 2026-12-31)
 			if stars and rate ~= want then -- only when it changes: Performance Mode holds it lower
 				rate, stars.Rate = want, want
 			end

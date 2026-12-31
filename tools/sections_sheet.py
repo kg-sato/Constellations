@@ -5,17 +5,16 @@ from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, ImageDraw
 R = pathlib.Path(__file__).resolve().parents[1]
 who, word, only = sys.argv[1], sys.argv[2], [int(a) for a in sys.argv[3:]] or list(range(2, 17))
-W, H, K = 960, 540, (.55, .85)
+W, H = 960, 540
 
 
 def shots(n):
     f = R / f"qa/lab/{who}_pc_16x9_known{n}.mp4"
     if not f.exists():
         return n, None
-    end = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(f)], capture_output=True, text=True).stdout)
     got = []
-    for k in K:
-        raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{end * k:.2f}", "-i", str(f), "-frames:v", "1", "-vf", f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True).stdout
+    for t in (2.2, 3) if n < 13 else (4.7, 5.2):  # he is in the section and the clouds of the skip are open
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", str(t), "-i", str(f), "-frames:v", "1", "-vf", f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True).stdout
         got.append(Image.frombytes("RGB", (W, H), raw))
     return n, got
 

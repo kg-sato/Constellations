@@ -10,6 +10,7 @@
 --                          small accents, and 2 far mega-landmarks 150-300 studs off the corridor line
 --                          SectionWalls lines both sides, SectionFloor lies below, and the section ends in GateWall_<z + 1>:
 --                          a wall of its own matter across the corridor with the next gate in its middle (2026-12-26)
+--                          (all of that is built; Calm.luau leaves about a third of it standing, 2026-12-31)
 --   StormClouds/<Id>       one grey-purple cluster per SpawnPlan.StormClouds() entry (Model, Persistent)
 -- Everything here is decor (no collide / touch / query / shadow) except Gate_1's footings and pillars. Frame space:
 -- CorridorMath.frameAt(s) * CFrame.new(x, y, -d) = worldPos(s + d, x, y); gate parts stay outside |x| <= HALF_WIDTH,
@@ -17,6 +18,7 @@
 -- Z-fight: chained blocks (Util.Arc, Util.Zigzag) give neighbours different depths; stacked parts sink into each other
 -- with their own top / bottom heights (numbers in the comments).
 local Util = require(script.Parent.Util)
+local Calm = require(script.Parent.Calm)
 
 type Ctx = Util.Ctx
 type Builder = (m: Model, pos: Vector3, r: number, rng: Random, zone: any, rot: CFrame) -> ()
@@ -1764,6 +1766,9 @@ function Corridor.Build(ctx: Ctx): (number, number, string)
 	if placed ~= #plan then
 		Util.Warn(ctx, string.format("placed %d of %d planned storm clouds (ZoneId outside ZonesConfig.List)", placed, #plan))
 	end
+	-- 2026-12-31: what of it all stands in the sky is Calm's rule; the whole sections wait in ServerStorage.CorridorSpare
+	Util.Clear(game:GetService("ServerStorage"), "CorridorSpare")
+	Calm.Apply()
 	local parts, meshes = Util.Count(root)
 	return parts, meshes, string.format("%d gates (Gate_1 = hub launch torii), framing beats + clusters + 2 far landmarks per zone, %d storm clouds", #ctx.ZonesConfig.List, placed)
 end

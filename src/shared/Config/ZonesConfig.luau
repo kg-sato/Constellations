@@ -38,6 +38,7 @@ export type ZoneDef = {
 	GroundRef: string,
 	Colors: { Accent: Color3, GroundTop: Color3, GroundTrim: Color3, Sky: Color3, Fog: Color3 },
 	Lighting: { ClockTime: number, Ambient: Color3, OutdoorAmbient: Color3, FogEnd: number, Brightness: number, AtmosphereDensity: number, AtmosphereColor: Color3, AtmosphereDecay: Color3 },
+	Air: { [string]: any }, -- the light of the section as one flies through it: Lighting with more haze (HAZE below)
 	Breakthrough: Breakthrough,
 	BadgeId: number, -- 0 = not created yet (morning human check)
 }
@@ -202,7 +203,19 @@ ZonesConfig.List = {
 		Lighting = { ClockTime = 6.3, Ambient = c(140, 128, 165), OutdoorAmbient = c(172, 158, 196), FogEnd = 2300, Brightness = 3.0, ColorShift_Top = c(56, 40, 0), AtmosphereDensity = 0.27, AtmosphereColor = c(255, 226, 180), AtmosphereDecay = c(255, 170, 150) },
 		Breakthrough = { LuckAdd = 0.5 }, BadgeId = 0,
 	},
-} :: { ZoneDef }
+} :: any
+
+-- 2026-12-31 (owner: "the flying areas has currently too many things going on"): in the flight the far things step back into the section's own haze, so that near,
+-- middle and far are three tones. The films' sets keep Lighting (Cine/Sets.Section).
+-- AtmosphereDensity: from 0.4 on the rings pale too. (The haze takes its colour from the painted sky; AtmosphereColor hardly shows.)
+local HAZE = { 0.31, 0.335, 0.37, 0.34, 0.35, 0.35, 0.35, 0.34, 0.35, 0.335, 0.31, 0.345, 0.345, 0.36, 0.33, 0.33 }
+for id, zone in ZonesConfig.List :: any do
+	zone.Air = table.clone(zone.Lighting)
+	zone.Air.AtmosphereDensity = HAZE[id]
+	if id == 11 then -- white marble under a golden sky: the golden rings were lost before it
+		zone.Air.Brightness = 2.3
+	end
+end
 
 function ZonesConfig.Get(id: number): ZoneDef?
 	return ZonesConfig.List[id]
