@@ -1,0 +1,841 @@
+{
+ "pack": "Boss",
+ "models": {
+  "BossWyrm": {
+   "parts": {
+    "BossWyrm_Body": {
+     "tris": 4842,
+     "centre": [
+      -0.9675,
+      16.4305,
+      1.7206
+     ],
+     "size": [
+      63.2133,
+      33.1372,
+      56.9094
+     ],
+     "glow": false
+    },
+    "BossWyrm_Tail": {
+     "tris": 1810,
+     "centre": [
+      -0.6531,
+      9.8046,
+      20.5448
+     ],
+     "size": [
+      52.9832,
+      19.686,
+      26.6748
+     ],
+     "glow": false
+    },
+    "BossWyrm_GlowTail": {
+     "tris": 108,
+     "centre": [
+      -1.3155,
+      4.2889,
+      23.5203
+     ],
+     "size": [
+      48.1996,
+      6.6209,
+      17.6563
+     ],
+     "glow": true
+    },
+    "BossWyrm_Tail2": {
+     "tris": 1806,
+     "centre": [
+      36.3752,
+      19.1462,
+      -1.9629
+     ],
+     "size": [
+      38.3077,
+      35.3037,
+      46.939
+     ],
+     "glow": false
+    },
+    "BossWyrm_GlowTail2": {
+     "tris": 812,
+     "centre": [
+      37.9318,
+      17.869,
+      -3.9376
+     ],
+     "size": [
+      32.0849,
+      32.9923,
+      42.6376
+     ],
+     "glow": true
+    },
+    "BossWyrm_GlowBody": {
+     "tris": 216,
+     "centre": [
+      -0.9759,
+      11.1136,
+      1.3851
+     ],
+     "size": [
+      61.7272,
+      20.4442,
+      53.4509
+     ],
+     "glow": true
+    },
+    "BossWyrm_Chest": {
+     "tris": 2694,
+     "centre": [
+      -7.6062,
+      33.1548,
+      -2.5071
+     ],
+     "size": [
+      35.7608,
+      46.8302,
+      35.2958
+     ],
+     "glow": false
+    },
+    "BossWyrm_GlowChest": {
+     "tris": 300,
+     "centre": [
+      -8.5054,
+      32.5872,
+      -5.3626
+     ],
+     "size": [
+      31.3801,
+      45.0946,
+      30.1899
+     ],
+     "glow": true
+    },
+    "BossWyrm_Neck": {
+     "tris": 2504,
+     "centre": [
+      0.0012,
+      75.1782,
+      6.759
+     ],
+     "size": [
+      19.2647,
+      56.4998,
+      39.4916
+     ],
+     "glow": false
+    },
+    "BossWyrm_GlowNeck": {
+     "tris": 300,
+     "centre": [
+      -0.0124,
+      71.9427,
+      -3.0072
+     ],
+     "size": [
+      12.6088,
+      28.1081,
+      19.9156
+     ],
+     "glow": true
+    },
+    "BossWyrm_Head": {
+     "tris": 2904,
+     "centre": [
+      0.0,
+      96.601,
+      -17.4211
+     ],
+     "size": [
+      46.6707,
+      46.8129,
+      40.6415
+     ],
+     "glow": false
+    },
+    "BossWyrm_GlowCrown": {
+     "tris": 152,
+     "centre": [
+      0.0,
+      106.6357,
+      -25.1688
+     ],
+     "size": [
+      42.8235,
+      15.5359,
+      17.1315
+     ],
+     "glow": true
+    },
+    "BossWyrm_Jaw": {
+     "tris": 426,
+     "centre": [
+      0.0,
+      86.1198,
+      -10.9573
+     ],
+     "size": [
+      15.9794,
+      26.4132,
+      23.5347
+     ],
+     "glow": false
+    },
+    "BossWyrm_GlowJaw": {
+     "tris": 216,
+     "centre": [
+      0.0,
+      89.3357,
+      -12.0821
+     ],
+     "size": [
+      12.7131,
+      24.5637,
+      22.4109
+     ],
+     "glow": true
+    },
+    "BossWyrm_WingL": {
+     "tris": 1894,
+     "centre": [
+      -22.1418,
+      55.6793,
+      -3.0519
+     ],
+     "size": [
+      37.4753,
+      46.5334,
+      14.1428
+     ],
+     "glow": false
+    },
+    "BossWyrm_GlowWingL": {
+     "tris": 756,
+     "centre": [
+      -24.3742,
+      53.0634,
+      -1.4837
+     ],
+     "size": [
+      25.7867,
+      32.2367,
+      9.9918
+     ],
+     "glow": true
+    },
+    "BossWyrm_FinL": {
+     "tris": 392,
+     "centre": [
+      -15.7362,
+      98.0523,
+      3.1001
+     ],
+     "size": [
+      16.9083,
+      21.9371,
+      18.9528
+     ],
+     "glow": false
+    },
+    "BossWyrm_GlowFinL": {
+     "tris": 332,
+     "centre": [
+      -16.1554,
+      99.0377,
+      4.5398
+     ],
+     "size": [
+      13.2278,
+      21.5492,
+      13.1955
+     ],
+     "glow": true
+    },
+    "BossWyrm_WingR": {
+     "tris": 1894,
+     "centre": [
+      22.1418,
+      55.6793,
+      -3.0519
+     ],
+     "size": [
+      37.4753,
+      46.5334,
+      14.1428
+     ],
+     "glow": false
+    },
+    "BossWyrm_GlowWingR": {
+     "tris": 756,
+     "centre": [
+      24.3742,
+      53.0634,
+      -1.4837
+     ],
+     "size": [
+      25.7867,
+      32.2367,
+      9.9918
+     ],
+     "glow": true
+    },
+    "BossWyrm_FinR": {
+     "tris": 392,
+     "centre": [
+      15.7362,
+      98.0523,
+      3.1001
+     ],
+     "size": [
+      16.9083,
+      21.9371,
+      18.9528
+     ],
+     "glow": false
+    },
+    "BossWyrm_GlowFinR": {
+     "tris": 332,
+     "centre": [
+      16.1554,
+      99.0377,
+      4.5398
+     ],
+     "size": [
+      13.2278,
+      21.5492,
+      13.1955
+     ],
+     "glow": true
+    },
+    "BossWyrm_GlowHead": {
+     "tris": 192,
+     "centre": [
+      0.0,
+      80.4055,
+      -21.9144
+     ],
+     "size": [
+      15.3213,
+      16.4106,
+      11.7451
+     ],
+     "glow": true
+    },
+    "BossWyrm_GlowEyes": {
+     "tris": 48,
+     "centre": [
+      0.0,
+      97.299,
+      -16.5986
+     ],
+     "size": [
+      25.5322,
+      10.146,
+      6.9941
+     ],
+     "glow": true
+    },
+    "BossWyrm_AtBody": {
+     "tris": 4,
+     "centre": [
+      3.309,
+      10.4445,
+      -15.285
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "BossWyrm_AtTail": {
+     "tris": 4,
+     "centre": [
+      -19.2825,
+      10.0275,
+      13.6455
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "BossWyrm_AtTail2": {
+     "tris": 4,
+     "centre": [
+      21.798,
+      7.5135,
+      17.418
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "BossWyrm_AtChest": {
+     "tris": 4,
+     "centre": [
+      -13.8,
+      21.336,
+      9.5355
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "BossWyrm_AtNeck": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      52.839,
+      -4.3575
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "BossWyrm_AtHead": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      99.7335,
+      -8.1525
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "BossWyrm_AtJaw": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      98.979,
+      -4.6035
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "BossWyrm_AtWingL": {
+     "tris": 4,
+     "centre": [
+      -7.755,
+      49.431,
+      -4.7985
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "BossWyrm_AtWingR": {
+     "tris": 4,
+     "centre": [
+      7.755,
+      49.431,
+      -4.7985
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "BossWyrm_AtFinL": {
+     "tris": 4,
+     "centre": [
+      -8.5515,
+      100.7835,
+      -3.396
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "BossWyrm_AtFinR": {
+     "tris": 4,
+     "centre": [
+      8.5515,
+      100.7835,
+      -3.396
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "BossWyrm_AtEyeL": {
+     "tris": 4,
+     "centre": [
+      -8.967,
+      96.9195,
+      -16.9365
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "BossWyrm_AtEyeR": {
+     "tris": 4,
+     "centre": [
+      8.967,
+      96.9195,
+      -16.9365
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "BossWyrm_AtCrown": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      120.1455,
+      -36.27
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "BossWyrm_AtMouth": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      86.499,
+      -16.788
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    }
+   },
+   "tris": 26138
+  },
+  "BossRing": {
+   "parts": {
+    "BossRing": {
+     "tris": 196,
+     "centre": [
+      0.0,
+      0.0,
+      -0.0
+     ],
+     "size": [
+      20.1484,
+      20.1484,
+      9.4572
+     ],
+     "glow": false
+    },
+    "BossRing_GlowBelly": {
+     "tris": 12,
+     "centre": [
+      0.0,
+      -10.0608,
+      -0.0
+     ],
+     "size": [
+      10.0876,
+      1.7036,
+      3.1692
+     ],
+     "glow": true
+    }
+   },
+   "tris": 208
+  },
+  "BossCrown": {
+   "parts": {
+    "BossCrown": {
+     "tris": 1324,
+     "centre": [
+      0.0,
+      27.2923,
+      -9.7746
+     ],
+     "size": [
+      115.8321,
+      65.4233,
+      31.5572
+     ],
+     "glow": false
+    },
+    "BossCrown_GlowVein": {
+     "tris": 60,
+     "centre": [
+      0.0,
+      21.5543,
+      -9.3584
+     ],
+     "size": [
+      106.2801,
+      36.8993,
+      28.7248
+     ],
+     "glow": true
+    },
+    "BossCrown_GlowFire": {
+     "tris": 92,
+     "centre": [
+      0.0,
+      11.0,
+      7.2
+     ],
+     "size": [
+      12.008,
+      16.008,
+      6.008
+     ],
+     "glow": true
+    }
+   },
+   "tris": 1476
+  },
+  "BossRock": {
+   "parts": {
+    "BossRock": {
+     "tris": 1240,
+     "centre": [
+      -1.0,
+      1.0,
+      6.0
+     ],
+     "size": [
+      94.0,
+      22.0,
+      68.0
+     ],
+     "glow": false,
+     "stud": "painted"
+    }
+   },
+   "tris": 1240
+  },
+  "BossFloe": {
+   "parts": {
+    "BossFloe": {
+     "tris": 300,
+     "centre": [
+      -1.0,
+      -1.0,
+      -1.0
+     ],
+     "size": [
+      50.0,
+      6.0,
+      34.0
+     ],
+     "glow": false,
+     "stud": "painted"
+    }
+   },
+   "tris": 300
+  },
+  "BossFloeSmall": {
+   "parts": {
+    "BossFloeSmall": {
+     "tris": 150,
+     "centre": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "size": [
+      22.0,
+      8.0,
+      20.0
+     ],
+     "glow": false,
+     "stud": "painted"
+    }
+   },
+   "tris": 150
+  },
+  "BossFloeA": {
+   "parts": {
+    "BossFloeA": {
+     "tris": 290,
+     "centre": [
+      -12.0,
+      0.0,
+      -1.0
+     ],
+     "size": [
+      28.0,
+      8.0,
+      30.0
+     ],
+     "glow": false,
+     "stud": "painted"
+    }
+   },
+   "tris": 290
+  },
+  "BossFloeB": {
+   "parts": {
+    "BossFloeB": {
+     "tris": 320,
+     "centre": [
+      9.0,
+      0.0,
+      -1.0
+     ],
+     "size": [
+      30.0,
+      8.0,
+      34.0
+     ],
+     "glow": false,
+     "stud": "painted"
+    }
+   },
+   "tris": 320
+  },
+  "BossBerg": {
+   "parts": {
+    "BossBerg": {
+     "tris": 356,
+     "centre": [
+      6.0,
+      36.0,
+      0.0
+     ],
+     "size": [
+      168.0,
+      96.0,
+      60.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 356
+  },
+  "BossFloor": {
+   "parts": {
+    "BossFloor": {
+     "tris": 3212,
+     "centre": [
+      0.0,
+      -2.0,
+      -15.0
+     ],
+     "size": [
+      300.0,
+      8.0,
+      310.0
+     ],
+     "glow": false,
+     "stud": "painted"
+    },
+    "BossFloor_GlowSeam": {
+     "tris": 1796,
+     "centre": [
+      0.0,
+      -1.9,
+      -15.0
+     ],
+     "size": [
+      300.0,
+      2.0,
+      310.0
+     ],
+     "glow": true
+    }
+   },
+   "tris": 5008
+  },
+  "BossPillar": {
+   "parts": {
+    "BossPillar": {
+     "tris": 578,
+     "centre": [
+      0.0,
+      67.5,
+      0.0
+     ],
+     "size": [
+      42.0,
+      141.0,
+      42.0
+     ],
+     "glow": false
+    },
+    "BossPillar_GlowVein": {
+     "tris": 48,
+     "centre": [
+      1.6,
+      66.0,
+      1.6
+     ],
+     "size": [
+      12.0,
+      96.0,
+      12.0
+     ],
+     "glow": true
+    }
+   },
+   "tris": 626
+  },
+  "BossRib": {
+   "parts": {
+    "BossRib": {
+     "tris": 1232,
+     "centre": [
+      0.0,
+      52.0,
+      0.0
+     ],
+     "size": [
+      176.0,
+      120.0,
+      16.0
+     ],
+     "glow": false
+    }
+   },
+   "tris": 1232
+  }
+ }
+}

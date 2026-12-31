@@ -135,7 +135,7 @@ end
 Obj.__newindex = function(o, k, v)
 	local p = rawget(o, "_")
 	if v == Blank and TYPES[k] then return end
-	if TYPES[k] and not TYPES[k](v) then error(`bad {k} = {v}`, 2) end
+	if TYPES[k] and not TYPES[k](v) and not (k == "Size" and p.ClassName ~= "MeshPart") then error(`bad {k} = {v}`, 2) end -- (a Gui has a Size of another kind)
 	if k == "CFrame" then
 		if v.p.X ~= v.p.X or v.r[1] ~= v.r[1] then error("a CFrame that is no number: " .. p.Name, 2) end
 		p.Position = v.p
@@ -183,9 +183,10 @@ function Obj:ClearAllChildren() end
 function Obj:SetAttribute() end
 Blank = {} -- a thing that swallows everything
 local function zero() return 0 end
-setmetatable(Blank, { __add = zero, __sub = zero, __mul = zero, __div = zero, __unm = zero, __index = function() return Blank end, __call = function() return Blank end, __newindex = function() end })
+setmetatable(Blank, { __concat = function() return "" end, __add = zero, __sub = zero, __mul = zero, __div = zero, __unm = zero, __index = function() return Blank end, __call = function() return Blank end, __newindex = function() end })
 local Instance = { new = function(c) return if c == "Part" or c == "MeshPart" then part("Part") else obj(c, c, setmetatable({}, {})) end }
 local Lighting = obj("Lighting", "Lighting", { GeographicLatitude = 0, FilmSky = obj("Sky", "FilmSky", { SkyboxOrientation = v3(0, 0, 0), SkyboxUp = "" }), ClockTime = 14 })
+rawset(Lighting, "FindFirstChildOfClass", function() return nil end)
 rawset(Lighting, "FindFirstChild", function(_, n) return if n == "FilmSky" then Lighting.FilmSky else Blank end)
 local RS = obj("RS", "RS")
 do -- the Winter Egg: one block of its size, its foot at 0
@@ -234,7 +235,7 @@ local FXKit = setmetatable({ DeviceScale = 1, T = setmetatable({}, { __index = f
 local List = {}
 for i = 1, 16 do List[i] = { Tier = i, Name = "Wings" .. i, Colors = { Primary = Color3.new(1, 1, 1), Secondary = Color3.new(1, 1, 1), Trail = Color3.new(1, 1, 1) } } end
 local Shine = setmetatable({}, { __index = function() return function() return setmetatable({}, { __index = function() return function() end end }) end end }) -- light only: nothing of it is to be seen here
-local modules = { Sets = Sets, Shine = Shine, FXKit = FXKit, BodyPose = BodyPose, WingsConfig = { List = List } }
+local modules = { Sets = Sets, Shine = Shine, RevealBolt = Shine, FXKit = FXKit, BodyPose = BodyPose, WingsConfig = { List = List } }
 modules.RevealPlace = { AHEAD = 0, New = function() return setmetatable({ Step = function() return false end }, { __index = function() return Blank end }) end } -- the Winter Egg stays in its ice here
 modules.FilmSpeed = { Rate = function() return 1 end, Whole = function() return true end }
 modules.QteUI = setmetatable({ Start = function() return setmetatable({ Value = 0.7, Done = true }, { __index = function() return Blank end }) end }, { __index = function() return Blank end })
@@ -350,7 +351,7 @@ while film.T < o.Length and want[at] do
 		at += 1
 		local s, u = q[3], (EASE[q[3].Ease or "Move"] or EASE.Move)(q[4])
 		local eye, look = along(s.Cam, u, space), along(s.Look, u, space)
-		row("SHOT", q[2], string.format("%.2f", film.T), frame(CFrame.lookAt(eye, look)), pair(s.Mm, u, 35), o.Look and o.Look.Sky or "", (function(v) return string.format("%.3f %.3f %.3f", v.X, v.Y, v.Z) end)(Lighting.FilmSky.SkyboxOrientation))
+		row("SHOT", q[2], string.format("%.2f", film.T), frame(CFrame.lookAt(eye, look)), pair(s.Mm, u, 35), o.Look and o.Look.Sky or "", (function(v) return string.format("%.3f %.3f %.3f", v.X, v.Y, v.Z) end)(Lighting.FilmSky.SkyboxOrientation), (Lighting.FilmSky.SkyboxUp:gsub("rbxassetid://", "")))
 		row("HIM", frame(me.Feet))
 		for _, r in PAIRS do if r.on and r.cf then row("WINGS", r.Tier, frame(r.cf), r.k) end end
 		for _, p in ALL do

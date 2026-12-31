@@ -18,6 +18,9 @@ SKIES = "BreezeValley RainbowCloudlands ThunderSpire StarlightOrbit LunarCrater 
 IDS = ["FeatherStarter", "PrismFeathers", "StormWings", "AeroJets", "LunarShards", "GalaxyWings", "MagmaWings", "SaturnWings", "CyberWings", "HorizonWings", "OlympianWings", "AstralWings", "ChronoWings", "CanopyWings", "TideWings", "FirstLightWings"]
 
 
+OWN = {v["id"]: k[:-7] for k, v in json.loads((ROOT / "assets" / "sky_boss" / "uploads.json").read_text(encoding="utf-8")).items() if k.endswith("_Up.png")}      # Up picture -> sky
+
+
 def models():
     """model -> [(part, centre, size, neon colour)] and part -> its file, of the film sets and of everything that stands in the sections"""
     kit, files = {}, {}
@@ -75,11 +78,13 @@ def play(module, tier, short):
     t = (ROOT / "tools" / "film_preview.luau").read_text(encoding="utf-8")
     pets = (ROOT / "src/shared/Config/PetsConfig.luau").read_text(encoding="utf-8")
     own = src("Sets")
-    own = own[own.index("function Sets.Pet("):own.index("local function assets()")]
+    curve = own[own.index("function Sets.Curve("):own.index("-- a colour at full light")]
+    own = "local UP = Vector3.yAxis\n" + curve + own[own.index("function Sets.Pet("):own.index("local function assets()")]
     one = lambda i, r: 'Sets.Pet("%s")' % i                              # noqa: E731,ARG005
     data = {"SetsGift": '{ Skin = "Gift", Title = "GIFT", Pets = { %s, %s, %s }, Tiles = {} }' % (one("CosmicLion", 0), one("ThunderOwl", 0), one("SkyChick", 0)),
             "SetsBundle": '{ Title = "BUNDLE", Pets = { %s }, Tiles = { { Icon = "icon_cash", Text = "x" }, { Icon = "icon_potion", Text = "x" } } }' % one("CosmicLion", 0),
             "SetsCallBack": '{ Pets = { %s, %s }, With = { %s } }' % (one("SkyChick", 0), one("GoldenRobin", 0), one("CloudPuppy", 0)),
+            "SetsBoss": "{ Pets = { %s } }" % one("AuroraWyrm", 0),
             "SetsEgg": "{ Pets = { %s, %s, %s } }" % (one("CosmicLion", 0), one("ThunderOwl", 0), one("SkyChick", 0))}.get(module, "{ Tier = %d, Short = %s }" % (tier, str(short).lower()))
     gift = "modules.EventsConfig = (function()\n%s\nend)()\n" % (ROOT / "src/shared/Config/EventsConfig.luau").read_text(encoding="utf-8") if "EventsConfig" in film else ""
     gift += "modules.SetsGift = (function()\n%s\nend)()" % src("SetsGift") if module in ("SetsBundle", "SetsEgg") else ""
@@ -210,10 +215,12 @@ def inside(job):
 
     def sky(shot):
         """the painted sky behind a picture, turned as the film turns it (rows from below)"""
-        name = SKIES[int(float(shot[5])) - 1]
+        name, home = SKIES[int(float(shot[5])) - 1], "sky_sections"
+        if shot[7] in OWN:                                               # the film hung up a sky of its own
+            name, home = OWN[shot[7]], "sky_boss"
         for q in ("Ft", "Bk", "Rt", "Lf", "Up", "Dn"):
             if (name, q) not in faces:
-                im = bpy.data.images.load(str(ROOT / "assets" / "sky_sections" / f"{name}_{q}.png"))
+                im = bpy.data.images.load(str(ROOT / "assets" / home / f"{name}_{q}.png"))
                 a = W.pixels(im)[..., :3]
                 faces[name, q] = np.rot90(a, 1) if q == "Up" else a          # (rows from below: turned the other way round)
                 bpy.data.images.remove(im)

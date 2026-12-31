@@ -81,6 +81,8 @@ assets/models/BeastsMix/far/
 
 # the layered pets: tools/art/beasts_voxel/_all.py builds them again in four minutes
 assets/models/BeastsVoxel/
+assets/models/BeastsBoss/
+assets/models/BeastsPlates/
 
 # the pets' pictures for the windows, 53 MB: python -P tools/art/pet_pics.py makes them again; the game has them from Roblox
 assets/ui/pets/

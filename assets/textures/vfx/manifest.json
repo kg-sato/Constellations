@@ -617,5 +617,20 @@
   "file": "vfx_goldleaf.png",
   "name": "vfx_goldleaf",
   "use": "Tile 512: polished gold with bright bands. The golden player (Cine/PotionFilm). tools/art/vfx_film_tiles.py"
+ },
+ {
+  "file": "vfx_strands.png",
+  "name": "vfx_strands",
+  "use": "Beam strip 256x1024, repeats along the beam: fine lines of streaming light. The ribbon of northern light of the bosses' entrances. tools/art/vfx_boss.py"
+ },
+ {
+  "file": "vfx_strands_far.png",
+  "name": "vfx_strands_far",
+  "use": "Beam strip 256x1024, repeats along the beam: a few broad lines of streaming light, for a ribbon seen from far off. tools/art/vfx_boss.py"
+ },
+ {
+  "file": "vfx_spray.png",
+  "name": "vfx_spray",
+  "use": "Beam strip 512x512, repeats along the beam: water torn upward, streaks and drops in mist. The sea round a boss that rises. tools/art/vfx_boss.py"
  }
 ]

@@ -38427,5 +38427,141 @@
   "assetId": "70732584863063",
   "name": "Constellation_BeastFar_AngelCapybara",
   "time": "2026-12-30 22:41"
+ },
+ {
+  "file": "assets/sky_boss/BossPolar_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "122832048910007",
+  "note": "uploaded via Studio upload_image 2026-12-30"
+ },
+ {
+  "file": "assets/sky_boss/BossPolar_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "123236863471984",
+  "note": "uploaded via Studio upload_image 2026-12-30"
+ },
+ {
+  "file": "assets/sky_boss/BossPolar_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "97039011702257",
+  "note": "uploaded via Studio upload_image 2026-12-30"
+ },
+ {
+  "file": "assets/sky_boss/BossPolar_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "114256208876827",
+  "note": "uploaded via Studio upload_image 2026-12-30"
+ },
+ {
+  "file": "assets/sky_boss/BossPolar_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "86198834563824",
+  "note": "uploaded via Studio upload_image 2026-12-30"
+ },
+ {
+  "file": "assets/sky_boss/BossPolar_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "102772546432958",
+  "note": "uploaded via Studio upload_image 2026-12-30"
+ },
+ {
+  "file": "assets/sky_boss/BossHall_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "80409445732485",
+  "note": "uploaded via Studio upload_image 2026-12-30"
+ },
+ {
+  "file": "assets/sky_boss/BossHall_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "89663803033855",
+  "note": "uploaded via Studio upload_image 2026-12-30"
+ },
+ {
+  "file": "assets/sky_boss/BossHall_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "136290055431817",
+  "note": "uploaded via Studio upload_image 2026-12-30"
+ },
+ {
+  "file": "assets/sky_boss/BossHall_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "83022648089859",
+  "note": "uploaded via Studio upload_image 2026-12-30"
+ },
+ {
+  "file": "assets/sky_boss/BossHall_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "91140613006832",
+  "note": "uploaded via Studio upload_image 2026-12-30"
+ },
+ {
+  "file": "assets/sky_boss/BossHall_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "77723549216443",
+  "note": "uploaded via Studio upload_image 2026-12-30"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetBoss.glb",
+  "type": "Model",
+  "assetId": "77036079739189",
+  "name": "Constellation_FilmSet_Boss",
+  "time": "2026-12-30 23:12"
+ },
+ {
+  "file": "assets/sky_boss/BossPolar_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "97805831165320",
+  "note": "uploaded via Studio upload_image 2026-12-30"
+ },
+ {
+  "file": "assets/sky_boss/BossPolar_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "96130853994944",
+  "note": "uploaded via Studio upload_image 2026-12-30"
+ },
+ {
+  "file": "assets/sky_boss/BossPolar_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "130992995822913",
+  "note": "uploaded via Studio upload_image 2026-12-30"
+ },
+ {
+  "file": "assets/sky_boss/BossPolar_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "135627491762820",
+  "note": "uploaded via Studio upload_image 2026-12-30"
+ },
+ {
+  "file": "assets/sky_boss/BossPolar_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "91775431827974",
+  "note": "uploaded via Studio upload_image 2026-12-30"
+ },
+ {
+  "file": "assets/sky_boss/BossPolar_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "105716542501168",
+  "note": "uploaded via Studio upload_image 2026-12-30"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetBoss.glb",
+  "type": "Model",
+  "assetId": "90978901062946",
+  "name": "Constellation_FilmSet_Boss",
+  "time": "2026-12-30 23:24"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetBoss.glb",
+  "type": "Model",
+  "assetId": "127225353373764",
+  "name": "Constellation_FilmSet_Boss",
+  "time": "2026-12-30 23:33"
+ },
+ {
+  "file": "assets\\models\\FilmSets\\SetBoss.glb",
+  "type": "Model",
+  "assetId": "113924299389750",
+  "name": "Constellation_FilmSet_Boss",
+  "time": "2026-12-30 23:36"
  }
 ]
