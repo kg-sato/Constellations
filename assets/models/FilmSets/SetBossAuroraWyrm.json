@@ -1,9 +1,9 @@
 {
- "pack": "Boss",
+ "pack": "BossAuroraWyrm",
  "models": {
-  "BossWyrm": {
+  "AuroraWyrmBody": {
    "parts": {
-    "BossWyrm_Body": {
+    "AuroraWyrmBody_P__Body": {
      "tris": 4842,
      "centre": [
       -0.9675,
@@ -17,7 +17,7 @@
      ],
      "glow": false
     },
-    "BossWyrm_Tail": {
+    "AuroraWyrmBody_P__Tail": {
      "tris": 1810,
      "centre": [
       -0.6531,
@@ -31,7 +31,7 @@
      ],
      "glow": false
     },
-    "BossWyrm_GlowTail": {
+    "AuroraWyrmBody_Glow__Tail": {
      "tris": 108,
      "centre": [
       -1.3155,
@@ -45,7 +45,7 @@
      ],
      "glow": true
     },
-    "BossWyrm_Tail2": {
+    "AuroraWyrmBody_P__Tail2": {
      "tris": 1806,
      "centre": [
       36.3752,
@@ -59,7 +59,7 @@
      ],
      "glow": false
     },
-    "BossWyrm_GlowTail2": {
+    "AuroraWyrmBody_Glow__Tail2": {
      "tris": 812,
      "centre": [
       37.9318,
@@ -73,7 +73,7 @@
      ],
      "glow": true
     },
-    "BossWyrm_GlowBody": {
+    "AuroraWyrmBody_Glow__Body": {
      "tris": 216,
      "centre": [
       -0.9759,
@@ -87,7 +87,7 @@
      ],
      "glow": true
     },
-    "BossWyrm_Chest": {
+    "AuroraWyrmBody_P__Chest": {
      "tris": 2694,
      "centre": [
       -7.6062,
@@ -101,7 +101,7 @@
      ],
      "glow": false
     },
-    "BossWyrm_GlowChest": {
+    "AuroraWyrmBody_Glow__Chest": {
      "tris": 300,
      "centre": [
       -8.5054,
@@ -115,7 +115,7 @@
      ],
      "glow": true
     },
-    "BossWyrm_Neck": {
+    "AuroraWyrmBody_P__Neck": {
      "tris": 2504,
      "centre": [
       0.0012,
@@ -129,7 +129,7 @@
      ],
      "glow": false
     },
-    "BossWyrm_GlowNeck": {
+    "AuroraWyrmBody_Glow__Neck": {
      "tris": 300,
      "centre": [
       -0.0124,
@@ -143,7 +143,7 @@
      ],
      "glow": true
     },
-    "BossWyrm_Head": {
+    "AuroraWyrmBody_P__Head": {
      "tris": 2904,
      "centre": [
       0.0,
@@ -157,7 +157,7 @@
      ],
      "glow": false
     },
-    "BossWyrm_GlowCrown": {
+    "AuroraWyrmBody_GlowCrown__Head": {
      "tris": 152,
      "centre": [
       0.0,
@@ -171,7 +171,7 @@
      ],
      "glow": true
     },
-    "BossWyrm_Jaw": {
+    "AuroraWyrmBody_P__Jaw": {
      "tris": 426,
      "centre": [
       0.0,
@@ -185,7 +185,7 @@
      ],
      "glow": false
     },
-    "BossWyrm_GlowJaw": {
+    "AuroraWyrmBody_Glow__Jaw": {
      "tris": 216,
      "centre": [
       0.0,
@@ -199,7 +199,7 @@
      ],
      "glow": true
     },
-    "BossWyrm_WingL": {
+    "AuroraWyrmBody_P__WingL": {
      "tris": 1894,
      "centre": [
       -22.1418,
@@ -213,7 +213,7 @@
      ],
      "glow": false
     },
-    "BossWyrm_GlowWingL": {
+    "AuroraWyrmBody_Glow__WingL": {
      "tris": 756,
      "centre": [
       -24.3742,
@@ -227,7 +227,7 @@
      ],
      "glow": true
     },
-    "BossWyrm_FinL": {
+    "AuroraWyrmBody_P__FinL": {
      "tris": 392,
      "centre": [
       -15.7362,
@@ -241,7 +241,7 @@
      ],
      "glow": false
     },
-    "BossWyrm_GlowFinL": {
+    "AuroraWyrmBody_Glow__FinL": {
      "tris": 332,
      "centre": [
       -16.1554,
@@ -255,7 +255,7 @@
      ],
      "glow": true
     },
-    "BossWyrm_WingR": {
+    "AuroraWyrmBody_P__WingR": {
      "tris": 1894,
      "centre": [
       22.1418,
@@ -269,7 +269,7 @@
      ],
      "glow": false
     },
-    "BossWyrm_GlowWingR": {
+    "AuroraWyrmBody_Glow__WingR": {
      "tris": 756,
      "centre": [
       24.3742,
@@ -283,7 +283,7 @@
      ],
      "glow": true
     },
-    "BossWyrm_FinR": {
+    "AuroraWyrmBody_P__FinR": {
      "tris": 392,
      "centre": [
       15.7362,
@@ -297,7 +297,7 @@
      ],
      "glow": false
     },
-    "BossWyrm_GlowFinR": {
+    "AuroraWyrmBody_Glow__FinR": {
      "tris": 332,
      "centre": [
       16.1554,
@@ -311,7 +311,7 @@
      ],
      "glow": true
     },
-    "BossWyrm_GlowHead": {
+    "AuroraWyrmBody_Glow__Head": {
      "tris": 192,
      "centre": [
       0.0,
@@ -325,7 +325,7 @@
      ],
      "glow": true
     },
-    "BossWyrm_GlowEyes": {
+    "AuroraWyrmBody_GlowEyes__Head": {
      "tris": 48,
      "centre": [
       0.0,
@@ -339,7 +339,7 @@
      ],
      "glow": true
     },
-    "BossWyrm_AtBody": {
+    "AuroraWyrmBody_At__Body__": {
      "tris": 4,
      "centre": [
       3.309,
@@ -353,7 +353,7 @@
      ],
      "glow": false
     },
-    "BossWyrm_AtTail": {
+    "AuroraWyrmBody_At__Tail__Body": {
      "tris": 4,
      "centre": [
       -19.2825,
@@ -367,7 +367,7 @@
      ],
      "glow": false
     },
-    "BossWyrm_AtTail2": {
+    "AuroraWyrmBody_At__Tail2__Tail": {
      "tris": 4,
      "centre": [
       21.798,
@@ -381,7 +381,7 @@
      ],
      "glow": false
     },
-    "BossWyrm_AtChest": {
+    "AuroraWyrmBody_At__Chest__Body": {
      "tris": 4,
      "centre": [
       -13.8,
@@ -395,7 +395,7 @@
      ],
      "glow": false
     },
-    "BossWyrm_AtNeck": {
+    "AuroraWyrmBody_At__Neck__Chest": {
      "tris": 4,
      "centre": [
       0.0,
@@ -409,7 +409,7 @@
      ],
      "glow": false
     },
-    "BossWyrm_AtHead": {
+    "AuroraWyrmBody_At__Head__Neck": {
      "tris": 4,
      "centre": [
       0.0,
@@ -423,7 +423,7 @@
      ],
      "glow": false
     },
-    "BossWyrm_AtJaw": {
+    "AuroraWyrmBody_At__Jaw__Head": {
      "tris": 4,
      "centre": [
       0.0,
@@ -437,7 +437,7 @@
      ],
      "glow": false
     },
-    "BossWyrm_AtWingL": {
+    "AuroraWyrmBody_At__WingL__Chest": {
      "tris": 4,
      "centre": [
       -7.755,
@@ -451,21 +451,7 @@
      ],
      "glow": false
     },
-    "BossWyrm_AtWingR": {
-     "tris": 4,
-     "centre": [
-      7.755,
-      49.431,
-      -4.7985
-     ],
-     "size": [
-      0.1,
-      0.1,
-      0.1
-     ],
-     "glow": false
-    },
-    "BossWyrm_AtFinL": {
+    "AuroraWyrmBody_At__FinL__Head": {
      "tris": 4,
      "centre": [
       -8.5515,
@@ -479,7 +465,21 @@
      ],
      "glow": false
     },
-    "BossWyrm_AtFinR": {
+    "AuroraWyrmBody_At__WingR__Chest": {
+     "tris": 4,
+     "centre": [
+      7.755,
+      49.431,
+      -4.7985
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AuroraWyrmBody_At__FinR__Head": {
      "tris": 4,
      "centre": [
       8.5515,
@@ -493,12 +493,12 @@
      ],
      "glow": false
     },
-    "BossWyrm_AtEyeL": {
+    "AuroraWyrmBody_Mk__WingL__WingTipL": {
      "tris": 4,
      "centre": [
-      -8.967,
-      96.9195,
-      -16.9365
+      -40.632,
+      76.0185,
+      -4.563
      ],
      "size": [
       0.1,
@@ -507,12 +507,12 @@
      ],
      "glow": false
     },
-    "BossWyrm_AtEyeR": {
+    "AuroraWyrmBody_Mk__FinL__FinTipL": {
      "tris": 4,
      "centre": [
-      8.967,
-      96.9195,
-      -16.9365
+      -23.235,
+      107.106,
+      2.4915
      ],
      "size": [
       0.1,
@@ -521,7 +521,49 @@
      ],
      "glow": false
     },
-    "BossWyrm_AtCrown": {
+    "AuroraWyrmBody_Mk__WingR__WingTipR": {
+     "tris": 4,
+     "centre": [
+      40.632,
+      76.0185,
+      -4.563
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AuroraWyrmBody_Mk__FinR__FinTipR": {
+     "tris": 4,
+     "centre": [
+      23.235,
+      107.106,
+      2.4915
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AuroraWyrmBody_Mk__Jaw__Mouth": {
+     "tris": 4,
+     "centre": [
+      0.0,
+      86.499,
+      -16.788
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AuroraWyrmBody_Mk__Head__Crown": {
      "tris": 4,
      "centre": [
       0.0,
@@ -535,12 +577,124 @@
      ],
      "glow": false
     },
-    "BossWyrm_AtMouth": {
+    "AuroraWyrmBody_Mk__Body__Body": {
      "tris": 4,
      "centre": [
-      0.0,
-      86.499,
-      -16.788
+      3.2745,
+      10.4385,
+      -15.294
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AuroraWyrmBody_Mk__Tail2__TailTip": {
+     "tris": 4,
+     "centre": [
+      40.6605,
+      13.3815,
+      -17.3745
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AuroraWyrmBody_Mk__Head__EyeL": {
+     "tris": 4,
+     "centre": [
+      -8.967,
+      96.9195,
+      -16.9365
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AuroraWyrmBody_Mk__Head__EyeR": {
+     "tris": 4,
+     "centre": [
+      8.967,
+      96.9195,
+      -16.9365
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AuroraWyrmBody_Mk__Head__Tip1": {
+     "tris": 4,
+     "centre": [
+      -21.2751,
+      116.0644,
+      -22.6649
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AuroraWyrmBody_Mk__Head__Tip2": {
+     "tris": 4,
+     "centre": [
+      -11.9206,
+      117.3497,
+      -31.6829
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AuroraWyrmBody_Mk__Head__Tip3": {
+     "tris": 4,
+     "centre": [
+      0.8055,
+      120.0075,
+      -36.459
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AuroraWyrmBody_Mk__Head__Tip4": {
+     "tris": 4,
+     "centre": [
+      11.9206,
+      117.3497,
+      -31.6829
+     ],
+     "size": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "glow": false
+    },
+    "AuroraWyrmBody_Mk__Head__Tip5": {
+     "tris": 4,
+     "centre": [
+      21.2751,
+      116.0644,
+      -22.6649
      ],
      "size": [
       0.1,
@@ -550,11 +704,11 @@
      "glow": false
     }
    },
-   "tris": 26138
+   "tris": 26182
   },
-  "BossRing": {
+  "AuroraWyrmRing": {
    "parts": {
-    "BossRing": {
+    "AuroraWyrmRing": {
      "tris": 196,
      "centre": [
       0.0,
@@ -568,7 +722,7 @@
      ],
      "glow": false
     },
-    "BossRing_GlowBelly": {
+    "AuroraWyrmRing_GlowBelly": {
      "tris": 12,
      "centre": [
       0.0,
@@ -585,9 +739,9 @@
    },
    "tris": 208
   },
-  "BossCrown": {
+  "AuroraWyrmSign": {
    "parts": {
-    "BossCrown": {
+    "AuroraWyrmSign": {
      "tris": 1324,
      "centre": [
       0.0,
@@ -601,7 +755,7 @@
      ],
      "glow": false
     },
-    "BossCrown_GlowVein": {
+    "AuroraWyrmSign_GlowVein": {
      "tris": 60,
      "centre": [
       0.0,
@@ -615,7 +769,7 @@
      ],
      "glow": true
     },
-    "BossCrown_GlowFire": {
+    "AuroraWyrmSign_GlowFire": {
      "tris": 92,
      "centre": [
       0.0,
@@ -632,9 +786,9 @@
    },
    "tris": 1476
   },
-  "BossRock": {
+  "AuroraWyrmRock": {
    "parts": {
-    "BossRock": {
+    "AuroraWyrmRock": {
      "tris": 1240,
      "centre": [
       -1.0,
@@ -652,9 +806,9 @@
    },
    "tris": 1240
   },
-  "BossFloe": {
+  "AuroraWyrmFloe": {
    "parts": {
-    "BossFloe": {
+    "AuroraWyrmFloe": {
      "tris": 300,
      "centre": [
       -1.0,
@@ -672,9 +826,9 @@
    },
    "tris": 300
   },
-  "BossFloeSmall": {
+  "AuroraWyrmFloeSmall": {
    "parts": {
-    "BossFloeSmall": {
+    "AuroraWyrmFloeSmall": {
      "tris": 150,
      "centre": [
       1.0,
@@ -692,9 +846,9 @@
    },
    "tris": 150
   },
-  "BossFloeA": {
+  "AuroraWyrmFloeA": {
    "parts": {
-    "BossFloeA": {
+    "AuroraWyrmFloeA": {
      "tris": 290,
      "centre": [
       -12.0,
@@ -712,9 +866,9 @@
    },
    "tris": 290
   },
-  "BossFloeB": {
+  "AuroraWyrmFloeB": {
    "parts": {
-    "BossFloeB": {
+    "AuroraWyrmFloeB": {
      "tris": 320,
      "centre": [
       9.0,
@@ -732,9 +886,9 @@
    },
    "tris": 320
   },
-  "BossBerg": {
+  "AuroraWyrmBerg": {
    "parts": {
-    "BossBerg": {
+    "AuroraWyrmBerg": {
      "tris": 356,
      "centre": [
       6.0,
@@ -751,9 +905,9 @@
    },
    "tris": 356
   },
-  "BossFloor": {
+  "AuroraWyrmFloor": {
    "parts": {
-    "BossFloor": {
+    "AuroraWyrmFloor": {
      "tris": 3212,
      "centre": [
       0.0,
@@ -768,7 +922,7 @@
      "glow": false,
      "stud": "painted"
     },
-    "BossFloor_GlowSeam": {
+    "AuroraWyrmFloor_GlowSeam": {
      "tris": 1796,
      "centre": [
       0.0,
@@ -785,9 +939,9 @@
    },
    "tris": 5008
   },
-  "BossPillar": {
+  "AuroraWyrmPillar": {
    "parts": {
-    "BossPillar": {
+    "AuroraWyrmPillar": {
      "tris": 578,
      "centre": [
       0.0,
@@ -801,7 +955,7 @@
      ],
      "glow": false
     },
-    "BossPillar_GlowVein": {
+    "AuroraWyrmPillar_GlowVein": {
      "tris": 48,
      "centre": [
       1.6,
@@ -818,9 +972,9 @@
    },
    "tris": 626
   },
-  "BossRib": {
+  "AuroraWyrmRib": {
    "parts": {
-    "BossRib": {
+    "AuroraWyrmRib": {
      "tris": 1232,
      "centre": [
       0.0,

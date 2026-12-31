@@ -15,7 +15,7 @@ Take-off (Cine/TakeoffFilm): up0 = the whole one, up1 .. = the short ones by num
 Workshop (Cine/WorkshopFilm): ws_set = all three upgrades have a new level, ws_grow2 to ws_grow5 = and it comes to that look (_v1, _v2). Sky events (Cine/EventFilm): event_Solar event_Storm
 event_Eclipse event_Frost (with 2.5 s of the hub under it and Boreas' farewell), event_Frost_f = he flies and it comes, stays and goes without a film; an event
 the place does not know yet comes from disk with Flight/EventSky and EventArrival. The Olympus Potion (Cine/PotionFilm): potion. Winter Eggs (Cine/SetsEgg): egg1 (egg1_<Species> = that one), egg3, egg10.
-The entrance of a boss (Cine/SetsBoss, a sample in the place of SetsEgg): boss_AuroraWyrm. Frostfall's own film (Cine/FrostIntro): frostintro. visit0 = walking up to the Sky Tree the first time in a session, visit1 its short version. All with _r or _k.
+The entrance of a boss (Cine/SetsBoss, BossStage, BossWays; a sample in the place of SetsEgg): boss_<Id>, docs/BOSS_FILMS.md. Frostfall's own film (Cine/FrostIntro): frostintro. visit0 = walking up to the Sky Tree the first time in a session, visit1 its short version. All with _r or _k.
 known2 .. known16 = flying into a section he has been in before (no film: only the gate, its sound and the new sky; 4.5 s).
 greet = the whole way home after a pet reveal (Pets/WakeReveal has its time line; 3.0 s at most): the leave, the clouds, the homecoming, the stick;
 from the reveal's last pictures on. It prints the seconds from the reveal's end to the stick. With _v<n> (the leave: Pets/GreetWays), _h<n> (the
@@ -65,7 +65,10 @@ FILMS = {2: "Rainbow", 3: "Thunder", 4: "Jets", 5: "Moon", 6: "Stars", 7: "Forge
          13: "Tomb", 14: "Grove", 15: "Lagoon", 16: "Dawn"}
 GUEST = {"SetsBoss": "SetsEgg"}  # a sample that nothing in the game calls yet plays in the place of a film the game knows; an egg's own case puts that one back
 HOT = LP + """local cine = p.PlayerScripts
-for _, n in string.split('__BOX__', '/') do cine = cine:WaitForChild(n) end
+for _, n in string.split('__BOX__', '/') do
+  local box = cine:WaitForChild(n, 3) or Instance.new('Folder') -- (a folder that the place does not have yet)
+  box.Name, box.Parent, cine = n, cine, box
+end
 local old = cine:FindFirstChild('__NAME__')
 if old and old:GetAttribute('Md5') == '__MD5__' then return 'same' end
 if old then old.Parent = nil end
@@ -737,7 +740,8 @@ def inside():
         studio.run(LP + "print('[LAB] job " + ARGS[0] + "') return 1", "Client")
         for mod in mods():
             src = file_of(mod).read_text(encoding="utf-8")
-            print("[lab]", mod, C.last(HOT.replace("__BOX__", file_of(mod).parent.relative_to(CINE.parent).as_posix()).replace("__NAME__", GUEST.get(mod, mod)).replace("__MD5__", hashlib.md5(src.encode()).hexdigest()).replace("__SRC__", studio.lstr(src))), flush=True)
+            known = src + ((CINE / "BossStage.luau").read_text(encoding="utf-8") if mod in bosses() else "")  # a boss holds on to the stage it was made with
+            print("[lab]", mod, C.last(HOT.replace("__BOX__", file_of(mod).parent.relative_to(CINE.parent).as_posix()).replace("__NAME__", GUEST.get(mod, mod)).replace("__MD5__", hashlib.md5(known.encode()).hexdigest()).replace("__SRC__", studio.lstr(src))), flush=True)
         have = json.loads(PACKS.read_text()) if PACKS.exists() else {}
         for pack in packs():
             aid = have[pack][1]
@@ -774,13 +778,17 @@ def tiers():
 
 
 def file_of(mod):
-    return next((d / f"{mod}.luau" for d in (CINE, CINE.parent / "Pets", CINE.parent / "Pets" / "RevealWorlds", CINE.parent / "UI") if (d / f"{mod}.luau").exists()), CINE / f"{mod}.luau")
+    return next((d / f"{mod}.luau" for d in (CINE, CINE / "BossWays", CINE.parent / "Pets", CINE.parent / "Pets" / "RevealWorlds", CINE.parent / "UI") if (d / f"{mod}.luau").exists()), CINE / f"{mod}.luau")
+
+
+def bosses():
+    return list(dict.fromkeys(m[1] for a in ARGS[1:] if (m := re.match(r"boss_([A-Za-z]+)", a))))
 
 
 def mods():
     own = ["WingStage"] * bool(tiers()) + [f"Sets{FILMS[t]}" for t in tiers() if t != 7] + ["HorizonFilm"] * any(map(land_of, ARGS[1:])) + ["FallOpenings", "FallEndings"] * any(map(fall_of, ARGS[1:]))
     own += ["RevealWayKit", "RevealWayRodeo", "RevealWayFire", "RevealWayRope", "RevealWays", "RevealRamp", "LastPictures", "Takes"] * any(map(reveal_of, ARGS[1:])) + ["PopWays"] * any(a.startswith("pop") for a in ARGS[1:])
-    own += [m for start, two in {"merge": "FusionWays SetsFusion", "colossal": "FusionWays SetsFusion", "unbox": "GiftWays SetsGift", "grand": "GiftWays SetsGift", "gift": "GiftWays SetsGift", "daily": "GiftWays SetsGift", "index": "SetsHall", "egg": "SetsEgg", "boss": "SetsBoss", "callback": "SetsCallBack", "bundle": "SetsBundle"}.items()
+    own += [m for start, two in {"merge": "FusionWays SetsFusion", "colossal": "FusionWays SetsFusion", "unbox": "GiftWays SetsGift", "grand": "GiftWays SetsGift", "gift": "GiftWays SetsGift", "daily": "GiftWays SetsGift", "index": "SetsHall", "egg": "SetsEgg", "boss": " ".join(["BossStage", *bosses(), "SetsBoss"]), "callback": "SetsCallBack", "bundle": "SetsBundle"}.items()
             if any(a.startswith(start) for a in ARGS[1:]) for m in two.split()]
     kinds = {f[0] for f in map(flight_of, ARGS[1:]) if f}
     own += [m for kind, two in {"up": "TakeoffWays TakeoffFilm", "home": "HomeWays HomecomingFilm", "visit": "TreeFilm", "ws": "WorkshopFilm", "event": "EventWays EventStorm EventEclipse EventFrost EventFilm", "potion": "PotionFilm", "frostintro": "EventWays EventFilm FrostIntro"}.items() if kind in kinds for m in two.split()] + [m for m in OPTS.get("mod", "").split(",") if m]
@@ -788,7 +796,7 @@ def mods():
 
 
 def packs():
-    own = [FILMS[t] for t in tiers() if t != 7] + ["Boreas"] * any(a.startswith("event_Frost") for a in ARGS[1:]) + ["Boss"] * any(a.startswith("boss_") for a in ARGS[1:]) + [m for m in OPTS.get("pack", "").split(",") if m]
+    own = [FILMS[t] for t in tiers() if t != 7] + ["Boreas"] * any(a.startswith("event_Frost") for a in ARGS[1:]) + ["Boss" + b for b in bosses()] + [m for m in OPTS.get("pack", "").split(",") if m]
     return [p for p in dict.fromkeys(own) if (swap.DIR / f"Set{p}.glb").exists()]
 
 
@@ -810,10 +818,12 @@ def outside():
             raise SystemExit(out)
     if any(host in mods() for guest, host in GUEST.items() if guest in mods()):
         raise SystemExit("a boss and an egg in one job: the boss's film sits in the egg's place. Two jobs, please")
-    if "Boss" in packs():  # the creature's own file is newer than the pack: its body comes in by itself
-        made, src = swap.DIR / "SetBoss.glb", [ROOT / "assets" / "models" / "BeastsBoss" / "AuroraWyrm.glb", ROOT / "tools" / "art" / "boss_crown.py"]
-        if any(f.exists() and f.stat().st_mtime > made.stat().st_mtime for f in src):
-            print("[lab] a newer creature: the pack is built again", subprocess.run([sys.executable, "tools/art/turn.py", "tools/art/film_sets_boss.py", "only=BossWyrm,BossRing,BossCrown"], cwd=ROOT, capture_output=True, text=True).stdout.split("PACK")[-1].strip()[:80], flush=True)
+    for boss in bosses():  # its creature, its sign or its set's script is newer than the pack: the pack is built again
+        if not (CINE / "BossWays" / f"{boss}.luau").exists():
+            raise SystemExit(f"src/client/Cine/BossWays/{boss}.luau is not there")
+        made, src = swap.DIR / f"SetBoss{boss}.glb", [ROOT / "assets" / "models" / "BeastsBoss" / f"{boss}.glb", *(ROOT / "tools" / "art").glob(f"boss*/*{boss}.py"), *(ROOT / "tools" / "art").glob(f"beasts_boss/sign_{boss}.py")]
+        if not made.exists() or any(f.stat().st_mtime > made.stat().st_mtime for f in src):
+            print("[lab] something newer than the pack, it is built again:", subprocess.run([sys.executable, "tools/art/turn.py", "tools/art/film_sets_boss.py", boss], cwd=ROOT, capture_output=True, text=True).stdout.split("PACK")[-1].strip()[:80], flush=True)
     for pack in packs():
         have = json.loads(PACKS.read_text()) if PACKS.exists() else {}
         md5 = hashlib.md5((swap.DIR / f"Set{pack}.glb").read_bytes()).hexdigest()

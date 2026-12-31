@@ -1,7 +1,7 @@
 """Films a set film without Studio: plays the film's own code (tools/film_preview.luau) and lets Blender photograph what stands where, three pictures a
 shot, in the light a section has in the game. For the look of a set, its places and its cuts, in about half a minute; nobody waits for Studio.
     python tools/film_preview.py SetsMoon 5 [s] [sec=5]         -> qa/lab/preview_SetsMoon.jpg and the triangles of every picture
-SetsMoon = the module in src/client/Cine, 5 = the wings' tier, s = its short cut, sec = in the light of which section (else the tier).
+SetsMoon = the module in src/client/Cine (or a boss of Cine/BossWays: BlizzardTitan 8), 5 = the wings' tier, s = its short cut, sec = in the light of which section (else the tier).
 He is a figure of blocks with his wings half open; particles, beams, lamps and poses are not to be seen. A film that is not built on WingStage
 plays as far as the stand-ins go; an error names the line."""
 import json
@@ -59,7 +59,8 @@ def box(path):
 def play(module, tier, short):
     kit, files = models()
     src = lambda n: (ROOT / "src" / "client" / "Cine" / (n + ".luau")).read_text(encoding="utf-8").replace("--!nocheck", "", 1)      # noqa: E731
-    film = src(module)
+    boss = (ROOT / "src/client/Cine/BossWays" / (module + ".luau")).exists()
+    film = src("BossWays/" + module if boss else module)
     lua = []
     for name, parts in kit.items():
         rows = []
@@ -84,9 +85,9 @@ def play(module, tier, short):
     data = {"SetsGift": '{ Skin = "Gift", Title = "GIFT", Pets = { %s, %s, %s }, Tiles = {} }' % (one("CosmicLion", 0), one("ThunderOwl", 0), one("SkyChick", 0)),
             "SetsBundle": '{ Title = "BUNDLE", Pets = { %s }, Tiles = { { Icon = "icon_cash", Text = "x" }, { Icon = "icon_potion", Text = "x" } } }' % one("CosmicLion", 0),
             "SetsCallBack": '{ Pets = { %s, %s }, With = { %s } }' % (one("SkyChick", 0), one("GoldenRobin", 0), one("CloudPuppy", 0)),
-            "SetsBoss": "{ Pets = { %s } }" % one("AuroraWyrm", 0),
-            "SetsEgg": "{ Pets = { %s, %s, %s } }" % (one("CosmicLion", 0), one("ThunderOwl", 0), one("SkyChick", 0))}.get(module, "{ Tier = %d, Short = %s }" % (tier, str(short).lower()))
-    gift = "modules.EventsConfig = (function()\n%s\nend)()\n" % (ROOT / "src/shared/Config/EventsConfig.luau").read_text(encoding="utf-8") if "EventsConfig" in film else ""
+            "SetsEgg": "{ Pets = { %s, %s, %s } }" % (one("CosmicLion", 0), one("ThunderOwl", 0), one("SkyChick", 0))}.get(module, "{ Pets = { %s } }" % one(module, 0) if boss else "{ Tier = %d, Short = %s }" % (tier, str(short).lower()))
+    gift = "modules.EventsConfig = (function()\n%s\nend)()\n" % (ROOT / "src/shared/Config/EventsConfig.luau").read_text(encoding="utf-8") if boss or "EventsConfig" in film else ""
+    gift += "modules.BossStage = (function()\n%s\nend)()\n" % src("BossStage") if boss else ""
     gift += "modules.SetsGift = (function()\n%s\nend)()" % src("SetsGift") if module in ("SetsBundle", "SetsEgg") else ""
     for k, v in {"__PETS__": pets, "__SETPETS__": own, "__GIFT__": gift, "__DATA__": data, "__PACKS__": "{%s}" % ",\n".join(lua), "__FILM__": fs, "__STAGE__": src("WingStage"), "__SETS__": film, "__SHORT__": str(short).lower(), "__TIER__": str(tier)}.items():
         t = t.replace(k, v)

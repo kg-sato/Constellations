@@ -205,7 +205,7 @@ end
 local game = { GetService = function(_, n) return if n == "Lighting" then Lighting elseif n == "ReplicatedStorage" then RS else Blank end }
 local cam = obj("Camera", "Camera", { CFrame = CFrame.new(9000, 3010, 60), ViewportSize = { X = 1920, Y = 1080 }, FieldOfView = 60 })
 local workspace = { CurrentCamera = cam, BulkMoveTo = function(_, p, c) assert(#p == #c, "BulkMoveTo") for i, x in p do x.CFrame = c[i] end end }
-local script = obj("Script", "s", { Parent = obj("Folder", "Cine", { Parent = obj("Folder", "Root", {}) }) })
+local script = obj("Script", "s", { Parent = obj("Folder", "Cine", { Parent = obj("Folder", "Root", { Parent = obj("Folder", "Scripts", {}) }) }) })
 local Sets = setmetatable({}, { __index = function() return function() return Blank end end })
 function Sets.Smooth(u) u = math.clamp(u, 0, 1) return u * u * (3 - 2 * u) end
 function Sets.Span(T, a, b) return math.clamp((T - a) / (b - a), 0, 1) end

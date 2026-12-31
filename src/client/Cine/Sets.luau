@@ -56,7 +56,7 @@ do -- the landing on one knee, a fist on the stone (Forge and Hall)
 	BodyPose.POSES.filmLand = { Root = D(-20), RootDrop = Vector3.new(0.56, 0, 0), Waist = D(-24, -8), Neck = D(30, 6), LArm = D(-48, 0, -46), RArm = D(66, 0, 4), LElbow = D(16), RElbow = D(6), LLeg = D(-5, 0, -8), RLeg = D(76, 0, 12), LKnee = D(-100), RKnee = D(-95) }
 end
 
-local SLOTS = { Forge = Vector3.new(9000, 3000, 0), Hall = Vector3.new(9000, 3000, 6000), Fusion = Vector3.new(9000, 3000, -6000), Gift = Vector3.new(-9000, 3000, -6000), CallBack = Vector3.new(-9000, 3000, 6000), Bundle = Vector3.new(-9000, 3000, 0), Egg = Vector3.new(-9000, 3000, 12000) }
+local SLOTS = { Forge = Vector3.new(9000, 3000, 0), Hall = Vector3.new(9000, 3000, 6000), Fusion = Vector3.new(9000, 3000, -6000), Gift = Vector3.new(-9000, 3000, -6000), CallBack = Vector3.new(-9000, 3000, 6000), Bundle = Vector3.new(-9000, 3000, 0), Egg = Vector3.new(-9000, 3000, 12000), Boss = Vector3.new(9000, 3000, 12000) }
 local WING_SETS = { "Rainbow", "Thunder", "Jets", "Moon", "Stars", "Phoenix", "Arcade", "Ravens", "Olympus", "Glass", "Tomb", "Grove", "Lagoon", "Dawn" } -- a film each (Cine/Scenes); their models carry the name as Pack
 local WING_TIER = { Rainbow = 2, Thunder = 3, Jets = 4, Moon = 5, Stars = 6, Forge = 7, Phoenix = 8, Arcade = 9, Ravens = 10, Olympus = 11, Glass = 12, Tomb = 13, Grove = 14, Lagoon = 15, Dawn = 16,
 	Egg = 0 } -- (no wings: its models load at the door of its film, for few ever see it)

@@ -93,7 +93,8 @@ REWARDS = {
     "egg1": {"Kind": "Eggs", "Data": {"Pets": [pet("RimeWolf", "Starborn")]}},
     "egg3": {"Kind": "Eggs", "Data": {"Pets": [pet("RimeWolf", "Starborn"), pet("KrampusRam", "Starborn"), pet("SnowOwlKnight", "Starborn")]}},
     "egg10": {"Kind": "Eggs", "Data": {"Pets": [pet("RimeWolf", "Starborn")] * 4 + [pet("AuroraWyrm", "Starborn"), pet("SnowOwlKnight", "Starborn"), pet("KrampusRam", "Starborn"), pet("SnowOwlKnight", "Starborn"), pet("FrozenHydra", "Starborn"), pet("BlizzardTitan", "Starborn")]}},
-    "boss_AuroraWyrm": {"Kind": "Eggs", "Data": {"Pets": [pet("AuroraWyrm", "Starborn")]}},  # Cine/SetsBoss, only through tools/film_lab.py: it stands in for SetsEgg there
+    **{"boss_" + i: {"Kind": "Eggs", "Data": {"Pets": [pet(i, r)]}} for i, r in {"AuroraWyrm": "Starborn", "BlizzardTitan": "Starborn", "FrozenHydra": "Starborn", "AngelCapybara": "Starborn", "SunScarab": "Primordial",
+                                                                               "SirenManatee": "Ascended", "RadiantLlama": "Ascended"}.items()},  # Cine/SetsBoss, only through tools/film_lab.py: it stands in for SetsEgg there
     "backpets": {"Kind": "Reveal", "Data": {"Title": "CALLED BACK!", "Only": True, "Pets": [{**pet("SkyChick", "Common"), "OneIn": 9.5}, {**pet("GoldenRobin", "Epic"), "OneIn": 280}]}},
 }
 for n, c in list(CASES.items()):  # the seam says whole or short itself, so the order of the cases does not matter

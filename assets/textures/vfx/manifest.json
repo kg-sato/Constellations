@@ -632,5 +632,55 @@
   "file": "vfx_spray.png",
   "name": "vfx_spray",
   "use": "Beam strip 512x512, repeats along the beam: water torn upward, streaks and drops in mist. The sea round a boss that rises. tools/art/vfx_boss.py"
+ },
+ {
+  "file": "vfx_arcs.png",
+  "name": "vfx_arcs",
+  "use": "Sheet 2x2 (1024): four sparks that spring from the middle of the cell and branch. BossStage.Arcs, round a crown"
+ },
+ {
+  "file": "vfx_mist.png",
+  "name": "vfx_mist",
+  "use": "Beam strip 512x1024, repeats along the beam: a torn bank of soft cloud. BossStage.Mist"
+ },
+ {
+  "file": "vfx_foam.png",
+  "name": "vfx_foam",
+  "use": "Sprite 1024: a ragged ring of foam or blown snow, laid flat on the ground. BossStage.Foam"
+ },
+ {
+  "file": "vfx_shafts.png",
+  "name": "vfx_shafts",
+  "use": "Beam strip 512x1024: soft rays side by side, for light that falls through mist. BossStage.Shafts"
+ },
+ {
+  "file": "vfx_plume_fb.png",
+  "name": "vfx_plume_fb",
+  "use": "Flipbook 2x2 (1024, pick one): water or snow thrown up, mist and hundreds of drops. BossStage.Splash"
+ },
+ {
+  "file": "vfx_blur_fb.png",
+  "name": "vfx_blur_fb",
+  "use": "Flipbook 2x2 (512, pick one): flakes and drops out of focus, close before the lens. BossStage.Near"
+ },
+ {
+  "file": "vfx_airring.png",
+  "name": "vfx_airring",
+  "use": "Sprite 1024: a soft thick ring of pushed air, grown by Size. BossStage.AirRings"
+ },
+ {
+  "file": "vfx_strike_a.png",
+  "name": "vfx_strike_a",
+  "use": "Beam 512x1024, Stretch, half as wide as long: a stroke of lightning with branches, from the middle of its top to the middle of its foot. BossStage.Strike"
+ },
+ {
+  "file": "vfx_strike_b.png",
+  "name": "vfx_strike_b",
+  "use": "Like vfx_strike_a, another shape"
+ },
+ {
+  "file": "vfx_strike_c.png",
+  "name": "vfx_strike_c",
+  "use": "Like vfx_strike_a, another shape"
  }
 ]
