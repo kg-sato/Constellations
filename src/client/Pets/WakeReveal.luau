@@ -1411,6 +1411,7 @@ function M.New(env: Env): any
 			end) then
 				return nil
 			end
+			cues = {} -- the server's answer can be there before the pick has opened: nothing of it comes after the stage has gone
 			P.Awake(false)
 			P.OnTap, P.OnDouble = nil, nil
 			pressureFn = nil

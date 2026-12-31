@@ -3,7 +3,7 @@ player clicks, not the QARescueTap seam) picks a cloud. PASS = the click picked 
 is back in the hub. Prints how long the fall film ran, and what the click hit when it picks nothing.
     python tools/pick_probe.py [cloud 1-3] [device label of ui_sweep.DEVICES, e.g. phone_20x9: the click becomes a touch]
                                [landings=5: a save with so many landings behind it, so the short film]
-                               [calm: Reduced Motion, with landings=] [film=<mp4>: the pick for 11 s before the click]
+                               [calm: Reduced Motion, perf: Performance Mode, both with landings=] [film=<mp4>: the pick for 11 s before the click]
                                [keys: the arrow key and Return instead of the click, for the middle one]"""
 import json, pathlib, re, shutil, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -74,7 +74,7 @@ def main():
     ok = False
     try:
         if BEFORE:
-            seed(json.dumps({"Landings": BEFORE, "ClaimedMilestones": {str(z): True for z in range(1, 13)}, "Settings": {"ReducedMotion": "calm" in sys.argv}}))  # a section's first landing plays the long film
+            seed(json.dumps({"Landings": BEFORE, "ClaimedMilestones": {str(z): True for z in range(1, 13)}, "Settings": {"ReducedMotion": "calm" in sys.argv, "LowEffects": "perf" in sys.argv}}))  # a section's first landing plays the long film
         studio.call("start_stop_play", {"is_start": True})
         wide = None
         if DEVICE:
