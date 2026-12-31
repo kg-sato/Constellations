@@ -241,7 +241,7 @@ def lean(s):
 GOLD, LEATHER = ((255, 200, 62), (226, 150, 36), (255, 232, 138)), (132, 74, 46)
 
 # ---------------------------------------------------------------- RadiantLlama: the dawn. Its mane is one fin that glows at its edge, rays of the sun hang down its flanks
-BARE["RadiantLlama"] = dict(cut=dict(most=240))
+BARE["RadiantLlama"] = {}
 WINE, ROSE, BLUSH, CREAM = A(178, 22, 122), A(255, 74, 160), A(255, 170, 208), A(255, 244, 246)
 
 
@@ -291,7 +291,7 @@ def llama_coat(s):
 PAINT["RadiantLlama"] = llama_coat
 
 # ---------------------------------------------------------------- AriesRam: its fleece is a few large curls with a spiral on each, as its horns; the four stars of Aries burn in four of them
-BARE["AriesRam"] = {}
+BARE["AriesRam"] = dict(cubes=dict(stay={"Head": lambda lo, hi: abs(lo[0] + hi[0]) > .9}))         # its horns, one a side
 
 
 def aries_ram(a):
@@ -546,7 +546,7 @@ def seagoat_coat(s):
 PAINT["CapricornSeagoat"] = seagoat_coat
 
 # ---------------------------------------------------------------- ZenithGiraffe: patches with straight edges on a smooth coat; no hair on the tower of its neck
-BARE["ZenithGiraffe"] = dict(cut=dict(most=110))
+BARE["ZenithGiraffe"] = {}
 
 
 def zenith_giraffe(a):

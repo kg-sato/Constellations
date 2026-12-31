@@ -203,7 +203,7 @@ def legs(a):
 
 def paw(a, part, x, y, k, yaw):
     """the feet that all animals of the game have (_bare.py), in the colour of its socks, its claws gold"""
-    a.add(part, *BA.paw_pieces(x, y + .12, [u * k for u in (-.42, -.14, .14, .42)], .13 * k, SOCK, GOLD, .58 * k, 1.26 * k, 1.24 * k, 1.5, yaw=yaw * (1 if x > 0 else -1)))
+    a.add(part, *BA.paw_blocks(x, y + .12, [u * k for u in (-.42, -.14, .14, .42)], .13 * k, SOCK, GOLD, .58 * k, 1.26 * k, 1.24 * k, 1.5, yaw=yaw * (1 if x > 0 else -1)))
 
 
 def crown(a, h):

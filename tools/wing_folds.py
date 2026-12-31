@@ -19,6 +19,7 @@ BEASTS = B.GAME
 LOOK = B.look()                                                                         # who has no model there keeps the wings of the game
 WING = re.compile(r"^(Wing|Under|Echo)\d?[LR]$|^(Wing|Echo)\d[LR]$")
 SOLID = re.compile(r"^(Body|Neck\d?|Chest|Head|Leg|Shin|Mane|Shell|Coil|Tail|Belly|Cloak|Ruff)")
+CLEAR = {"AngelCapybara"}                                                               # corners of its blocks looked through the feathers: its wing lies a little farther out, clear of all of them
 CLOSED = {"HerculesBeetle"}                                                             # drawn with its wing cases shut
 FLAT_BACK = {"CloverLadybug", "AmbrosiaBee", "ZephyrDragonfly", "LeafsailAnt", "LanternFirefly", "SunScarab", "PhotonMantis", "NovaCaterpillar"}  # an insect lays them on its back
 
@@ -217,6 +218,8 @@ def fold(pid):
                 up = (R @ lead)[1]
                 c = 9 * deep.mean() / h + 2.2 * gap.mean() / h + 1.2 * np.percentile(x, 95) / h + 30 * low.mean() / h + 6 * high.mean() / h
                 c += .3 * np.clip(Q[:, 2] - back, 0, None).mean() / h + 1.5 * np.clip(-(Q[:, 2] - hinge[2]) - .1 * h, 0, None).mean() / h
+                if pid in CLEAR:
+                    c += 30 * np.percentile(deep, 97) / h
                 if pid in FLAT_BACK:
                     return c + .03 * an - .12 * abs((R @ n)[1])
                 return c + .05 * an - .16 * up

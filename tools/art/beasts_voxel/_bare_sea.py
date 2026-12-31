@@ -332,8 +332,8 @@ def harlequin_shrimp(a):
 
 
 ALL["HarlequinShrimp"] = harlequin_shrimp
-BARE["DaybreakSunfish"], BARE["VortexOctopus"] = dict(chisel=0), dict(chisel=0)       # shorter than their carved twins now: else one corner of them is drawn out to where that ended. No plates: he loves the sea creatures as they are
-BARE["SpiralNautilus"], BARE["CometTadpole"] = dict(chisel=0), dict(chisel=0)            # they had only a spear in the air: since it is gone, _finish.py forgets that height and effect places are their own, unless they stand here
+BARE["DaybreakSunfish"], BARE["VortexOctopus"] = dict(blocks=0), dict(blocks=0)       # shorter than their carved twins now: else one corner of them is drawn out to where that ended. No blocks: he loves the sea creatures as they are
+BARE["SpiralNautilus"], BARE["CometTadpole"] = dict(blocks=0), dict(blocks=0)            # they had only a spear in the air: since it is gone, _finish.py forgets that height and effect places are their own, unless they stand here
 
 
 def shrimp_skin(s):

@@ -287,27 +287,27 @@ PetsConfig.Rescue = { Slots = 3, Seconds = 50, CallBack = 120, Low = 0.1, Best =
 -- How long or wide each pet stands in studs at the size Normal: its own size by design, the rarer the bigger (docs/CREATURES.md).
 -- tools/beasts_install.py writes a creature's number when it installs it.
 PetsConfig.Footprint = {
-	SkyChick = 7.61, CloudSlime = 6.33, WindBunny = 5.55, PrismFox = 10.87, SparkWolf = 10.20, OrbitDrone = 6.60,
+	SkyChick = 7.61, CloudSlime = 6.33, WindBunny = 5.55, PrismFox = 10.86, SparkWolf = 10.19, OrbitDrone = 6.60,
 	CloudPuppy = 8.99, SkyUnicorn = 10.54, ThunderOwl = 9.65, StarHamster = 6.89, AlienJelly = 8.66, GoldenRobin = 10.38,
-	LightningGriffin = 8.25, MechaDog = 7.38, MoonRabbit = 7.27, GalaxyShark = 13.60, RainbowPegasus = 12.07, CraterGolem = 8.06,
+	LightningGriffin = 8.25, MechaDog = 7.38, MoonRabbit = 7.30, GalaxyShark = 13.60, RainbowPegasus = 12.07, CraterGolem = 8.06,
 	CosmicLion = 14.49, StormDragon = 13.42, AstroCat = 12.80, LunarWolf = 13.47, StarlightPhoenix = 11.98, NebulaDragon = 15.03,
-	MagmaHound = 11.44, LavaTortoise = 14.26, PlasmaRex = 12.28, EmberWyrm = 7.36, SnowPenguin = 7.56, FrostYeti = 8.56,
+	MagmaHound = 11.40, LavaTortoise = 14.26, PlasmaRex = 12.28, EmberWyrm = 7.36, SnowPenguin = 7.49, FrostYeti = 8.56,
 	CrystalWhale = 16.90, AuroraStag = 10.16, HoverBot = 7.88, CyberAlien = 9.41, LaserPanther = 11.30, SaucerSquid = 9.48,
 	-- Day 17 wave 1
-	CloverLadybug = 5.00, BalloonPiglet = 9.32, ZephyrDragonfly = 11.44, SunrisePeacock = 8.07, GumdropFrog = 6.04, SherbetMacaw = 11.75,
-	KaleidoChameleon = 11.50, SpectrumGlider = 11.98, StaticHedgehog = 8.93, CoilSnail = 8.31, TempestRhino = 12.59, TeslaEel = 5.92,
-	RadarBat = 8.97, CometTadpole = 11.03, PlanetOtter = 10.06, VoyagerAlbatross = 14.74, DustArmadillo = 9.95, SlumberKoala = 4.92,
+	CloverLadybug = 5.00, BalloonPiglet = 9.32, ZephyrDragonfly = 11.44, SunrisePeacock = 8.07, GumdropFrog = 6.04, SherbetMacaw = 11.77,
+	KaleidoChameleon = 11.49, SpectrumGlider = 11.98, StaticHedgehog = 8.93, CoilSnail = 8.31, TempestRhino = 12.59, TeslaEel = 5.92,
+	RadarBat = 8.97, CometTadpole = 11.03, PlanetOtter = 10.06, VoyagerAlbatross = 14.74, DustArmadillo = 9.95, SlumberKoala = 4.89,
 	LunaMoth = 8.26, SeleneSwan = 10.75, TwinkleSeahorse = 6.37, DipperPelican = 9.14, NovaCaterpillar = 7.65, MeteorManta = 12.76,
 	CinderSalamander = 10.36, AshVulture = 11.53, BlazePanda = 10.99, DuneCamel = 11.47, RingletSeal = 8.96, HollyCardinal = 8.79,
 	GlacierOx = 10.45, IcefallKoi = 13.62, NeonAxolotl = 12.96, CircuitCobra = 9.56, PhotonMantis = 10.53, BeamCow = 14.40,
 	-- Day 17 wave 2
-	LureAngler = 12.65, GravitonHippo = 11.85, VortexOctopus = 8.23, SingularitySerpent = 7.99, UmbraRaven = 9.05, QuasarPangolin = 16.63,
+	LureAngler = 12.65, GravitonHippo = 11.84, VortexOctopus = 8.23, SingularitySerpent = 7.99, UmbraRaven = 9.05, QuasarPangolin = 16.63,
 	SpiralNautilus = 13.67, VoidKitsune = 13.43, AmbrosiaBee = 8.62, HeraldRooster = 11.25, HalcyonKingfisher = 12.67, HerculesBeetle = 11.72,
 	HopliteBoar = 12.47, ZeusEagle = 17.41, OracleDolphin = 12.95, MarbleCerberus = 15.13, PiscesTwins = 14.50, StarclawCrab = 10.23,
-	ScorpioScorpion = 12.93, TaurusBull = 11.54, PolarisBear = 8.87, CapricornSeagoat = 7.51, AriesRam = 10.28, ZenithGiraffe = 9.25,
+	ScorpioScorpion = 12.93, TaurusBull = 11.54, PolarisBear = 8.65, CapricornSeagoat = 7.51, AriesRam = 10.28, ZenithGiraffe = 9.25,
 	-- Day 18 wave 3
-	ClockworkCuckoo = 9.62, BygoneDodo = 9.96, PendulumAnkylo = 11.98, DialTriceratops = 14.19, SabreCub = 14.50, MillenniumCrane = 13.63,
-	ParadoxPtero = 14.74, EpochMammoth = 12.93, RelicPlesio = 15.08, SapdropGecko = 10.64, DewdropCapybara = 9.69, FruitbeakToucan = 13.94,
+	ClockworkCuckoo = 9.62, BygoneDodo = 9.96, PendulumAnkylo = 11.98, DialTriceratops = 14.19, SabreCub = 14.49, MillenniumCrane = 13.63,
+	ParadoxPtero = 14.74, EpochMammoth = 12.93, RelicPlesio = 15.08, SapdropGecko = 10.64, DewdropCapybara = 9.56, FruitbeakToucan = 13.94,
 	BlossomSloth = 12.35, SunfurMonkey = 10.18, LanternFirefly = 10.37, LeafsailAnt = 13.85, CrownQuetzal = 11.31, RunetailSquirrel = 13.18,
 	BubblePuffer = 8.51, TidepoolPlatypus = 12.89, DeepjawCroc = 17.61, LanceSwordfish = 18.39, CoralFlamingo = 9.61, WishingStarfish = 9.80,
 	HarlequinShrimp = 12.72, SunrayLionfish = 14.74, SirenManatee = 14.83, DaybreakSunfish = 7.37, EarthdiverBeaver = 11.70, LoomSpider = 12.35,

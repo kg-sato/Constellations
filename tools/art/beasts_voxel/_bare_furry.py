@@ -1,5 +1,5 @@
 """_bare_furry: rabbits, monkeys, koalas and their like without fur (see _bare.py). Every coat is painted, each animal has a pattern of its own from its own idea:
-flames of the sun, petals, the night sky, a bolt of lightning ... crisp=1 in BARE: its tail gets plates like the body"""
+flames of the sun, petals, the night sky, a bolt of lightning ... crisp=1 in BARE: its tail is cut like the body"""
 import inspect
 
 import numpy as np
@@ -206,7 +206,7 @@ def scut(o, r, tones, d=(0, 1, .35), n=10):
 
 
 # ---------------------------------------------------------------- SunfurMonkey: gold, flames of the sun
-BARE["SunfurMonkey"] = dict(crisp=1)
+BARE["SunfurMonkey"] = dict(crisp=1, cubes=dict(keep="Mane", fine=2))      # the corona of the sun
 GOLD, AMBER, FLAME, LIGHT = A(255, 192, 52), A(250, 140, 28), A(214, 66, 20), A(255, 236, 140)
 
 
@@ -275,7 +275,7 @@ def monkey_coat(s):
 PAINT["SunfurMonkey"] = monkey_coat
 
 # ---------------------------------------------------------------- SlumberKoala: a blanket of night with moons on it
-BARE["SlumberKoala"] = {}
+BARE["SlumberKoala"] = dict(cubes=dict(calm=2.2, step=1.25))
 NIGHT, VIOLET, LILAC, MILK = A(52, 38, 132), A(120, 98, 214), A(170, 152, 240), A(244, 238, 255)
 
 
@@ -374,7 +374,7 @@ def sloth_coat(s):
 PAINT["BlossomSloth"] = sloth_coat
 
 # ---------------------------------------------------------------- StaticHedgehog: a closed dome of needles, a bolt of lightning runs through it
-BARE["StaticHedgehog"] = {}
+BARE["StaticHedgehog"] = dict(cubes=dict(keep="Mane"))        # the bed of its needles
 YS, ZS, WIDE, HIGH = (-1.9, -1.2, -.3, .8, 1.8, 2.5), (1.95, 2.2, 2.32, 2.15, 1.85, 1.6), (.84, 1.24, 1.45, 1.38, 1.08, .55), (.72, 1.04, 1.2, 1.08, .85, .45)
 
 
@@ -418,7 +418,7 @@ def static_hedgehog(a):
         ring = lambda t, m: A([p + d * long * t + (x * np.cos(e) + y * np.sin(e)) * w * m for e in 2 * np.pi * np.arange(4) / 4])          # noqa: E731, B023
         tones = ((64, 46, 150), (118, 92, 232), (186, 168, 255)) if not bolt else ((120, 70, 60), (255, 176, 24), (255, 226, 60))
         q = B.loft([ring(0, .94), ring(.42, 1.0 if not bolt else 1.06), ring(1, .03)], [A(c) * k for c in tones], (False, False))
-        add(a, "Mane", q, skin=False)                       # needles stay as clean as they are, no plates on them
+        add(a, "Mane", q, skin=False)                       # needles stay as clean as they are
         if bolt:                                            # its point shines
             s = B.loft([ring(.70, .62), ring(1.04, .02)], [(255, 232, 60)] * 2, (True, False))
             add(a, "ManeGlow", s, skin=False)
@@ -495,7 +495,7 @@ def squirrel_coat(s):
 PAINT["RunetailSquirrel"] = squirrel_coat
 
 # ---------------------------------------------------------------- TidepoolPlatypus: waves
-BARE["TidepoolPlatypus"] = dict(crisp=1)
+BARE["TidepoolPlatypus"] = dict(crisp=1, cubes=dict(keep="Jaw", stay={"Head": lambda lo, hi: lo[1] < -3.75}))         # its bill is horn
 ABYSS, TIDE, SURF, SAND = A(10, 66, 156), A(26, 138, 226), A(126, 216, 252), A(255, 240, 206)
 blue = lambda c: c[:, 2] > 1.25 * c[:, 0]                                                                        # noqa: E731
 
@@ -609,7 +609,7 @@ def wind_coat(s):
 PAINT["WindBunny"] = wind_coat
 
 # ---------------------------------------------------------------- StarHamster: an orange coat with stars of cream
-BARE["StarHamster"] = dict(cut=dict(high=.040))
+BARE["StarHamster"] = {}
 EMBER, TANGER, APRICOT = A(206, 74, 14), A(246, 128, 32), A(255, 190, 98)
 fox = lambda c: (c[:, 0] > 1.5 * c[:, 2]) & (c[:, 0] > 1.25 * c[:, 1]) & (c[:, 0] > 90)                           # noqa: E731
 
@@ -722,7 +722,7 @@ ALL["EarthdiverBeaver"] = earthdiver_beaver
 def beaver_coat(s):
     f = NOW["head"]
     for x in (-.15, 0, .15):                                # three strokes of white clay on its brow, painted
-        s.mark("Head", lambda q: (lambda p: np.where(p[:, 2] > .30, B.Skin.strokes([([(x, -.72), (x, -.40), (x, .06 if not x else -.08)], .052)], (0, 1))(p), -1))((q - f.o) @ f.R / f.k), (255, 244, 214), .11, side=lambda N: N[:, 2] > .3)       # noqa: B023
+        s.mark("Head", lambda q: (lambda p: np.where(p[:, 2] > .16, B.Skin.strokes([([(x, -.72), (x, -.40), (x, .06 if not x else -.08)], .10)], (0, 1))(p), -1))((q - f.o) @ f.R / f.k), (255, 244, 214), .11)       # noqa: B023
     fur_ = lambda c: (c[:, 0] > 1.6 * c[:, 2]) & (c[:, 0] > 90)                                                 # noqa: E731
     s.ground("Body|Leg..|Tail", lambda q, _: ramp((q[:, 2] - 1.3) / 3.0, OCHRE, CLAY, CLAY), 1.4, only=fur_)
     wavy = lambda q, ph: .16 * np.sin(q[:, 1] * 1.7 + ph)                                                       # noqa: E731
@@ -866,12 +866,17 @@ def otter_coat(s):
 PAINT["PlanetOtter"] = otter_coat
 
 # ---------------------------------------------------------------- AngelCapybara: the face, the halo, the wings and the cloth stay; the coat is painted, a mantle that ends like feathers
-BARE["AngelCapybara"] = dict(smooth="Body|Leg|Shin|Tail|Wing", wide=.96, cut=dict(face=0))
+BARE["AngelCapybara"] = dict(smooth="Body|Leg|Shin|Tail|Wing", wide=.96, cubes=dict(narrow={"Body": .90}))
 CHESTNUT, FAWN = A(150, 82, 38), A(214, 136, 74)
 
 
 def angel_capybara(a):
     shorn("AngelCapybara", a)
+    for x in (1, -1):                                       # its bags lie closer and lower: they looked through the folded wings
+        box = [sorted(v) for v in ((.9 * x, 2.3 * x), (1.1, 2.8), (2.2, 4.0))]
+        lo, hi = zip(*box)
+        if a.pick("Body", lo, hi):
+            a.move("Body", lo, hi, by=(-.36 * x, .05, -.24), size=.88)
 
 
 ALL["AngelCapybara"] = angel_capybara

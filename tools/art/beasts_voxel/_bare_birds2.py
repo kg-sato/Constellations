@@ -9,7 +9,7 @@ from _bare import A, mix, teeth, unit
 
 BARE, PAINT, HAIR, ALL = {}, {}, {}, {}
 for _n in "BygoneDodo CoralFlamingo DawnFalcon SnowOwlKnight SeleneSwan HollyCardinal HalcyonKingfisher MillenniumCrane FruitbeakToucan RadarBat".split():
-    BARE[_n] = dict(cut=dict(most=300, cut=B.CUT if _n == "RadarBat" else B.CUT.replace("|Tail", "")))             # the feathers of a tail are no plates
+    BARE[_n] = {}
     HAIR[_n] = lambda done: dump(done) or {}
 MAIN = sys.modules["__main__"]
 PLUMED = ("AshVulture", "UmbraRaven", "ZeusEagle")            # these keep their plumage; only their legs are new
@@ -146,6 +146,9 @@ def without(pieces, test):
             at = sorted({i for f in keep for i in f})
             new = dict(zip(at, range(len(at))))
             out.append({**q, "V": q["V"][at], "C": q["C"][at], "U": np.zeros((len(at), 2)), "F": [tuple(new[i] for i in f) for f in keep]})
+            if "steps" in q:                                # what the painter knows of each face of its blocks
+                on = np.array([j not in gone.get(k, ()) for j in range(len(q["F"]))])
+                out[-1]["steps"] = {n: v[on] for n, v in q["steps"].items()}
     return out
 
 
@@ -180,6 +183,9 @@ def firm(pieces, test):
                 at = sorted({i for f in keep for i in f})
                 new = dict(zip(at, range(len(at))))
                 out.append({**q, "V": q["V"][at], "C": q["C"][at], "U": np.zeros((len(at), 2)), "F": [tuple(new[i] for i in f) for f in keep], "skin": q.get("skin") and skin})
+                if "steps" in q:
+                    on = np.array([(j in mine.get(k, ())) != skin for j in range(len(q["F"]))])
+                    out[-1]["steps"] = {n: v[on] for n, v in q["steps"].items()}
     return out
 
 
@@ -309,7 +315,7 @@ def holly(y, step, high, phase=0.0):
 
 
 def plates(pieces, keep, flat=(0, 0, 1)):
-    """the flat faces of a body, as the chisel will find them -> [(middle, along its breadth, down it, half its breadth, half its height)] for those that keep(middle, way out) names"""
+    """the flat faces of a body -> [(middle, along its breadth, down it, half its breadth, half its height)] for those that keep(middle, way out) names"""
     out = []
     for q in pieces:
         if q.get("skin") and not q["smooth"]:
@@ -570,6 +576,7 @@ PAINT["DawnFalcon"] = falcon
 
 
 # ------------------------------------------------------------------------------------------------ SnowOwlKnight
+BARE["HollyCardinal"] = dict(BARE["HollyCardinal"], cubes=dict(fine=2))      # the rim of frost along its mantle
 BARE["SnowOwlKnight"] = dict(BARE["SnowOwlKnight"], smooth="(?!Head|Jaw|Snout).|Ear")          # the face is built in steps, so is the helmet round it
 
 
@@ -882,7 +889,6 @@ PAINT["FruitbeakToucan"] = toucan
 
 
 # ------------------------------------------------------------------------------------------------ RadarBat
-BARE["RadarBat"]["cut"]["most"] = 120                         # its breast is made of several masses: only the large faces become plates
 
 
 def bat_parts(done):

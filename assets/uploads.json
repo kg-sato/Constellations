@@ -35089,189 +35089,216 @@
   "type": "Model",
   "assetId": "85638437575477",
   "name": "Constellation_Beast_CosmicLion",
-  "time": "2026-12-30 11:03"
+  "time": "2026-12-30 11:03",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\PrismFox.glb",
   "type": "Model",
   "assetId": "87325430042624",
   "name": "Constellation_Beast_PrismFox",
-  "time": "2026-12-30 11:03"
+  "time": "2026-12-30 11:03",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\CloudPuppy.glb",
   "type": "Model",
   "assetId": "98309949663192",
   "name": "Constellation_Beast_CloudPuppy",
-  "time": "2026-12-30 11:03"
+  "time": "2026-12-30 11:03",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\LunarWolf.glb",
   "type": "Model",
   "assetId": "87165014019438",
   "name": "Constellation_Beast_LunarWolf",
-  "time": "2026-12-30 11:03"
+  "time": "2026-12-30 11:03",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\CosmicLion.glb",
   "type": "Model",
   "assetId": "86810012293117",
   "name": "Constellation_BeastFar_CosmicLion",
-  "time": "2026-12-30 11:03"
+  "time": "2026-12-30 11:03",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\PrismFox.glb",
   "type": "Model",
   "assetId": "70418200382398",
   "name": "Constellation_BeastFar_PrismFox",
-  "time": "2026-12-30 11:03"
+  "time": "2026-12-30 11:03",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\CloudPuppy.glb",
   "type": "Model",
   "assetId": "87854997660521",
   "name": "Constellation_BeastFar_CloudPuppy",
-  "time": "2026-12-30 11:03"
+  "time": "2026-12-30 11:03",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\LunarWolf.glb",
   "type": "Model",
   "assetId": "117389509238946",
   "name": "Constellation_BeastFar_LunarWolf",
-  "time": "2026-12-30 11:03"
+  "time": "2026-12-30 11:03",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\SparkWolf.glb",
   "type": "Model",
   "assetId": "131680844585188",
   "name": "Constellation_Beast_SparkWolf",
-  "time": "2026-12-30 11:03"
+  "time": "2026-12-30 11:03",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\MagmaHound.glb",
   "type": "Model",
   "assetId": "77977783059198",
   "name": "Constellation_Beast_MagmaHound",
-  "time": "2026-12-30 11:03"
+  "time": "2026-12-30 11:03",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\LaserPanther.glb",
   "type": "Model",
   "assetId": "94871270843310",
   "name": "Constellation_Beast_LaserPanther",
-  "time": "2026-12-30 11:03"
+  "time": "2026-12-30 11:03",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\AstroCat.glb",
   "type": "Model",
   "assetId": "137562956054150",
   "name": "Constellation_Beast_AstroCat",
-  "time": "2026-12-30 11:03"
+  "time": "2026-12-30 11:03",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\SparkWolf.glb",
   "type": "Model",
   "assetId": "75929457363326",
   "name": "Constellation_BeastFar_SparkWolf",
-  "time": "2026-12-30 11:03"
+  "time": "2026-12-30 11:03",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\MagmaHound.glb",
   "type": "Model",
   "assetId": "98705221011057",
   "name": "Constellation_BeastFar_MagmaHound",
-  "time": "2026-12-30 11:03"
+  "time": "2026-12-30 11:03",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\LaserPanther.glb",
   "type": "Model",
   "assetId": "110948323462091",
   "name": "Constellation_BeastFar_LaserPanther",
-  "time": "2026-12-30 11:03"
+  "time": "2026-12-30 11:03",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\AstroCat.glb",
   "type": "Model",
   "assetId": "74984845852970",
   "name": "Constellation_BeastFar_AstroCat",
-  "time": "2026-12-30 11:03"
+  "time": "2026-12-30 11:03",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\VoidKitsune.glb",
   "type": "Model",
   "assetId": "76749549720656",
   "name": "Constellation_Beast_VoidKitsune",
-  "time": "2026-12-30 11:03"
+  "time": "2026-12-30 11:03",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\SnowLeopard.glb",
   "type": "Model",
   "assetId": "87097261047597",
   "name": "Constellation_Beast_SnowLeopard",
-  "time": "2026-12-30 11:04"
+  "time": "2026-12-30 11:04",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\SabreCub.glb",
   "type": "Model",
   "assetId": "136027287029630",
   "name": "Constellation_Beast_SabreCub",
-  "time": "2026-12-30 11:04"
+  "time": "2026-12-30 11:04",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\VoidKitsune.glb",
   "type": "Model",
   "assetId": "79526460344639",
   "name": "Constellation_BeastFar_VoidKitsune",
-  "time": "2026-12-30 11:04"
+  "time": "2026-12-30 11:04",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\MarbleCerberus.glb",
   "type": "Model",
   "assetId": "71415084919609",
   "name": "Constellation_Beast_MarbleCerberus",
-  "time": "2026-12-30 11:04"
+  "time": "2026-12-30 11:04",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\SnowLeopard.glb",
   "type": "Model",
   "assetId": "75411969052495",
   "name": "Constellation_BeastFar_SnowLeopard",
-  "time": "2026-12-30 11:04"
+  "time": "2026-12-30 11:04",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\SabreCub.glb",
   "type": "Model",
   "assetId": "106699477648844",
   "name": "Constellation_BeastFar_SabreCub",
-  "time": "2026-12-30 11:04"
+  "time": "2026-12-30 11:04",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\MarbleCerberus.glb",
   "type": "Model",
   "assetId": "134442004886061",
   "name": "Constellation_BeastFar_MarbleCerberus",
-  "time": "2026-12-30 11:04"
+  "time": "2026-12-30 11:04",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\RimeWolf.glb",
   "type": "Model",
   "assetId": "82412879957165",
   "name": "Constellation_Beast_RimeWolf",
-  "time": "2026-12-30 11:04"
+  "time": "2026-12-30 11:04",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\PolarisBear.glb",
   "type": "Model",
   "assetId": "125324387868064",
   "name": "Constellation_Beast_PolarisBear",
-  "time": "2026-12-30 11:04"
+  "time": "2026-12-30 11:04",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\RimeWolf.glb",
   "type": "Model",
   "assetId": "98072609231967",
   "name": "Constellation_BeastFar_RimeWolf",
-  "time": "2026-12-30 11:04"
+  "time": "2026-12-30 11:04",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\MechaDog.glb",
@@ -35285,21 +35312,24 @@
   "type": "Model",
   "assetId": "74037244369686",
   "name": "Constellation_BeastFar_PolarisBear",
-  "time": "2026-12-30 11:04"
+  "time": "2026-12-30 11:04",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\BlazePanda.glb",
   "type": "Model",
   "assetId": "92311273473188",
   "name": "Constellation_Beast_BlazePanda",
-  "time": "2026-12-30 11:04"
+  "time": "2026-12-30 11:04",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\WindBunny.glb",
   "type": "Model",
   "assetId": "86161032665162",
   "name": "Constellation_Beast_WindBunny",
-  "time": "2026-12-30 11:04"
+  "time": "2026-12-30 11:04",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\MechaDog.glb",
@@ -35313,231 +35343,264 @@
   "type": "Model",
   "assetId": "79112624983941",
   "name": "Constellation_BeastFar_BlazePanda",
-  "time": "2026-12-30 11:04"
+  "time": "2026-12-30 11:04",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\MoonRabbit.glb",
   "type": "Model",
   "assetId": "133081191635367",
   "name": "Constellation_Beast_MoonRabbit",
-  "time": "2026-12-30 11:04"
+  "time": "2026-12-30 11:04",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\WindBunny.glb",
   "type": "Model",
   "assetId": "118849351281824",
   "name": "Constellation_BeastFar_WindBunny",
-  "time": "2026-12-30 11:04"
+  "time": "2026-12-30 11:04",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\StaticHedgehog.glb",
   "type": "Model",
   "assetId": "109740085108468",
   "name": "Constellation_Beast_StaticHedgehog",
-  "time": "2026-12-30 11:04"
+  "time": "2026-12-30 11:04",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\MoonRabbit.glb",
   "type": "Model",
   "assetId": "131824856091032",
   "name": "Constellation_BeastFar_MoonRabbit",
-  "time": "2026-12-30 11:04"
+  "time": "2026-12-30 11:04",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\StarHamster.glb",
   "type": "Model",
   "assetId": "99960067578289",
   "name": "Constellation_Beast_StarHamster",
-  "time": "2026-12-30 11:04"
+  "time": "2026-12-30 11:04",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\StaticHedgehog.glb",
   "type": "Model",
   "assetId": "134708279628051",
   "name": "Constellation_BeastFar_StaticHedgehog",
-  "time": "2026-12-30 11:04"
+  "time": "2026-12-30 11:04",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\PlanetOtter.glb",
   "type": "Model",
   "assetId": "77774981602656",
   "name": "Constellation_Beast_PlanetOtter",
-  "time": "2026-12-30 11:04"
+  "time": "2026-12-30 11:04",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\StarHamster.glb",
   "type": "Model",
   "assetId": "94171442713642",
   "name": "Constellation_BeastFar_StarHamster",
-  "time": "2026-12-30 11:04"
+  "time": "2026-12-30 11:04",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\SlumberKoala.glb",
   "type": "Model",
   "assetId": "94381025475837",
   "name": "Constellation_Beast_SlumberKoala",
-  "time": "2026-12-30 11:04"
+  "time": "2026-12-30 11:04",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\BlossomSloth.glb",
   "type": "Model",
   "assetId": "102210400040546",
   "name": "Constellation_Beast_BlossomSloth",
-  "time": "2026-12-30 11:04"
+  "time": "2026-12-30 11:04",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\PlanetOtter.glb",
   "type": "Model",
   "assetId": "78749947319764",
   "name": "Constellation_BeastFar_PlanetOtter",
-  "time": "2026-12-30 11:04"
+  "time": "2026-12-30 11:04",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\SlumberKoala.glb",
   "type": "Model",
   "assetId": "133502199485334",
   "name": "Constellation_BeastFar_SlumberKoala",
-  "time": "2026-12-30 11:04"
+  "time": "2026-12-30 11:04",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\BlossomSloth.glb",
   "type": "Model",
   "assetId": "122066725439798",
   "name": "Constellation_BeastFar_BlossomSloth",
-  "time": "2026-12-30 11:04"
+  "time": "2026-12-30 11:04",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\SunfurMonkey.glb",
   "type": "Model",
   "assetId": "110220282481429",
   "name": "Constellation_Beast_SunfurMonkey",
-  "time": "2026-12-30 11:04"
+  "time": "2026-12-30 11:04",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\StarhopKangaroo.glb",
   "type": "Model",
   "assetId": "114077799550551",
   "name": "Constellation_Beast_StarhopKangaroo",
-  "time": "2026-12-30 11:04"
+  "time": "2026-12-30 11:04",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\DewdropCapybara.glb",
   "type": "Model",
   "assetId": "121925158829875",
   "name": "Constellation_Beast_DewdropCapybara",
-  "time": "2026-12-30 11:04"
+  "time": "2026-12-30 11:04",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\SunfurMonkey.glb",
   "type": "Model",
   "assetId": "89232546342116",
   "name": "Constellation_BeastFar_SunfurMonkey",
-  "time": "2026-12-30 11:04"
+  "time": "2026-12-30 11:04",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\AngelCapybara.glb",
   "type": "Model",
   "assetId": "115010599973193",
   "name": "Constellation_Beast_AngelCapybara",
-  "time": "2026-12-30 11:05"
+  "time": "2026-12-30 11:05",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\StarhopKangaroo.glb",
   "type": "Model",
   "assetId": "126040018475399",
   "name": "Constellation_BeastFar_StarhopKangaroo",
-  "time": "2026-12-30 11:05"
+  "time": "2026-12-30 11:05",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\DewdropCapybara.glb",
   "type": "Model",
   "assetId": "117648213767408",
   "name": "Constellation_BeastFar_DewdropCapybara",
-  "time": "2026-12-30 11:05"
+  "time": "2026-12-30 11:05",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\RunetailSquirrel.glb",
   "type": "Model",
   "assetId": "104384492467007",
   "name": "Constellation_Beast_RunetailSquirrel",
-  "time": "2026-12-30 11:05"
+  "time": "2026-12-30 11:05",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\AngelCapybara.glb",
   "type": "Model",
   "assetId": "126091134551281",
   "name": "Constellation_BeastFar_AngelCapybara",
-  "time": "2026-12-30 11:05"
+  "time": "2026-12-30 11:05",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\RunetailSquirrel.glb",
   "type": "Model",
   "assetId": "119486744033930",
   "name": "Constellation_BeastFar_RunetailSquirrel",
-  "time": "2026-12-30 11:05"
+  "time": "2026-12-30 11:05",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\EarthdiverBeaver.glb",
   "type": "Model",
   "assetId": "110624358706741",
   "name": "Constellation_Beast_EarthdiverBeaver",
-  "time": "2026-12-30 11:05"
+  "time": "2026-12-30 11:05",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\TidepoolPlatypus.glb",
   "type": "Model",
   "assetId": "115501093043478",
   "name": "Constellation_Beast_TidepoolPlatypus",
-  "time": "2026-12-30 11:05"
+  "time": "2026-12-30 11:05",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\FrostYeti.glb",
   "type": "Model",
   "assetId": "82090711283494",
   "name": "Constellation_Beast_FrostYeti",
-  "time": "2026-12-30 11:05"
+  "time": "2026-12-30 11:05",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\RingletSeal.glb",
   "type": "Model",
   "assetId": "76642094993004",
   "name": "Constellation_Beast_RingletSeal",
-  "time": "2026-12-30 11:05"
+  "time": "2026-12-30 11:05",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\EarthdiverBeaver.glb",
   "type": "Model",
   "assetId": "116693735697979",
   "name": "Constellation_BeastFar_EarthdiverBeaver",
-  "time": "2026-12-30 11:05"
+  "time": "2026-12-30 11:05",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\TidepoolPlatypus.glb",
   "type": "Model",
   "assetId": "105408018936728",
   "name": "Constellation_BeastFar_TidepoolPlatypus",
-  "time": "2026-12-30 11:05"
+  "time": "2026-12-30 11:05",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\FrostYeti.glb",
   "type": "Model",
   "assetId": "106915347731304",
   "name": "Constellation_BeastFar_FrostYeti",
-  "time": "2026-12-30 11:05"
+  "time": "2026-12-30 11:05",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\RingletSeal.glb",
   "type": "Model",
   "assetId": "120415402317799",
   "name": "Constellation_BeastFar_RingletSeal",
-  "time": "2026-12-30 11:05"
+  "time": "2026-12-30 11:05",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\BalloonPiglet.glb",
   "type": "Model",
   "assetId": "126026137452105",
   "name": "Constellation_Beast_BalloonPiglet",
-  "time": "2026-12-30 11:05"
+  "time": "2026-12-30 11:05",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\TempestRhino.glb",
@@ -35551,21 +35614,24 @@
   "type": "Model",
   "assetId": "132701974450065",
   "name": "Constellation_Beast_SkyUnicorn",
-  "time": "2026-12-30 11:05"
+  "time": "2026-12-30 11:05",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\RainbowPegasus.glb",
   "type": "Model",
   "assetId": "99766262980352",
   "name": "Constellation_Beast_RainbowPegasus",
-  "time": "2026-12-30 11:05"
+  "time": "2026-12-30 11:05",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\BalloonPiglet.glb",
   "type": "Model",
   "assetId": "107807179834233",
   "name": "Constellation_BeastFar_BalloonPiglet",
-  "time": "2026-12-30 11:05"
+  "time": "2026-12-30 11:05",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\TempestRhino.glb",
@@ -35579,322 +35645,368 @@
   "type": "Model",
   "assetId": "104580077383994",
   "name": "Constellation_BeastFar_SkyUnicorn",
-  "time": "2026-12-30 11:05"
+  "time": "2026-12-30 11:05",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\RainbowPegasus.glb",
   "type": "Model",
   "assetId": "136431497555043",
   "name": "Constellation_BeastFar_RainbowPegasus",
-  "time": "2026-12-30 11:05"
+  "time": "2026-12-30 11:05",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\DuneCamel.glb",
   "type": "Model",
   "assetId": "111244483013724",
   "name": "Constellation_Beast_DuneCamel",
-  "time": "2026-12-30 11:05"
+  "time": "2026-12-30 11:05",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\AuroraStag.glb",
   "type": "Model",
   "assetId": "138320835453141",
   "name": "Constellation_Beast_AuroraStag",
-  "time": "2026-12-30 11:05"
+  "time": "2026-12-30 11:05",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\GlacierOx.glb",
   "type": "Model",
   "assetId": "115796195192353",
   "name": "Constellation_Beast_GlacierOx",
-  "time": "2026-12-30 11:05"
+  "time": "2026-12-30 11:05",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\DuneCamel.glb",
   "type": "Model",
   "assetId": "124284067954328",
   "name": "Constellation_BeastFar_DuneCamel",
-  "time": "2026-12-30 11:05"
+  "time": "2026-12-30 11:05",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\BeamCow.glb",
   "type": "Model",
   "assetId": "85590451781929",
   "name": "Constellation_Beast_BeamCow",
-  "time": "2026-12-30 11:05"
+  "time": "2026-12-30 11:05",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\AuroraStag.glb",
   "type": "Model",
   "assetId": "132431651241393",
   "name": "Constellation_BeastFar_AuroraStag",
-  "time": "2026-12-30 11:05"
+  "time": "2026-12-30 11:05",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\GlacierOx.glb",
   "type": "Model",
   "assetId": "112101869319090",
   "name": "Constellation_BeastFar_GlacierOx",
-  "time": "2026-12-30 11:05"
+  "time": "2026-12-30 11:05",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\BeamCow.glb",
   "type": "Model",
   "assetId": "96583874696672",
   "name": "Constellation_BeastFar_BeamCow",
-  "time": "2026-12-30 11:05"
+  "time": "2026-12-30 11:05",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\GravitonHippo.glb",
   "type": "Model",
   "assetId": "120265777722119",
   "name": "Constellation_Beast_GravitonHippo",
-  "time": "2026-12-30 11:05"
+  "time": "2026-12-30 11:05",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\TaurusBull.glb",
   "type": "Model",
   "assetId": "109176996522967",
   "name": "Constellation_Beast_TaurusBull",
-  "time": "2026-12-30 11:06"
+  "time": "2026-12-30 11:06",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\HopliteBoar.glb",
   "type": "Model",
   "assetId": "132501081819643",
   "name": "Constellation_Beast_HopliteBoar",
-  "time": "2026-12-30 11:06"
+  "time": "2026-12-30 11:06",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\AriesRam.glb",
   "type": "Model",
   "assetId": "89670755735098",
   "name": "Constellation_Beast_AriesRam",
-  "time": "2026-12-30 11:06"
+  "time": "2026-12-30 11:06",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\GravitonHippo.glb",
   "type": "Model",
   "assetId": "97921160238591",
   "name": "Constellation_BeastFar_GravitonHippo",
-  "time": "2026-12-30 11:06"
+  "time": "2026-12-30 11:06",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\TaurusBull.glb",
   "type": "Model",
   "assetId": "134155004384444",
   "name": "Constellation_BeastFar_TaurusBull",
-  "time": "2026-12-30 11:06"
+  "time": "2026-12-30 11:06",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\HopliteBoar.glb",
   "type": "Model",
   "assetId": "81395690515920",
   "name": "Constellation_BeastFar_HopliteBoar",
-  "time": "2026-12-30 11:06"
+  "time": "2026-12-30 11:06",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\AriesRam.glb",
   "type": "Model",
   "assetId": "112941775777402",
   "name": "Constellation_BeastFar_AriesRam",
-  "time": "2026-12-30 11:06"
+  "time": "2026-12-30 11:06",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\ZenithGiraffe.glb",
   "type": "Model",
   "assetId": "70615251657522",
   "name": "Constellation_Beast_ZenithGiraffe",
-  "time": "2026-12-30 11:06"
+  "time": "2026-12-30 11:06",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\CapricornSeagoat.glb",
   "type": "Model",
   "assetId": "91426904131813",
   "name": "Constellation_Beast_CapricornSeagoat",
-  "time": "2026-12-30 11:06"
+  "time": "2026-12-30 11:06",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\EpochMammoth.glb",
   "type": "Model",
   "assetId": "114767746548523",
   "name": "Constellation_Beast_EpochMammoth",
-  "time": "2026-12-30 11:06"
+  "time": "2026-12-30 11:06",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\ZenithGiraffe.glb",
   "type": "Model",
   "assetId": "80921219874916",
   "name": "Constellation_BeastFar_ZenithGiraffe",
-  "time": "2026-12-30 11:06"
+  "time": "2026-12-30 11:06",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\CapricornSeagoat.glb",
   "type": "Model",
   "assetId": "76872406707385",
   "name": "Constellation_BeastFar_CapricornSeagoat",
-  "time": "2026-12-30 11:06"
+  "time": "2026-12-30 11:06",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\RadiantLlama.glb",
   "type": "Model",
   "assetId": "130306800770559",
   "name": "Constellation_Beast_RadiantLlama",
-  "time": "2026-12-30 11:06"
+  "time": "2026-12-30 11:06",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\EpochMammoth.glb",
   "type": "Model",
   "assetId": "80687814287446",
   "name": "Constellation_BeastFar_EpochMammoth",
-  "time": "2026-12-30 11:06"
+  "time": "2026-12-30 11:06",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\KrampusRam.glb",
   "type": "Model",
   "assetId": "112333948115232",
   "name": "Constellation_Beast_KrampusRam",
-  "time": "2026-12-30 11:06"
+  "time": "2026-12-30 11:06",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\RadiantLlama.glb",
   "type": "Model",
   "assetId": "123197860625904",
   "name": "Constellation_BeastFar_RadiantLlama",
-  "time": "2026-12-30 11:06"
+  "time": "2026-12-30 11:06",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\FrostMammoth.glb",
   "type": "Model",
   "assetId": "120755361518659",
   "name": "Constellation_Beast_FrostMammoth",
-  "time": "2026-12-30 11:06"
+  "time": "2026-12-30 11:06",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\KrampusRam.glb",
   "type": "Model",
   "assetId": "118905281956758",
   "name": "Constellation_BeastFar_KrampusRam",
-  "time": "2026-12-30 11:06"
+  "time": "2026-12-30 11:06",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\DustArmadillo.glb",
   "type": "Model",
   "assetId": "94236497853206",
   "name": "Constellation_Beast_DustArmadillo",
-  "time": "2026-12-30 11:06"
+  "time": "2026-12-30 11:06",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\FrostMammoth.glb",
   "type": "Model",
   "assetId": "133658927208275",
   "name": "Constellation_BeastFar_FrostMammoth",
-  "time": "2026-12-30 11:06"
+  "time": "2026-12-30 11:06",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\LavaTortoise.glb",
   "type": "Model",
   "assetId": "135497941093655",
   "name": "Constellation_Beast_LavaTortoise",
-  "time": "2026-12-30 11:06"
+  "time": "2026-12-30 11:06",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\DustArmadillo.glb",
   "type": "Model",
   "assetId": "116612763910937",
   "name": "Constellation_BeastFar_DustArmadillo",
-  "time": "2026-12-30 11:06"
+  "time": "2026-12-30 11:06",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\QuasarPangolin.glb",
   "type": "Model",
   "assetId": "94808715233891",
   "name": "Constellation_Beast_QuasarPangolin",
-  "time": "2026-12-30 11:06"
+  "time": "2026-12-30 11:06",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\SkyChick.glb",
   "type": "Model",
   "assetId": "76742353843848",
   "name": "Constellation_Beast_SkyChick",
-  "time": "2026-12-30 11:06"
+  "time": "2026-12-30 11:06",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\LavaTortoise.glb",
   "type": "Model",
   "assetId": "80727091374330",
   "name": "Constellation_BeastFar_LavaTortoise",
-  "time": "2026-12-30 11:06"
+  "time": "2026-12-30 11:06",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\QuasarPangolin.glb",
   "type": "Model",
   "assetId": "105054726169074",
   "name": "Constellation_BeastFar_QuasarPangolin",
-  "time": "2026-12-30 11:06"
+  "time": "2026-12-30 11:06",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\SkyChick.glb",
   "type": "Model",
   "assetId": "107498341583598",
   "name": "Constellation_BeastFar_SkyChick",
-  "time": "2026-12-30 11:06"
+  "time": "2026-12-30 11:06",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\GoldenRobin.glb",
   "type": "Model",
   "assetId": "103845795999716",
   "name": "Constellation_Beast_GoldenRobin",
-  "time": "2026-12-30 11:06"
+  "time": "2026-12-30 11:06",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\SunrisePeacock.glb",
   "type": "Model",
   "assetId": "107250746745849",
   "name": "Constellation_Beast_SunrisePeacock",
-  "time": "2026-12-30 11:06"
+  "time": "2026-12-30 11:06",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\GoldenRobin.glb",
   "type": "Model",
   "assetId": "71475955736010",
   "name": "Constellation_BeastFar_GoldenRobin",
-  "time": "2026-12-30 11:06"
+  "time": "2026-12-30 11:06",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\SherbetMacaw.glb",
   "type": "Model",
   "assetId": "132371413609142",
   "name": "Constellation_Beast_SherbetMacaw",
-  "time": "2026-12-30 11:07"
+  "time": "2026-12-30 11:07",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\SunrisePeacock.glb",
   "type": "Model",
   "assetId": "85222302158662",
   "name": "Constellation_BeastFar_SunrisePeacock",
-  "time": "2026-12-30 11:07"
+  "time": "2026-12-30 11:07",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\ThunderOwl.glb",
   "type": "Model",
   "assetId": "126383200400837",
   "name": "Constellation_Beast_ThunderOwl",
-  "time": "2026-12-30 11:07"
+  "time": "2026-12-30 11:07",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\SherbetMacaw.glb",
   "type": "Model",
   "assetId": "102578107093264",
   "name": "Constellation_BeastFar_SherbetMacaw",
-  "time": "2026-12-30 11:07"
+  "time": "2026-12-30 11:07",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\ThunderOwl.glb",
   "type": "Model",
   "assetId": "78923924453842",
   "name": "Constellation_BeastFar_ThunderOwl",
-  "time": "2026-12-30 11:07"
+  "time": "2026-12-30 11:07",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\LightningGriffin.glb",
@@ -35929,7 +36041,8 @@
   "type": "Model",
   "assetId": "120400986977288",
   "name": "Constellation_Beast_DipperPelican",
-  "time": "2026-12-30 11:07"
+  "time": "2026-12-30 11:07",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\StarlightPhoenix.glb",
@@ -35943,14 +36056,16 @@
   "type": "Model",
   "assetId": "92258256454897",
   "name": "Constellation_BeastFar_DipperPelican",
-  "time": "2026-12-30 11:07"
+  "time": "2026-12-30 11:07",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\SnowPenguin.glb",
   "type": "Model",
   "assetId": "74058403519632",
   "name": "Constellation_Beast_SnowPenguin",
-  "time": "2026-12-30 11:07"
+  "time": "2026-12-30 11:07",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\StarlightPhoenix.glb",
@@ -35964,35 +36079,40 @@
   "type": "Model",
   "assetId": "110596729076983",
   "name": "Constellation_Beast_HeraldRooster",
-  "time": "2026-12-30 11:07"
+  "time": "2026-12-30 11:07",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\SnowPenguin.glb",
   "type": "Model",
   "assetId": "105846972235422",
   "name": "Constellation_BeastFar_SnowPenguin",
-  "time": "2026-12-30 11:07"
+  "time": "2026-12-30 11:07",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\HeraldRooster.glb",
   "type": "Model",
   "assetId": "117260118854571",
   "name": "Constellation_BeastFar_HeraldRooster",
-  "time": "2026-12-30 11:07"
+  "time": "2026-12-30 11:07",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\ClockworkCuckoo.glb",
   "type": "Model",
   "assetId": "72147763245123",
   "name": "Constellation_Beast_ClockworkCuckoo",
-  "time": "2026-12-30 11:07"
+  "time": "2026-12-30 11:07",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\NectarHummingbird.glb",
   "type": "Model",
   "assetId": "91991337457468",
   "name": "Constellation_Beast_NectarHummingbird",
-  "time": "2026-12-30 11:07"
+  "time": "2026-12-30 11:07",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\ZephyrDragonfly.glb",
@@ -36006,21 +36126,24 @@
   "type": "Model",
   "assetId": "120189931943317",
   "name": "Constellation_Beast_GumdropFrog",
-  "time": "2026-12-30 11:07"
+  "time": "2026-12-30 11:07",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\ClockworkCuckoo.glb",
   "type": "Model",
   "assetId": "103634033565720",
   "name": "Constellation_BeastFar_ClockworkCuckoo",
-  "time": "2026-12-30 11:07"
+  "time": "2026-12-30 11:07",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\NectarHummingbird.glb",
   "type": "Model",
   "assetId": "83571887752613",
   "name": "Constellation_BeastFar_NectarHummingbird",
-  "time": "2026-12-30 11:07"
+  "time": "2026-12-30 11:07",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\ZephyrDragonfly.glb",
@@ -36034,21 +36157,24 @@
   "type": "Model",
   "assetId": "134349251476911",
   "name": "Constellation_BeastFar_GumdropFrog",
-  "time": "2026-12-30 11:07"
+  "time": "2026-12-30 11:07",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\KaleidoChameleon.glb",
   "type": "Model",
   "assetId": "137068971303233",
   "name": "Constellation_Beast_KaleidoChameleon",
-  "time": "2026-12-30 11:07"
+  "time": "2026-12-30 11:07",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\SpectrumGlider.glb",
   "type": "Model",
   "assetId": "91610420606065",
   "name": "Constellation_Beast_SpectrumGlider",
-  "time": "2026-12-30 11:07"
+  "time": "2026-12-30 11:07",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\StormDragon.glb",
@@ -36069,14 +36195,16 @@
   "type": "Model",
   "assetId": "138176018696361",
   "name": "Constellation_BeastFar_KaleidoChameleon",
-  "time": "2026-12-30 11:07"
+  "time": "2026-12-30 11:07",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\SpectrumGlider.glb",
   "type": "Model",
   "assetId": "106112848564420",
   "name": "Constellation_BeastFar_SpectrumGlider",
-  "time": "2026-12-30 11:07"
+  "time": "2026-12-30 11:07",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\StormDragon.glb",
@@ -36104,14 +36232,16 @@
   "type": "Model",
   "assetId": "128442914412744",
   "name": "Constellation_Beast_CinderSalamander",
-  "time": "2026-12-30 11:08"
+  "time": "2026-12-30 11:08",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\PlasmaRex.glb",
   "type": "Model",
   "assetId": "113731569807176",
   "name": "Constellation_Beast_PlasmaRex",
-  "time": "2026-12-30 11:08"
+  "time": "2026-12-30 11:08",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\NebulaDragon.glb",
@@ -36132,14 +36262,16 @@
   "type": "Model",
   "assetId": "105062343684595",
   "name": "Constellation_BeastFar_CinderSalamander",
-  "time": "2026-12-30 11:08"
+  "time": "2026-12-30 11:08",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\PlasmaRex.glb",
   "type": "Model",
   "assetId": "104635974931750",
   "name": "Constellation_BeastFar_PlasmaRex",
-  "time": "2026-12-30 11:08"
+  "time": "2026-12-30 11:08",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\EmberWyrm.glb",
@@ -36160,7 +36292,8 @@
   "type": "Model",
   "assetId": "129693480655311",
   "name": "Constellation_Beast_NeonAxolotl",
-  "time": "2026-12-30 11:08"
+  "time": "2026-12-30 11:08",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\CircuitCobra.glb",
@@ -36188,7 +36321,8 @@
   "type": "Model",
   "assetId": "134980114732572",
   "name": "Constellation_BeastFar_NeonAxolotl",
-  "time": "2026-12-30 11:08"
+  "time": "2026-12-30 11:08",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\CircuitCobra.glb",
@@ -36230,7 +36364,8 @@
   "type": "Model",
   "assetId": "99290372736296",
   "name": "Constellation_Beast_ParadoxPtero",
-  "time": "2026-12-30 11:08"
+  "time": "2026-12-30 11:08",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\RelicPlesio.glb",
@@ -36251,7 +36386,8 @@
   "type": "Model",
   "assetId": "118329316034404",
   "name": "Constellation_BeastFar_ParadoxPtero",
-  "time": "2026-12-30 11:08"
+  "time": "2026-12-30 11:08",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\RelicPlesio.glb",
@@ -36265,21 +36401,24 @@
   "type": "Model",
   "assetId": "98994014035029",
   "name": "Constellation_Beast_SapdropGecko",
-  "time": "2026-12-30 11:08"
+  "time": "2026-12-30 11:08",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\SapdropGecko.glb",
   "type": "Model",
   "assetId": "137713336351964",
   "name": "Constellation_BeastFar_SapdropGecko",
-  "time": "2026-12-30 11:08"
+  "time": "2026-12-30 11:08",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\CrownQuetzal.glb",
   "type": "Model",
   "assetId": "77168433020171",
   "name": "Constellation_Beast_CrownQuetzal",
-  "time": "2026-12-30 11:08"
+  "time": "2026-12-30 11:08",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\DeepjawCroc.glb",
@@ -36293,14 +36432,16 @@
   "type": "Model",
   "assetId": "89282742622334",
   "name": "Constellation_Beast_SunbaskIguana",
-  "time": "2026-12-30 11:08"
+  "time": "2026-12-30 11:08",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\CrownQuetzal.glb",
   "type": "Model",
   "assetId": "109679589264820",
   "name": "Constellation_BeastFar_CrownQuetzal",
-  "time": "2026-12-30 11:08"
+  "time": "2026-12-30 11:08",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\DeepjawCroc.glb",
@@ -36314,14 +36455,16 @@
   "type": "Model",
   "assetId": "108691380774950",
   "name": "Constellation_BeastFar_SunbaskIguana",
-  "time": "2026-12-30 11:09"
+  "time": "2026-12-30 11:09",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\FrozenHydra.glb",
   "type": "Model",
   "assetId": "94753060225874",
   "name": "Constellation_Beast_FrozenHydra",
-  "time": "2026-12-30 11:09"
+  "time": "2026-12-30 11:09",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\PiscesTwins.glb",
@@ -36342,14 +36485,16 @@
   "type": "Model",
   "assetId": "74179216485827",
   "name": "Constellation_Beast_AuroraWyrm",
-  "time": "2026-12-30 11:09"
+  "time": "2026-12-30 11:09",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\FrozenHydra.glb",
   "type": "Model",
   "assetId": "71474188315122",
   "name": "Constellation_BeastFar_FrozenHydra",
-  "time": "2026-12-30 11:09"
+  "time": "2026-12-30 11:09",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\PiscesTwins.glb",
@@ -36370,7 +36515,8 @@
   "type": "Model",
   "assetId": "139765329646758",
   "name": "Constellation_BeastFar_AuroraWyrm",
-  "time": "2026-12-30 11:09"
+  "time": "2026-12-30 11:09",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\TwinkleSeahorse.glb",
@@ -36867,126 +37013,144 @@
   "type": "Model",
   "assetId": "126185229137925",
   "name": "Constellation_Beast_BygoneDodo",
-  "time": "2026-12-30 11:15"
+  "time": "2026-12-30 11:15",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\CoralFlamingo.glb",
   "type": "Model",
   "assetId": "126230158683919",
   "name": "Constellation_Beast_CoralFlamingo",
-  "time": "2026-12-30 11:15"
+  "time": "2026-12-30 11:15",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\SnowOwlKnight.glb",
   "type": "Model",
   "assetId": "98409610262112",
   "name": "Constellation_Beast_SnowOwlKnight",
-  "time": "2026-12-30 11:15"
+  "time": "2026-12-30 11:15",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\BygoneDodo.glb",
   "type": "Model",
   "assetId": "84266208128510",
   "name": "Constellation_BeastFar_BygoneDodo",
-  "time": "2026-12-30 11:16"
+  "time": "2026-12-30 11:16",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\CoralFlamingo.glb",
   "type": "Model",
   "assetId": "89487202335551",
   "name": "Constellation_BeastFar_CoralFlamingo",
-  "time": "2026-12-30 11:16"
+  "time": "2026-12-30 11:16",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\SnowOwlKnight.glb",
   "type": "Model",
   "assetId": "130090858278522",
   "name": "Constellation_BeastFar_SnowOwlKnight",
-  "time": "2026-12-30 11:16"
+  "time": "2026-12-30 11:16",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\DawnFalcon.glb",
   "type": "Model",
   "assetId": "102148592515635",
   "name": "Constellation_Beast_DawnFalcon",
-  "time": "2026-12-30 11:16"
+  "time": "2026-12-30 11:16",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\DawnFalcon.glb",
   "type": "Model",
   "assetId": "102537950956471",
   "name": "Constellation_BeastFar_DawnFalcon",
-  "time": "2026-12-30 11:16"
+  "time": "2026-12-30 11:16",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\HollyCardinal.glb",
   "type": "Model",
   "assetId": "131441886359143",
   "name": "Constellation_Beast_HollyCardinal",
-  "time": "2026-12-30 11:16"
+  "time": "2026-12-30 11:16",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\HalcyonKingfisher.glb",
   "type": "Model",
   "assetId": "126894053098665",
   "name": "Constellation_Beast_HalcyonKingfisher",
-  "time": "2026-12-30 11:16"
+  "time": "2026-12-30 11:16",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\SeleneSwan.glb",
   "type": "Model",
   "assetId": "134964153109238",
   "name": "Constellation_Beast_SeleneSwan",
-  "time": "2026-12-30 11:16"
+  "time": "2026-12-30 11:16",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\HollyCardinal.glb",
   "type": "Model",
   "assetId": "134872425665982",
   "name": "Constellation_BeastFar_HollyCardinal",
-  "time": "2026-12-30 11:16"
+  "time": "2026-12-30 11:16",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\MillenniumCrane.glb",
   "type": "Model",
   "assetId": "135629296714241",
   "name": "Constellation_Beast_MillenniumCrane",
-  "time": "2026-12-30 11:16"
+  "time": "2026-12-30 11:16",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\HalcyonKingfisher.glb",
   "type": "Model",
   "assetId": "101115743052140",
   "name": "Constellation_BeastFar_HalcyonKingfisher",
-  "time": "2026-12-30 11:16"
+  "time": "2026-12-30 11:16",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\SeleneSwan.glb",
   "type": "Model",
   "assetId": "91280593263633",
   "name": "Constellation_BeastFar_SeleneSwan",
-  "time": "2026-12-30 11:16"
+  "time": "2026-12-30 11:16",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\MillenniumCrane.glb",
   "type": "Model",
   "assetId": "87719523493306",
   "name": "Constellation_BeastFar_MillenniumCrane",
-  "time": "2026-12-30 11:16"
+  "time": "2026-12-30 11:16",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\RadarBat.glb",
   "type": "Model",
   "assetId": "112614064335968",
   "name": "Constellation_Beast_RadarBat",
-  "time": "2026-12-30 11:16"
+  "time": "2026-12-30 11:16",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\FruitbeakToucan.glb",
   "type": "Model",
   "assetId": "92770848627328",
   "name": "Constellation_Beast_FruitbeakToucan",
-  "time": "2026-12-30 11:16"
+  "time": "2026-12-30 11:16",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\AshVulture.glb",
@@ -37000,14 +37164,16 @@
   "type": "Model",
   "assetId": "73851425917840",
   "name": "Constellation_BeastFar_RadarBat",
-  "time": "2026-12-30 11:16"
+  "time": "2026-12-30 11:16",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\far\\FruitbeakToucan.glb",
   "type": "Model",
   "assetId": "128099145805624",
   "name": "Constellation_BeastFar_FruitbeakToucan",
-  "time": "2026-12-30 11:16"
+  "time": "2026-12-30 11:16",
+  "superseded": true
  },
  {
   "file": "assets\\models\\BeastsVoxel\\boned\\UmbraRaven.glb",
@@ -37043,5 +37209,1223 @@
   "assetId": "132557350450988",
   "name": "Constellation_BeastFar_ZeusEagle",
   "time": "2026-12-30 11:16"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\AuroraStag.glb",
+  "type": "Model",
+  "assetId": "127557287762478",
+  "name": "Constellation_Beast_AuroraStag",
+  "time": "2026-12-30 21:49"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\AriesRam.glb",
+  "type": "Model",
+  "assetId": "106220556333059",
+  "name": "Constellation_Beast_AriesRam",
+  "time": "2026-12-30 21:49"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\AstroCat.glb",
+  "type": "Model",
+  "assetId": "120346534703966",
+  "name": "Constellation_Beast_AstroCat",
+  "time": "2026-12-30 21:49"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\AngelCapybara.glb",
+  "type": "Model",
+  "assetId": "130811671258950",
+  "name": "Constellation_Beast_AngelCapybara",
+  "time": "2026-12-30 21:49",
+  "superseded": true
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\AuroraStag.glb",
+  "type": "Model",
+  "assetId": "106394087267239",
+  "name": "Constellation_BeastFar_AuroraStag",
+  "time": "2026-12-30 21:49"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\AriesRam.glb",
+  "type": "Model",
+  "assetId": "76661357472530",
+  "name": "Constellation_BeastFar_AriesRam",
+  "time": "2026-12-30 21:49"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\AstroCat.glb",
+  "type": "Model",
+  "assetId": "128654848878582",
+  "name": "Constellation_BeastFar_AstroCat",
+  "time": "2026-12-30 21:49"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\AngelCapybara.glb",
+  "type": "Model",
+  "assetId": "112577931982695",
+  "name": "Constellation_BeastFar_AngelCapybara",
+  "time": "2026-12-30 21:49",
+  "superseded": true
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\AuroraWyrm.glb",
+  "type": "Model",
+  "assetId": "127150984879843",
+  "name": "Constellation_Beast_AuroraWyrm",
+  "time": "2026-12-30 21:49"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\BalloonPiglet.glb",
+  "type": "Model",
+  "assetId": "83135706550647",
+  "name": "Constellation_Beast_BalloonPiglet",
+  "time": "2026-12-30 21:49"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\BeamCow.glb",
+  "type": "Model",
+  "assetId": "77625337930740",
+  "name": "Constellation_Beast_BeamCow",
+  "time": "2026-12-30 21:49"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\BlazePanda.glb",
+  "type": "Model",
+  "assetId": "103032023236173",
+  "name": "Constellation_Beast_BlazePanda",
+  "time": "2026-12-30 21:49"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\AuroraWyrm.glb",
+  "type": "Model",
+  "assetId": "70632145448838",
+  "name": "Constellation_BeastFar_AuroraWyrm",
+  "time": "2026-12-30 21:49"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\BalloonPiglet.glb",
+  "type": "Model",
+  "assetId": "85097327355890",
+  "name": "Constellation_BeastFar_BalloonPiglet",
+  "time": "2026-12-30 21:50"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\BeamCow.glb",
+  "type": "Model",
+  "assetId": "112683218321275",
+  "name": "Constellation_BeastFar_BeamCow",
+  "time": "2026-12-30 21:50"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\BlazePanda.glb",
+  "type": "Model",
+  "assetId": "114334992890946",
+  "name": "Constellation_BeastFar_BlazePanda",
+  "time": "2026-12-30 21:50"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\BlossomSloth.glb",
+  "type": "Model",
+  "assetId": "88244271504266",
+  "name": "Constellation_Beast_BlossomSloth",
+  "time": "2026-12-30 21:50"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\BlossomSloth.glb",
+  "type": "Model",
+  "assetId": "121933692326856",
+  "name": "Constellation_BeastFar_BlossomSloth",
+  "time": "2026-12-30 21:50"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\BygoneDodo.glb",
+  "type": "Model",
+  "assetId": "127092092115836",
+  "name": "Constellation_Beast_BygoneDodo",
+  "time": "2026-12-30 21:50"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\CinderSalamander.glb",
+  "type": "Model",
+  "assetId": "75220540813606",
+  "name": "Constellation_Beast_CinderSalamander",
+  "time": "2026-12-30 21:50"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\CapricornSeagoat.glb",
+  "type": "Model",
+  "assetId": "117949270473976",
+  "name": "Constellation_Beast_CapricornSeagoat",
+  "time": "2026-12-30 21:50"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\BygoneDodo.glb",
+  "type": "Model",
+  "assetId": "119497333410116",
+  "name": "Constellation_BeastFar_BygoneDodo",
+  "time": "2026-12-30 21:50"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\CinderSalamander.glb",
+  "type": "Model",
+  "assetId": "80888032446120",
+  "name": "Constellation_BeastFar_CinderSalamander",
+  "time": "2026-12-30 21:50"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\CapricornSeagoat.glb",
+  "type": "Model",
+  "assetId": "140532811951823",
+  "name": "Constellation_BeastFar_CapricornSeagoat",
+  "time": "2026-12-30 21:50"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\ClockworkCuckoo.glb",
+  "type": "Model",
+  "assetId": "99569827716813",
+  "name": "Constellation_Beast_ClockworkCuckoo",
+  "time": "2026-12-30 21:50"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\CoralFlamingo.glb",
+  "type": "Model",
+  "assetId": "122385752708488",
+  "name": "Constellation_Beast_CoralFlamingo",
+  "time": "2026-12-30 21:50"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\CloudPuppy.glb",
+  "type": "Model",
+  "assetId": "90835690317108",
+  "name": "Constellation_Beast_CloudPuppy",
+  "time": "2026-12-30 21:50"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\ClockworkCuckoo.glb",
+  "type": "Model",
+  "assetId": "90710442858225",
+  "name": "Constellation_BeastFar_ClockworkCuckoo",
+  "time": "2026-12-30 21:50"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\CosmicLion.glb",
+  "type": "Model",
+  "assetId": "105926140999218",
+  "name": "Constellation_Beast_CosmicLion",
+  "time": "2026-12-30 21:50"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\CoralFlamingo.glb",
+  "type": "Model",
+  "assetId": "84791959350359",
+  "name": "Constellation_BeastFar_CoralFlamingo",
+  "time": "2026-12-30 21:50"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\CloudPuppy.glb",
+  "type": "Model",
+  "assetId": "84850263836106",
+  "name": "Constellation_BeastFar_CloudPuppy",
+  "time": "2026-12-30 21:50"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\CosmicLion.glb",
+  "type": "Model",
+  "assetId": "112755863754396",
+  "name": "Constellation_BeastFar_CosmicLion",
+  "time": "2026-12-30 21:50"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\CrownQuetzal.glb",
+  "type": "Model",
+  "assetId": "126535198897200",
+  "name": "Constellation_Beast_CrownQuetzal",
+  "time": "2026-12-30 21:50"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\DewdropCapybara.glb",
+  "type": "Model",
+  "assetId": "84004466801272",
+  "name": "Constellation_Beast_DewdropCapybara",
+  "time": "2026-12-30 21:50"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\DawnFalcon.glb",
+  "type": "Model",
+  "assetId": "82835115789779",
+  "name": "Constellation_Beast_DawnFalcon",
+  "time": "2026-12-30 21:50"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\CrownQuetzal.glb",
+  "type": "Model",
+  "assetId": "111964834040953",
+  "name": "Constellation_BeastFar_CrownQuetzal",
+  "time": "2026-12-30 21:50"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\DipperPelican.glb",
+  "type": "Model",
+  "assetId": "133910600359329",
+  "name": "Constellation_Beast_DipperPelican",
+  "time": "2026-12-30 21:50"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\DewdropCapybara.glb",
+  "type": "Model",
+  "assetId": "96486911178993",
+  "name": "Constellation_BeastFar_DewdropCapybara",
+  "time": "2026-12-30 21:50"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\DipperPelican.glb",
+  "type": "Model",
+  "assetId": "73199979413490",
+  "name": "Constellation_BeastFar_DipperPelican",
+  "time": "2026-12-30 21:50"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\DuneCamel.glb",
+  "type": "Model",
+  "assetId": "88128303579076",
+  "name": "Constellation_Beast_DuneCamel",
+  "time": "2026-12-30 21:50"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\DustArmadillo.glb",
+  "type": "Model",
+  "assetId": "76301131143210",
+  "name": "Constellation_Beast_DustArmadillo",
+  "time": "2026-12-30 21:50"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\DuneCamel.glb",
+  "type": "Model",
+  "assetId": "81934654015828",
+  "name": "Constellation_BeastFar_DuneCamel",
+  "time": "2026-12-30 21:50"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\EarthdiverBeaver.glb",
+  "type": "Model",
+  "assetId": "129547230971117",
+  "name": "Constellation_Beast_EarthdiverBeaver",
+  "time": "2026-12-30 21:50"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\DawnFalcon.glb",
+  "type": "Model",
+  "assetId": "119695673260706",
+  "name": "Constellation_BeastFar_DawnFalcon",
+  "time": "2026-12-30 21:50"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\DustArmadillo.glb",
+  "type": "Model",
+  "assetId": "81971665509078",
+  "name": "Constellation_BeastFar_DustArmadillo",
+  "time": "2026-12-30 21:50"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\EpochMammoth.glb",
+  "type": "Model",
+  "assetId": "71760490967202",
+  "name": "Constellation_Beast_EpochMammoth",
+  "time": "2026-12-30 21:51"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\EarthdiverBeaver.glb",
+  "type": "Model",
+  "assetId": "115140876020520",
+  "name": "Constellation_BeastFar_EarthdiverBeaver",
+  "time": "2026-12-30 21:51"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\FrostYeti.glb",
+  "type": "Model",
+  "assetId": "139295483817129",
+  "name": "Constellation_Beast_FrostYeti",
+  "time": "2026-12-30 21:51"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\EpochMammoth.glb",
+  "type": "Model",
+  "assetId": "127467335003804",
+  "name": "Constellation_BeastFar_EpochMammoth",
+  "time": "2026-12-30 21:51"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\FrostMammoth.glb",
+  "type": "Model",
+  "assetId": "126808398176535",
+  "name": "Constellation_Beast_FrostMammoth",
+  "time": "2026-12-30 21:51"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\FrostYeti.glb",
+  "type": "Model",
+  "assetId": "101038904731201",
+  "name": "Constellation_BeastFar_FrostYeti",
+  "time": "2026-12-30 21:51"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\FrozenHydra.glb",
+  "type": "Model",
+  "assetId": "127813539447886",
+  "name": "Constellation_Beast_FrozenHydra",
+  "time": "2026-12-30 21:51"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\FrostMammoth.glb",
+  "type": "Model",
+  "assetId": "133137873087854",
+  "name": "Constellation_BeastFar_FrostMammoth",
+  "time": "2026-12-30 21:51"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\FruitbeakToucan.glb",
+  "type": "Model",
+  "assetId": "126361572414986",
+  "name": "Constellation_Beast_FruitbeakToucan",
+  "time": "2026-12-30 21:51"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\FrozenHydra.glb",
+  "type": "Model",
+  "assetId": "90265719985421",
+  "name": "Constellation_BeastFar_FrozenHydra",
+  "time": "2026-12-30 21:51"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\GlacierOx.glb",
+  "type": "Model",
+  "assetId": "71439290992490",
+  "name": "Constellation_Beast_GlacierOx",
+  "time": "2026-12-30 21:51"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\GoldenRobin.glb",
+  "type": "Model",
+  "assetId": "87588304442721",
+  "name": "Constellation_Beast_GoldenRobin",
+  "time": "2026-12-30 21:51"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\FruitbeakToucan.glb",
+  "type": "Model",
+  "assetId": "105532236438617",
+  "name": "Constellation_BeastFar_FruitbeakToucan",
+  "time": "2026-12-30 21:51"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\GlacierOx.glb",
+  "type": "Model",
+  "assetId": "104075337265434",
+  "name": "Constellation_BeastFar_GlacierOx",
+  "time": "2026-12-30 21:51"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\GoldenRobin.glb",
+  "type": "Model",
+  "assetId": "137739915122410",
+  "name": "Constellation_BeastFar_GoldenRobin",
+  "time": "2026-12-30 21:51"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\GravitonHippo.glb",
+  "type": "Model",
+  "assetId": "77226520782776",
+  "name": "Constellation_Beast_GravitonHippo",
+  "time": "2026-12-30 21:51"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\GumdropFrog.glb",
+  "type": "Model",
+  "assetId": "72666875373642",
+  "name": "Constellation_Beast_GumdropFrog",
+  "time": "2026-12-30 21:51"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\GravitonHippo.glb",
+  "type": "Model",
+  "assetId": "80431483912146",
+  "name": "Constellation_BeastFar_GravitonHippo",
+  "time": "2026-12-30 21:51"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\HalcyonKingfisher.glb",
+  "type": "Model",
+  "assetId": "93009511301330",
+  "name": "Constellation_Beast_HalcyonKingfisher",
+  "time": "2026-12-30 21:51"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\HeraldRooster.glb",
+  "type": "Model",
+  "assetId": "122823461621016",
+  "name": "Constellation_Beast_HeraldRooster",
+  "time": "2026-12-30 21:51"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\GumdropFrog.glb",
+  "type": "Model",
+  "assetId": "103149200172031",
+  "name": "Constellation_BeastFar_GumdropFrog",
+  "time": "2026-12-30 21:51"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\HalcyonKingfisher.glb",
+  "type": "Model",
+  "assetId": "107324201887670",
+  "name": "Constellation_BeastFar_HalcyonKingfisher",
+  "time": "2026-12-30 21:51"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\HeraldRooster.glb",
+  "type": "Model",
+  "assetId": "79829487323424",
+  "name": "Constellation_BeastFar_HeraldRooster",
+  "time": "2026-12-30 21:51"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\HollyCardinal.glb",
+  "type": "Model",
+  "assetId": "104656863322941",
+  "name": "Constellation_Beast_HollyCardinal",
+  "time": "2026-12-30 21:51"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\HopliteBoar.glb",
+  "type": "Model",
+  "assetId": "78380878111614",
+  "name": "Constellation_Beast_HopliteBoar",
+  "time": "2026-12-30 21:51"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\KaleidoChameleon.glb",
+  "type": "Model",
+  "assetId": "136145238515007",
+  "name": "Constellation_Beast_KaleidoChameleon",
+  "time": "2026-12-30 21:51"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\KrampusRam.glb",
+  "type": "Model",
+  "assetId": "131830392245391",
+  "name": "Constellation_Beast_KrampusRam",
+  "time": "2026-12-30 21:51"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\HollyCardinal.glb",
+  "type": "Model",
+  "assetId": "113489152565806",
+  "name": "Constellation_BeastFar_HollyCardinal",
+  "time": "2026-12-30 21:51"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\HopliteBoar.glb",
+  "type": "Model",
+  "assetId": "90870915110003",
+  "name": "Constellation_BeastFar_HopliteBoar",
+  "time": "2026-12-30 21:51"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\KaleidoChameleon.glb",
+  "type": "Model",
+  "assetId": "124547718572898",
+  "name": "Constellation_BeastFar_KaleidoChameleon",
+  "time": "2026-12-30 21:51"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\KrampusRam.glb",
+  "type": "Model",
+  "assetId": "139374164416930",
+  "name": "Constellation_BeastFar_KrampusRam",
+  "time": "2026-12-30 21:51"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\LaserPanther.glb",
+  "type": "Model",
+  "assetId": "90628158238668",
+  "name": "Constellation_Beast_LaserPanther",
+  "time": "2026-12-30 21:52"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\LavaTortoise.glb",
+  "type": "Model",
+  "assetId": "133959011752279",
+  "name": "Constellation_Beast_LavaTortoise",
+  "time": "2026-12-30 21:52"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\LunarWolf.glb",
+  "type": "Model",
+  "assetId": "107603102622852",
+  "name": "Constellation_Beast_LunarWolf",
+  "time": "2026-12-30 21:52"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\MagmaHound.glb",
+  "type": "Model",
+  "assetId": "117333308684291",
+  "name": "Constellation_Beast_MagmaHound",
+  "time": "2026-12-30 21:52"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\LaserPanther.glb",
+  "type": "Model",
+  "assetId": "138091290338514",
+  "name": "Constellation_BeastFar_LaserPanther",
+  "time": "2026-12-30 21:52"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\LavaTortoise.glb",
+  "type": "Model",
+  "assetId": "78201643360080",
+  "name": "Constellation_BeastFar_LavaTortoise",
+  "time": "2026-12-30 21:52"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\LunarWolf.glb",
+  "type": "Model",
+  "assetId": "111833648653046",
+  "name": "Constellation_BeastFar_LunarWolf",
+  "time": "2026-12-30 21:52"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\MagmaHound.glb",
+  "type": "Model",
+  "assetId": "129217510121043",
+  "name": "Constellation_BeastFar_MagmaHound",
+  "time": "2026-12-30 21:52"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\MillenniumCrane.glb",
+  "type": "Model",
+  "assetId": "134614204479432",
+  "name": "Constellation_Beast_MillenniumCrane",
+  "time": "2026-12-30 21:52"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\MoonRabbit.glb",
+  "type": "Model",
+  "assetId": "96795466435396",
+  "name": "Constellation_Beast_MoonRabbit",
+  "time": "2026-12-30 21:52"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\NectarHummingbird.glb",
+  "type": "Model",
+  "assetId": "93114517768296",
+  "name": "Constellation_Beast_NectarHummingbird",
+  "time": "2026-12-30 21:52"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\MarbleCerberus.glb",
+  "type": "Model",
+  "assetId": "123340167944834",
+  "name": "Constellation_Beast_MarbleCerberus",
+  "time": "2026-12-30 21:52"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\MillenniumCrane.glb",
+  "type": "Model",
+  "assetId": "135758957958391",
+  "name": "Constellation_BeastFar_MillenniumCrane",
+  "time": "2026-12-30 21:52"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\MoonRabbit.glb",
+  "type": "Model",
+  "assetId": "86589999181708",
+  "name": "Constellation_BeastFar_MoonRabbit",
+  "time": "2026-12-30 21:52"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\NectarHummingbird.glb",
+  "type": "Model",
+  "assetId": "130074080822220",
+  "name": "Constellation_BeastFar_NectarHummingbird",
+  "time": "2026-12-30 21:52"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\MarbleCerberus.glb",
+  "type": "Model",
+  "assetId": "89437267308113",
+  "name": "Constellation_BeastFar_MarbleCerberus",
+  "time": "2026-12-30 21:52"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\ParadoxPtero.glb",
+  "type": "Model",
+  "assetId": "121763767247294",
+  "name": "Constellation_Beast_ParadoxPtero",
+  "time": "2026-12-30 21:52"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\PlanetOtter.glb",
+  "type": "Model",
+  "assetId": "76959517782913",
+  "name": "Constellation_Beast_PlanetOtter",
+  "time": "2026-12-30 21:52"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\NeonAxolotl.glb",
+  "type": "Model",
+  "assetId": "101201857879467",
+  "name": "Constellation_Beast_NeonAxolotl",
+  "time": "2026-12-30 21:52"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\PlasmaRex.glb",
+  "type": "Model",
+  "assetId": "84581751597893",
+  "name": "Constellation_Beast_PlasmaRex",
+  "time": "2026-12-30 21:52"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\ParadoxPtero.glb",
+  "type": "Model",
+  "assetId": "136959847905794",
+  "name": "Constellation_BeastFar_ParadoxPtero",
+  "time": "2026-12-30 21:52"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\PlanetOtter.glb",
+  "type": "Model",
+  "assetId": "72297287853114",
+  "name": "Constellation_BeastFar_PlanetOtter",
+  "time": "2026-12-30 21:52"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\NeonAxolotl.glb",
+  "type": "Model",
+  "assetId": "82787986427539",
+  "name": "Constellation_BeastFar_NeonAxolotl",
+  "time": "2026-12-30 21:52"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\PlasmaRex.glb",
+  "type": "Model",
+  "assetId": "128308718399809",
+  "name": "Constellation_BeastFar_PlasmaRex",
+  "time": "2026-12-30 21:52"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\PolarisBear.glb",
+  "type": "Model",
+  "assetId": "84130393708602",
+  "name": "Constellation_Beast_PolarisBear",
+  "time": "2026-12-30 21:52"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\PrismFox.glb",
+  "type": "Model",
+  "assetId": "110205221967994",
+  "name": "Constellation_Beast_PrismFox",
+  "time": "2026-12-30 21:52"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\RadarBat.glb",
+  "type": "Model",
+  "assetId": "102666180621458",
+  "name": "Constellation_Beast_RadarBat",
+  "time": "2026-12-30 21:52"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\PolarisBear.glb",
+  "type": "Model",
+  "assetId": "100084013102550",
+  "name": "Constellation_BeastFar_PolarisBear",
+  "time": "2026-12-30 21:52"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\PrismFox.glb",
+  "type": "Model",
+  "assetId": "110389362126320",
+  "name": "Constellation_BeastFar_PrismFox",
+  "time": "2026-12-30 21:52"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\QuasarPangolin.glb",
+  "type": "Model",
+  "assetId": "82446901512777",
+  "name": "Constellation_Beast_QuasarPangolin",
+  "time": "2026-12-30 21:52"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\RadarBat.glb",
+  "type": "Model",
+  "assetId": "135855258653323",
+  "name": "Constellation_BeastFar_RadarBat",
+  "time": "2026-12-30 21:52"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\QuasarPangolin.glb",
+  "type": "Model",
+  "assetId": "116973823365852",
+  "name": "Constellation_BeastFar_QuasarPangolin",
+  "time": "2026-12-30 21:52"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\RadiantLlama.glb",
+  "type": "Model",
+  "assetId": "129842761741063",
+  "name": "Constellation_Beast_RadiantLlama",
+  "time": "2026-12-30 21:53"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\RainbowPegasus.glb",
+  "type": "Model",
+  "assetId": "122111065774092",
+  "name": "Constellation_Beast_RainbowPegasus",
+  "time": "2026-12-30 21:53"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\RingletSeal.glb",
+  "type": "Model",
+  "assetId": "109458635775882",
+  "name": "Constellation_Beast_RingletSeal",
+  "time": "2026-12-30 21:53"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\RimeWolf.glb",
+  "type": "Model",
+  "assetId": "96493474930916",
+  "name": "Constellation_Beast_RimeWolf",
+  "time": "2026-12-30 21:53"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\RadiantLlama.glb",
+  "type": "Model",
+  "assetId": "122431004772582",
+  "name": "Constellation_BeastFar_RadiantLlama",
+  "time": "2026-12-30 21:53"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\RainbowPegasus.glb",
+  "type": "Model",
+  "assetId": "93495464999639",
+  "name": "Constellation_BeastFar_RainbowPegasus",
+  "time": "2026-12-30 21:53"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\RingletSeal.glb",
+  "type": "Model",
+  "assetId": "102681935220206",
+  "name": "Constellation_BeastFar_RingletSeal",
+  "time": "2026-12-30 21:53"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\RimeWolf.glb",
+  "type": "Model",
+  "assetId": "111997150429839",
+  "name": "Constellation_BeastFar_RimeWolf",
+  "time": "2026-12-30 21:53"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\RunetailSquirrel.glb",
+  "type": "Model",
+  "assetId": "139323348325349",
+  "name": "Constellation_Beast_RunetailSquirrel",
+  "time": "2026-12-30 21:53"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\SabreCub.glb",
+  "type": "Model",
+  "assetId": "103795920657756",
+  "name": "Constellation_Beast_SabreCub",
+  "time": "2026-12-30 21:53"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\SapdropGecko.glb",
+  "type": "Model",
+  "assetId": "134631584841021",
+  "name": "Constellation_Beast_SapdropGecko",
+  "time": "2026-12-30 21:53"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\RunetailSquirrel.glb",
+  "type": "Model",
+  "assetId": "92973592197483",
+  "name": "Constellation_BeastFar_RunetailSquirrel",
+  "time": "2026-12-30 21:53"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\SeleneSwan.glb",
+  "type": "Model",
+  "assetId": "129740699763851",
+  "name": "Constellation_Beast_SeleneSwan",
+  "time": "2026-12-30 21:53"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\SabreCub.glb",
+  "type": "Model",
+  "assetId": "132747614990705",
+  "name": "Constellation_BeastFar_SabreCub",
+  "time": "2026-12-30 21:53"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\SapdropGecko.glb",
+  "type": "Model",
+  "assetId": "110843457837269",
+  "name": "Constellation_BeastFar_SapdropGecko",
+  "time": "2026-12-30 21:53"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\SeleneSwan.glb",
+  "type": "Model",
+  "assetId": "107932786192174",
+  "name": "Constellation_BeastFar_SeleneSwan",
+  "time": "2026-12-30 21:53"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\SherbetMacaw.glb",
+  "type": "Model",
+  "assetId": "101992958801493",
+  "name": "Constellation_Beast_SherbetMacaw",
+  "time": "2026-12-30 21:53"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\SkyChick.glb",
+  "type": "Model",
+  "assetId": "128961402260975",
+  "name": "Constellation_Beast_SkyChick",
+  "time": "2026-12-30 21:53"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\SkyUnicorn.glb",
+  "type": "Model",
+  "assetId": "92563141535961",
+  "name": "Constellation_Beast_SkyUnicorn",
+  "time": "2026-12-30 21:53"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\SherbetMacaw.glb",
+  "type": "Model",
+  "assetId": "89964433443415",
+  "name": "Constellation_BeastFar_SherbetMacaw",
+  "time": "2026-12-30 21:53"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\SlumberKoala.glb",
+  "type": "Model",
+  "assetId": "84580313219940",
+  "name": "Constellation_Beast_SlumberKoala",
+  "time": "2026-12-30 21:53"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\SkyChick.glb",
+  "type": "Model",
+  "assetId": "127393992082046",
+  "name": "Constellation_BeastFar_SkyChick",
+  "time": "2026-12-30 21:53"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\SkyUnicorn.glb",
+  "type": "Model",
+  "assetId": "125538346112100",
+  "name": "Constellation_BeastFar_SkyUnicorn",
+  "time": "2026-12-30 21:53"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\SlumberKoala.glb",
+  "type": "Model",
+  "assetId": "99486486730602",
+  "name": "Constellation_BeastFar_SlumberKoala",
+  "time": "2026-12-30 21:53"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\SnowLeopard.glb",
+  "type": "Model",
+  "assetId": "120868154749201",
+  "name": "Constellation_Beast_SnowLeopard",
+  "time": "2026-12-30 21:53"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\SnowPenguin.glb",
+  "type": "Model",
+  "assetId": "134451792888397",
+  "name": "Constellation_Beast_SnowPenguin",
+  "time": "2026-12-30 21:53"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\SnowOwlKnight.glb",
+  "type": "Model",
+  "assetId": "111056146540297",
+  "name": "Constellation_Beast_SnowOwlKnight",
+  "time": "2026-12-30 21:53"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\SparkWolf.glb",
+  "type": "Model",
+  "assetId": "79880624460178",
+  "name": "Constellation_Beast_SparkWolf",
+  "time": "2026-12-30 21:53"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\SnowLeopard.glb",
+  "type": "Model",
+  "assetId": "92321286772816",
+  "name": "Constellation_BeastFar_SnowLeopard",
+  "time": "2026-12-30 21:53"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\SnowPenguin.glb",
+  "type": "Model",
+  "assetId": "119803195518055",
+  "name": "Constellation_BeastFar_SnowPenguin",
+  "time": "2026-12-30 21:53"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\SnowOwlKnight.glb",
+  "type": "Model",
+  "assetId": "88540389736431",
+  "name": "Constellation_BeastFar_SnowOwlKnight",
+  "time": "2026-12-30 21:53"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\SparkWolf.glb",
+  "type": "Model",
+  "assetId": "113264669142854",
+  "name": "Constellation_BeastFar_SparkWolf",
+  "time": "2026-12-30 21:53"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\SpectrumGlider.glb",
+  "type": "Model",
+  "assetId": "96243518078662",
+  "name": "Constellation_Beast_SpectrumGlider",
+  "time": "2026-12-30 21:53"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\StarHamster.glb",
+  "type": "Model",
+  "assetId": "108846214131934",
+  "name": "Constellation_Beast_StarHamster",
+  "time": "2026-12-30 21:53"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\StaticHedgehog.glb",
+  "type": "Model",
+  "assetId": "115740691700781",
+  "name": "Constellation_Beast_StaticHedgehog",
+  "time": "2026-12-30 21:54"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\SpectrumGlider.glb",
+  "type": "Model",
+  "assetId": "99639855671534",
+  "name": "Constellation_BeastFar_SpectrumGlider",
+  "time": "2026-12-30 21:54"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\StarhopKangaroo.glb",
+  "type": "Model",
+  "assetId": "81202103602441",
+  "name": "Constellation_Beast_StarhopKangaroo",
+  "time": "2026-12-30 21:54"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\StarHamster.glb",
+  "type": "Model",
+  "assetId": "101762093939158",
+  "name": "Constellation_BeastFar_StarHamster",
+  "time": "2026-12-30 21:54"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\StaticHedgehog.glb",
+  "type": "Model",
+  "assetId": "71233205556081",
+  "name": "Constellation_BeastFar_StaticHedgehog",
+  "time": "2026-12-30 21:54"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\StarhopKangaroo.glb",
+  "type": "Model",
+  "assetId": "85587256866548",
+  "name": "Constellation_BeastFar_StarhopKangaroo",
+  "time": "2026-12-30 21:54"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\SunbaskIguana.glb",
+  "type": "Model",
+  "assetId": "126740188014133",
+  "name": "Constellation_Beast_SunbaskIguana",
+  "time": "2026-12-30 21:54"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\SunrisePeacock.glb",
+  "type": "Model",
+  "assetId": "87081210766674",
+  "name": "Constellation_Beast_SunrisePeacock",
+  "time": "2026-12-30 21:54"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\SunfurMonkey.glb",
+  "type": "Model",
+  "assetId": "96882591808177",
+  "name": "Constellation_Beast_SunfurMonkey",
+  "time": "2026-12-30 21:54"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\SunbaskIguana.glb",
+  "type": "Model",
+  "assetId": "126510933003782",
+  "name": "Constellation_BeastFar_SunbaskIguana",
+  "time": "2026-12-30 21:54"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\TaurusBull.glb",
+  "type": "Model",
+  "assetId": "116074263017259",
+  "name": "Constellation_Beast_TaurusBull",
+  "time": "2026-12-30 21:54"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\SunrisePeacock.glb",
+  "type": "Model",
+  "assetId": "135450095908579",
+  "name": "Constellation_BeastFar_SunrisePeacock",
+  "time": "2026-12-30 21:54"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\SunfurMonkey.glb",
+  "type": "Model",
+  "assetId": "138810975904099",
+  "name": "Constellation_BeastFar_SunfurMonkey",
+  "time": "2026-12-30 21:54"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\TaurusBull.glb",
+  "type": "Model",
+  "assetId": "115528118154298",
+  "name": "Constellation_BeastFar_TaurusBull",
+  "time": "2026-12-30 21:54"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\TidepoolPlatypus.glb",
+  "type": "Model",
+  "assetId": "97486873032964",
+  "name": "Constellation_Beast_TidepoolPlatypus",
+  "time": "2026-12-30 21:54"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\ThunderOwl.glb",
+  "type": "Model",
+  "assetId": "71316511629857",
+  "name": "Constellation_Beast_ThunderOwl",
+  "time": "2026-12-30 21:54"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\WindBunny.glb",
+  "type": "Model",
+  "assetId": "83333549969109",
+  "name": "Constellation_Beast_WindBunny",
+  "time": "2026-12-30 21:54"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\VoidKitsune.glb",
+  "type": "Model",
+  "assetId": "75485257576165",
+  "name": "Constellation_Beast_VoidKitsune",
+  "time": "2026-12-30 21:54"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\TidepoolPlatypus.glb",
+  "type": "Model",
+  "assetId": "93274509296829",
+  "name": "Constellation_BeastFar_TidepoolPlatypus",
+  "time": "2026-12-30 21:54"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\ThunderOwl.glb",
+  "type": "Model",
+  "assetId": "139661131709887",
+  "name": "Constellation_BeastFar_ThunderOwl",
+  "time": "2026-12-30 21:54"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\WindBunny.glb",
+  "type": "Model",
+  "assetId": "113033969804007",
+  "name": "Constellation_BeastFar_WindBunny",
+  "time": "2026-12-30 21:54"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\VoidKitsune.glb",
+  "type": "Model",
+  "assetId": "112020352038417",
+  "name": "Constellation_BeastFar_VoidKitsune",
+  "time": "2026-12-30 21:54"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\ZenithGiraffe.glb",
+  "type": "Model",
+  "assetId": "129210564246675",
+  "name": "Constellation_Beast_ZenithGiraffe",
+  "time": "2026-12-30 21:54"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\ZenithGiraffe.glb",
+  "type": "Model",
+  "assetId": "71447633017291",
+  "name": "Constellation_BeastFar_ZenithGiraffe",
+  "time": "2026-12-30 21:54"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\AngelCapybara.glb",
+  "type": "Model",
+  "assetId": "116959237574971",
+  "name": "Constellation_Beast_AngelCapybara",
+  "time": "2026-12-30 22:25",
+  "superseded": true
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\AngelCapybara.glb",
+  "type": "Model",
+  "assetId": "135273287052170",
+  "name": "Constellation_BeastFar_AngelCapybara",
+  "time": "2026-12-30 22:25",
+  "superseded": true
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\AngelCapybara.glb",
+  "type": "Model",
+  "assetId": "84381210801448",
+  "name": "Constellation_Beast_AngelCapybara",
+  "time": "2026-12-30 22:32",
+  "superseded": true
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\AngelCapybara.glb",
+  "type": "Model",
+  "assetId": "131596170728513",
+  "name": "Constellation_BeastFar_AngelCapybara",
+  "time": "2026-12-30 22:32",
+  "superseded": true
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\boned\\AngelCapybara.glb",
+  "type": "Model",
+  "assetId": "88369045707048",
+  "name": "Constellation_Beast_AngelCapybara",
+  "time": "2026-12-30 22:38"
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\AngelCapybara.glb",
+  "type": "Model",
+  "assetId": "77837970292902",
+  "name": "Constellation_BeastFar_AngelCapybara",
+  "time": "2026-12-30 22:38",
+  "superseded": true
+ },
+ {
+  "file": "assets\\models\\BeastsVoxel\\far\\AngelCapybara.glb",
+  "type": "Model",
+  "assetId": "70732584863063",
+  "name": "Constellation_BeastFar_AngelCapybara",
+  "time": "2026-12-30 22:41"
  }
 ]

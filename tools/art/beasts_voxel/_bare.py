@@ -16,6 +16,7 @@ import sys
 
 import numpy as np
 
+import _pixel
 import _voxel as V
 
 A, unit = V.A, V.unit
@@ -23,6 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MAIN = sys.modules["__main__"]
 mix = lambda a, b, t: A(a) + (A(b) - A(a)) * t                                                                 # noqa: E731
 IVORY = A(255, 248, 232)
+BLOCKS = dict(GumdropFrog={}, SapdropGecko={}, CinderSalamander={}, PlasmaRex={}, SunbaskIguana={})             # never had fur, but their bodies are made of blocks too: their settings for _cubes.py
 
 
 def files():
@@ -121,6 +123,8 @@ def deep_of(skin):
 
 def paw_pieces(x, y, xs, w, sole, nails, wide=.41, long=1.0, high=1.0, hook=1.0, blunt=False, yaw=0.0):
     """the paw of a beast: a wedge from the heel over the instep to the knuckles, separate toes that arch and come down, a claw in its bed on each. The arguments are those of Clay.paw"""
+    if blocky():
+        return paw_blocks(x, y, xs, w, sole, nails, wide, long, high, hook, blunt, yaw)
     skin, tone = tone_of(sole), tone_of(nails)
     dark = skin @ A(.3, .59, .11) < 80                      # on a night-coloured foot the toes need more light to be seen
     lit_ = lambda c: mix(skin * c, skin / max(skin.max(), 1) * 215, max(0, c - .9) * 1.1) if dark else skin * c          # noqa: E731
@@ -160,6 +164,80 @@ def paw_pieces(x, y, xs, w, sole, nails, wide=.41, long=1.0, high=1.0, hook=1.0,
     return out
 
 
+def box(x0, x1, y0, y1, z0, z1, tone, R=None, o=(0, 0, 0), top=1.06):
+    """a block with sharp edges, its upper side a little lighter"""
+    q = lambda z, c: (A([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)]) @ (np.eye(3) if R is None else A(R).T) + A(o), A(tone) * c)      # noqa: E731
+    (a, c), (b, d) = q(z0, .90), q(z1, 1.0)
+    got = loft([a, b], [c, d])
+    got["C"][-4:] = np.minimum(got["C"][-4:] * top, 255)
+    return got
+
+
+def paw_blocks(x, y, xs, w, sole, nails, wide=.41, long=1.0, high=1.0, hook=1.0, blunt=False, yaw=0.0):
+    """the paw as the animals of his video have it: a clear box for the foot with a step up to the leg, a box for each toe with a step of its own and a narrow dark groove between two of them; the
+    claws stay round and pointed and lie in the front of each toe. The arguments are those of paw_pieces()"""
+    skin, tone, up = tone_of(sole), tone_of(nails), A(0, 0, 1)
+    xs = [t * .84 for t in sorted(xs)]
+    n = len(xs)
+    gap = (xs[-1] - xs[0]) / max(n - 1, 1) if n > 1 else 2 * w
+    half, h, s = max(abs(t) for t in xs) + gap * .50, .50 * high, .07 * high
+    back, mid, front = y + .42 * long, y - .20 * long, y - .60 * long
+    out = [box(x - half * .94, x + half * .94, mid, back, 0, h * .84, skin * .97), box(x - half * .80, x + half * .80, mid + s, back - s, h * .80, h * 1.10, skin),
+           box(x - half * .90, x + half * .90, mid - .12 * long, mid + .02, 0, h * .60, deep_of(skin))]                    # what one sees in the grooves
+    for i, t in enumerate(xs):
+        q = (i - (n - 1) / 2) / max((n - 1) / 2, .5)
+        a, tip = x + t, front + .07 * long * q * q
+        e = gap * .455
+        c = skin * (1.0 if i % 2 else .965)
+        out += [box(a - e, a + e, tip, mid + .03, 0, h * .62, c), box(a - e, a + e, tip + s, mid + .05, h * .60, h * .80, c), box(a - e * .86, a + e * .86, tip + 2.2 * s, mid + .10 * long, h * .78, h * .95, c * 1.02)]
+        d = A(0, -1, 0)
+        o = A(a, tip, 0)
+        if blunt:
+            out += nail(o - d * .02, d, e * .72, h * .36, tone, skin)
+            continue
+        L, r = (.17 + .12 * hook) * long ** .5, min(e * .70, h * .25) * (.88 + .14 * hook)
+        root = o - d * .06 * long + up * h * .44
+        out += claw([root, root + d * L * .42 + up * h * .08, root + d * L * .86 - up * h * .14, A((*(root + d * L * 1.10)[:2], .012))], r, tone, skin)
+    if yaw:
+        R = V.turn(z=yaw)
+        for q in out:
+            q["V"] = (q["V"] - (x, y, 0)) @ R.T + (x, y, 0)
+    return out
+
+
+def bird_blocks(at, R, skin, nails, long=1.0, w=.15, high=.30, toes=((-30, .92), (0, 1), (30, .92), (180, .58)), hook=1.0, web=None, top=None):
+    """a bird's foot in blocks, as the dodo of his video has it: a block under the shank, each toe a row of three blocks that get lower, with a ridge on each, a round dark talon. Arguments as in bird_foot()"""
+    skin, tone, up = tone_of(skin), tone_of(nails), A(0, 0, 1)
+    top = top or high * 1.9
+    out = [box(-w * 1.25, w * 1.25, -w * 1.25, w * 1.25, 0, high * 1.02, skin * .96), box(-w * .98, w * .98, -w * .95, w * 1.0, high * .98, top, skin)]
+    ends = []
+    for i, (a, q) in enumerate(toes):
+        T, L = V.turn(z=a), long * q                        # -y of the toe points outwards
+        for t0, t1, k, z in ((.0, .34, 1.0, .92), (.30, .58, .94, .74), (.55, .78, .86, .54)):
+            out.append(box(-w * k, w * k, -L * t1, -L * t0, 0, high * z, skin * (.98 if i % 2 else 1.0), T))
+            out.append(box(-w * k * .62, w * k * .62, -L * (t1 - .06), -L * (t0 + .10), high * z - .01, high * (z + .11), np.minimum(skin * 1.07, 255), T))
+        d = T @ A(0, -1, 0)
+        root = d * L * .70 + up * high * .36
+        C = (.24 + .16 * hook) * long ** .5
+        out += claw([root, root + d * C * .40 + up * high * .24, root + d * C * .84 + up * high * .02, d * (L * .70 + C * 1.04) + up * .012], min(w * .64, high * .34) * (.86 + .14 * hook), tone, skin)
+        ends.append((a, d * L * .60))
+    if web:
+        f = [e for a, e in ends if abs(a) < 90]
+        for a, z in zip(f, f[1:]):
+            m = (a + z) / 2
+            tri = lambda h: A([(0, -w * .4, 0), a * .98, m * .90, z * .98]) + up * h                              # noqa: E731, B023
+            out.append(loft([tri(.02), tri(high * .34)], [tone_of(web) * .8, tone_of(web)]))
+    for q in out:
+        q["V"] = q["V"] @ A(R).T + A(at)
+    return out
+
+
+def blocky():
+    """is this animal made of blocks (_cubes.py)? Then its feet are too"""
+    o = MAIN.HOW
+    return (o.get("bald") or (getattr(MAIN, "ARGS", None) or [""])[0] in BLOCKS) and o.get("blocks", 1)
+
+
 def put(clay, part, pieces, twin=False):
     """pieces go straight to a part of the creature, beside the clay"""
     store = clay.__dict__.setdefault("claws", [])
@@ -177,6 +255,8 @@ def paw(self, part, x, y, xs, w, sole, claw, web=None, wide=.41, long=1.0, high=
 
 def bird_foot(at, R, skin, nails, long=1.0, w=.15, high=.30, toes=((-30, .92), (0, 1), (30, .92), (180, .58)), hook=1.0, web=None, top=None):
     """a bird's foot at any place, turned as a whole (R): a knuckle on which the shank stands, toes of two members with a scale on each, a hooked talon in its bed. top = how high the knuckle reaches"""
+    if blocky():
+        return bird_blocks(at, R, skin, nails, long, w, high, toes, hook, web, top)
     skin, tone, up = tone_of(skin), tone_of(nails), A(0, 0, 1)
     X_ = A(1, 0, 0)
     light = np.minimum(mix(skin, (255, 255, 255), .16), 255)
@@ -302,13 +382,43 @@ class Skin:
     A place is q = (n, 3), a direction d = (n, 3)."""
 
     def __init__(self, parts, recipe):
-        self.parts, self.o = parts, recipe
+        self._parts, self.o, self.px = parts, recipe, {}
+
+    @property
+    def parts(self):
+        """whoever reaches for the pieces themselves gets them with all paint on them"""
+        self.bake()
+        return self._parts
+
+    def blocks(self, n, i, q):
+        """the squares of a piece that is made of blocks (_pixel.py), else None"""
+        if "steps" not in q:
+            return None
+        if (n, i) not in self.px:
+            x = self.px[n, i] = _pixel.Pix(q, light_of)
+            if x.rest:
+                self._parts[n].append(x.rest)
+                x.rest = None
+        return self.px[n, i]
+
+    def bake(self):
+        for (n, i), x in self.px.items():
+            self._parts[n][i] = x.bake() or {**x.q, "V": np.zeros((3, 3)), "C": np.zeros((3, 3)), "F": [(0, 1, 2)], "U": np.zeros((3, 2))}
+        self.px = {}
 
     def names(self, which):
-        return [n for n in self.parts if re.fullmatch(which, n) and not n.endswith("Glow")]
+        return [n for n in self._parts if re.fullmatch(which, n) and not n.endswith("Glow")]
 
-    def pieces(self, which):
-        return [(n, i, q) for n in self.names(which) for i, q in enumerate(self.parts[n]) if q.get("skin")]
+    def pieces(self, which, raw=True):
+        """raw = for whoever looks at their faces: with all paint on them"""
+        if raw:
+            self.bake()
+        else:
+            for n in self.names(which):                     # what lies beside an eye is no whole block: it becomes a piece of its own first
+                for i, q in enumerate(list(self._parts[n])):
+                    if q.get("skin"):
+                        self.blocks(n, i, q)
+        return [(n, i, q) for n in self.names(which) for i, q in enumerate(self._parts[n]) if q.get("skin")]
 
     def box(self, which):
         v = np.vstack([q["V"] for _, _, q in self.pieces(which)])
@@ -327,7 +437,7 @@ class Skin:
     @staticmethod
     def _back(q, P, C):
         n = len(P)
-        return {**q, "V": P.reshape(-1, 3), "C": np.clip(C, 0, 255).reshape(-1, 3), "F": [tuple(t) for t in np.arange(3 * n).reshape(-1, 3).tolist()], "U": np.zeros((3 * n, 2)), "smooth": False}
+        return {**{k: v for k, v in q.items() if k != "steps"}, "V": P.reshape(-1, 3), "C": np.clip(C, 0, 255).reshape(-1, 3), "F": [tuple(t) for t in np.arange(3 * n).reshape(-1, 3).tolist()], "U": np.zeros((3 * n, 2)), "smooth": False}
 
     @staticmethod
     def _halve(P, C, N, pick):
@@ -344,31 +454,39 @@ class Skin:
 
     def fine(self, which, size):
         """no side of a painted face is longer than size, so that a run of colour is smooth"""
-        for n, i, q in self.pieces(which):
+        for n, i, q in self.pieces(which, False):
+            if "steps" in q:
+                continue
             P, C, N = self._tri(q)
             for _ in range(12):
                 long = np.linalg.norm(P - np.roll(P, 1, 1), axis=2).max(1) > size
                 if not long.any():
                     break
                 P, C, N = self._halve(P, C, N, long)
-            self.parts[n][i] = self._back(q, P, C)
+            self._parts[n][i] = self._back(q, P, C)
 
     def ground(self, which, f, size=.8, light=1.0, only=None):
         """the coat: f(q, d) -> colour at each place. Light and dark of the faces are painted anew. only(c) = which faces, by their old colour"""
         self.fine(which, size)
-        for n, i, q in self.pieces(which):
+        for n, i, q in self.pieces(which, False):
+            if "steps" in q:
+                self.blocks(n, i, q).ground(f, light, only)
+                continue
             P, C, N = self._tri(q)
             d = np.repeat(N[:, None], 3, 1).reshape(-1, 3)
             new = np.broadcast_to(A(f(P.reshape(-1, 3), d)), (len(P) * 3, 3)) * light_of(d) * light
             new = new.reshape(-1, 3, 3)
             if only is not None:
                 new = np.where(only(C.mean(1))[:, None, None], new, C)
-            self.parts[n][i] = self._back(q, P, new)
+            self._parts[n][i] = self._back(q, P, new)
 
     def mark(self, which, f, tone, near=.18, only=None, keep=False, side=None):
         """a clean painted field: where f(q) > 0 the skin gets the colour tone (one, or tone(q)). The faces are cut along its border. near = how fine the border is followed.
         side(d) = which faces by the way they look, keep = the light and dark that is there stays (else painted anew)"""
-        for n, i, q in self.pieces(which):
+        for n, i, q in self.pieces(which, False):
+            if "steps" in q:
+                self.blocks(n, i, q).mark(f, tone, only, keep, side)
+                continue
             P, C, N = self._tri(q)
             ok = np.ones(len(P), bool)
             if side is not None:
@@ -416,13 +534,16 @@ class Skin:
                 else:
                     new = new * light_of(d)
                 C[In] = new.reshape(-1, 3, 3)
-            self.parts[n][i] = self._back(q, np.concatenate([P, rest[0]]), np.concatenate([C, rest[1]]))
+            self._parts[n][i] = self._back(q, np.concatenate([P, rest[0]]), np.concatenate([C, rest[1]]))
 
     def shade(self, which, f, only=None):
         """makes what is there darker or lighter: f(q) -> a factor, or three"""
-        for n, i, q in self.pieces(which):
+        for n, i, q in self.pieces(which, False):
+            if "steps" in q:
+                self.blocks(n, i, q).shade(f)
+                continue
             k = A(f(A(q["V"])))
-            self.parts[n][i] = {**q, "C": np.clip(A(q["C"]) * (k[:, None] if k.ndim == 1 else k), 0, 255)}
+            self._parts[n][i] = {**q, "C": np.clip(A(q["C"]) * (k[:, None] if k.ndim == 1 else k), 0, 255)}
 
     # ---- fields for mark()
     @staticmethod
@@ -520,7 +641,7 @@ def tail(line, radii, colour, bands=(), end=None, n=8, m=13, flat=1.0, up=(0, 0,
     if end is not None:
         c = P[-1, :3]
         out.append(loft([ring(len(ts) - 1) * .999 + c * .001, c + d[-1] * P[-1, 3] * .55 + (ring(len(ts) - 1) - c) * .62], [A(end), A(end) * 1.05]))
-    return [dict(q, skin=True) for q in out]
+    return [dict(q, skin=True, soft=True) for q in out]     # soft = _cubes.py makes no blocks of it
 
 
 def crest(line, ups, high, tones, thick=.16, step=.5, deep=.45, lean=.62, m=None, mid=.55, base=.85):
@@ -549,18 +670,13 @@ def crest(line, ups, high, tones, thick=.16, step=.5, deep=.45, lean=.62, m=None
         rings.append(A([b - up[i] * thick * .6 - x[i] * t * base, b - up[i] * thick * .6 + x[i] * t * base, b + up[i] * h * mid * .5 + x[i] * t, b + up[i] * h * mid + x[i] * t * .66 + lean_ * .4, b + up[i] * h + lean_,
                         b + up[i] * h * mid - x[i] * t * .66 + lean_ * .4, b + up[i] * h * mid * .5 - x[i] * t]))
         cols.append(A([tone(0), tone(0), tone(mid * .4), tone(mid * .8), tone(1), tone(mid * .8), tone(mid * .4)]))
-    return dict(loft(rings, cols), skin=True)
+    return dict(loft(rings, cols), skin=True, soft=True)
 
 
 GONE = ("Spear", "Spears", "Arrows", "Harpoon")             # "tiny accessories like the arrows ... look wierd, incorporate better or remove": no animal carries weapons in the air beside it any more
 
 
-# ------------------------------------------------------------------------------------------------ the chisel
-
-CUT = r"(Body|Belly|Chest|Neck|Mane|Hump|Leg|Shin|Thigh|Arm|Fore|Coil|Tail|Rump)[A-Z]*\d*"      # the parts that are cut like stone; ears, wings and what is thin stay clean
-FACE = r"(Head|Jaw|Snout)[A-Z]?\d*"                          # and these finer: a face stays calm
-SUN = unit(A(-.15, -.45, .88))                               # where the light on an edge comes from
-
+# ------------------------------------------------------------------------------------------------ the last steps
 
 def facets(q):
     """the faces of a piece before it is painted: a face of the kit is a fan of triangles that follow each other -> [(corners, numbers of its triangles)]"""
@@ -579,147 +695,11 @@ def facets(q):
     return out + ([(A(poly), ids)] if poly is not None else [])
 
 
-def chisel(parts, wide=.095, high=.055, rim=.30, own=.085, run=.18, face=.55, most=360, cut=CUT):
-    """"they look a little too smooth now" (the owner, 30 December, on the first bodies without fur): every flat face of the body is a plate. It stands `high` proud with a slanting edge `wide` round it, the edges
-    that look to the light are pale, the others dark; each plate has a light of its own (`own`) and runs from light in front to dark behind (`run`), as the rings of the leopard's tail do. Here the faces are only
-    divided, so that the paint lies as on a smooth skin; relief() lifts them after it -> what relief() needs. face = how fine the plates of a head are, most = so many of the largest become plates, the
-    small ones stay flat"""
-    r, out = np.random.default_rng(12), dict(known={n: len(ps) for n, ps in parts.items()})
-    cells = {(n, i): facets(q) for n, ps in parts.items() if not n.endswith("Glow") and (re.fullmatch(cut, n) or face > 0 and re.fullmatch(FACE, n)) for i, q in enumerate(ps) if q.get("skin") and not q.get("smooth")}
-    size = lambda p: np.linalg.norm(sum(np.cross(p[k] - p[0], p[k + 1] - p[0]) for k in range(1, len(p) - 1)))      # noqa: E731
-    sizes = sorted((size(p) for fs in cells.values() for p, _ in fs), reverse=True)
-    least = sizes[most] if len(sizes) > most else 0
-    for n, ps in parts.items():
-        head = bool(re.fullmatch(FACE, n)) and face > 0
-        if n.endswith("Glow") or not head and not re.fullmatch(cut, n):
-            continue
-        fw, fh, fr = (wide * face, high * face, rim * .62) if head else (wide, high, rim)
-        for i, q in enumerate(ps):
-            if not q.get("skin") or q.get("smooth"):
-                continue
-            C, P_, C_, K_, D_ = A(q["C"]), [], [], [], []
-            for p, ids in cells[n, i]:
-                m = len(p)
-                c = np.vstack([C[list(q["F"][ids[0]])], *[C[q["F"][j][-1]][None] for j in ids[1:]]])
-                d = sum(np.cross(p[k] - p[0], p[k + 1] - p[0]) for k in range(1, m - 1))
-                if np.linalg.norm(d) < 1e-6:
-                    continue
-                d, e = unit(d), np.roll(p, -1, 0) - p
-                L = np.linalg.norm(e, axis=1)
-                tone = 1 + own * (2 * r.random() - 1)
-                y = p[:, 1] - .5 * p[:, 2]
-                k = tone * (1 + run * (.5 - (y - y.min()) / max(np.ptp(y), .2)) * min(1, np.ptp(y) / .5))
-                mid = p.mean(0)
-                inwards = np.cross(d, e / np.maximum(L, 1e-9)[:, None])
-                deep = ((mid - p) * inwards).sum(1).min() if L.min() > 1e-4 else 0
-                w = min(fw, .36 * deep)
-                if m > 5 or w < .024 or head and deep < .10 or size(p) < least:                        # a cap, a sliver
-                    for a, b in zip(range(1, m - 1), range(2, m)):
-                        P_.append(p[[0, a, b]])
-                        C_.append(c[[0, a, b]])
-                        K_.append(k[[0, a, b]])
-                        D_.append(np.zeros((3, 3)))
-                    continue
-                before, after = -np.roll(e, 1, 0) / np.roll(L, 1)[:, None], e / L[:, None]
-                half = np.arccos(np.clip((before * after).sum(1), -1, 1)) / 2
-                bis = unit(before + after + 1e-9)
-                step = np.minimum(w / np.maximum(np.sin(half), .3), .45 * np.linalg.norm(mid - p, axis=1))
-                u = p + bis * step[:, None]
-                up = d * fh * min(1, w / fw)
-                for a, b in zip(range(1, m - 1), range(2, m)):
-                    P_.append(u[[0, a, b]])
-                    C_.append(c[[0, a, b]])
-                    K_.append(k[[0, a, b]])
-                    D_.append(np.tile(up, (3, 1)))
-                for a in range(m):
-                    b = (a + 1) % m
-                    g = float(np.clip(-(inwards[a] @ SUN) * 1.1 + .25 * (d @ SUN), -1, 1))
-                    g = tone * (1 + fr * (g if g > 0 else 1.25 * g))
-                    P_ += [A([p[a], p[b], u[b]]), A([p[a], u[b], u[a]])]
-                    C_ += [c[[a, b, b]], c[[a, b, a]]]
-                    K_ += [A([g, g, g])] * 2
-                    D_ += [A([0 * up, 0 * up, up]), A([0 * up, up, up])]
-            if not P_:
-                continue
-            P, K, D = A(P_), A(K_), A(D_)
-            N = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
-            L = np.linalg.norm(N, axis=1)
-            ok = L > 1e-9
-            ps[i] = Skin._back(q, P[ok], A(C_)[ok])
-            out[n, i] = P[ok], N[ok] / L[ok, None], K[ok], D[ok]
-    return out
-
-
-def plate_under(P, N, S, Ns, K, D, turn=.995, off_=4e-3, near=.03):
-    """for each triangle the plate in which its middle lies -> the light and the way out at its corners"""
-    off = (S[:, 0] * Ns).sum(1)
-    e0, e1 = S[:, 1] - S[:, 0], S[:, 2] - S[:, 0]
-    a, b, c = (e0 * e0).sum(1), (e0 * e1).sum(1), (e1 * e1).sum(1)
-    det = np.maximum(a * c - b * b, 1e-14)
-    F, M = np.ones((len(P), 3)), np.zeros_like(P)
-    for j in range(0, len(P), 400):
-        p, m = P[j:j + 400], P[j:j + 400].mean(1)
-        gap = np.abs(m @ Ns.T - off)
-        v = m[:, None] - S[None, :, 0]
-        x, z = np.einsum("pse,se->ps", v, e0), np.einsum("pse,se->ps", v, e1)
-        s, t = (c * x - b * z) / det, (a * z - b * x) / det
-        far = np.maximum(np.maximum(-s, -t), s + t - 1) + 9 * ((N[j:j + 400] @ Ns.T < turn) | (gap > off_)) + gap * (off_ > .01)
-        who = far.argmin(1)
-        ok = far[np.arange(len(p)), who] < near
-        v = p - S[who][:, None, 0]
-        x, z = (v * e0[who][:, None]).sum(2), (v * e1[who][:, None]).sum(2)
-        s = np.clip((c[who][:, None] * x - b[who][:, None] * z) / det[who][:, None], 0, 1)
-        t = np.clip((a[who][:, None] * z - b[who][:, None] * x) / det[who][:, None], 0, 1)
-        k, h = K[who], D[who]
-        F[j:j + 400] = np.where(ok[:, None], k[:, :1] * (1 - s - t) + k[:, 1:2] * s + k[:, 2:] * t, 1)
-        M[j:j + 400] = ok[:, None, None] * (h[:, :1] * (1 - s - t)[:, :, None] + h[:, 1:2] * s[:, :, None] + h[:, 2:] * t[:, :, None])
-    return F, M
-
-
-def relief(parts, cuts):
-    """after the paint: each painted triangle finds the plate it lies in and gets its light and its height; what the paint has laid on the skin as a piece of its own rides along"""
-    known = cuts.pop("known")
-    for n in {n for n, _ in cuts}:
-        mine = {i: q for (m, i), q in cuts.items() if m == n}
-        if n not in parts or any(i >= len(parts[n]) or not parts[n][i].get("skin") for i in mine):              # the whole part was laid by hand
-            continue
-        for i, plates in mine.items():
-            q = parts[n][i]
-            P, C, N = Skin._tri(q)
-            F, M = plate_under(P, N, *plates)
-            parts[n][i] = Skin._back(q, P + M, C * F[:, :, None])
-        whole = [np.concatenate(v) for v in zip(*mine.values())]
-        for i in range(known.get(n, 0), len(parts[n])):
-            q = parts[n][i]
-            if q.get("smooth") or q.get("glow"):
-                continue
-            P, C, N = Skin._tri(q)
-            F, M = plate_under(P, N, *whole, turn=.9, off_=.05, near=.10)
-            parts[n][i] = Skin._back(q, P + M, C * F[:, :, None])
-        S, Ns, K, D = whole                                 # lines of light that lie on the skin would be buried by the plates: they go up with them, level over the seams
-        tall = np.linalg.norm(D, axis=2).max()
-        for i, q in enumerate(parts.get(n + "Glow", [])):
-            x, at = np.unique(A(q["V"]).round(4), axis=0, return_inverse=True)       # corner by corner, so that nothing tears
-            go = np.zeros_like(x)
-            for j in range(0, len(x), 400):
-                v = x[j:j + 400, None] - S[None, :, 0]
-                gap = np.abs(np.einsum("pse,se->ps", v, Ns))
-                e0, e1 = S[:, 1] - S[:, 0], S[:, 2] - S[:, 0]
-                a, b, c = (e0 * e0).sum(1), (e0 * e1).sum(1), (e1 * e1).sum(1)
-                det = np.maximum(a * c - b * b, 1e-14)
-                u, w = np.einsum("pse,se->ps", v, e0), np.einsum("pse,se->ps", v, e1)
-                k, t = (c * u - b * w) / det, (a * w - b * u) / det
-                far = gap + .2 * np.maximum(np.maximum(np.maximum(-k, -t), k + t - 1), 0)
-                who = far.argmin(1)
-                go[j:j + 400] = Ns[who] * (tall * (far[np.arange(len(who)), who] < .10))[:, None]
-            q["V"] = A(q["V"]) + go[at.ravel()]
-
-
 def lean(s):
     """the painter cuts faces along every border and in between: faces of one plane whose colours run on into each other become one again, with as few triangles as their outline needs"""
     import bmesh
     for n, i, q in s.pieces(".*"):
-        if q.get("smooth"):
+        if q.get("smooth") or "steps" in q:
             continue
         P, C, N = s._tri(q)
         K, at = np.unique(P.reshape(-1, 3).round(4), axis=0, return_inverse=True)
@@ -782,12 +762,14 @@ def finish(pid, parts, recipe, new=None, carved=()):
         if new and n in new and n not in carved:
             del new[n]
     o = of(pid)
-    cuts = chisel(parts, **(o.get("cut") or {})) if o is not None and o.get("chisel", 1) else None
+    if blocky():
+        import _cubes
+        _cubes.cubes(parts, (o or {}).get("cubes") or BLOCKS.get(pid) or {})
     f = of(pid, "PAINT")
     if f:
-        f(Skin(parts, recipe))
-    if cuts:
-        relief(parts, cuts)
+        s = Skin(parts, recipe)
+        f(s)
+        s.bake()
     if o is not None:
         lean(Skin(parts, recipe))
     return parts

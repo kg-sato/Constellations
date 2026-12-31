@@ -92,6 +92,7 @@ Sources, read on 27 December: https://create.roblox.com/docs/production/promotio
 
 ## Notes between the two chats
 Write here what the other side has to know (newest first).
+- 30 December, game chat, night: **the new pet bodies are in and saved: version 2004. This is not the final save.** 83 of the 141 pets have bodies of blocks now, same names and same sizes. Pictures of these are out of date and can be made again from this commit: all land animals, birds and lizards but Storm Dragon, Nebula Dragon, Ember Wyrm, Deepjaw Croc, Dial Triceratops, Pendulum Ankylo, Tempest Rhino, Mecha Dog, Lightning Griffin, Starlight Phoenix, Voyager Albatross, Ash Vulture, Umbra Raven and Zeus Eagle. The user has not judged the new look yet and may still want changes, so wait for that before new pictures go up.
 - 30 December, game chat, evening: **no final save yet, another one will come.**
   - The place in the cloud is version 1991. It holds the pets of commit `d9043dc6`, which have raised plates on their bodies.
   - The user does not like those plates ("can we redo this with the blocky style more? i dont really like the brick version"). About 90 of the 141 pets get bodies of blocks now, with the same names, colours, moves and sizes. They are not in the place yet. **Pictures made from `d9043dc6` will be out of date for them**, among them the Marble Cerberus, the Snow Owl Knight, the Frozen Hydra and the picture with all pets. The Starlight Phoenix and the Nebula Dragon do not change. I write here when the new ones are in and saved.

@@ -15,7 +15,6 @@ import _voxel as V
 from _bare import A, mix, teeth, unit
 
 BARE, PAINT, HAIR, ALL = {}, {}, {}, {}
-PLATES = dict(cut=r"(Body|Neck|Leg|Shin)[A-Z]*\d*")          # a bird's tail is made of feathers: they stay clean, as those of the wings
 run = lambda a, b, lo, hi, ax=2: lambda q, d=None: mix(a, b, np.clip((q[:, ax] - lo) / (hi - lo), 0, 1)[:, None])      # noqa: E731    a run of colour from lo to hi
 
 
@@ -101,7 +100,10 @@ def press(a, part, lo, hi, way, onto=None, sink=.35, least=0, most=999, far=1.6)
 def mark(s, which, f, tone, only=None, side=None, eps=.036, coarse=.5, least=.09):
     """Skin.mark, but the skin is cut finer only where the border bends, not all along it: straight sides of teeth stay straight and points stay points, with a fraction of the triangles"""
     f_ = lambda P: f(P.reshape(-1, 3)).reshape(P.shape[:-1])                                                    # noqa: E731
-    for n, i, q in s.pieces(which):
+    for n, i, q in s.pieces(which, False):
+        if "steps" in q:
+            s.blocks(n, i, q).mark(f, tone, only, False, side)
+            continue
         P, C, N = s._tri(q)
         ok = np.ones(len(P), bool)
         if side is not None:
@@ -147,7 +149,7 @@ def mark(s, which, f, tone, only=None, side=None, eps=.036, coarse=.5, least=.09
             flat = P[In].reshape(-1, 3)
             d = np.repeat(N[In][:, None], 3, 1).reshape(-1, 3)
             C[In] = (np.broadcast_to(A(tone(flat) if callable(tone) else tone), (len(flat), 3)) * B.light_of(d)).reshape(-1, 3, 3)
-        s.parts[n][i] = s._back(q, np.concatenate([P, rest[0]]), np.concatenate([C, rest[1]]))
+        s._parts[n][i] = s._back(q, np.concatenate([P, rest[0]]), np.concatenate([C, rest[1]]))
 
 
 def tongues(u, step, high, sizes=(1, .55, .82, .40), lean=.42):
@@ -245,7 +247,7 @@ def cull(s, which, size=.9):
             vs += [tuple(v) for v in q["V"]]
         tree = BVHTree.FromPolygons(vs, fs)
         for i, q in enumerate(s.parts[n]):
-            if not q.get("skin"):
+            if not q.get("skin") or "steps" in q:
                 continue
             P, C, N = s._tri(q)
             keep = np.ones(len(P), bool)
@@ -332,7 +334,7 @@ if ME and hasattr(MAIN, "draw_eyes") and "asis" not in sys.argv:
 
 
 # ---------------------------------------------------------------- SkyChick
-BARE["SkyChick"] = dict(cut=PLATES)
+BARE["SkyChick"] = {}
 
 
 def chick_things(a):
@@ -366,7 +368,7 @@ PAINT["SkyChick"] = sky_chick
 
 
 # ---------------------------------------------------------------- GoldenRobin
-BARE["GoldenRobin"] = dict(cut=PLATES)
+BARE["GoldenRobin"] = {}
 ALL["GoldenRobin"] = lambda a: None                       # the older repair laid feathers
 
 
@@ -405,7 +407,7 @@ HAIR["GoldenRobin"] = robin_light
 
 
 # ---------------------------------------------------------------- SnowPenguin
-BARE["SnowPenguin"] = dict(cut=dict(cut=r"(Body|Leg|Wing)[A-Z]*"))
+BARE["SnowPenguin"] = {}
 
 
 def penguin_things(a):
@@ -456,7 +458,7 @@ PAINT["SnowPenguin"] = snow_penguin
 
 
 # ---------------------------------------------------------------- ClockworkCuckoo
-BARE["ClockworkCuckoo"] = dict(cut=PLATES)
+BARE["ClockworkCuckoo"] = {}
 
 
 def cuckoo_things(a):
@@ -493,7 +495,7 @@ PAINT["ClockworkCuckoo"] = clockwork_cuckoo
 
 
 # ---------------------------------------------------------------- NectarHummingbird
-BARE["NectarHummingbird"] = dict(cut=dict(PLATES, face=0))
+BARE["NectarHummingbird"] = {}
 
 
 def hummingbird_things(a):
@@ -535,7 +537,7 @@ PAINT["NectarHummingbird"] = nectar_hummingbird
 
 
 # ---------------------------------------------------------------- SunrisePeacock
-BARE["SunrisePeacock"] = dict(cut=PLATES)
+BARE["SunrisePeacock"] = {}
 
 
 def peacock_things(a):
@@ -591,7 +593,7 @@ HAIR["SunrisePeacock"] = peacock_light
 
 
 # ---------------------------------------------------------------- DipperPelican
-BARE["DipperPelican"] = dict(cut=PLATES)
+BARE["DipperPelican"] = {}
 
 
 def pelican_things(a):
@@ -682,7 +684,7 @@ HAIR["HeraldRooster"] = rooster_tail
 
 
 # ---------------------------------------------------------------- SherbetMacaw
-BARE["SherbetMacaw"] = dict(cut=PLATES)
+BARE["SherbetMacaw"] = {}
 
 
 def macaw_things(a):
@@ -721,7 +723,7 @@ PAINT["SherbetMacaw"] = sherbet_macaw
 
 
 # ---------------------------------------------------------------- ThunderOwl
-BARE["ThunderOwl"] = dict(cut=PLATES)
+BARE["ThunderOwl"] = {}
 
 
 def owl_things(a):

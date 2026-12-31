@@ -231,7 +231,7 @@ HAIR["GlacierOx"] = ox_tail
 
 
 # ---------------------------------------------------------------- the mammoths
-BARE["EpochMammoth"] = dict(wide=1.10)
+BARE["EpochMammoth"] = dict(wide=1.10, cubes=dict(step=.97))
 BARE["FrostMammoth"] = dict(wide=1.10)
 
 
@@ -518,7 +518,7 @@ ALL["TempestRhino"] = tempest_rhino
 
 
 # ---------------------------------------------------------------- QuasarPangolin
-BARE["QuasarPangolin"] = dict(cut=dict(most=170, high=.042))
+BARE["QuasarPangolin"] = {}
 
 
 def quasar_pangolin(a):
@@ -545,7 +545,7 @@ PAINT["QuasarPangolin"] = pangolin_coat
 
 
 # ---------------------------------------------------------------- LavaTortoise
-BARE["LavaTortoise"] = dict(cut=dict(cut=r"(Neck|Leg|Shin|Tail)[A-Z]*"))                                          # its shell is rock already
+BARE["LavaTortoise"] = {}
 
 
 def tortoise_coat(s):

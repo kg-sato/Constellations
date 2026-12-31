@@ -285,7 +285,7 @@ PAINT["KaleidoChameleon"] = kaleido
 # ------------------------------------------------------------------------------------------------ AuroraWyrm: "fur"
 # an eastern dragon: clean rings, scales painted in rows, and instead of the mane one fin along its whole back in the colours of the lights
 
-BARE["AuroraWyrm"] = dict(cut=dict(face=0))
+BARE["AuroraWyrm"] = dict(cubes=dict(keep="Body|Coil|Tail"))            # a serpent coils in one smooth tube, only its head and neck are blocks
 LIGHTS = ramp((0, .16, .34, .55, .78, 1), [(96, 255, 150), (40, 240, 214), (56, 160, 255), (120, 92, 255), (214, 70, 246), (255, 110, 210)])
 
 

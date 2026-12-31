@@ -16,19 +16,6 @@ if ME in ("SabreCub", "SnowLeopard", "LaserPanther", "AstroCat"):        # their
     B.paw = lambda self, part, x, y, xs, w, sole, claw, _was=B.paw, **k: _was(self, part, x, y, xs, w, sole, claw, **k)
 
 
-PLATES = {}                                                 # {(part, number of the piece): its plates}, as chisel() of _bare.py has cut them
-
-
-def _chisel(parts, *q, _was=B.chisel, **k):
-    PLATES.clear()
-    PLATES.update(got := _was(parts, *q, **k))
-    return got
-
-
-if ME in ("PolarisBear", "SabreCub", "SnowLeopard", "LaserPanther", "AstroCat", "BlazePanda"):
-    B.chisel = _chisel
-
-
 # ------------------------------------------------------------------------------------------------ tools of this group
 
 def begin(a):
@@ -90,7 +77,7 @@ def head_skin(done):
 
 
 def whole_faces(q):
-    """two triangles beside each other that lie in one plane are one face again: so the chisel of _bare.py makes one calm plate of them, not two shards"""
+    """two triangles beside each other that lie in one plane are one face again: a painted border then crosses one face, not two shards"""
     V, F, out = A(q["V"]), [tuple(f) for f in q["F"]], []
     way = lambda f: unit(np.cross(V[f[1]] - V[f[0]], V[f[2]] - V[f[0]]) + 1e-12)                                 # noqa: E731
     while F:
@@ -166,11 +153,9 @@ def scatter(s, which, gap, ok, seed=1, taken=(), tries=5000, flat=0):
     return out
 
 
-def stamp(s, which, shapes, to2, tone, ok=None, only=None, lift=.012, over_=False):
+def stamp(s, which, shapes, to2, tone, ok=None, only=None, lift=.012):
     """the painter for clean borders with few faces: each outline is cut to the faces of the skin under it and lies on them like a transfer picture, `lift` over them (a second one on it higher).
-    shapes = convex outlines in a plane, to2(q) -> (n, 2) = where the skin lies in it (straight lines must stay straight), ok(places, ways out) = which faces it may meet.
-    It rides on the plates of just this skin; over_ = it lies flat over plates and grooves, a small mark is not broken by them"""
-    lift += .045 * over_
+    shapes = convex outlines in a plane, to2(q) -> (n, 2) = where the skin lies in it (straight lines must stay straight), ok(places, ways out) = which faces it may meet."""
     S = []
     for p in map(A, shapes):
         e = np.roll(p, -1, 0)
@@ -178,7 +163,17 @@ def stamp(s, which, shapes, to2, tone, ok=None, only=None, lift=.012, over_=Fals
         if abs(area) > 1e-7:
             S.append(p if area > 0 else p[::-1])
     lo, hi = A([p.min(0) for p in S]), A([p.max(0) for p in S])
-    for n, i_, q in s.pieces(which):
+
+    def field(q):
+        v, best = to2(q), np.full(len(q), -9.0)
+        for p in S:
+            e = np.roll(p, -1, 0) - p
+            best = np.maximum(best, np.min([(e_[0] * (v[:, 1] - x[1]) - e_[1] * (v[:, 0] - x[0])) / max(np.hypot(*e_), 1e-9) for e_, x in zip(e, p)], 0))
+        return best
+    for n, i_, q in s.pieces(which, False):
+        if "steps" in q:                                    # on blocks the outline is laid out in squares
+            s.blocks(n, i_, q).mark(field, tone, only, False, None, ok)
+            continue
         P, C_, N = s._tri(q)
         flat = P.reshape(-1, 3)
         uv = to2(flat).reshape(-1, 3, 2)
@@ -215,13 +210,10 @@ def stamp(s, which, shapes, to2, tone, ok=None, only=None, lift=.012, over_=Fals
                 up.append(poly[[0, a, a + 1], 5:])
                 way.append(N[t])
         if tri:
-            T, light, high = A(tri), 1.0, 0.0
+            T = A(tri)
             col = np.broadcast_to(A(tone(T.reshape(-1, 3)) if callable(tone) else tone), (3 * len(T), 3)).reshape(-1, 3, 3) * B.light_of(A(way))[:, None]
-            if not over_ and (n, i_) in PLATES:
-                light, high = B.plate_under(T, A(way), *PLATES[n, i_])
-                light = light[:, :, None]
-            V = T + high + A(up) * lift
-            s.parts[n].append(dict(V=V.reshape(-1, 3), F=[(3 * k, 3 * k + 1, 3 * k + 2) for k in range(len(V))], C=np.clip(col * light, 0, 255).reshape(-1, 3), U=np.zeros((3 * len(V), 2)), smooth=False, glow=True))          # glow = relief() leaves it as it is
+            V = T + A(up) * lift
+            s._parts[n].append(dict(V=V.reshape(-1, 3), F=[(3 * k, 3 * k + 1, 3 * k + 2) for k in range(len(V))], C=np.clip(col, 0, 255).reshape(-1, 3), U=np.zeros((3 * len(V), 2)), smooth=False, glow=True))
 
 
 def lay(s, which, marks, tone, deep=1.3, **k_):
@@ -461,7 +453,7 @@ def sabre_coat(s):
         for i in range(5):                                  # in turns from the back and from the front edge
             e, y, z = (1, -1)[i % 2], y0 + lean * i, z0 - .38 * i
             bars += claw_mark((y + e * .95, z + .10), (y - e * .12, z - .14), .105, .10 * e)
-        stamp(s, "Leg" + tag, bars, SIDE, UMBER, over_=True)
+        stamp(s, "Leg" + tag, bars, SIDE, UMBER)
     f, sand = in_head, like(SAND, GOLD, far=.3)             # on the head: three dark lines from the brow to the nape, three behind each eye
     lines = [q for x, w, y in ((0, .10, 1.0), (.25, .075, 1.08), (-.25, .075, 1.08)) for q in band([(x, y), (x * 1.15, y + .3), (x * 1.3, 1.7), (x * 1.35, 2.3)], (.02, w, w, w))]
     stamp(s, "Head", lines, lambda q: f(q)[:, (0, 1)], UMBER, lambda m, n: f(m)[:, 2] > .20, sand)
@@ -472,7 +464,7 @@ PAINT["SabreCub"] = sabre_coat
 
 # ------------------------------------------------------------------------------------------------ SnowLeopard
 
-BARE["SnowLeopard"] = dict(wide=1.12, cut=dict(cut=B.CUT.replace("|Tail", ""), rim=.15, own=.045, high=.034, most=240))         # its tail stays as he loves it: no plates on it; quiet ones on the body, the rosettes come first
+BARE["SnowLeopard"] = dict(wide=1.12, cubes=dict(fine=2, step=.98))
 ALL["SnowLeopard"] = things_of("SnowLeopard")
 INK, SLATE = A(66, 60, 112), A(142, 136, 190) * 1.06
 FLECKS = {}                                                 # the rosettes: {parts: [(place, the way out of the skin, size, its flecks)]}
@@ -554,11 +546,11 @@ def leopard_coat(s):
         keep = old if which == "Body" else [p for n, row in FLECKS.items() if n.startswith("LegH") for p, *_ in row] if which == "LegH." else []
         row = [(p, n, r.uniform(.17, .22)) for p, n in scatter(s, which, lambda p: wide, ok, 3, keep, flat=.15 if which in ("Body", "LegH.") else 0)]               # noqa: B023
         if which in ("LegF.", "Shin.."):
-            lay(s, which, [(p, n, k, [C.ngon(5, k * .42, 1.25, k * 60)]) for p, n, k in row], INK, over_=True)
+            lay(s, which, [(p, n, k, [C.ngon(5, k * .42, 1.25, k * 60)]) for p, n, k in row], INK)
             continue
         row = [(p, n, k, rosette(r, k)) for p, n, k in row] + [q for part, was in FLECKS.items() if part.startswith(which[:4]) for q in was]
-        lay(s, which, [(p, o, k, [m[0]]) for p, o, k, m in row], SLATE, over_=True)
-        lay(s, which, [(p, o, k, m[1]) for p, o, k, m in row], INK, lift=.017, over_=True)
+        lay(s, which, [(p, o, k, [m[0]]) for p, o, k, m in row], SLATE)
+        lay(s, which, [(p, o, k, m[1]) for p, o, k, m in row], INK, lift=.017)
     # on the head single spots that grow smaller towards the nose
     h, row = face(), []
     def free(p, n):                                         # neither at the eye and its brow nor under the star
@@ -567,14 +559,14 @@ def leopard_coat(s):
     for p, n in scatter(s, "Head", lambda p: .31 * h.k, free, 5):
         k = float(np.interp(in_head(p[None])[0, 1], (1.0, 1.8), (.060, .098))) * h.k
         row.append((p, n, k, [C.ngon(6, k, 1.25, k * 90)]))
-    lay(s, "Head", row, INK, over_=True)
+    lay(s, "Head", row, INK)
 
 
 PAINT["SnowLeopard"] = leopard_coat
 
 # ------------------------------------------------------------------------------------------------ AstroCat
 
-BARE["AstroCat"] = dict(cut=dict(cut=B.CUT.replace("|Tail", "")))         # calm tails, as the leopard's
+BARE["AstroCat"] = {}
 ALL["AstroCat"] = things_of("AstroCat", long=.88, nose=.96, size=.84)
 NIGHT, INDIGO, NEBULA, PINK, PALE = A(38, 24, 108), A(76, 50, 190), A(150, 50, 206), A(240, 100, 220), A(255, 206, 250)
 
@@ -704,7 +696,7 @@ HAIR["LaserPanther"] = panther_parts
 
 # ------------------------------------------------------------------------------------------------ BlazePanda
 
-BARE["BlazePanda"] = dict(cut=dict(face=0, most=300))       # its face stays as he loves it
+BARE["BlazePanda"] = {}
 ALL["BlazePanda"] = C.ALL["BlazePanda"]
 
 

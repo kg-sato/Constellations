@@ -33,6 +33,7 @@ import _fine as X  # noqa: E402
 import _voxel as V_  # noqa: E402
 import _finish as FI  # noqa: E402
 import _bare as BA  # noqa: E402
+import _pixel as PX  # noqa: E402
 
 A = np.array
 CARVED = os.path.join(F.ROOT, "assets", "models", "Beasts")
@@ -1281,11 +1282,12 @@ def full(c):
 ROUND = 64.0                # the picture place of faces that shall look round: pieces_of() finds them by it; _finish.py lays the picture itself
 
 
+SOFT_SKIN = .8              # own= of what grows on the animal but is no body: horns, thorns, feathers
 SKIN = 9.0                  # the second picture place of faces of the animal itself: pieces_of() tells them from what it wears
 
 
-def write(b, part, polys, smooth=False, own=True):
-    """[(corners, colour, axis[, light of each corner])] -> triangles of a part. A colour is one for each corner of a triangle"""
+def write(b, part, polys, smooth=False, own=True, step=0.0):
+    """[(corners, colour, axis[, light of each corner])] -> triangles of a part. A colour is one for each corner of a triangle. step = the size of a block: _pixel.py paints these faces in squares"""
     p = b.pet.parts[part]
     for q, c, ax, *light_ in polys:
         k = len(p.verts)
@@ -1295,11 +1297,13 @@ def write(b, part, polys, smooth=False, own=True):
             n = F.normal(A(q))
             c = c * V_.side_tone(n[None])[0] * light_[0][:, None]
         c = np.clip(np.broadcast_to(c, (len(q), 3)), 0, 255)
+        if step:
+            n = 2 * SKIN + PX.code([max(1, round(float(np.linalg.norm(A(q[1 + e]) - A(q[e]))) / step)) for e in (0, 1)])
         for i in range(1, len(q) - 1):
             t = (0, i, i + 1)
             p.faces.append(tuple(k + j for j in t))
             p.cols.append(c[list(t)])
-            p.uvs.append([(ROUND * smooth, SKIN * own)] * 3)
+            p.uvs.append([(float(light_[0][j]), n) for j in t] if step else [(ROUND * smooth, SKIN * own)] * 3)
 
 
 def ear_light(clay, part, g):
@@ -1314,26 +1318,30 @@ def flat(tone):
     return F.ramp(list(zip((-1.2, -.6, 0, 1), tone[3::-1])), float(np.clip(tone[4], -1.2, 1))) if len(tone) == 5 else A(tone[1], float)
 
 
+def apart(g, part, done, least=.05, most=.34, axes=(0, 1, 2)):
+    """moves a grid by a hair, so that none of its layers lies in a layer of another part that it touches: there the faces would flicker in the game. done = the layers of the grids before it, it adds its own"""
+    q = g.corners()
+    lo, hi = q.min(0) - g.h, q.max(0) + g.h
+    planes = []
+    for a in range(3):
+        n, s = g.R[:, a], np.moveaxis(np.pad(g.solid, 1), a, 0)
+        d = g.o @ n + g.lo[a] + np.flatnonzero((s[1:] != s[:-1]).any((1, 2))) * g.h
+        met = [d2 * np.sign(n @ n2) for n2, d2, p2, lo2, hi2 in done if p2 != part and abs(n @ n2) > .9995 and (lo < hi2).all() and (hi > lo2).all()]
+        if met and len(d) and a in axes:
+            met = np.concatenate(met)
+            far = lambda e: np.abs((d + e)[:, None] - met[None]).min()                                         # noqa: E731, B023
+            tries = [e * w * g.h for e in np.arange(0, most, .03) for w in (1, -1)]
+            move = next((e for e in tries if far(e) > least * g.h), max(tries, key=far))
+            g.o, d = g.o + n * move, d + move
+        planes.append((n, d, part, lo, hi))
+    done += planes
+
+
 def settle(self, parts):
-    """moves the grids of two parts that touch by a hair, so that no layer of one lies in a layer of the other: there the faces would flicker in the game"""
     done = []
     for part in parts:
         for g in grids(self, part):
-            q = g.corners()
-            lo, hi = q.min(0) - g.h, q.max(0) + g.h
-            planes = []
-            for a in range(3):
-                n, s = g.R[:, a], np.moveaxis(np.pad(g.solid, 1), a, 0)
-                d = g.o @ n + g.lo[a] + np.flatnonzero((s[1:] != s[:-1]).any((1, 2))) * g.h
-                met = [d2 * np.sign(n @ n2) for n2, d2, p2, lo2, hi2 in done if p2 != part and abs(n @ n2) > .9995 and (lo < hi2).all() and (hi > lo2).all()]
-                if met and len(d):
-                    met = np.concatenate(met)
-                    far = lambda e: np.abs((d + e)[:, None] - met[None]).min()                                 # noqa: E731, B023
-                    tries = [e * w * g.h for e in np.arange(0, .34, .03) for w in (1, -1)]
-                    move = next((e for e in tries if far(e) > .05 * g.h), max(tries, key=far))
-                    g.o, d = g.o + n * move, d + move
-                planes.append((n, d, part, lo, hi))
-            done += planes
+            apart(g, part, done)
 
 
 def put(self, b, grey=None):
@@ -1393,7 +1401,7 @@ def put(self, b, grey=None):
                 g.light = number(ear_light(self, part, g))
             faces = g.faces(tone, [o for j, o in enumerate(mine) if j != gi], over)
             self.__dict__.setdefault("steps_", {}).setdefault(part, []).append(len(b.pet.parts[part].faces))    # from here on: steps
-            write(b, part, [(q, flat(tones[c]) if grey is None else grey, ax, f) for q, n, c, ax, f in faces])
+            write(b, part, [(q, flat(tones[c]) if grey is None else grey, ax, f) for q, n, c, ax, f in faces], step=g.h)
             count[part] = count.get(part, 0) + 2 * len(faces)
             self.steps_[part].append(len(b.pet.parts[part].faces))
     old = self.forms
@@ -1496,7 +1504,7 @@ def rest(self, b, grey):
                     sunk.add(-1 - j)
         plan = [q for q in plan if q[5] not in sunk] or plan
         cells_ = [(m, self.sides(m)[1]) for m in self.forms if m["part"] == part and m["solid"]]
-        out, round_ = [], []
+        out, round_, firm = [], [], []                      # firm = what is a body of its own, not a horn, a thorn or a feather: _cubes.py makes blocks of it
         for p, n, edge, tone, k, who in plan:
             pts = [p.mean(0)] + [p[i] * .96 + p.mean(0) * .04 for i in range(len(p))] + [(p[i] + p[i - 1]) / 2 * .96 + p.mean(0) * .04 for i in range(len(p))]
             pts = A(pts) + n * .003
@@ -1513,10 +1521,11 @@ def rest(self, b, grey):
             if hid.all():
                 continue
             c = self.colour(tone, k, n, edge, p[:, 2].mean(), K.calm(part)) if grey is None else A(grey, float)
-            (out if who >= 0 or self.forms[-1 - who].get("facet") else round_).append((p, c, int(np.argmax(np.abs(n)))))
-        write(b, part, out)
+            (out if who >= 0 else firm if self.forms[-1 - who].get("facet") and not self.forms[-1 - who].get("soft") else out if self.forms[-1 - who].get("facet") else round_).append((p, c, int(np.argmax(np.abs(n)))))
+        write(b, part, firm)
+        write(b, part, out, own=SOFT_SKIN)
         write(b, part, round_, True)
-        out += round_
+        out += round_ + firm
         count[part] = count.get(part, 0) + sum(len(p) - 2 for p, *_ in out)
     self.forms = kept
     return count
@@ -1667,8 +1676,9 @@ def nearest(line, q):
 def pieces_of(p):
     """a part as pieces of _voxel.py: its flat faces, and those that shall look round"""
     out = []
-    for smooth, skin in ((False, False), (False, True), (True, False), (True, True)):
-        ids = [i for i, u in enumerate(p.uvs) if (isinstance(u, (list, tuple)) and len(u) and u[0][0] > ROUND / 2) == smooth and bool(isinstance(u, (list, tuple)) and len(u) and u[0][1] > SKIN / 2) == skin]
+    v = [u[0][1] if isinstance(u, (list, tuple)) and len(u) else 0 for u in p.uvs]
+    for smooth, skin, steps, soft_ in ((False, False, False, False), (False, True, False, False), (False, True, False, True), (True, False, False, False), (True, True, False, False), (False, True, True, False)):
+        ids = [i for i, u in enumerate(p.uvs) if (v[i] > 1.5 * SKIN) == steps and (skin and not smooth and SKIN / 2 < v[i] < SKIN * .9) == soft_ and (isinstance(u, (list, tuple)) and len(u) and u[0][0] > ROUND / 2) == smooth and bool(isinstance(u, (list, tuple)) and len(u) and u[0][1] > SKIN / 2) == skin]
         if not ids:
             continue
         V = A([[tuple(p.verts[j]) for j in p.faces[i]] for i in ids]).reshape(-1, 3)
@@ -1680,6 +1690,10 @@ def pieces_of(p):
             _, first, index = np.unique(np.round(V, 4), axis=0, return_index=True, return_inverse=True)
             F_, V, C = index.ravel()[F_], V[first], C[first]
         out.append(dict(V=V, F=[tuple(f) for f in F_.tolist()], C=C, U=np.zeros((len(V), 2)), smooth=smooth, skin=skin))
+        if soft_:
+            out[-1]["soft"] = True
+        if steps:
+            out[-1]["steps"] = dict(n=A([v[i] - 2 * SKIN for i in ids]), amb=A([[c[0] for c in p.uvs[i]] for i in ids]))
     return out
 
 

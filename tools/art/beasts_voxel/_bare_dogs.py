@@ -20,7 +20,8 @@ if set(MINE) & set(sys.argv) and "claw" not in inspect.signature(B.paw).paramete
     B.paw = lambda *a, claw=None, **k: _paw(*a, **({"claw_": claw} if claw is not None else {}), **k)
 for _n in MINE[:-1]:
     BARE[_n] = {}
-BARE["MarbleCerberus"] = dict(cut=dict(most=135, face=0))    # three heads: their faces stay smooth, or it has too many triangles
+BARE["LunarWolf"] = dict(cubes=dict(fine=2))               # its moons and stars want finer squares
+BARE["MarbleCerberus"] = dict(cubes=dict(step=1.4))     # three heads: larger blocks, or it has too many triangles
 full = lambda c: A(B.MAIN.full(c))                          # noqa: E731      a colour as the paws and the head have it
 
 
@@ -65,7 +66,7 @@ def plate_mid(pid, i, k):
 
 
 def raised(pieces, part, by=.060):
-    """lines of light on a part of another name are not lifted with the plates under them: their outer side goes up, their root stays in the skin, so that they do not stand off like wires"""
+    """lines of light on a part of another name would be buried by the blocks under them: their outer side goes up, their root stays in the skin, so that they do not stand off like wires"""
     g = C.Ground(part)
     for q in pieces:
         V_ = A(q["V"])
@@ -85,7 +86,7 @@ def trunk(clay, pid, tone):
         c = R[k - 1] * .4 + R[k] * .6
         R = [c.mean(0) + (c - c.mean(0)) * .86] + R[k:]      # the trunk goes on inside the neck, which nods with the head
     clay.form("Body", R, tone)
-    was, laid = clay.tube, []                               # a leg is one mass: the kit's second muscle lay almost in the plane of the first, and the plates of both tore each other
+    was, laid = clay.tube, []                               # a leg is one mass: the kit's second muscle lay almost in the plane of the first, and both tore each other
 
     def tube(part, line, sizes, *a, **k):
         laid.append(part)
@@ -228,7 +229,10 @@ def _calm(L, tol):
 def mark(s, which, f, tone, near=.05, only=None, side=None, tol=.005):
     """stands for Skin.mark(): the border is followed on a fine grid, but only the corners it needs stay, and each face is laid anew round them. So a coat with many points costs a fifth of the triangles"""
     from mathutils.geometry import delaunay_2d_cdt
-    for n, i, q in s.pieces(which):
+    for n, i, q in s.pieces(which, False):
+        if "steps" in q:
+            s.blocks(n, i, q).mark(f, tone, only, False, side)
+            continue
         P, C_, N = s._tri(q)
         ok = np.ones(len(P), bool)
         if side is not None:
@@ -303,7 +307,7 @@ def mark(s, which, f, tone, near=.05, only=None, side=None, tol=.005):
             flat = P[In].reshape(-1, 3)
             new = np.broadcast_to(A(tone(flat) if callable(tone) else tone), (len(flat), 3))
             C_[In] = (new * B.light_of(np.repeat(N[In][:, None], 3, 1).reshape(-1, 3))).reshape(-1, 3, 3)
-        s.parts[n][i] = s._back(q, P, C_)
+        s._parts[n][i] = s._back(q, P, C_)
 
 
 def painted(f):
@@ -677,7 +681,7 @@ def void_kitsune(done):
         e, w = line[-1], unit(line[-1] - line[-2])
         at = lambda t, x=0.0: e + w * t + side * x                                                              # noqa: E731, B023
         got[name] += [dict(p, skin=True) for p in pipe([at(-.30), at(.05, .05), at(.55, .02), at(1.05, -.06), at(1.46, .05)], [(r * k, r * k * .8) for r in (.24, .47, .43, .21, .02)], [(DARK, DARK), (DARK, FLAME), (FLAME, FLAME), (FLAME, A(214, 176, 255))], up=(0, -1, 0))]
-        for p in got[name]:                                 # only the one in the middle would be cut into plates: all nine stay clean rings
+        for p in got[name]:                                 # all nine are clean rings
             p["skin"] = False
     return got
 
@@ -753,7 +757,7 @@ def prism_fox(done):
     line = [(0, 1.60, 2.52), (0, 2.25, 2.40), (0, 3.05, 2.42), (0, 3.80, 2.80), (0, 4.34, 3.50), (0, 4.52, 4.26)]
     rows = [(.66, .745, SPLIT[0]), (.745, .83, SPLIT[1]), (.83, .915, SPLIT[2]), (.915, 1.0, SPLIT[3])]
     got["Tail"] = B.tail(line, (.20, .44, .70, .80, .72, .56), (RUST, ORANGE, ORANGE), rows, None, m=7, soft=0)
-    for q in got["Tail"][-4:]:                              # the four bands of the split light are too narrow for plates
+    for q in got["Tail"][-4:]:                              # the four bands of the split light are too narrow for the painter
         q["skin"] = False
     L = V.curve(A(line), 121)
     c, d = L[-1], unit(L[-1] - L[-6])
