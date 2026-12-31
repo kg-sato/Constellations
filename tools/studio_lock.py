@@ -11,7 +11,7 @@ Edit. Not for tools/sound_measure.py fetch: it freezes Studio for up to 2 s at a
     python tools/studio_lock.py --next <your name> -- <command ...>
 the front of the line for the coordinator (name main): what the owner asked for last. A worker the coordinator has allowed it
 comes third, and two others go between two such jobs, so that nobody waits for ever behind them."""
-import os
+import ctypes, os
 import pathlib
 import subprocess
 import sys
@@ -48,6 +48,18 @@ def holder():
         return "?"
 
 
+def gone():  # its holder was killed and could not give it back; 90 s, as the job itself may still end
+    pid = holder().rpartition("#")[2]
+    if not pid.isdigit() or time.time() - LOCK.stat().st_mtime < 90:
+        return False
+    k, code = ctypes.windll.kernel32, ctypes.c_ulong()
+    h = k.OpenProcess(0x1000, False, int(pid))
+    alive = bool(h) and bool(k.GetExitCodeProcess(h, ctypes.byref(code))) and code.value == 259
+    if h:
+        k.CloseHandle(h)
+    return not alive
+
+
 if sys.argv[1:2] == ["status"]:
     print(f"held by {holder()} for {time.time() - (LOCK / 'owner').stat().st_mtime:.0f} s" if (LOCK / "owner").exists() else "free", "| waiting:", ", ".join(n.split("_")[1] for n in line()) or "nobody")
     sys.exit(0)
@@ -75,7 +87,7 @@ while True:
         ticket.unlink(missing_ok=True)
         break
     except FileExistsError:
-        if LOCK.exists() and time.time() - LOCK.stat().st_mtime > STALE:
+        if LOCK.exists() and (time.time() - LOCK.stat().st_mtime > STALE or gone()):
             print(f"breaking a stale lock held by {holder()}", flush=True)
             for f in LOCK.iterdir():
                 f.unlink()
