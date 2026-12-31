@@ -66,7 +66,7 @@ def body(b, clay):
     skin = [S.lay(clay, "Body", p, o) for p, o in (((0, -2.42, 2.42), (0, -1, -.55)), ((0, -1.86, 2.0), (0, -1, -.9)), ((0, -1.2, 1.4), (0, -.5, -1)), ((0, -.4, 1.2), (0, -.2, -1)), ((0, .4, 1.1), (0, 0, -1)), ((0, 1.2, 1.0), (0, 0, -1)), ((0, 2.0, .9), (0, 0, -1)))]
     S.throat(clay, "Body", [p for p, _ in skin], [o for _, o in skin], (.50, .60, .66, .68, .68, .62, .48), (CREAM,), .11)
     ridge = [S.lay(clay, "Body", (0, y, z), (0, 0, 1)) for y, z in ((-1.86, 3), (-1.36, 3), (-.84, 3), (-.30, 3), (.26, 3), (.84, 3), (1.42, 3), (1.98, 3))]
-    for i, (p, o) in enumerate(ridge):
+    for i, (p, o) in enumerate(ridge if not getattr(K, "VOXEL", 0) else ()):         # in the look of the game plates stand there: salamander_crest() in _bare_scales.py
         q = (.56, .74, .86, .80, .74, .66, .56, .44)[i]
         S.blade(clay, "Body", p, (0, .25, 1), (0, 1, 0), q, .34 * q ** .5, .13, (THORN, THORN, TIP), lean=.7)
 

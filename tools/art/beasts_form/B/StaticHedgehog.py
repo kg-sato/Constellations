@@ -107,7 +107,7 @@ def gear(b, clay):
     for tag, r, line in (("FL", .46, ((.60, .02, -.02), (.80, .02, -.30), (.88, -.10, -.54), (.92, -.52, -.60), (.72, -1.06, -.60))), ("HR", .42, ((-.54, 0, 0), (-.70, .02, -.28), (-.72, .06, -.56)))):      # nobody keeps it
         _, k, w, _ = LEGS[tag]
         o = A(k) * .28 + A(w) * .72
-        put("Shin" + tag, X.shackle(o, A(k) - A(w), r, .36, "iron"), X.chain([o + q for q in line], .34, .23, .05, "iron", (1, 0, 0)))
+        put("Shin" + tag, X.shackle(o, A(k) - A(w), r, .36, "iron"), *([] if getattr(K, "VOXEL", 0) else X.chain([o + q for q in line], .34, .23, .05, "iron", (1, 0, 0))))
     X.LEAN[0] = 0
 
 
