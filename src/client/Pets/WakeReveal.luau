@@ -55,7 +55,6 @@ local RescueUI = require(Client:WaitForChild("UI"):WaitForChild("RescueUI") :: M
 local CloudCover = require(Client:WaitForChild("UI"):WaitForChild("CloudCover") :: ModuleScript) :: any
 local WakeSets = require((script.Parent :: Instance):WaitForChild("WakeSets", 10) :: ModuleScript) :: any
 local StormClouds = require((script.Parent :: Instance):WaitForChild("StormClouds", 10) :: ModuleScript) :: any
-local FallFilm = require((script.Parent :: Instance):WaitForChild("FallFilm", 10) :: ModuleScript) :: any
 local RevealBeats = require((script.Parent :: Instance):WaitForChild("RevealBeats", 10) :: ModuleScript) :: any
 local SizeBeat = require((script.Parent :: Instance):WaitForChild("SizeBeat", 10) :: ModuleScript) :: any
 -- the reveal after the pick, once its module is there and whole
@@ -802,7 +801,7 @@ function M.New(env: Env): any
 		for _, s in slots do
 			lucky = lucky or PetsConfig.IsChase(s.SpeciesId)
 		end
-		F = FallFilm.New({
+		F = (require((script.Parent :: Instance):WaitForChild("FallFilm") :: ModuleScript) :: any).New({
 			env = env, set = set, calm = calm, J = J, slots = slots, site = site, rarityOf = rarityOf,
 			full = first, crashOnly = not first and not lucky,
 			zone = zoneId, wing = tonumber(Players.LocalPlayer:GetAttribute("EquippedWingTier")) or 1, landing = landing,
@@ -1257,7 +1256,7 @@ function M.New(env: Env): any
 		-- them before the three pets. One tap picks one and sends the pick (two for a two-pick offer). The wind is the fuse, and the server settles a pick that never
 		-- came. With the pass or a banked Save All, the tapped one is revealed first and all three are sent.
 		if P then
-			CloudCover.Look(STORM)
+			CloudCover.Look(P.Cover)
 			leftAt = total
 			if whole then
 				look(shotLeave, 0)

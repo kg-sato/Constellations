@@ -7,6 +7,8 @@
 -- From there on: the pets dive after him, he reaches for the first one and has it (no press any more, owner, 2026-12-27: "remove the QTE to
 -- make it go faster and have more autonomy"), they go through the sea of cloud together, it rolls
 -- round each pet like snow round a ball, and under it the air begins to burn.
+-- Since 31 December the storm of the pick stands at the end of the canyon from the first picture on and is nearer in each (Pets/FallAir): the lens is low and looks up into its
+-- eye, he, his pets and the walls are dark before it, and the pets' dive is seen out of his own eyes.
 --   Pick(landing) -> number
 --   Add(K, which, quick)     lays its beats: about 8 s; quick 2 s, the hand and the fire. K = FallFilm's helpers
 local Players = game:GetService("Players")
@@ -34,20 +36,22 @@ function M.Add(K: any, which: number, quick: boolean)
 	local x, S, B, F, me, n, calm, look, fire, SP = K.x, K.S, K.B, K.F, K.me, K.n, K.calm, K.look, K.fire, K.SP
 	local beat, more, clock, rel, lean, pet, span, smooth, out3 = K.beat, K.more, K.clock, K.rel, K.lean, K.pet, K.span, K.smooth, K.out3
 	local CALM, STORM, PALE = look.calm :: Color3, look.storm :: Color3, look.pale :: Color3
-	local WARM = { Tint = WHITE:Lerp(CALM, 0.3), Contrast = 0.06, Saturation = 0.06, In = 0.05 }
 	local SOFT = CALM:Lerp(WHITE, 0.22)
-	local SNOW = { cold = { CALM:Lerp(WHITE, 0.45), CALM } }
+	local SNOW = { cold = { CALM:Lerp(WHITE, 0.45):Lerp(STORM, 0.25), CALM:Lerp(STORM, 0.35) } }
 	local SMOKE = { cold = { RGB(128, 112, 156), RGB(168, 154, 190) } }
 	local SIDE = if which == 2 then -1 else 1 -- the second one is seen from the other side
 	local still = if calm then 0 else 1
 
-	local function evening() -- the canyon in the golden light, nothing left of the shot before
-		S.Layout("canyon")
-		S.Light("calm", 0)
-		S.Dark(-9999)
+	-- the canyon, nothing left of the shot before. storm = how far it has come, up to where in the canyon (z), the eye and the light (as FallAir has them), what is in the air
+	local function evening(storm: number, z: number, eye: { number }, sun: { number }, more: { [string]: any }?)
+		S.Layout(if storm > 0 then "gorge" else "canyon") -- (the gold of its gates drew the eye away from him)
+		S.Dark(z)
 		S.Rift(0)
 		S.Wads0()
 		B.Cut(true)
+		local o: { [string]: any } = more or {}
+		o.Storm, o.Eye, o.Sun = storm, eye, sun
+		K.air(o)
 	end
 	local function burst(v: Vector3, tone: any, count: number, size: number, up: number) -- cloud thrown up where one of them goes through it
 		for j = 1, if calm then math.ceil(count / 3) else count do
@@ -57,28 +61,29 @@ function M.Add(K: any, which: number, quick: boolean)
 		end
 	end
 
-	-- 1. a crane up over the player and the three pets, to the whole canyon in the evening
+	-- 1. low behind them: he and his three pets fly toward the gate, small and dark before the eye of the storm that has come up behind it
+	local AHEAD = { V(-10, 3, -8), V(11, -1.5, -4), V(2, 8, -17) } -- none between him and the lens
 	local function crane(real: number)
-		local t0 = K.now()
 		beat("crane", real, { Mm = { 20, 22 }, Hand = 0.15,
-			Cam = if calm then rel(2, 21, 58) else { rel(17, -11, 38), rel(6, 13, 52), rel(1, 24, 60) },
-			Look = if calm then rel(0, -6, -100) else function(): Vector3
-				return SP * (me.P + V(0, 0, -8):Lerp(V(0, -9, -120), smooth((clock(t0) / real - 0.4) / 0.6)))
-			end, Grade = WARM }, function()
-			evening()
+			Cam = if calm then rel(3, 1, 27) else { rel(11, -7, 19), rel(4, -1, 24), rel(1, 2, 27) }, Look = if calm then rel(0, 1, -30) else { rel(-1, 1, -10), rel(0, 1, -30), rel(0, 0.5, -50) } }, function()
+			K.light(0.5) -- his edges, from behind and above; there from the first picture on, for a lamp switched on this far from the hub takes a second to come
+			evening(0, -60, { 0, 5 }, { 36, 14 }, { Shafts = { { V(-10, 150, -620), V(-30, 40, -40), 130, 0.6 }, { V(60, 170, -620), V(60, 40, -90), 120, 0.45 } }, Mist = { { V(-150, 14, -330), V(150, 14, -330), 54, 0.8 }, { V(-130, 14, -165), V(130, 14, -165), 44, 0.7 }, { V(-90, 6, -60), V(90, 6, -60), 24, 0.6 } } })
 			x.pose(FallPoses.soar, 0.05)
 			x.wings("fly")
 			F.Flail = 0.08
 			-- thin clouds by the camera's way up and across the player's way
-			for i, q in { { 20, 12, 8, 30 }, { 40, 20, -8, 34 }, { 25, 38, -22, 16 }, { -8, 50, -14, 18 }, { 16, 72, -46, 14 }, { -44, 46, -150, 44 }, { 38, 40, -190, 40 }, { -24, 66, -240, 34 } } do
+			for i, q in { { 30, 34, 0, 26 }, { -30, 32, -6, 30 }, { 36, 74, -40, 22 }, { -34, 82, -60, 24 }, { -44, 46, -150, 44 }, { 46, 40, -190, 40 } } do
 				S.Puff(i, CFrame.new(q[1], q[2], q[3]) * CFrame.Angles(0, i, 0), q[4], SOFT)
 			end
 		end, function(s, u, dt)
-			me.P = V(0, 60 + 1.4 * sin(s * 1.5), -34 * s)
+			me.P = V(0, 58 + 1.4 * sin(s * 1.5), -34 * s)
+			K.lamp.CFrame = SP * CFrame.new(me.P + V(7, 9, -7))
 			me.R = lean(66, rad(7) * sin(s * 1.3))
-			K.fly(K.WIDE, s)
+			K.fly(AHEAD, s)
 		end, {
-			{ 0, "BedSky", { FadeIn = 0.4 } }, { 0, "CueCalm" }, { 0.02, "WhooshLow", { Volume = 0.6 } }, { 0.3, "GlideWind", { Volume = 0.3 } },
+			{ 0.8, function()
+				K.far(V(96, 250, -700), V(60, 10, -690))
+			end }, { 0, "BedSky", { FadeIn = 0.4 } }, { 0, "CueCalm" }, { 0.02, "WhooshLow", { Volume = 0.6 } }, { 0.3, "GlideWind", { Volume = 0.3 } },
 			{ 0.7, "PetGreet", { Volume = 0.3, Pitch = 1.3 } }, { 0.9, "WhooshBy", { Volume = 0.35, Pitch = 0.9 } }, { 1.15, "PetGreet", { Volume = 0.3, Pitch = 1.5 } },
 		})
 	end
@@ -90,15 +95,15 @@ function M.Add(K: any, which: number, quick: boolean)
 		local AT = V(0, 150, 0)
 		local TURN = CFrame.Angles(0, PI, 0) -- the lens looks down the canyon, so they fly toward it
 		local function eye(): Vector3
-			return SP * (AT + V(5, 1.2, 15.5))
+			return SP * (AT + V(4.4, -3.6, 14.6))
 		end
-		beat("spent", real, { Mm = { 32, 36 }, Hand = 0.3, Cam = eye, Look = AT + V(0, 0.4, 0), Grade = WARM }, function()
-			evening()
+		beat("spent", real, { Lamp = AT + V(9, 2, 7), Mm = { 30, 35 }, Hand = 0.3, Roll = { -3, 2 }, Cam = eye, Look = AT + V(0, 1, 0) }, function()
+			evening(0.15, -200, { -17, 25 }, { 116, 20 }, { Shafts = { { AT + V(-40, 90, -160), AT + V(-14, -10, 2), 70, 0.5 } } })
 			K.turn(TURN)
 			x.pose(FallPoses.soar, 0.05)
 			x.wings("fly")
-			K.light(0.35)
-			K.lamp.CFrame = SP * CFrame.new(AT + V(3, 4, 10))
+			K.light(0.4) -- on his face, from one side, as the low sun
+			K.lamp.CFrame = SP * CFrame.new(AT + V(9, 2, 7))
 		end, function(s, u, dt)
 			local lost = smooth((s - COUGH) / (HANG - COUGH))
 			me.P = AT + V(0, 0.8 * lost, -7 * (1 - out3(s / HANG)))
@@ -138,8 +143,9 @@ function M.Add(K: any, which: number, quick: boolean)
 		local function level(aside: number, when: number, ahead: number, s: number): Vector3
 			return AT + V(aside, 4, ahead) + WAY * (170 * (s - when))
 		end
-		beat("shower", real, { Mm = { 24, 28 }, Hand = 0.6, Roll = { 0, -6 }, Cam = rel(8, 5, 25), Look = rel(-1, 3, -30), Grade = WARM }, function()
-			evening()
+		beat("shower", real, { Lamp = AT + V(8, 7, 5), Mm = { 24, 28 }, Hand = 0.6, Roll = { 0, -6 }, Cam = { rel(7, -4, 24), rel(6, -5, 21) }, Look = { rel(-1, 7, -30), rel(-1, 8, -30) } }, function()
+			-- they come out of the storm's eye, down over us
+			evening(0.2, -200, { 4, 27 }, { 9, 28 }, { Shafts = { { AT + V(30, 130, -240), AT + V(-10, -20, -10), 110, 0.55 } }, Near = "fall" })
 			K.turn(CFrame.identity)
 			fire.Cut()
 			x.pose(FallPoses.soar, 0.05)
@@ -151,7 +157,7 @@ function M.Add(K: any, which: number, quick: boolean)
 			me.P = AT + V(-7 * slip - 14 * d, -3 * slip - 90 * d * d, 0)
 			me.R = lean(64 - 40 * smooth(d / 0.2), rad(38) * slip) * CFrame.Angles(0, -still * 13 * d, 0)
 			K.fly(K.WIDE, s, K.BLOWN, smooth(d / 0.3))
-			K.lamp.CFrame = SP * CFrame.new(me.P + V(3, 4, 6))
+			K.lamp.CFrame = SP * CFrame.new(me.P + V(8, 7, 5))
 			for j, q in STARS do
 				fire.Rock(j, level(q[1], q[2] * real, q[3], s), WAY, 0.8 + 0.25 * (j % 3))
 			end
@@ -177,48 +183,45 @@ function M.Add(K: any, which: number, quick: boolean)
 		})
 	end
 
-	-- 3. from over the pets: he falls away on his back, small already, and one after another they dive after him
+	-- 3. out of his own eyes: he falls on his back, the walls of the canyon close over him, and out of the bright eye above them his three pets come down after him,
+	-- one after another
 	local NOSE_DOWN = CFrame.Angles(-rad(76), 0, 0)
 	local function dive(real: number)
-		local C = V(13 * SIDE, 188, 27)
-		local t0 = K.now()
-		local function lens(s: number): Vector3
-			local w = math.clamp(s / real, 0, 1)
-			return C - V(4 * SIDE * w, 36 * w + 16 * w * w, 7 * w)
+		local ROUND = { { -5.5, 3.4 }, { 8, 0.6 }, { 1.5, 8 } } -- where in the picture they are (right, up)
+		local TILT = 72 -- degrees over the horizon that he looks
+		local function lens(): Vector3
+			return SP * (me.P + me.R:VectorToWorldSpace(V(0, 1.6, -0.3)))
 		end
-		local ROUND = { { -10, 3 }, { 10, 0 }, { 1.5, 9.5 } } -- where in the picture they come to: beside him and over him, never before him (right, up)
-		beat("dive", real, { Mm = { 24, 27 }, Hand = 0.7, Roll = { 5 * SIDE, -7 * SIDE }, Cam = function(): Vector3
-			return SP * lens(clock(t0))
-		end, Look = function(): Vector3
-			return SP * (me.P + V(0, 1, 0))
-		end, Grade = WARM }, function()
-			evening()
+		beat("dive", real, { Lamp = V(5, 165, 2), Mm = { 19, 22 }, Hand = 0.8, Cam = lens, Look = function(): Vector3
+			return lens() + SP:VectorToWorldSpace(me.R.LookVector) * 40
+		end }, function()
+			evening(0.4, -60, { 0, 74 }, { 30, 66 }, { Shafts = { { V(-20, 330, -60), V(-10, 60, -16), 110, 0.6 }, { V(50, 330, -70), V(24, 70, -20), 90, 0.4 } }, Near = "fall" })
 			fire.Off(true)
 			K.turn(CFrame.identity)
 			K.hidePets()
+			K.eyes(true)
 			x.gaze(nil)
-			x.pose(FallPoses.lost, 0.05)
+			x.pose(FallPoses.soar, 0.02) -- (his arms are out of the picture: from here his sleeves were two black boards)
 			x.wings(nil)
-			F.Flail, F.Wind = 1, 70
-			K.light(0)
-			for i = 1, S.Puffs do -- thin clouds he has gone past, beside his way
+			F.Flail, F.Wind = 0.35, 70
+			K.light(0.3)
+			for i = 1, S.Puffs do -- clouds he falls past: they stand over him, dark at the edges of the light
 				local a = i * 2.4
-				S.Puff(i, CFrame.new(cos(a) * span(i, 34, 56), 128 - 13 * i, sin(a) * span(i + 3, 34, 56)) * CFrame.Angles(0, i, 0), span(i + 5, 20, 34), SOFT)
+				S.Puff(i, CFrame.new(cos(a) * span(i, 26, 50), 172 - 9 * i, -18 + sin(a) * span(i + 3, 26, 50)) * CFrame.Angles(0, i, 0), span(i + 5, 18, 30), if i % 2 == 0 then STORM else SOFT)
 			end
 		end, function(s, u, dt)
 			me.P = V(0, 156 - 34 * s - 22 * s * s, 0)
-			me.R = CFrame.Angles(0, still * 1.1 * s, 0) * CFrame.Angles(rad(66) + 0.14 * sin(6 * s), 0, 0.16 * sin(5 * s))
+			me.R = CFrame.Angles(0, (0.25 - 0.5 * u) * SIDE, 0) * CFrame.Angles(rad(TILT) + 0.05 * sin(5 * s), 0, 0.05 * sin(4 * s))
+			local face = CFrame.new(me.P) * me.R
+			K.lamp.CFrame = SP * face * CFrame.new(5, 5, -8)
 			for i = 1, n do
-				local d = s - 0.12 - 0.17 * (i - 1)
+				local d = s - 0.08 - 0.14 * (i - 1)
 				if d > 0 then
-					local k = smooth(d / 1.05)
-					local eye = lens(s)
-					local way = me.P - eye
-					local ahead = way.Unit
-					local right = ahead:Cross(UP).Unit
-					-- in past the lens at the edges of the picture, then down to him along his sides
-					local aside = (right * ROUND[i][1] + right:Cross(ahead) * ROUND[i][2]) * (1.5 - 0.5 * k)
-					pet(i, eye + ahead * (-3 + (way.Magnitude + 1) * k) + aside, CFrame.Angles(0, still * 2.4 * (1 - k) * (if i % 2 == 0 then -1 else 1), 0) * NOSE_DOWN)
+					local k = smooth(d / 1.15)
+					local far = 95 - 80 * k
+					local wide = 1 + 0.5 * (1 - k)
+					local v = (face * CFrame.new(ROUND[i][1] * wide, 1.6 + ROUND[i][2] * wide, -far)).Position
+					pet(i, v, CFrame.Angles(0, still * 2.4 * (1 - k) * (if i % 2 == 0 then -1 else 1) + PI, 0) * NOSE_DOWN)
 				end
 			end
 		end, {
@@ -231,8 +234,11 @@ function M.Add(K: any, which: number, quick: boolean)
 	local NEAR = { V(-4.4, 8.2, 0.5), V(8.2, 3.4, 1), V(-8.6, -1.6, 1) } -- where they are round him, clear of his wings
 	local function reach(real: number)
 		local PACE = 1.5
-		beat("reach", real, { Pace = PACE, Mm = { 28, 30 }, Hand = 0.25, Roll = { 4 * SIDE, -3 * SIDE }, Ease = "InOut", Cam = { rel(3 * SIDE, 5, 19), rel(2 * SIDE, 4.2, 17) }, Look = { rel(0, 2.3, 0), rel(0, 2.1, 0) }, Grade = WARM }, function()
-			evening()
+		beat("reach", real, { Lamp = V(10 * SIDE, 116, 8), Pace = PACE, Mm = { 28, 30 }, Hand = 0.25, Roll = { 4 * SIDE, -3 * SIDE }, Ease = "InOut", Soft = 0.3, Focus = function(): Vector3
+			return SP * me.P
+		end, Cam = { rel(3 * SIDE, 0.8, 19), rel(2 * SIDE, 0.4, 17) }, Look = { rel(0, 2.6, 0), rel(0, 2.4, 0) } }, function()
+			evening(0.5, 100, { -8 * SIDE, 18 }, if quick then { 124 * SIDE, 22 } else { -26 * SIDE, 22 }, { Shafts = { { V(-30, 230, -300), V(-20, 80, -10), 110, 0.5 } }, Near = "fall" })
+			K.eyes(false)
 			K.turn(CFrame.identity)
 			x.pose(FallPoses.reaching, 0.03)
 			x.wings(nil)
@@ -247,7 +253,7 @@ function M.Add(K: any, which: number, quick: boolean)
 		end, function(s, u, dt)
 			me.P = V(0, 112 - 52 * s, 0)
 			me.R = CFrame.Angles(0, PI + 0.2 * SIDE, 0) * CFrame.Angles(rad(32) + 0.1 * sin(5 * s), 0, 0.1 * sin(4 * s))
-			K.lamp.CFrame = SP * CFrame.new(me.P + V(4 * SIDE, 6, 11))
+			K.lamp.CFrame = SP * CFrame.new(me.P + V(10 * SIDE, 4, 8)) -- from one side
 			for i = 1, n do
 				local v = NEAR[i] - UP * (if i == 1 then 2 * smooth(u) else 0.8 * u) + V(0, 0.3 * sin(7 * s + i), 0)
 				pet(i, me.P + v, CFrame.lookAt(v, V(0, 1.5, 6)).Rotation * CFrame.Angles(0.1 * sin(9 * s + i), 0, 0)) -- their eyes on him, their faces to the lens
@@ -279,10 +285,10 @@ function M.Add(K: any, which: number, quick: boolean)
 			local r = 5.6 + 1.6 * (1 - out3(s / 0.35))
 			return V(0, height(s), 0) + V(cos(a) * r, 0.4 * sin(4 * s + i), sin(a) * r), CFrame.Angles(0, PI / 2 - a, 0) * CFrame.Angles(-0.25, 0, 0.12 * sin(8 * s + i)) -- their noses to him
 		end
-		beat("through", real, { Mm = { 24, 22 }, Hand = 0.7, Roll = { -6 * SIDE, 8 * SIDE }, Cam = { over(9 * SIDE, 19, 12), over(4 * SIDE, 21, 8) }, Look = function(): Vector3
+		beat("through", real, { Lamp = V(3, 109, 3), Mm = { 24, 22 }, Hand = 0.7, Roll = { -6 * SIDE, 8 * SIDE }, Cam = { over(9 * SIDE, 19, 12), over(4 * SIDE, 21, 8) }, Look = function(): Vector3
 			return SP * V(0, height(clock(t0)) - 1.5, 0)
-		end, Grade = WARM }, function()
-			evening()
+		end }, function()
+			evening(0.65, 9999, { 0, 60 }, { 78 * SIDE, 34 }, { Near = "fall" }) -- the light comes from one side over the clouds: each has its dark one
 			x.gaze(nil)
 			x.pose("belly", 0.1, out3)
 			x.wings("flare")
@@ -290,6 +296,7 @@ function M.Add(K: any, which: number, quick: boolean)
 			K.light(0.4)
 		end, function(s, u, dt)
 			me.P = V(0, height(s), 0)
+			S.Dawn(0.75 * smooth(s / IN)) -- what burns under the clouds shines up through them
 			me.R = CFrame.Angles(0, -still * 2.3 * s, 0) * lean(86)
 			K.lamp.CFrame = SP * CFrame.new(me.P + V(3, 9, 3))
 			for i = 1, n do
@@ -302,7 +309,7 @@ function M.Add(K: any, which: number, quick: boolean)
 			end
 		end, {
 			{ 0, function()
-				K.ring(me.P, 12, 0.45, CFrame.identity, look.bolt)
+				K.ring(me.P, 12, 0.45, CFrame.identity, (look.rift :: Color3):Lerp(STORM, 0.5))
 				B.Star(me.P + V(0, 3, 0), 12, 0.22)
 				x.sfx("PetJoy", { Volume = 0.6 })
 			end }, { 0, "ClothRush", { Volume = 0.6 } }, { 0.05, "WhooshBig", { Volume = 0.8, Land = IN - 0.05 } }, { 0.45 * real, "CloudCrackle", { Volume = 0.4 } }, { IN, "CloudHit", { Volume = 0.9 } }, { IN + 0.05, "HitSub", { Volume = 0.6 } }, { IN, { 1.1, 0.35 } }, { IN, function()
@@ -338,16 +345,16 @@ function M.Add(K: any, which: number, quick: boolean)
 			return SP * (along + V(17 * SIDE, -9, 25):Lerp(V(13 * SIDE, -1, 22), smooth(s / PASS)))
 		end, Look = function(): Vector3
 			return SP * (me.P + V(0, 5, 1))
-		end, Grade = { Tint = WHITE, Contrast = 0.07, Saturation = 0.08, In = 0.1 } }, function()
+		end }, function()
 			K.loose()
-			S.Sky(nil) -- the section's own for the next shot; from here on the camera looks down
+			-- the hole they have fallen through shines behind them; from here on it is their own fire that lights them
+			K.air({ Storm = 0.75, Eye = { -36 * SIDE, 46 }, Sun = { -40 * SIDE, 48 }, Shafts = { { FROM + V(-30 * SIDE, 110, -50), FROM + V(-10 * SIDE, -60, -10), 90, 0.6 } }, Near = "fall" })
 			S.Wads0()
 			B.Cut(true)
 			fire.Cut()
 			S.Layout("fall")
-			S.Light("storm", 0)
 			S.Dark(9999)
-			S.Rift(1)
+			S.Rift(0.35)
 			K.light(0)
 			x.gaze(nil)
 			x.pose(FallPoses.arch, 0.03)
@@ -370,11 +377,11 @@ function M.Add(K: any, which: number, quick: boolean)
 			burst(FROM, { cold = { PALE, STORM } }, 14, 4.5, -90)
 		end, function(s, u, dt)
 			me.P = at(s)
-			S.Dawn(smooth((u - 0.1) / 0.8)) -- toward the light under the clouds
+			S.Dawn(0.7 * smooth((u - 0.1) / 0.8)) -- toward the light under the clouds
 			local own = smooth((s - LIT[0]) / 0.18)
 			me.R = CFrame.lookAt(Vector3.zero, DOWN, UP) * CFrame.Angles(-rad(70) + still * 5 * (1 - own) * (LIT[0] - math.min(s, LIT[0])), 0, 0.16 * sin(9 * s))
 			K.blaze.CFrame = SP * CFrame.new(me.P - 4 * DOWN)
-			K.blazeLight.Brightness = 1.6 * own
+			K.blazeLight.Brightness = 3 * own
 			for i = 0, n do
 				local v = if i == 0 then me.P - 2 * DOWN else me.P + BESIDE[i] * V(SIDE, 1, 1) + V(sin(3 * s + i), sin(4 * s + 2 * i), cos(3 * s + i)) * still
 				if i > 0 then

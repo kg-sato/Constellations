@@ -4,15 +4,15 @@
 -- built of blocks (tools/art/film_clouds.py, ReplicatedStorage.Assets.Cutscene.FilmClouds); without them the film plays in open sky.
 -- Client-local, anchored, no collision, no shadow, gone with the film.
 -- Space: x across, y up from the sea's middle height, -Z down the canyon to the thunderhead.
---   Prepare()                  during the flight: loads the two skies
+--   Prepare()                  during the flight: loads the storm's sky
 --   New(space, calm, look) -> S   builds the set in the section's colours (Pets/FallLooks)
---   S.Layout(name, z?)         "canyon" (the walls close), "fall" (a second cloud sea 330 studs under the first, no walls),
---                              "plain" (the storm's thunderhead on the crash plain's horizon at z, its underside over the plain), "none"
---   S.Deck(d)                  that underside, d studs on its way off over the horizon
+--   S.Layout(name, z?)         "canyon" (the walls close), "gorge" (the same without its gates), "fall" (a second cloud sea 330 studs under the first, no walls),
+--                              "plain" (the storm's thunderhead on the crash plain's horizon at z), "none"
 --   HIGH                       studs from the crash plain (WakeSets) up to this space's origin
---   S.Sky(name?)               "Solar"; nil = the crash plain's: the section's own, or its sky in blocks (PLAIN)
---   S.Light(name?, seconds)    a row of acts() below; nil = the section's own light at once
---   S.Haze(dt)                 its haze comes in when its sky has coloured it; S.Step does it, after the film F.Idle; a big dt = now
+--   S.Eye(right, up)           where the bright eye of the storm stands in the sky, degrees to the right of -Z and over the horizon. The sky is the
+--                              pick's (Pets/PickStage) from the first picture on (31 December: one weather)
+--   S.Light(storm, right, up, key?)   how far the storm has come, 0 = the evening .. 1 = the pick's own light, and where the one strong light comes from;
+--                              key = how many times as strong as usual
 --   S.Heat(k)                  the fire's light over the whole plain, on top of the section's own, 0..1
 --   S.Shock(seconds)           the frame of a blow: no colour, light against dark, for this many real seconds
 --   S.Dark(z)                  the storm's shadow has come up the canyon as far as z: the clouds beyond it are storm, the far ones paler
@@ -35,6 +35,8 @@ local CutsceneArt = require((script.Parent :: Instance):WaitForChild("CutsceneAr
 local BlockFx = require((script.Parent :: Instance):WaitForChild("BlockFx", 10) :: ModuleScript) :: any
 local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme") :: ModuleScript) :: any
 local RevealBolt = require((script.Parent :: Instance):WaitForChild("RevealBolt", 10) :: ModuleScript) :: any
+local Toward = (require(Client:WaitForChild("Cine"):WaitForChild("BossStage") :: ModuleScript) :: any).Toward
+local PickStage = require((script.Parent :: Instance):WaitForChild("PickStage", 10) :: ModuleScript) :: any
 local Shine = require(Client:WaitForChild("Flight"):WaitForChild("Shine") :: ModuleScript) :: any
 
 local M = {}
@@ -42,46 +44,20 @@ local M = {}
 local RGB = Color3.fromRGB
 local WHITE = Color3.new(1, 1, 1)
 local PI = math.pi
-local FACES = { "Bk", "Dn", "Ft", "Lf", "Rt", "Up" }
--- the event skies (Flight/EventSky.luau SKYBOX): the golden hour
-local SKY: { [string]: { string } } = {
-	Solar = { "124466990131462", "109795172041738", "128011750037912", "105912992470724", "89453489092793", "131175105331759" },
-	Morning = { "94969183914307", "139980563190151", "109229221167257", "93418218576837", "134675997450835", "139026259942827" },
-}
--- over the crash plain: the sky of section 1 has painted round clouds, here the film's blocks stand in it (as Cine/Sets)
-local PLAIN = { ["131690537424356"] = "Morning" }
 local function mul(c: Color3, k: number): Color3
 	return Color3.new(math.min(c.R * k, 1), math.min(c.G * k, 1), math.min(c.B * k, 1))
 end
--- the light of each act, out of the section's colours: every act its own (owner's sheet, 2026-12-22: the whole middle was one purple).
--- GeographicLatitude and ClockTime place the sun: in the storm it stands high behind the player
-local WARM_SHADE, HEAT = RGB(100, 72, 124), RGB(255, 150, 74)
-local function acts(look: { [string]: any }): { [string]: { [string]: any } }
-	local c, s, d, p = look.calm, look.storm, look.deep, look.pale
-	local function row(sun: { number }, amb: Color3, out: Color3, density: number, air: Color3, decay: Color3): { [string]: any }
-		return { ClockTime = sun[1], GeographicLatitude = sun[2], Brightness = sun[3], Ambient = amb, OutdoorAmbient = out, ExposureCompensation = 0, Density = density, Color = air, Decay = decay }
-	end
-	local calm = { 16.2, 41.7, 1.75 }
-	local amb, out, air, decay = mul(c, 0.38):Lerp(WARM_SHADE, 0.3), mul(c, 0.5):Lerp(mul(WARM_SHADE, 1.2), 0.3), c:Lerp(WHITE, 0.12), mul(c, 0.86)
-	return {
-		calm = row(calm, amb, out, 0.22, air, decay),
-		-- without its haze, while a new sky comes in: the haze takes a sky's colour half a second late and in one step
-		clear = row(calm, amb, out, 0, air, decay),
-		-- the storm: bright enough to follow every hand
-		storm = row({ 12.7, 70, 1.7 }, mul(s, 0.85):Lerp(mul(p, 0.5), 0.25), mul(s, 1.1):Lerp(mul(p, 0.7), 0.3), 0.27, s:Lerp(p, 0.42), d:Lerp(s, 0.5)),
-	}
+-- the evening the storm comes into: one low strong light out of the section's calm colour, everything that it does not reach in deep shade
+local WARM_SHADE, HEAT = RGB(112, 80, 138), RGB(255, 132, 56)
+local function evening(look: { [string]: any }): { [string]: any }
+	local c, s = look.calm, look.storm
+	local shade = mul(c, 0.54):Lerp(WARM_SHADE, 0.45)
+	return { Brightness = 3, ExposureCompensation = 0, Ambient = shade, OutdoorAmbient = shade, AtmosphereDensity = 0.3, AtmosphereColor = c:Lerp(s, 0.25), AtmosphereDecay = mul(c, 0.7):Lerp(s, 0.4) }
 end
+local HAZE = 1.8
 local WADS, PUFFS = 30, 10
 local TRIM = true -- a wall, sea or thunderhead with a hole in it = a lens in a new place saw its cut side: false brings the whole pieces back
 M.HIGH = 700
-
-local function preload(ids: { string })
-	local list = {}
-	for _, id in ids do
-		table.insert(list, "rbxassetid://" .. id)
-	end
-	FXKit.load(list)
-end
 
 local loaded = false
 function M.Prepare()
@@ -90,7 +66,9 @@ function M.Prepare()
 	end
 	loaded = true
 	task.spawn(function()
-		preload(SKY.Solar)
+		local sky = PickStage.NewSky()
+		FXKit.load({ sky })
+		sky:Destroy()
 		local sets = ReplicatedStorage:FindFirstChild("Assets") and (ReplicatedStorage :: any).Assets:FindFirstChild("FilmSets")
 		FXKit.load({ sets and sets:FindFirstChild("CloudTile"), sets and sets:FindFirstChild("LandGold") })
 		FXKit.load({ UITheme.asset("vfx_nebula"), UITheme.asset("ui_cloud_bank"), UITheme.asset("tier_storm") }) -- the storm in the pick's clouds
@@ -101,26 +79,23 @@ type Piece = { p: BasePart, off: Vector3, k: Vector3, rest: CFrame, at: { [strin
 
 function M.New(space: CFrame, calm: boolean, look: { [string]: any }): any
 	M.Prepare()
-	local LOOKS = acts(look)
 	local GOLD, STORM, PALE, RIFT, DAY = look.calm, look.storm, look.pale, look.rift, (look.calm :: Color3):Lerp(WHITE, 0.45)
 	local HEAD_GOLD, HEAD_STORM, HEAD_FLASH = GOLD:Lerp(mul(STORM, 1.25), 0.42), (look.deep :: Color3):Lerp(STORM, 0.15), (look.bolt :: Color3):Lerp(RIFT, 0.35)
-	local FLASH = { Ambient = mul(look.bolt, 0.76), OutdoorAmbient = mul(look.bolt, 0.86), Brightness = 1.6, ExposureCompensation = 0.25 }
 	local folder = Instance.new("Folder")
 	folder.Name = "FallStage"
 	local S: any = { Space = space, Wads = WADS, Puffs = PUFFS }
 	local pieces: { Piece } = {}
-	local snap = LightingFx.Capture()
-	local sky = Lighting:FindFirstChildOfClass("Sky") :: any
-	local home: { string } = {}
-	if sky then
-		for i, f in FACES do
-			home[i] = sky["Skybox" .. f]
+	-- the storm's sky instead of whatever the flight ended under; that one comes back with S.Destroy
+	local storm = PickStage.NewSky()
+	storm.Name = "StormSky"
+	local homes: { Instance } = {}
+	for _, s in Lighting:GetChildren() do
+		if s:IsA("Sky") then
+			s.Parent = nil
+			table.insert(homes, s)
 		end
 	end
-	local plain = if home[1] then PLAIN[string.match(home[1], "%d+") or ""] else nil
-	if plain then
-		task.spawn(preload, SKY[plain])
-	end
+	storm.Parent = Lighting
 
 	-- a piece of the set: its middle is `off` from its own origin, which stands at `rest`. `trimmed` = the same piece without the faces no
 	-- lens of the film ever sees (tools/art/film_props.py), a third of the set's triangles
@@ -162,13 +137,12 @@ function M.New(space: CFrame, calm: boolean, look: { [string]: any }): any
 			if it then
 				local front = it.p.Size.Z / 2 - it.off.Z -- its foremost block stands on the canyon's edge
 				it.rest = CFrame.new(side * (80 + front), 0, 0) * it.rest
-				it.at.canyon = it.rest
+				it.at.canyon, it.at.gorge = it.rest, it.rest
 				table.insert(pieces, it)
 				walls += 1
 			end
 		end
 	end
-	local deck: { Piece } = {}
 	-- the sea: fine tiles down the middle, twice as large at the sides, three times at the end
 	for i, t in { { 0, 0, 300, 1 }, { 0, 0, 0, 1 }, { 0, 0, -300, 1 }, { 0, 0, -600, 1 }, { 0, 0, -900, 1 }, { 0, -30, -1500, 3 },
 		{ -450, -15, 150, 2 }, { 450, -15, 150, 2 }, { -450, -15, -450, 2 }, { 450, -15, -450, 2 }, { -450, -15, -1050, 2 }, { 450, -15, -1050, 2 } } do
@@ -176,12 +150,9 @@ function M.New(space: CFrame, calm: boolean, look: { [string]: any }): any
 		if it then
 			it.sea = true
 			it.at.canyon = if t[4] == 2 then AWAY else it.rest -- in the canyon the walls hide the sides
+			it.at.gorge = it.at.canyon
 			it.at.fall = it.rest + Vector3.new(0, -330, 450)
 			table.insert(pieces, it)
-			if t[4] == 2 then -- upside down over the crash plain, its mounds hanging down to 300 studs over the ground
-				it.at.plain = CFrame.new(600 * (#deck % 3 - 1), -M.HIGH + 358, if #deck < 3 then 200 else -400) * CFrame.Angles(PI, 0, 0)
-				table.insert(deck, it)
-			end
 		end
 	end
 	-- two gates of the old sky temple across the canyon
@@ -254,7 +225,7 @@ function M.New(space: CFrame, calm: boolean, look: { [string]: any }): any
 	end
 
 	-- where everything stands -------------------------------------------------------------------------------------------------
-	local layout, layoutZ, deckAt = "none", 0, -1
+	local layout, layoutZ = "none", 0
 	local headDark, headRift, flash = 0, 0, 0
 	local function headColor()
 		if head then
@@ -279,32 +250,17 @@ function M.New(space: CFrame, calm: boolean, look: { [string]: any }): any
 			local at = AWAY
 			if layout == "plain" then
 				at = CFrame.new(layoutZ * 0.7, -M.HIGH - 60, layoutZ) -- the crash plain's storm, on the left
-			elseif layout ~= "none" then
+			elseif layout == "fall" then -- (at the canyon's end the eye of the storm stands free: the walls are dark before it)
 				at = CFrame.new(0, -30, -1560)
 			end
 			head.p.CFrame = space * at * CFrame.new(head.off)
 		end
 	end
 	function S.Layout(name: string, z: number?)
-		layout, layoutZ, deckAt = name, z or 0, -1
+		layout, layoutZ = name, z or 0
 		arrange()
 		headColor()
 		folder.Parent = workspace
-	end
-	function S.Deck(d: number)
-		if d == deckAt or layout ~= "plain" then
-			return
-		end
-		deckAt = d
-		for _, it in deck do
-			it.p.Color = STORM
-			it.p.CFrame = space * (if d > 2600 then AWAY else CFrame.new(0, 0.1 * d, -d) * it.at.plain) * CFrame.new(it.off)
-		end
-		-- a row of banks under its edge: the painted clouds behind it have gaps and the sky turns slowly, so a blue corner that looked like
-		-- a hole came up now here, now there (2026-12-23)
-		for i = 0, 3 do
-			S.Puff(PUFFS - i, if d > 2600 then AWAY else CFrame.new(880 + 25 * (i % 2), 278 + 5 * i * i - M.HIGH + 0.1 * d, 230 - 210 * i - d) * CFrame.Angles(0, PI / 2 + PI * (i % 2), 0), 390, STORM)
-		end
 	end
 	-- light and sky -------------------------------------------------------------------------------------------------------------
 	local shock: ColorCorrectionEffect?, shockLeft = nil, 0
@@ -338,111 +294,77 @@ function M.New(space: CFrame, calm: boolean, look: { [string]: any }): any
 			end
 		end
 	end
-	local worn: string? = nil -- the first face of the film's own sky, while it is up
-	local fresh, waits = math.huge, false -- seconds since the sky was changed; the plain's haze waits for its colour
-	function S.Sky(name: string?)
-		local ids = SKY[name or plain or ""]
-		local before = worn
-		worn = if ids then "rbxassetid://" .. ids[1] else nil
-		if worn ~= before then
-			fresh = 0
-		end
-		if sky then
-			for i, f in FACES do
-				sky["Skybox" .. f] = if ids then "rbxassetid://" .. ids[i] else home[i]
-			end
-		end
+	function S.Eye(right: number, up: number)
+		PickStage.TurnSky(storm, space, right, up)
 	end
 	local air = Lighting:FindFirstChildOfClass("Atmosphere") :: any
-	local from: { [string]: any }, now: { [string]: any }, goal: { [string]: any }? = {}, {}, nil
-	local lt, ldur, held = 1, 1, false
-	local age = 0 -- the haze takes its colour from the sky, and a new sky needs 1.3 s to reach it: until then there is none
 	local L: any = Lighting
-	local lat = L.GeographicLatitude -- LightingFx does not know it
-	-- the short cut and a skip change to the plain's sky and light in one step: no haze there until that sky has coloured it (1.3 s)
-	function S.Haze(dt: number)
-		fresh += dt
-		if waits and air then
-			local k = math.clamp((fresh - 1.3) / 0.4, 0, 1)
-			air.Density, waits = snap.AtmosphereDensity * k, k < 1
-		end
-	end
-	function S.Light(name: string?, seconds: number)
-		if not name then
-			goal, flash = nil, 0
-			if held then
-				held = false
-				LightingFx.SuspendClockHold(false, 0)
-			end
-			LightingFx.TweenTo(snap, 0)
-			L.GeographicLatitude = lat
-			waits = fresh < 1.3
-			S.Haze(0)
-			return
-		end
-		waits = false
-		LightingFx.Cancel()
+	local snap = LightingFx.Capture()
+	local lat, diffuse = L.GeographicLatitude, L.EnvironmentDiffuseScale -- LightingFx does not know them
+	local EVENING, NIGHT = evening(look), PickStage.Light(look)
+	-- the storm's sky is the same grey one in all sections: haze in the section's own colour lies before it. In the last picture, which is the pick's, it clears up
+	local haze, OWN, own = if air then air.Haze else 0, STORM:Lerp(RIFT, 0.4), 0
+	local base: { [string]: any }? = nil
+	local heat, held, stale = 0, false, false
+	local fresh = 0 -- the haze takes its colour from the sky, and a new sky needs 1.3 s to reach it: until then there is none
+	function S.Light(k: number, right: number, up: number, key: number?)
 		if not held then
 			held = true
+			LightingFx.Cancel()
 			LightingFx.SuspendClockHold(true, 0)
+			L.EnvironmentDiffuseScale = PickStage.DIFFUSE
 		end
-		if not goal then
-			now = { ClockTime = L.ClockTime, GeographicLatitude = L.GeographicLatitude, Brightness = L.Brightness, Ambient = L.Ambient, OutdoorAmbient = L.OutdoorAmbient, ExposureCompensation = L.ExposureCompensation,
-				Density = if air then air.Density else 0, Color = if air then air.Color else WHITE, Decay = if air then air.Decay else WHITE }
+		local now: { [string]: any } = {}
+		for n, v in EVENING do
+			local w = NIGHT[n]
+			now[n] = if typeof(v) == "Color3" then v:Lerp(w, k) else v + (w - v) * k
 		end
-		from, goal, lt, ldur = table.clone(now), LOOKS[name], 0, math.max(seconds, 0.001)
+		-- the hour and the latitude at which the sun stands there
+		local d = space:VectorToWorldSpace(Toward(right, up))
+		L.ClockTime, L.GeographicLatitude = 12 - 12 * math.asin(d.X) / PI, math.deg(math.atan2(d.Z, d.Y)) + 23.5
+		now.Brightness *= key or 1
+		now.Own = if k < 1 then 1 else 0
+		now.OwnColor = now.AtmosphereColor:Lerp(OWN, 0.7 * math.min(k / 0.3, 1))
+		base, stale = now, true
 	end
 	function S.Flash(k: number)
 		if not calm then
 			flash = math.max(flash, k)
 		end
 	end
+	function S.Heat(k: number) -- the crash: warm light on everything, not only within a lamp's 60 studs
+		if k ~= heat then
+			heat, stale = k, true
+		end
+	end
 	local function light(dt: number)
-		local g = goal
-		if not g then
+		local b = base
+		if not b then
 			return
 		end
-		local clear = math.clamp((math.min(age, fresh) - 1.3) / 0.4, 0, 1) -- fresh too: the storm's new sky left the old one's orange in it, all brown (2026-12-23)
-		age += dt
-		if lt >= ldur and flash <= 0 and clear >= 1 then
-			return
-		end
-		lt += dt
-		local u = math.clamp(lt / ldur, 0, 1)
-		u = u * u * (3 - 2 * u)
+		fresh += dt
+		local clear = math.clamp((fresh - 1.3) / 0.4, 0, 1)
 		local f = if shock then 0 else flash -- lightning waits for the blow's own frame: both at once left nothing but white (2026-12-23)
 		if not shock then
 			flash = if flash < 0.02 then 0 else flash * math.exp(-dt * 8.5)
 		end
-		for k, v in g do
-			local a = from[k]
-			local x = if typeof(v) == "Color3" then a:Lerp(v, u) else a + (v - a) * u
-			now[k] = x
-			local add = (FLASH :: any)[k]
-			if add and f > 0 then
-				x = if typeof(x) == "Color3" then x:Lerp(add, 0.75 * f) else x + add * f
-			end
-			if k == "Density" or k == "Color" or k == "Decay" then
-				if air then
-					air[k] = if k == "Density" then x * clear else x
-				end
-			else
-				L[k] = x
-			end
-		end
-		if f > 0 then
-			headColor()
-		end
-	end
-
-	-- the crash: warm light on everything, not only within a lamp's 60 studs; and the one frame without colour
-	local homeAmb, homeOut, heat = L.Ambient, L.OutdoorAmbient, 0
-	function S.Heat(k: number)
-		if goal or k == heat then
+		local was = own
+		own = math.max(b.Own, own - dt / 1.2)
+		if not stale and f <= 0 and clear == b.Clear and own == was then
 			return
 		end
-		heat = k
-		L.Ambient, L.OutdoorAmbient = homeAmb:Lerp(HEAT, 0.6 * k), homeOut:Lerp(HEAT, 0.6 * k)
+		b.Clear, stale = clear, f > 0 -- once more when it has gone
+		local function lit(c: Color3): Color3
+			return c:Lerp(HEAT, 0.3 * heat):Lerp(look.bolt, 0.3 * f)
+		end
+		for n, v in LightingFx.Fit({ Ambient = lit(b.Ambient), OutdoorAmbient = lit(b.OutdoorAmbient) }) do
+			L[n] = v
+		end
+		L.Brightness, L.ExposureCompensation = b.Brightness + 2 * f, b.ExposureCompensation + 0.2 * f -- (it comes from behind them as the storm's light does: their edges flare up)
+		if air then
+			air.Density, air.Color, air.Decay, air.Haze = b.AtmosphereDensity * clear, b.AtmosphereColor:Lerp(b.OwnColor, own), b.AtmosphereDecay, haze + HAZE * own
+		end
+		headColor()
 	end
 	function S.Shock(seconds: number)
 		if calm then
@@ -450,9 +372,7 @@ function M.New(space: CFrame, calm: boolean, look: { [string]: any }): any
 		end
 		if not shock then
 			local e = Instance.new("ColorCorrectionEffect")
-			local o: Color3 = L.OutdoorAmbient
 			e.Name, e.Saturation, e.Contrast = "FallShock", -1, 0.9
-			e.Brightness = -0.9 * math.max(0.21 * o.R + 0.72 * o.G + 0.07 * o.B - 0.4, 0) -- in a bright section all of it went white (Olympus, 2026-12-23)
 			e.Parent = Lighting
 			shock = e
 		end
@@ -553,7 +473,6 @@ function M.New(space: CFrame, calm: boolean, look: { [string]: any }): any
 	end
 
 	function S.Step(dt: number, eye: CFrame?)
-		S.Haze(dt)
 		light(dt)
 		flicker(dt)
 		if shock then
@@ -581,16 +500,20 @@ function M.New(space: CFrame, calm: boolean, look: { [string]: any }): any
 			return
 		end
 		gone = true
-		if worn and sky and sky.SkyboxBk == worn then -- else the hub has its sky up by now
-			for i, f in FACES do
-				sky["Skybox" .. f] = home[i]
+		if storm.Name == "StormSky" then -- else the pick has taken it over (PickStage.Sky)
+			storm:Destroy()
+		end
+		for _, s in homes do
+			s.Parent = Lighting
+		end
+		if held then
+			LightingFx.SuspendClockHold(false, 0)
+			LightingFx.TweenTo(snap, 0)
+			L.GeographicLatitude, L.EnvironmentDiffuseScale = lat, diffuse
+			if air then
+				air.Haze = haze
 			end
 		end
-		S.Heat(0)
-		if goal then
-			S.Light(nil, 0)
-		end
-		S.Haze(9)
 		if shock then
 			shock:Destroy()
 		end

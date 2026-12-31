@@ -14,6 +14,8 @@
 --   P.ForceHover(i?)  (QA)      P.Pressure(0..1) over the pick's fuse      P.SetPicked(i, on)
 --   P.Answer(i)       the pick is made: it rears and its storm flares, the wind takes the others, the lens rushes in; ANSWER seconds
 --   P.Destroy()       everything goes, the game's own sky and light come back
+-- Its storm is the fall's too (Pets/FallStage, FallAir; 31 December: one weather from the sky down to the pick):
+--   NewSky() -> Sky   TurnSky(sky, space, right, up) = where its eye stands, degrees to the right of -Z and over the horizon      Light(look), Grade(look), Shade(look)
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -58,6 +60,40 @@ local SEA = {
 	{ "T34", -210, -200, 90, 8 }, { "T37", -110, -220, 160, 5 }, { "T40", 0, -190, 10, 1 }, { "T42", 110, -230, 70, 6 }, { "T44", 214, -190, 200, 9 },
 	{ "T35", -60, -320, 120, 9 }, { "T38", 80, -330, 220, 11 }, { "T41", 200, -320, 330, 14 }, { "T33", 320, -290, 100, 18 },
 }
+-- the light it all stands in, for the section's colours (Pets/FallLooks); the sun stands low behind them: it draws their edges
+function M.Light(look)
+	local dusk = look.storm:Lerp(look.deep, 0.5)
+	return { ClockTime = 12.9, Brightness = 2.4, ExposureCompensation = -0.1, FogEnd = 9000, Ambient = dusk:Lerp(RGB(44, 44, 76), 0.7), OutdoorAmbient = dusk:Lerp(RGB(50, 50, 84), 0.7),
+		AtmosphereDensity = 0.36, AtmosphereColor = dusk, AtmosphereDecay = look.deep }
+end
+M.LATITUDE, M.DIFFUSE = -46, 0.12 -- (the bright sky filled their shadows)
+function M.Grade(look)
+	return { TintColor = WHITE:Lerp(look.rift, 0.35), Contrast = 0.2, Saturation = 0.1, Brightness = -0.03 }
+end
+function M.NewSky()
+	local sky = Instance.new("Sky")
+	sky.CelestialBodiesShown = false
+	for f, id in SKY do
+		sky["Skybox" .. f] = "rbxassetid://" .. id
+	end
+	return sky
+end
+function M.TurnSky(sky, space, right, up)
+	local e = Air.Toward(right, up)
+	local x, y, z = (space.Rotation * CFrame.fromAxisAngle(UP:Cross(e).Unit, math.acos(e.Y))):Inverse():ToOrientation()
+	sky.SkyboxOrientation = -V(math.deg(x), math.deg(y), math.deg(z))
+end
+-- the edges of the picture lie in the dark: what is in the middle is the brightest thing in it
+function M.Shade(look)
+	local shade = Instance.new("ScreenGui")
+	shade.Name, shade.DisplayOrder, shade.IgnoreGuiInset, shade.ScreenInsets, shade.ResetOnSpawn = "PickShade", 40, true, Enum.ScreenInsets.None, false
+	for _, q in { { 0, 0, 0.3, 1, 0, 0.62 }, { 0.7, 0, 0.3, 1, 180, 0.62 }, { 0, 0, 1, 0.42, 90, 0.55 } } do
+		local f, g = Instance.new("Frame"), Instance.new("UIGradient")
+		f.Position, f.Size, f.BackgroundColor3, f.BorderSizePixel, f.Parent = UDim2.fromScale(q[1], q[2]), UDim2.fromScale(q[3], q[4]), look.deep:Lerp(BLACK, 0.7), 0, shade
+		g.Rotation, g.Transparency, g.Parent = q[5], NumberSequence.new(1 - q[6], 1), f
+	end
+	return shade
+end
 local PAD = { [Enum.KeyCode.DPadLeft] = -1, [Enum.KeyCode.ButtonL1] = -1, [Enum.KeyCode.Left] = -1, [Enum.KeyCode.A] = -1,
 	[Enum.KeyCode.DPadRight] = 1, [Enum.KeyCode.ButtonR1] = 1, [Enum.KeyCode.Right] = 1, [Enum.KeyCode.D] = 1 }
 local TAKE = { [Enum.KeyCode.ButtonA] = true, [Enum.KeyCode.Return] = true, [Enum.KeyCode.Space] = true }
@@ -150,6 +186,7 @@ function M.New(o)
 		return FXKit.emitter(p, spec)
 	end
 	local dusk = look.storm:Lerp(look.deep, 0.5)
+	P.Cover = dusk -- the light on the clouds that close before it (UI/CloudCover)
 	local function piece(name, cf, k, color)
 		local src = CutsceneArt.FilmCloud(name)
 		if not src then
@@ -334,29 +371,26 @@ function M.New(o)
 	local front = Instance.new("PointLight")
 	front.Color, front.Range, front.Brightness, front.Shadows, front.Parent = look.pale, 60, 0.12, false, fill
 	local grade = Instance.new("ColorCorrectionEffect")
-	grade.Name, grade.TintColor, grade.Contrast, grade.Saturation, grade.Brightness = "PickGrade", WHITE:Lerp(look.rift, 0.35), 0.2, 0.1, -0.03
-	local sky = Instance.new("Sky")
-	sky.Name, sky.CelestialBodiesShown = "PickSky", false
-	for f, id in SKY do
-		sky["Skybox" .. f] = "rbxassetid://" .. id
+	grade.Name = "PickGrade"
+	for k, v in M.Grade(look) do
+		grade[k] = v
 	end
+	local sky, shade = M.NewSky(), M.Shade(look)
+	sky.Name = "PickSky"
 	task.spawn(FXKit.load, { sky })
-	-- the edges of the picture lie in the dark: the three pools are the brightest things in it
-	local shade = Instance.new("ScreenGui")
-	shade.Name, shade.DisplayOrder, shade.IgnoreGuiInset, shade.ScreenInsets, shade.ResetOnSpawn = "PickShade", 40, true, Enum.ScreenInsets.None, false
-	for _, q in { { 0, 0, 0.3, 1, 0, 0.62 }, { 0.7, 0, 0.3, 1, 180, 0.62 }, { 0, 0, 1, 0.42, 90, 0.55 } } do
-		local f, g = Instance.new("Frame"), Instance.new("UIGradient")
-		f.Position, f.Size, f.BackgroundColor3, f.BorderSizePixel, f.Parent = UDim2.fromScale(q[1], q[2]), UDim2.fromScale(q[3], q[4]), look.deep:Lerp(BLACK, 0.7), 0, shade
-		g.Rotation, g.Transparency, g.Parent = q[5], NumberSequence.new(1 - q[6], 1), f
-	end
-	local e = Air.Toward(0, 17) -- where its eye stands
-	local x, y, z = (S.Rotation * CFrame.fromAxisAngle(UP:Cross(e).Unit, math.acos(e.Y))):Inverse():ToOrientation()
-	sky.SkyboxOrientation = -V(math.deg(x), math.deg(y), math.deg(z))
+	M.TurnSky(sky, S, 0, 17)
 
 	------------------------------------------------------------------------------------------------ on and off
 	local on, clock, from, long = false, 0, 0, false
 	local was, skies = nil, {}
 	function P.Sky()
+		local storm = Lighting:FindFirstChild("StormSky") -- the fall's own, with the same pictures: it stays up, so nothing jumps
+		if storm then
+			sky:Destroy()
+			sky = storm
+			sky.Name = "PickSky"
+			M.TurnSky(sky, S, 0, 17)
+		end
 		for _, s in Lighting:GetChildren() do
 			if s:IsA("Sky") and s ~= sky then
 				s.Parent = nil
@@ -371,10 +405,8 @@ function M.New(o)
 		was = { snap = LightingFx.Capture(), lat = Lighting.GeographicLatitude, air = Lighting.EnvironmentDiffuseScale, held = LightingFx.SuspendClockHold(true, 0) }
 		P.Sky() -- (again: the fall has just put the game's own back)
 		grade.Parent, folder.Parent, shade.Parent = Lighting, workspace, Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
-		LightingFx.TweenTo({ ClockTime = 12.9, Brightness = 2.4, ExposureCompensation = -0.1, FogEnd = 9000, Ambient = dusk:Lerp(RGB(44, 44, 76), 0.7), OutdoorAmbient = dusk:Lerp(RGB(50, 50, 84), 0.7),
-			AtmosphereDensity = 0.36, AtmosphereColor = look.storm:Lerp(look.deep, 0.5), AtmosphereDecay = look.deep }, 0)
-		Lighting.EnvironmentDiffuseScale = 0.12 -- the bright sky filled their shadows
-		Lighting.GeographicLatitude = -46 -- the sun stands low behind them: it draws their edges
+		LightingFx.TweenTo(M.Light(look), 0)
+		Lighting.EnvironmentDiffuseScale, Lighting.GeographicLatitude = M.DIFFUSE, M.LATITUDE
 		P.Step(0)
 		for _ = 1, 40 do -- they have stood there for a while: a new one lifts its head and settles first
 			pvc.StepReveal(0.05)

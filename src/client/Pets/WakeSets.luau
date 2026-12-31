@@ -1,7 +1,7 @@
 --!strict
 -- WakeSets (2026-12-21, docs/FILM_PLAN.md film 1): the plain the player and the three storm clouds crash onto, one per
--- section: 760 studs of its stud ground with terraces, its props out to the edge, a cloud sea below and its own walls on the
--- horizon. The crater is a real hole (44 x 40, a stud and a half of torn ground round it) under a lid that goes at the
+-- section: 760 studs of its stud ground with terraces, its props out to the edge and its own walls on the
+-- horizon (no lens of the falls sees over its edge: the cloud sea under it, 18,000 triangles, went on 31 December). The crater is a real hole (44 x 40, a stud and a half of torn ground round it) under a lid that goes at the
 -- impact. Client-local, kept until another section's is shown; anchored, no collision, no query.
 -- Set frame: origin = the crater's floor where the player lies, -Z = away from the camera, +X = camera right (the clouds).
 --   Spot(plot)                 where a player's film stands: its own height, as the real character goes there too
@@ -409,21 +409,6 @@ local function build(id: number, yield: boolean): Set
 		local grows = GRASS[id]
 		stand(if grows then "Tuft" .. (1 + i % 2) else "Clod" .. (1 + i % 2), if grows then q[3] else 0.5 * q[3], if grows then top:Lerp(WHITE, 0.1 + 0.12 * (i % 3)) else rock:Lerp(top, 0.3 + 0.2 * (i % 3)):Lerp(WHITE, 0.12),
 			CFrame.new(q[1], TOP - (if grows then 0.05 else -0.35), q[2]) * CFrame.Angles(0, i * 1.7, 0))
-	end
-	-- the cloud sea the plain stands in, in the section's haze
-	local sea, off = CutsceneArt.FilmCloud("SeaFar")
-	if sea then
-		local fog: Color3 = (ZonesConfig.List[id] or ZonesConfig.List[1]).Colors.Fog
-		for _, x in { -1, 1 } do
-			for _, z in { -1, 1 } do
-				local p = sea:Clone()
-				quiet(p, false)
-				p.Size = sea.Size * Vector3.new(4.2, 1.6, 4.2)
-				p.CFrame = CFrame.new(Vector3.new(x * 630, -70, z * 630) + off * Vector3.new(4.2, 1.6, 4.2))
-				p.Color = fog:Lerp(WHITE, 0.35)
-				p.Parent = m
-			end
-		end
 	end
 	local a = AMBIENT[id]
 	local tex = if a and okIds and type(UIAssetIds) == "table" then UIAssetIds[a[1]] else nil

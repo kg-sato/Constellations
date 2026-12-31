@@ -7,6 +7,8 @@
 --                three clouds lie round him (three endings: the one below and Pets/FallEndings)
 -- Whole about 11 s; short 5 s (the 2nd landing, a chase pet); every other landing the way out alone, 3 s. Colours: Pets/FallLooks.
 -- Reduced Motion always has the first of each. F.Opening, F.Ending = which ones it is.
+-- Light, sky and air (31 December, owner: "Make sure that same type of cinematography aswell as lighting is applied to the cutscenes before it"): every beat begins with
+-- K.air{...} (Pets/FallAir): the pick's storm from the first picture on, one strong light behind whoever is looked at, darker with every cut until it is the pick's own.
 -- Each beat owns one shot (Cine/Film): its camera, its sounds and shakes, and a Step that places everybody from the scene's own clock, so
 -- slow motion slows them all. WakeReveal owns the character, the poses, the screen and the pick.
 --   New(x) -> F           x = WakeReveal's hands (see the type), builds the set
@@ -16,8 +18,8 @@
 --                         F.Flail = how hard the limbs flutter, 0..1;  F.Breath = how hard he breathes on the ground, 0..1
 --   F.View() -> CFrame, fov;  F.Done();  F.Light = the light its first shot is in, for the clouds that open it
 --   F.Settle()            a skip: the crater, the clouds and the player as the last shot leaves them
---   F.Leave()             the pick begins: the lens and the colours go back; the clouds drift off over the horizon in F.Idle(dt)
---   F.Calm()              the pick is made: the three clouds stop smoking, the light is free for the reveal
+--   F.Leave()             the pick begins: the lens is free; the last smoke goes up in F.Idle(dt)
+--   F.Calm()              the pick is made: the three clouds stop smoking
 --   F.Destroy()
 -- Stage space (FallStage): 700 studs over the crash plain (WakeSets); -Z ahead. ground(v) = a plain point in stage space.
 local Players = game:GetService("Players")
@@ -36,7 +38,6 @@ local FallPoses = here("FallPoses")
 local CutsceneArt = here("CutsceneArt")
 local WakeSets = here("WakeSets")
 local BlockFx = here("BlockFx")
-local Meteors = here("Meteors")
 
 local M = {}
 
@@ -84,11 +85,11 @@ function M.New(x: Hands): any
 	local env, calm, J, sfx = x.env, x.calm, x.J, x.sfx
 	local SP = x.set * CFrame.new(0, HIGH, 0)
 	local look = FallLooks.Of(x.zone)
-	local STORM, DEEP, PALE, CALM = look.storm :: Color3, look.deep :: Color3, look.pale :: Color3, look.calm :: Color3
-	local S = FallStage.New(SP, calm, look)
+	local STORM, DEEP, PALE = look.storm :: Color3, look.deep :: Color3, look.pale :: Color3
+	local S = newest("FallStage").New(SP, calm, look) -- (the storm's sky takes a third of a second to come: under the clouds that open the film)
+	local A = newest("FallAir").New(SP, calm, look, S)
 	local B = BlockFx.New(SP, calm)
-	S.Sky(look.sky) -- its pictures take a third of a second to come: under the clouds that open the film
-	local F: any = { Body = SP * CFrame.new(0, 60, 0), Wind = 0, Flail = 0, Breath = 0, Light = (if x.crashOnly then PALE else CALM):Lerp(WHITE, 0.3) }
+	local F: any = { Body = SP * CFrame.new(0, 60, 0), Wind = 0, Flail = 0, Breath = 0, Light = STORM:Lerp(PALE, 0.15) }
 	local film: any = nil
 	local site = x.site
 	local function ground(v: Vector3): Vector3
@@ -211,6 +212,9 @@ function M.New(x: Hands): any
 		l.Parent = p
 		return p, l
 	end
+	-- two of them take turns: while the one is in the picture, the other already stands where the next beat has it (its shot.Lamp), for a lamp that jumps takes
+	-- a second to be there again (31 December)
+	local lampB, lightB = lampAt(look.bolt, 34)
 	local lamp, lampLight = lampAt(look.bolt, 34)
 	local blaze, blazeLight = lampAt(RGB(255, 168, 88), 60)
 	local lampK, lampHold = 0, 0 -- flares up and dies away; lampHold = what it stays at
@@ -220,7 +224,7 @@ function M.New(x: Hands): any
 			lampK = math.max(lampK, k)
 		end
 	end
-	local fire = Meteors.New(SP, n, calm, B)
+	local fire = newest("Meteors").New(SP, n, calm, B)
 
 	-- what comes down the sky in this section
 	local throws: { any } = {}
@@ -301,6 +305,24 @@ function M.New(x: Hands): any
 		end
 	end
 
+	-- the lens is where his eyes are: his head, what sits on it and the wings behind it are out of its way
+	local headless: { any } = {}
+	local function eyes(on: boolean)
+		local h = x.limb("Head")
+		for _, p in headless do
+			p.LocalTransparencyModifier = 0
+		end
+		table.clear(headless)
+		if on and h then
+			for _, d in (h.Parent :: Instance):GetDescendants() do
+				if (d:IsA("BasePart") or d:IsA("Decal")) and (d == h or d.Parent == h or d:FindFirstAncestorOfClass("Accessory") or d:FindFirstAncestor("ConstellationWings")) then
+					(d :: any).LocalTransparencyModifier = 1
+					table.insert(headless, d)
+				end
+			end
+		end
+	end
+
 	-- the beats --------------------------------------------------------------------------------------------------------------------
 	local shots: { any }, cues: { any }, beats: { any } = {}, {}, {}
 	local T0 = 0
@@ -356,7 +378,7 @@ function M.New(x: Hands): any
 	F.Opening, F.Ending = opening, ending
 	local K: any = { x = x, S = S, B = B, J = J, F = F, me = me, n = n, calm = calm, look = look, SP = SP, petOf = petOf, CLOUD = CLOUD, DARK = DARK, WIDE = WIDE, BLOWN = BLOWN, fire = fire, blaze = blaze, blazeLight = blazeLight,
 		V = V, smooth = smooth, out3 = out3, rnd = rnd, span = span, rel = rel, lean = lean, handAt = handAt, pet = pet, hidePets = hidePets, cloud = cloud, grip = grip, beat = beat, more = more, clock = clock, petCry = petCry,
-		loose = loose, strike = strike, sweat = sweat, throw = throw, shatter = shatter, glow = BlockFx.Glow, lamp = lamp, light = function(k: number)
+		loose = loose, strike = strike, sweat = sweat, throw = throw, shatter = shatter, glow = BlockFx.Glow, air = A.Shot, far = A.Strike, eyes = eyes, lamp = lamp, light = function(k: number)
 			lampHold = k
 		end, now = function(): number
 			return T0
@@ -394,17 +416,7 @@ function M.New(x: Hands): any
 	end
 
 	local DROP = 0.95 -- how long the strikes' picture is: the riser's top is the crash
-	-- the clouds they fell out of drift away over the plain's horizon, and its own sky comes out
-	local OPENS: number = if quick then 1.95 else 3 -- seconds from the first picture of the plain
-	local leaving = 0
-	local function drift(dt: number)
-		leaving += dt
-		if leaving < 32 then
-			S.Deck(520 * math.max(leaving - OPENS + 1.2, 0) ^ 1.3)
-		end
-	end
-	-- the plain under the clouds
-	local function toPlain() -- the section's plain in its own light
+	local function toPlain() -- the section's plain, under the storm
 		dropPets()
 		throws0()
 		B.Cut(true)
@@ -415,8 +427,6 @@ function M.New(x: Hands): any
 		S.Layout("plain", -1250)
 		S.Rift(0)
 		fire.Off()
-		S.Sky(nil)
-		S.Light(nil, 0)
 		WakeSets.Visible(true)
 		F.Wind, lampHold = 0, 0
 		if env.stage then
@@ -436,13 +446,18 @@ function M.New(x: Hands): any
 			end
 		end
 	end
-	local DAY = { Tint = WHITE, Contrast = 0.05, Saturation = 0.06, In = 0.05 }
+	-- the light of the last picture is the pick's: nothing jumps when the clouds close over it
+	local LAST = { Storm = 1, Eye = { 0, 17 }, Sun = { -14.4, 19.9 }, Shafts = { { ground(V(10, 74, -120)), ground(V(-4, 2, 2)), 46, 0.55 }, { ground(V(60, 80, -130)), ground(V(26, 2, -20)), 40, 0.4 } },
+		Mist = { { ground(V(-90, 6, -44)), ground(V(90, 6, -44)), 20, 0.8 }, { ground(V(-40, 3, -12)), ground(V(44, 3, -12)), 9, 0.5 } }, Near = "plain" }
 	-- 5. from the ground, on fire out of the sky: the clouds hit first, one after another, nearer and nearer; he comes last (the cut)
 	local function strikes(real: number)
 		local HIT = { [0] = real + 0.01, 0.34 * real, 0.56 * real, 0.76 * real }
 		local SPEED = 0.42
-		beat("ground", real, { Mm = { 26, 24 }, Hand = 0.8, Roll = { 4, -2 }, Ease = "In", Cam = { ground(V(-52, 7, 58)), ground(V(-50, 8, 53)) }, Look = { ground(V(48, 58, 6)), ground(V(26, 34, 4)), ground(V(4, 17, 2)) }, Grade = DAY }, burning, function(s, u, dt)
-			drift(dt)
+		beat("ground", real, { Mm = { 26, 24 }, Hand = 0.8, Roll = { 4, -2 }, Ease = "In", Cam = { ground(V(-51, 4.8, 61)), ground(V(-49, 5.6, 56)) }, Look = { ground(V(48, 62, 6)), ground(V(26, 36, 4)), ground(V(4, 17, 2)) } }, function()
+			burning()
+			-- they come down out of the storm's eye
+			K.air({ Storm = 0.85, Eye = { 66, 36 }, Sun = { 72, 34 }, Shafts = { { ground(V(190, 190, -40)), ground(V(10, 2, 0)), 90, 0.6 } }, Mist = { { ground(V(-30, 5, -60)), ground(V(110, 5, 70)), 22, 0.7 } }, Near = "plain" })
+		end, function(s, u, dt)
 			for i = 0, n do
 				local d = s - HIT[i]
 				if d < 0 then
@@ -452,7 +467,7 @@ function M.New(x: Hands): any
 				end
 			end
 			shower(-SPEED * (s - HIT[0]) + 0.12)
-			blazeLight.Brightness = 0.7 + 1.2 * u * u
+			blazeLight.Brightness = 1 + 2.5 * u * u
 			S.Heat(math.max(0.5 * fire.Glowing(), 0.55 * u * u))
 		end, (function()
 			local list: { { any } } = { { 0, "FallWind", { Stop = true, FadeOut = 0.4 } }, { 0, "WhooshBig", { Volume = 0.9, Land = real } } }
@@ -460,7 +475,7 @@ function M.New(x: Hands): any
 				table.insert(list, { HIT[i], "HitBoom", { Volume = 0.75, Pitch = 1.2 - 0.07 * i } })
 				table.insert(list, { HIT[i], { 1.2 + 0.2 * i, 0.3 } })
 				table.insert(list, { HIT[i], function()
-					x.flash(0.22)
+					x.flash(0.1)
 					fire.Hit(ground(V(site.Clouds[i].X, TOP, site.Clouds[i].Z)), 1, DIRT)
 				end })
 			end
@@ -507,7 +522,7 @@ function M.New(x: Hands): any
 		x.wings("ride")
 		F.Flail, F.Breath = 0, 1
 		x.hitstop(0.07)
-		x.flash(0.95)
+		x.flash(0.7)
 		S.Shock(0.1)
 		x.shed(14)
 		if env.stage then -- two rings of light over the plain, dust off the ground
@@ -524,12 +539,12 @@ function M.New(x: Hands): any
 		end
 	end
 	local function impact(real: number)
-		beat("impact", real, { Mm = { 24, 22 }, Hand = 0.7, Ease = "Out", Cam = { ground(V(-40, 9, 78)), ground(V(-47, 15, 96)) }, Look = { ground(V(-2, 20, 0)), ground(V(-4, 33, 0)) }, Grade = { Tint = WHITE, Contrast = 0.08, Saturation = 0.1, In = 0.02 } }, function()
+		beat("impact", real, { Mm = { 24, 22 }, Hand = 0.7, Ease = "Out", Cam = { ground(V(-38, 5, 74)), ground(V(-43, 7, 90)) }, Look = { ground(V(-2, 19, 0)), ground(V(-4, 32, 0)) } }, function()
 			S.Wads0()
 			crash()
+			K.air({ Storm = 0.92, Eye = { 26, 25 }, Sun = { 28, 26 }, Mist = { { ground(V(-90, 6, -50)), ground(V(110, 6, -10)), 24, 0.7 } }, Near = "plain", Tint = WHITE:Lerp(look.rift, 0.08) })
 		end, function(s, u, dt)
 			F.Body = nil
-			drift(dt)
 			for i = 1, n do -- the three burn on where they lie
 				local c = site.Clouds[i]
 				fire.Body(i, ground(V(c.X, TOP, c.Z - 2)), V(0, -1, 0), 1.5, 1 - 0.55 * smooth(s / 1.6))
@@ -538,7 +553,7 @@ function M.New(x: Hands): any
 			local k = fire.Glowing()
 			S.Heat(k)
 			blaze.CFrame = SP * CFrame.new(ground(MIDDLE + V(0, 12, 3)))
-			blazeLight.Brightness = 1.8 * k
+			blazeLight.Brightness = 5 * k
 		end, {
 			{ 0, "HitCrater", { Volume = 1.15 } }, { 0, "LandingBoom", { Volume = 0.6 } }, { 0.01, { 3, 1.1 } }, { 0.12, "RockDebris", { Volume = 0.8 } }, { 0.35, "WhooshBig", { Volume = 0.6, Pitch = 0.75 } },
 			{ real * 0.4, "Hush", { For = 0.75, To = 0.05 } },
@@ -553,8 +568,9 @@ function M.New(x: Hands): any
 		local RISE = real - 0.75
 		local KNEEL = RISE - 0.3
 		beat("after", real, { Mm = { if calm then last else 24, last }, Hand = 0, Ease = "InOut", -- calm: the pick's own view from the start, for his wings hid the clouds in it (2026-12-23)
-			Cam = if calm then { ground(site.Pick) } else { ground(V(-24, 26, 52)), ground(V(-6, 9, 28)), ground(site.Pick) },
-			Look = if calm then { ground(site.PickAim) } else { ground(V(-12, 14, -120)), ground(V(-4, 5, -20)), ground(site.PickAim) }, Grade = { Tint = WHITE, In = 0.3 } }, function()
+			Cam = if calm then { ground(site.Pick) } else { ground(V(-15, 6.4, 46)), ground(V(-5, 5.4, 28)), ground(site.Pick) },
+			Look = if calm then { ground(site.PickAim) } else { ground(V(-7, 9, -20)), ground(V(-3.4, 5, -6)), ground(site.PickAim) } }, function()
+			K.air(LAST)
 			smokes = true
 			WakeSets.Crater(true)
 			S.Wads0()
@@ -565,12 +581,11 @@ function M.New(x: Hands): any
 			end)
 		end, function(s, u, dt)
 			F.Body = nil
-			drift(dt)
 			embers(1 - smooth((u - 0.45) / 0.4))
 			smoulder(dt)
 			local k = fire.Glowing()
 			S.Heat(k)
-			blazeLight.Brightness = math.max(1.8 * k, 0.6 * (1 - smooth((u - 0.45) / 0.4)))
+			blazeLight.Brightness = math.max(3 * k, 1.2 * (1 - smooth((u - 0.45) / 0.4)))
 			F.Breath = 1 - 0.7 * smooth((u - 0.5) / 0.3)
 			if J then
 				for i = 1, n do
@@ -587,6 +602,8 @@ function M.New(x: Hands): any
 				x.pose(FallPoses.resolve, 0.5, smooth)
 				x.wings("idle")
 				x.face(mid, 0.5)
+			end }, { 0.45 * real, function()
+				K.far(ground(V(96, 150, -330)), ground(V(66, 4, -320)))
 			end }, { RISE, "ClothRush", { Volume = 0.25 } }, { RISE + 0.2, "CloudCrackle", { Volume = 0.35 } },
 		})
 	end
@@ -601,11 +618,9 @@ function M.New(x: Hands): any
 	local endsFrom = #beats
 	local endsAt = T0
 	if ending ~= 1 then
-		slow = FallEndings.Add(K, { ground = ground, site = site, fire = fire, blaze = blaze, blazeLight = blazeLight, drift = drift, burning = burning,
-			TOP = TOP, MIDDLE = MIDDLE, DAY = DAY, DIRT = DIRT, DUST = DUST, embers = embers, smoulder = smoulder, crash = crash, smoke = function(on: boolean)
+		slow = FallEndings.Add(K, { ground = ground, site = site, fire = fire, blaze = blaze, blazeLight = blazeLight, burning = burning, LAST = LAST,
+			TOP = TOP, MIDDLE = MIDDLE, DIRT = DIRT, DUST = DUST, embers = embers, smoulder = smoulder, crash = crash, smoke = function(on: boolean)
 				smokes = on
-			end, opensAt = function(seconds: number)
-				OPENS = seconds
 			end }, ending, quick)
 	elseif quick then
 		strikes(0.8)
@@ -634,7 +649,19 @@ function M.New(x: Hands): any
 		film:Step(dt)
 		local i = film:Shot()
 		if i ~= at then
+			if at == 0 and env.stage then
+				env.stage.Ground() -- its thick white lines of rushing air were the brightest thing in the dark: FallAir has finer ones
+			end
 			at = i
+			if shots[i].Lamp then
+				lamp, lampLight, lampB, lightB = lampB, lightB, lamp, lampLight
+				K.lamp = lamp
+			end
+			local ahead = shots[i + 1]
+			lightB.Brightness = if ahead and ahead.Lamp then 0.15 else 0.02
+			if ahead and ahead.Lamp then
+				lampB.CFrame = SP * CFrame.new(ahead.Lamp)
+			end
 			throws0()
 			beats[i].enter()
 		end
@@ -648,9 +675,10 @@ function M.New(x: Hands): any
 			F.Body = SP * CFrame.new(me.P) * me.R
 		end
 		lampK = if lampK < 0.02 then 0 else lampK * exp(-dt * 5)
-		lampLight.Brightness = math.max(2 * lampK, 1.4 * lampHold) -- a white pet and white hair have to keep their faces in it (2026-12-23: 5 burnt them out)
+		lampLight.Brightness = math.max(2 * lampK, 1.4 * lampHold, 0.02) -- a white pet and white hair have to keep their faces in it (2026-12-23: 5 burnt them out)
 		local cam = workspace.CurrentCamera
 		S.Step(dt, if cam then cam.CFrame else nil)
+		A.Step(d)
 		fire.Step(d)
 		keepBodies()
 		B.Step(d, if cam then SP:PointToObjectSpace(cam.CFrame.Position) else nil)
@@ -665,8 +693,8 @@ function M.New(x: Hands): any
 	function F.Settle()
 		film:Jump(film.Length)
 		toPlain()
-		leaving = math.max(leaving, OPENS + 2.4) -- drift goes on from here: the clouds are on their way already
-		S.Deck(9999)
+		A.Shot(LAST)
+		eyes(false)
 		sfx("GlideWind", { Stop = true, FadeOut = 0.35 }) -- loops whose own ends the jump passed over
 		sfx("FallWind", { Stop = true, FadeOut = 0.35 })
 		blazeLight.Brightness = 0
@@ -693,10 +721,9 @@ function M.New(x: Hands): any
 		S.Heat(0)
 		blazeLight.Brightness = 0
 	end
-	function F.Idle(dt: number) -- under the pick: the clouds drift off, the last smoke goes up, he gets his breath back
+	function F.Idle(dt: number) -- under the pick: the last smoke goes up, he gets his breath back
 		F.Breath = math.max(F.Breath - 0.1 * dt, 0)
-		S.Haze(dt)
-		drift(dt)
+		A.Step(dt)
 		smoulder(dt)
 		fire.Step(dt)
 		keepClouds()
@@ -706,7 +733,6 @@ function M.New(x: Hands): any
 	end
 	function F.Calm() -- the pick is made: no more smoke off the clouds, and the light is the reveal's from here
 		smokes = false
-		S.Haze(9)
 	end
 	local gone = false
 	function F.Destroy()
@@ -715,7 +741,9 @@ function M.New(x: Hands): any
 		end
 		gone = true
 		F.Leave()
+		eyes(false)
 		dropPets()
+		A.Destroy()
 		S.Destroy()
 		fire.Destroy()
 		B.Destroy()

@@ -106,10 +106,12 @@ function M.Add(K: any, G: any, C: any, quick: boolean): { any }?
 		local R0, R1 = 0.8, 0.5
 		local OFF = 0.3 -- the butterfly has seen it
 		local t0 = K.now()
-		beat("meadow", real, { Mm = 28, Hand = 0, Cam = ground(EYE), Look = ground(EYE + V(0, 7, -40)), Grade = G.DAY }, function()
+		beat("meadow", real, { Lamp = ground(EYE + V(-1.5, 2.6, -1)), Mm = 28, Hand = 0, Cam = ground(EYE), Look = ground(EYE + V(0, 7, -40)) }, function()
 			C.Guard()
-			G.burning() -- the section's own plain and light; he and the clouds burn
-			K.light(0.55)
+			G.burning() -- the section's own plain; he and the clouds burn
+			-- the star falls out of the storm's eye; the flower stands dark before it, with a bright edge
+			K.air({ Storm = 0.8, Eye = { -20, 24 }, Sun = { -24, 22 }, Shafts = { { ground(V(-150, 170, -400)), ground(V(-10, 0, -10)), 110, 0.5 } }, Mist = { { ground(V(-160, 6, -120)), ground(V(160, 6, -120)), 30, 0.8 }, { ground(V(-70, 3, -10)), ground(V(70, 3, -10)), 10, 0.5 } }, Near = "plain" })
+			K.light(0.4)
 			K.lamp.CFrame = SP * CFrame.new(ground(EYE + V(-1.5, 2.6, -1)))
 			x.gaze(nil)
 			lawn(0)
@@ -155,7 +157,7 @@ function M.Add(K: any, G: any, C: any, quick: boolean): { any }?
 						if i == 0 then
 							me.P, me.R = v + 2 * dir, CFrame.lookAt(Vector3.zero, dir) * CFrame.Angles(rad(-70), 0, 0)
 							G.blaze.CFrame = SP * CFrame.new(ground(BLOOM + V(-2, 5, -5)))
-							G.blazeLight.Brightness = 1.7 * w ^ 3
+							G.blazeLight.Brightness = 3 * w ^ 3
 							S.Heat(0.6 * w ^ 3)
 						else
 							K.cloud(i, v, CFrame.Angles(5 * s + i, 4 * s, 3 * s))
@@ -177,7 +179,7 @@ function M.Add(K: any, G: any, C: any, quick: boolean): { any }?
 			for i = 1, n do
 				local c = site.Clouds[i]
 				table.insert(list, { hits[i], function()
-					x.flash(0.2)
+					x.flash(0.1)
 					fire.Hit(ground(V(c.X, TOP, c.Z)), 0.9, DIRT)
 					table.insert(gusts, clock(t0))
 				end })
@@ -216,9 +218,10 @@ function M.Add(K: any, G: any, C: any, quick: boolean): { any }?
 		end, Look = function(): Vector3
 			local w = clamp(clock(t0) / real, 0, 1)
 			return SP * (lens(w) + (CFrame.Angles(0, YAW * smooth((w - TURN) / 0.4), 0) * CFrame.Angles(rad(up(w)), 0, 0)).LookVector * 30)
-		end, Grade = { Tint = WHITE, Contrast = 0.08, Saturation = 0.08, In = 0.02 } }
+		end }
 		beat("tumble", real, shot, function()
 			S.Wads0()
+			K.air(G.LAST) -- (from here to the pick the lens never cuts)
 			butterfly(nil, 0, 0)
 			if quick then
 				G.crash()
@@ -276,13 +279,13 @@ function M.Add(K: any, G: any, C: any, quick: boolean): { any }?
 				end
 			end
 		end
-		beat("hand", real, { Mm = { 35, 40 }, Hand = 0.12, Roll = { TILT, TILT - 3 }, Cam = { ground(LIE), ground(LIE + V(0.1, 0.05, -0.7)) }, Look = { ground(EDGE), ground(EDGE + V(-0.4, 0.2, 0)) }, Soft = 0.25, Focus = ground(V(3.6, RIM + 1, 24)) }, function()
+		beat("hand", real, { Lamp = ground(V(10, RIM + 3, 28)), Mm = { 35, 40 }, Hand = 0.12, Roll = { TILT, TILT - 3 }, Cam = { ground(LIE), ground(LIE + V(0.1, 0.05, -0.7)) }, Look = { ground(EDGE), ground(EDGE + V(-0.4, 0.2, 0)) }, Soft = 0.25, Focus = ground(V(3.6, RIM + 1, 24)) }, function()
 			G.smoke(true)
 			fire.Cut()
 			x.pose(live, 0.01)
 			x.wings("ride")
-			K.light(0.75)
-			K.lamp.CFrame = SP * CFrame.new(ground(V(6.9, RIM + 4.5, 29)))
+			K.light(0.5) -- on his face, from one side; behind him is the storm
+			K.lamp.CFrame = SP * CFrame.new(ground(V(10, RIM + 3, 28)))
 			for _, q in slabs do
 				C.Put(q.q, q.at)
 			end
@@ -332,7 +335,7 @@ function M.Add(K: any, G: any, C: any, quick: boolean): { any }?
 			local w = smooth(clock(t0) / (0.96 * real))
 			local a, b, c, d = LIE + V(0.1, 0.05, -0.7), V(10, 14, 38), V(7, 8, 23), site.Pick
 			return SP * ground(a * (1 - w) ^ 3 + b * (3 * w * (1 - w) ^ 2) + c * (3 * w * w * (1 - w)) + d * w ^ 3)
-		end, Look = { ground(EDGE + V(-0.4, 0.2, 0)), ground(V(2, 2.4, 16)), ground(V(0.4, 3.2, 5)), ground(site.PickAim) }, Grade = { Tint = WHITE, In = 0.3 } }, function()
+		end, Look = { ground(EDGE + V(-0.4, 0.2, 0)), ground(V(2, 2.4, 16)), ground(V(0.4, 3.2, 5)), ground(site.PickAim) } }, function()
 			p0, r0 = me.P, me.R
 			if quick then
 				G.smoke(true)
@@ -343,7 +346,7 @@ function M.Add(K: any, G: any, C: any, quick: boolean): { any }?
 			end)
 		end, function(s, u, dt)
 			C.Burn(dt, 0.7 * (1 - smooth((u - 0.35) / 0.4)))
-			K.light(0.75 * (1 - smooth(u / 0.7)))
+			K.light(0.5 * (1 - smooth(u / 0.7)))
 			if J then
 				for i = 1, n do
 					J.Shape(i, smooth((s - 0.05) / 0.3))
@@ -407,7 +410,6 @@ function M.Add(K: any, G: any, C: any, quick: boolean): { any }?
 		})
 	end
 
-	G.opensAt(if quick then 1.95 else 2.6)
 	meadow(if quick then 1.1 else 1.6)
 	local slow = K.now()
 	tumble(if quick then 0.85 else 1)

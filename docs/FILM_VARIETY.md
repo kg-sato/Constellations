@@ -26,6 +26,12 @@ each section a little shorter" (they stay as short as they are), "Use the salute
 else that makes us land like asteroids with pets?"): `FallOpenings` has the two ways into the fire, `FallEndings` the three landings. The rest
 of this section is how it was.**
 
+**Since 31 December the falls are lit and filmed like the pick and the bosses (owner: "Make sure that same type of cinematography aswell as lighting is applied to the cutscenes before it,
+starting from when you fall from the sky").** One weather: the pick's storm with its eye (`PickStage.NewSky`, `Light`, `Grade`, `Shade`) stands there from the first picture on. Every beat begins with
+`K.air{ Storm, Eye, Sun, ... }` (`Pets/FallAir`, its head is the manual): `Storm` goes from 0 (the section's evening) to 1 (exactly the pick's light), the eye stands behind whoever is looked at, the sun
+behind or beside him. The way in 3 (`dive`) is seen out of his own eyes; ending 2's dive looks back up at him. A new beat needs such a line, or it keeps the light of the one before; a lamp for his
+face stands ready a beat early (`Lamp = ` in the beat). The section's own sky no longer shows in the falls, its plain and colours do.
+
 Three fights exist; what comes before and after them is the same in all. New: three openings and three endings, put together so that no landing repeats the last
 one's opening, fight or ending. The first landing of all keeps today's opening ("Evening") and ending ("Backwards"). The pets are taken in the opening; the
 fight begins with the storm's hand closed round them; after the ending he, the crater and the three clouds lie where they lie today, for the pick.

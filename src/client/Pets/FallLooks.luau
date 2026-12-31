@@ -1,7 +1,7 @@
 --!strict
 -- FallLooks (2026-12-22, owner: "Add some variation for the reveal / fight scene as the player progresses"): how the fall film looks in
 -- each section. Its set and its clock are the same everywhere; these colours and what the storm throws are not.
---   calm    the clouds before the storm, and the haze between them;  sky = the film's own sky then (FallStage), else the section's
+--   calm    the clouds before the storm, and the light on them
 --   storm   its clouds;  deep = their shadow side;  pale = the same cloud in the light, behind whatever is dark
 --   rift    the light that breaks through it;  bolt = its lightning
 --   throw   what it throws: { a piece of tools/art/film_props.py, its size there, colours by turns, glow = the piece is light itself,
@@ -13,7 +13,7 @@ local WHITE = { Color3.new(1, 1, 1) }
 
 local LOOKS: { { [string]: any } } = {
 	{ -- 1 Breeze Valley: a gold evening, a sea-green thunderstorm with hail
-		calm = RGB(252, 210, 164), sky = "Solar", storm = RGB(66, 112, 136), deep = RGB(34, 62, 90), pale = RGB(156, 206, 204), rift = RGB(178, 232, 216), bolt = RGB(226, 255, 244),
+		calm = RGB(252, 210, 164), storm = RGB(66, 112, 136), deep = RGB(34, 62, 90), pale = RGB(156, 206, 204), rift = RGB(178, 232, 216), bolt = RGB(226, 255, 244),
 		throw = { "Hail", 1.5, WHITE },
 	},
 	{ -- 2 Rainbow Cloudlands: candy clouds, a plum storm, splinters of the rainbow
@@ -53,7 +53,7 @@ local LOOKS: { { [string]: any } } = {
 		throw = { "Shard", 1.4, { RGB(176, 110, 255), RGB(236, 120, 255) }, glow = true },
 	},
 	{ -- 11 Mount Olympus: a white-gold storm, drums of its columns
-		calm = RGB(255, 238, 208), sky = "Solar", storm = RGB(172, 148, 128), deep = RGB(108, 88, 92), pale = RGB(252, 232, 200), rift = RGB(255, 236, 178), bolt = RGB(255, 252, 230),
+		calm = RGB(255, 238, 208), storm = RGB(172, 148, 128), deep = RGB(108, 88, 92), pale = RGB(252, 232, 200), rift = RGB(255, 236, 178), bolt = RGB(255, 252, 230),
 		throw = { "Drum", 1.3, WHITE },
 	},
 	{ -- 12 Astral Pantheon: deep sea-green with a rose light, splinters of its glass

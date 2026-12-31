@@ -186,7 +186,7 @@ local function draw()
 
 	local hue, s, v = lit:ToHSV()
 	local warm = hue < 0.2 or hue > 0.9 -- a warm light has red shadows, not brown ones
-	local far, near = Color3.fromHSV(if warm then (hue - 0.045) % 1 else hue, math.min(1, s * (if warm then 1.1 else 1.35) + 0.06), v * (if warm then 1 else 0.95)), lit:Lerp(WHITE, 0.72)
+	local far, near = Color3.fromHSV(if warm then (hue - 0.045) % 1 else hue, math.min(1, s * (if warm then 1.1 else 1.35) + 0.06), v * (if warm then 1 else 0.95)), lit:Lerp(WHITE, 0.72 * math.clamp((v - 0.5) / 0.4, 0.3, 1)) -- white by day, as dark as the place in a storm (31 December 2026)
 	local middle, sun = Color3.fromHSV(if warm then (hue - 0.03) % 1 else hue, s * 0.72, math.min(1, v * 1.02)), lit:Lerp(RGB(255, 250, 230), 0.92)
 
 	-- the far wall: two torn halves, solid well past the middle once they have met. The tear runs aslant, the one way as they come

@@ -158,14 +158,13 @@ local function common(K: any, G: any): any
 		G.crash()
 		x.land = land
 	end
-	function C.Burn(dt: number, k: number) -- after it: smoke, embers (k = how much of them is left), the clouds on their way
-		G.drift(dt)
+	function C.Burn(dt: number, k: number) -- after it: smoke, embers (k = how much of them is left)
 		G.embers(k)
 		G.smoulder(dt)
 		local hot = fire.Glowing()
 		K.S.Heat(hot)
 		G.blaze.CFrame = SP * CFrame.new(G.ground(G.MIDDLE + V(0, 8, 2)))
-		G.blazeLight.Brightness = math.max(1.8 * hot, 0.6 * k)
+		G.blazeLight.Brightness = math.max(4 * hot, 1.2 * k)
 	end
 	function C.Home() -- on his spot, on his feet: the pick's own man from here on
 		x.land()
@@ -247,41 +246,41 @@ local function headFirst(K: any, G: any, C: any, quick: boolean): { any }?
 		end
 	end
 
-	-- a. with him, at his shoulder: he goes down after them like an arrow, the plain comes up, the three clouds are nearer and nearer. His hand
-	-- is on the first one when the lightning goes between
-	local BESIDE = { { 0.5, -1, 0 }, { -8, 5, 15 }, { 10, 1, 22 } } -- right of the first one's way, over it, ahead of it
+	-- a. the lens falls with the three clouds and looks back up: out of the storm's eye he comes down after them like an arrow, nearer and nearer (31 December; from
+	-- his shoulder one saw a bare plain). His hand is on the first one when the lightning goes between
+	local BESIDE = { { 1.6, -2.4, 0 }, { -11, 4, -5 }, { 11.5, -3, -10 } } -- right of the first one's way, over it, ahead of it
 	local function bolt(v: Vector3, a: Vector3, b: Vector3, width: number) -- from v + a to v + b, across the picture
 		K.strike(1)
 		S.Bolt(v + a, v + b, width)
-		x.flash(0.3)
+		x.flash(0.1)
 	end
 	local function dive(real: number)
 		local from = at(290, 0, 176)
 		local HIT = 0.74 * real
-		local wide, back = 0, 0
-		local function by(a: number, b: number, c: number, lag: number?): () -> Vector3
+		local wide, back, gap = 0, 0, 30
+		local function by(a: number, b: number, c: number, lag: number?): () -> Vector3 -- a = ahead of the first cloud
 			return function(): Vector3
-				return SP * (me.P + DOWN * (a - back * (lag or 0)) + R * b + OVER * c)
+				return SP * (me.P + DOWN * (gap + a + back * (lag or 0)) + R * b + OVER * c)
 			end
 		end
-		beat("dive", real, { Mm = { 24, 30 }, Hand = 0.9, Roll = { -12, 7 }, Cam = { by(-11, 7, 1.5, 1), by(-6.5, 5.6, 0.6, 1) }, Look = { by(20, -3, 1), by(13, -2, 1.5) }, Grade = G.DAY }, function()
+		beat("dive", real, { Lamp = from + DOWN * 34 + R * 9 + OVER * 2, Mm = { 24, 30 }, Hand = 0.9, Roll = { -12, 7 }, Cam = { by(15, 5, -3, 1), by(12, 5.5, -2.4, 1) }, Look = { by(-6, 0, 0.6), by(-6, 0.4, 0.6) } }, function()
 			C.Guard()
 			G.burning() -- the plain; the clouds without their shapes
+			K.air({ Storm = 0.8, Eye = { -147, 64 }, Sun = { -120, 50 }, Shafts = { { from - DOWN * 170 + R * 30, from + DOWN * 60 + R * 12, 90, 0.5 } }, Near = "fall" })
 			x.pose(DIVE, 0.02)
 			F.Flail = 0.12
 			F.Wind = 190
-			K.light(0.45)
+			K.light(0.4)
 		end, function(s, u, dt)
-			G.drift(dt)
 			me.P = from + DOWN * SPEED * s
 			local off = math.max(s - HIT, 0)
-			back = 34 * off -- the blow: the lens falls behind him, he is seen turning over
+			back = 26 * off -- the blow: the lens falls away from him, he is seen turning over
 			me.R = PRONE * CFrame.Angles(0, 0.16 * sin(5 * s) - 5 * off, 0) * CFrame.Angles(4 * off, 0, 0)
-			K.lamp.CFrame = SP * CFrame.new(me.P + DOWN * 3 + R * 6 + OVER * 4)
-			local gap = 30 - 25.2 * smooth(s / (0.55 * real))
+			gap = 30 - 25.2 * smooth(s / (0.55 * real))
+			K.lamp.CFrame = SP * CFrame.new(me.P + DOWN * (gap + 4) + R * 9 + OVER * 2)
 			for i = 1, n do
 				local q = BESIDE[i]
-				local v = me.P + DOWN * (gap + q[3] + (if i == 1 then 150 * off else 30 * off)) + R * (q[1] + (if i == 1 then -34 * off else 0)) + OVER * q[2]
+				local v = me.P + DOWN * (gap + q[3] + (if i == 1 then 150 * off else 30 * off)) + R * (q[1] + (if i == 1 then 0.1 * (gap - 4.8) - 34 * off else 0)) + OVER * (q[2] - (if i == 1 then 0.12 * (gap - 4.8) else 0)) -- (he is seen past the first one)
 				if i > 1 or gap > 8 then
 					v += V(sin(3 * s + 2 * i), sin(4 * s + i), cos(3.4 * s + i)) * 0.8
 				end
@@ -353,25 +352,27 @@ local function headFirst(K: any, G: any, C: any, quick: boolean): { any }?
 		local owed, no = 0, 0
 		local live, seat = table.clone(SKIM), table.clone(STARS)
 		seat.Neck = V(20) * DEG
-		beat("skip", real, { Mm = { 24, 30 }, Hand = 0.7, Roll = { 7, -4 }, Cam = function(): Vector3
+		local d0, h0 = course(from)
+		beat("skip", real, { Lamp = at(d0, -8, stand + h0 + 3) + D * 6, Mm = { 24, 30 }, Hand = 0.7, Roll = { 7, -4 }, Cam = function(): Vector3
 			local t = clock(t0) + from
-			return SP * at(course(t) - 25 + 11 * smooth((t - 0.6) / 1.3), 8.4 - 1.6 * smooth(t / 2.3), 2.3 + 0.9 * smooth((t - 0.7) / 0.5))
+			return SP * at(course(t) - 25 + 11 * smooth((t - 0.6) / 1.3), 8.4 - 1.6 * smooth(t / 2.3), 1.5 + 0.7 * smooth((t - 0.7) / 0.5))
 		end, Look = function(): Vector3
 			local d, h = course(clock(t0) + from)
-			return SP * at(d + 2, 0, 2.6 + h * 0.8)
-		end, Grade = G.DAY }, function()
+			return SP * at(d + 2, 0, 3.6 + h * 0.8)
+		end }, function()
 			if quick then -- it begins here
 				C.Guard()
 				G.burning()
 			end
 			B.Cut(true)
 			S.Bolts0()
-			G.opensAt(-20) -- the clouds they fell out of are gone from here on: seen from below, their straight edge cut the sky's towers off
+			-- the lens looks back the way he came: the storm's eye stands behind him, what he throws up is bright at its edges
+			K.air({ Storm = 0.88, Eye = { -147, 17 }, Sun = { -138, 19 }, Shafts = { { at(420, 90, 150), at(90, 10, -4), 90, 0.55 } }, Mist = { { at(210, -160, 6), at(210, 160, 6), 26, 0.8 }, { at(120, -90, 3), at(120, 90, 3), 12, 0.5 } }, Near = "plain" })
 			F.Wind = 0
 			if x.env.stage then
 				x.env.stage.Ground()
 			end
-			K.light(0.6)
+			K.light(0.4)
 			for i = 1, n do
 				C.Hide(i)
 			end
@@ -380,13 +381,12 @@ local function headFirst(K: any, G: any, C: any, quick: boolean): { any }?
 			x.wings(if quick then "flare" else "ride")
 			F.Flail = if quick then 0.35 else 0.2
 		end, function(s, u, dt)
-			G.drift(dt)
 			local t = s + from
 			local d, h = course(t)
 			me.P = at(d, 0, stand + h)
 			me.R = turned(t) * CFrame.Angles(rad(-128 * (1 - smooth((t - 0.16) / 0.4))), 0, 0)
 			live.Root = V(32 + 10 * sin(9 * t), 0, 9 * sin(7 * t)) * DEG
-			K.lamp.CFrame = SP * CFrame.new(me.P + D * 7 + R * 4 + UP * 3)
+			K.lamp.CFrame = SP * CFrame.new(me.P + D * 6 - R * 8 + UP * 3)
 			furrow(d)
 			if t > TOUCH[4][1] then -- the ploughing: dirt off both sides of him
 				owed += dt * 46
@@ -444,18 +444,19 @@ local function headFirst(K: any, G: any, C: any, quick: boolean): { any }?
 	local function crash(real: number)
 		local PEAK, UPS = 60, 0.4
 		local t0 = K.now()
-		beat("crash", real, { Mm = { 26, 24 }, Hand = 0.7, Roll = { 10, -9 }, Ease = "Out", Cam = { ground(V(-3, PEAK + 6, 14)), ground(V(-3.6, PEAK + 9.5, 12.5)) }, Look = function(): Vector3
+		beat("crash", real, { Lamp = ground(site.Player + V(7, TOP + stand + 5, 4)), Mm = { 26, 24 }, Hand = 0.7, Roll = { 10, -9 }, Ease = "Out", Cam = { ground(V(-3, PEAK + 6, 14)), ground(V(-3.6, PEAK + 9.5, 12.5)) }, Look = function(): Vector3
 			return SP * me.P:Lerp(ground(V(-1, 0, 4)), 0.17 - 0.12 * smooth(clock(t0) / 0.5))
-		end, Grade = { Tint = WHITE, Contrast = 0.08, Saturation = 0.1, In = 0.02 } }, function()
+		end }, function()
 			S.Wads0()
 			C.Blow()
+			K.air({ Storm = 0.94, Eye = { 0, 60 }, Sun = { 100, 30 }, Near = "fall", Tint = WHITE }) -- he hangs dark before the fire he comes out of
 			x.gaze(function(): Vector3?
 				return SP * ground(V(-3.4, PEAK + 9.5, 13))
 			end)
 			x.pose(FLUNG, 0.05, out)
 			x.wings("flare")
 			F.Flail = 0.7
-			K.light(0.7)
+			K.light(0.45)
 			for _, q in marks do -- the furrow's end was where the crater is now
 				if q.d < 24 then
 					C.Put(q.q)
@@ -465,7 +466,7 @@ local function headFirst(K: any, G: any, C: any, quick: boolean): { any }?
 			C.Burn(dt, 1 - 0.4 * smooth(s / 1.6))
 			me.P = ground(site.Player + V(0.8 * s, TOP + stand + (PEAK - TOP - stand) * (1 - (1 - s / UPS) ^ 2), 3.6 * s))
 			me.R = CFrame.Angles(0, PI - 0.5 + 1.6 * s, 0) * CFrame.Angles(rad(72) + 0.3 * sin(5 * s), 0, 0)
-			K.lamp.CFrame = SP * CFrame.new(me.P + V(1, 6, 5))
+			K.lamp.CFrame = SP * CFrame.new(me.P + V(7, 5, 4))
 			dizzy(1 + s, 0)
 			for i = 1, n do
 				local c = site.Clouds[i]
@@ -485,16 +486,17 @@ local function headFirst(K: any, G: any, C: any, quick: boolean): { any }?
 		local live = table.clone(STARS)
 		local seat, stands = CFrame.lookAt(Vector3.zero, V(2.1, 0, 6.9)), CFrame.lookAt(Vector3.zero, V(MID.X - site.Player.X, 0, MID.Z - site.Player.Z))
 		local home = false
-		beat("rest", real, { Mm = { 32, 12 / math.tan(rad(site.Fov) / 2) }, Hand = 0, Ease = "InOut", Cam = { ground(V(-2.2, 2.4, 14.8)), ground(V(-1.2, 2.8, 15.8)), ground(site.Pick) }, Look = { ground(V(-3.9, 2.5, 7.5)), ground(V(-1.8, 3.4, 5)), ground(site.PickAim) }, Grade = { Tint = WHITE, In = 0.3 } }, function()
+		beat("rest", real, { Lamp = ground(site.Player + V(8, 4, 5)), Mm = { 32, 12 / math.tan(rad(site.Fov) / 2) }, Hand = 0, Ease = "InOut", Cam = { ground(V(-2.2, 2.4, 14.8)), ground(V(-1.2, 2.8, 15.8)), ground(site.Pick) }, Look = { ground(V(-3.9, 2.5, 7.5)), ground(V(-1.8, 3.4, 5)), ground(site.PickAim) } }, function()
 			G.smoke(true)
 			fire.Cut()
+			K.air(G.LAST)
 			x.pose(live, 0.04)
 			x.wings("ride")
 			x.gaze(function(): Vector3?
 				return SP * ground(V(-2, 3.4, 15))
 			end)
 			F.Flail = 0.1
-			K.light(0.6)
+			K.light(0.5)
 		end, function(s, u, dt)
 			C.Burn(dt, 0.6 * (1 - smooth((u - 0.4) / 0.4)))
 			if J then
@@ -503,8 +505,8 @@ local function headFirst(K: any, G: any, C: any, quick: boolean): { any }?
 				end
 			end
 			F.Breath = 1 - 0.7 * smooth((u - 0.6) / 0.3)
-			K.light(0.6 * (1 - smooth((u - 0.7) / 0.3)))
-			K.lamp.CFrame = SP * CFrame.new(ground(site.Player + V(3, 5, 7)))
+			K.light(0.5 * (1 - smooth((u - 0.7) / 0.3)))
+			K.lamp.CFrame = SP * CFrame.new(ground(site.Player + V(8, 4, 5)))
 			if home then
 				F.Body = nil
 			else
@@ -537,7 +539,6 @@ local function headFirst(K: any, G: any, C: any, quick: boolean): { any }?
 		})
 	end
 
-	G.opensAt(if quick then 1.3 else 3.8)
 	if quick then
 		skip(CUT - 1)
 	else

@@ -5,7 +5,7 @@
 -- white over yellow and orange to thin smoke, swell and drift apart: the tail is made by the flight itself. A blow on the ground has its
 -- layers one after the other: a body of light, a ball of fire that turns to smoke, a ring of light and then of dust that rolls over
 -- the ground, clods that fall back, bounce and lie, sparks, a column of smoke that stands for seconds, cracks that glow and cool.
--- The player burns gold, the pets' clouds violet. A soft light stands behind each of them, sparks stream off it.
+-- The player burns gold, the pets' clouds violet. A soft light stands behind each of them and falls on what is near, sparks stream off it.
 -- The pieces are tools/art/film_props.py's, the flying ones Pets/BlockFx's; nothing is drawn without them.
 --   New(space, n, calm, B) -> T       n = how many burn beside the player, B = a BlockFx
 --   T.Rocks                           how many rocks there are
@@ -64,7 +64,7 @@ local CRACKS = { { 35.1, -1.7, 16.3, -0.11 }, { 29.9, 12.9, 12.0, 0.31 }, { 23.2
 M.FIRE, M.SPARK, M.VIOLET = FIRE, SPARK, VIOLET
 
 type Fire = { puffs: { any }, on: boolean, v: Vector3, last: Vector3?, dir: Vector3, size: number, k: number, owed: number, rate: number, shell: { any }, of: Family,
-	host: Part?, glow: BillboardGui?, sparks: ParticleEmitter? }
+	host: Part?, glow: BillboardGui?, sparks: ParticleEmitter?, lamp: PointLight? }
 
 function M.New(space: CFrame, n: number, calm: boolean, B: any): any
 	local folder = Instance.new("Folder")
@@ -85,7 +85,7 @@ function M.New(space: CFrame, n: number, calm: boolean, B: any): any
 		return { p = p, w = src.Size.X, size = src.Size, off = off }
 	end
 	local function fire(count: number, rate: number, of: Family): Fire
-		local f: Fire = { puffs = {}, on = false, v = Vector3.zero, last = nil, dir = -Vector3.yAxis, size = 1, k = 1, owed = 0, rate = if calm then 0.5 * rate else rate, shell = {}, of = of, host = nil, glow = nil, sparks = nil }
+		local f: Fire = { puffs = {}, on = false, v = Vector3.zero, last = nil, dir = -Vector3.yAxis, size = 1, k = 1, owed = 0, rate = if calm then 0.5 * rate else rate, shell = {}, of = of, host = nil, glow = nil, sparks = nil, lamp = nil }
 		for i = 1, count do
 			table.insert(f.puffs, B.Wisp())
 		end
@@ -109,7 +109,10 @@ function M.New(space: CFrame, n: number, calm: boolean, B: any): any
 		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 0) })
 		e.EmissionDirection = Enum.NormalId.Top
 		e.Parent = host
-		f.host, f.glow, f.sparks = host, g, e
+		-- its fire is the second light of these pictures (31 December); there from the start, for one switched on this far from the hub takes seconds to come
+		local l = Instance.new("PointLight")
+		l.Color, l.Range, l.Brightness, l.Shadows, l.Parent = f.of.soft[2], 46, 0.02, false, host
+		f.host, f.glow, f.sparks, f.lamp = host, g, e, l
 		bodies[i] = f
 	end
 	local rocks: { Fire } = {}
@@ -141,6 +144,9 @@ function M.New(space: CFrame, n: number, calm: boolean, B: any): any
 			host.CFrame = space * CFrame.fromMatrix(v, side, up)
 			g.Size, g.StudsOffset = UDim2.fromScale(22 * size * k, 22 * size * k), Vector3.new(0, 0, -4 * size) -- behind its blocks, never over them
 			g.Enabled, e.Enabled = k > 0.05, k > 0.05
+			if f.lamp then
+				f.lamp.Brightness = 0.02 + 2.6 * k * math.min(size / 1.5, 1) ^ 3 * (0.85 + 0.15 * math.sin(23 * clock + 9 * seed)) -- (it flickers; an ember lights next to nothing)
+			end
 		end
 	end
 	function T.Body(i: number, v: Vector3, dir: Vector3, size: number, k: number?)
@@ -248,6 +254,9 @@ function M.New(space: CFrame, n: number, calm: boolean, B: any): any
 			end
 			if f.glow and f.sparks then
 				f.glow.Enabled, f.sparks.Enabled = false, false
+				if f.lamp then
+					f.lamp.Brightness = 0.02
+				end
 			end
 		end
 	end
