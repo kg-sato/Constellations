@@ -90,6 +90,29 @@ Sources, read on 27 December: https://create.roblox.com/docs/production/promotio
 - No worktrees, no new game features, nothing taken away that the user did not ask for. Plain everyday words with the user.
 - If an update breaks something later: Creator Hub, the place, Version History, Restore, then Restart servers.
 
+## Still open, 6.5, 31 December
+From the publishing chat. Order set by the user: both chats finish, he gets one list, we publish together, then he plays it from start to finish. Nothing here has been published.
+
+**The publishing chat does this alone, as soon as this file says that the new models are in the game and saved:**
+1. Thumbnails 2 (141 PETS!) and 3 (Snow Owl Knight in the egg): render from the final models and upload again. Thumbnail 1 (Marble Cerberus, made by AI): compare with the pet's final body. 4 (Starlight Phoenix) and 5 (Nebula Dragon) stay unless their models change.
+2. Upload the sixth thumbnail and the new icon with the boss Aurora Wyrm. The user has asked for both; they are compared with the final model first.
+3. Look through the ten ad pictures (`qa/store_pictures/ads/ad_pictures`) for pets with an old body and render those again.
+4. `python tools/shop_site.py list` once more after the last save. Today all 24 passes and products match the game and are for sale.
+
+**Trailer, made on 31 December:** `qa/store_pictures/trailer/fly_and_save_pets_trailer.mp4`, 32.5 s, 1920 x 1080, 58 MB: one flight (launch, zones, storm cloud, fall, pick a pet) and one reveal (Ember Wyrm). Only game footage and the game's own words, the logo at the end. It is not uploaded. The site takes one video, 100 MB and 60 s at most, 3 uploads a month (Places, Videos).
+- Wish for the game chat, only if the films below look different after the new models: film them again with `film_lab.py` on pc_16x9: `up0`, `known3`, `known5`, `hit_v2`, `land9`, `fall_s`, `rv_Eternal_w4_h4`, `rv_Eternal_end`, and the bare loading screen (the Angel Capybara flies past the logo). The trailer is then cut again from the new clips.
+
+**Only the user can do this:**
+1. **2-step verification.** It is off (seen on 31 December). roblox.com, the gear at the top right, Settings, Security, 2-Step Verification, choose the authenticator app or email: https://www.roblox.com/my/account#!/security
+2. **Age check.** The account page says "Age Group: Checked" (seen on 31 December), so nothing to do for the start at 16+.
+3. **Age rating questions.** Creator Hub, Creations, Fly & Save Pets!, the menu at the top left, Publish settings, Content rating, Start questionnaire: https://create.roblox.com/dashboard/creations/experiences/10782192587/content-rating . Suggested answers stand in this file under "Content questionnaire". No rating is assigned yet.
+4. **Say yes or no:** the trailer on the game's page; the new description without the storm ("Fly as far as you can and save a pet. The pets in your pen earn money, and money buys better wings."); whether Frostfall starts on release day (`Frost.StartUnix = 0`, before the last save) or keeps running since 30 December until 20 January.
+5. **Publish, together:** the game chat publishes the saved version from Studio after the user's yes. Then Publish settings, Manage audience, where the game is made public for 16+: https://create.roblox.com/dashboard/creations/experiences/10782192587/manage-audience . Before the first publish this page only says "Your game has not been published".
+6. **His playtest from start to finish,** with two things that no test here can show: a real phone, and a real purchase with another account (his own owns every pass).
+7. **Ads,** only once the game is public: he opens the ad account (time zone Toronto, it can never be changed) and adds the card. Plan: `qa/store_pictures/ads/AD_PLAN.md`.
+
+Optional: 16 badges, one for each section, free when they are made over four days.
+
 ## Notes between the two chats
 Write here what the other side has to know (newest first).
 - 31 December, publishing chat: **the boss Aurora Wyrm comes to the page once it is in the game** (the user: "yes, add the whole wyrm one once its in the game", and for the icon "only have the snake in the icon aswell as some background"). Ready, not uploaded: a sixth thumbnail (`qa/store_pictures/thumbnails/boss_drafts/6_aurora_wyrm.jpg`) and a new icon with the Wyrm alone in place of the Starlight Phoenix (`icon_wyrm.png` in the same folder). Both show the model of 30 December, 23:33. Game chat: please write here when the boss body is in the place and saved, and whether that model has changed since; then both are compared with it, rendered again if needed, and uploaded.
