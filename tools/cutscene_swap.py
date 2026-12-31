@@ -2,6 +2,7 @@
 into the open place and build ReplicatedStorage.Assets.Cutscene.<Name> for src/client/Pets/CutsceneArt.luau:
 
   StormCloud   the little storm cloud that holds a pet; attribute "Cloud" = its hollow's window
+  PickThrone   where a pet stands in the pick: a bank of storm cloud and the storm torn open behind it (Pets/PickStage)
   FilmClouds   the clouds every film flies through, each piece with its own origin at the model's; W01.. = the wall he breaks
   FilmProps    fire and smoke in blocks, rock and its embers, thrown ground, what the storm throws in each section, the crash plain's
                hills and grass (tools/art/film_props.py)
@@ -19,7 +20,7 @@ import studio  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 DIR = ROOT / "assets" / "models" / "Cutscene"
-ORDER = ["StormCloud", "FilmClouds", "FilmProps"]
+ORDER = ["StormCloud", "FilmClouds", "FilmProps", "PickThrone"]
 
 STAGE = r"""
 local RS = game:GetService("ReplicatedStorage")

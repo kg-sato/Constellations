@@ -29,7 +29,7 @@ for _, n in { 'Screens', 'RevealUI' } do
   table.insert(out, n .. ' ' .. #bad .. (bad[1] and (' first: ' .. bad[1]) or ''))
 end
 return 'VALIDATE ' .. table.concat(out, ' | ')"""
-ERR = re.compile(r"error|Stack Begin|attempt to|infinite yield", re.I)
+ERR = re.compile(r"error|Stack Begin|^\W*Script '|attempt to|infinite yield", re.I)
 
 
 def attr(name, value):

@@ -68,7 +68,7 @@ What every film looks like in one line each: docs/FILM_LEDGER.md, to read before
 - what a join opens, one after the other: HUDController.Start; the present of a new day first (`today`, State.DailyDue holds all else back), then the welcome and the offers
 - Workshop films, in the middle of a training visit: Cine/WorkshopFilm (three versions, two for the station's next look), WorkshopBeat (which one plays).
   TrainingClient asks for one only when the lowest of the three levels has risen (TunnelRules.Lowest); tools/workshop_film.py. The Sky Tree's only film, walking up to it: Cine/TreeFilm; tools/tree_film.py
-- the fall and the pick: Pets/FallFilm, FallStage, Meteors (everything that burns), BlockFx (its bursts), FallOpenings (two ways into the fire), FallEndings (three landings), FallLooks (colours per section), FallPoses, WakeReveal, WakeSets, CutsceneArt (hands out the
+- the fall and the pick: Pets/FallFilm, FallStage, Meteors (everything that burns), BlockFx (its bursts), FallOpenings (two ways into the fire), FallEndings (three landings), FallLooks (colours per section), FallPoses, WakeReveal, WakeSets, PickStage (the pick), CutsceneArt (hands out the
   models); tools/film_lab.py (open<n>, end<n>, fall_s). 13 s whole, 3 s every day; a click skips it from a player's second landing on, the first plays whole. The pet reveal: Pets/RevealFilm (its header is the manual) and one world per tier in
   Pets/RevealWorlds; tools/reveal_film.py. Two or more pets: after the first one's film he rubs his eyes, and all of them stand in a row, each with its
   card (Pets/AllOfThem, UI/PetCard.Small; cases `:row-3`, `:only`)

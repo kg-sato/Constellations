@@ -19,8 +19,10 @@ The entrance of a boss (Cine/SetsBoss, BossStage, BossWays; a sample in the plac
 known2 .. known16 = flying into a section he has been in before (no film: only the gate, its sound and the new sky; 4.5 s).
 greet = the whole way home after a pet reveal (Pets/WakeReveal has its time line; 3.0 s at most): the leave, the clouds, the homecoming, the stick;
 from the reveal's last pictures on. It prints the seconds from the reveal's end to the stick. With _v<n> (the leave: Pets/GreetWays), _h<n> (the
-homecoming), _z<section>, _Huge, _MoonRabbit, _b (a new best distance), _new (the section's card in the hub), _r, _k (a click ends the reveal), _q (a click in
+homecoming), _z<section>, _Huge, _Golden, _MoonRabbit (_SunScarab: a boss, with its entrance), _b (a new best distance), _new (the section's card in the hub), _r, _k (a click ends the reveal), _q (a click in
 the leave); _all = he saved all three, who stand in a row after the reveal (Pets/AllOfThem), _back = he buys the other two back in the hub.
+pick = the pick (Pets/PickStage, from disk): the fall's end, the way to the three pets, a look at two of them, the pick, the reveal's first second. With _z<section>, _r, _k (the
+fall skipped), _l (lucky: a new section, the long way in), _first, _two, _all, _god (the Olympus Potion), _wait (nobody picks for 16 s), _test (three pets of all shapes).
 cover, with _v1 to _v4 = the block clouds that close and open (UI/CloudCover, straight from disk, beside the running one).
 bag and bag3 (three pets), with _v1 to _v4 = a saved pet's way into the Pets button (UI/PetToBag, from disk).
 hit, with _v1 to _v3 = into a storm cloud, and how it throws him about (Cine/MomentsFilm; no film, 5.2 s, the hit at about 3.5).
@@ -174,13 +176,16 @@ def reveal_of(name):
 WS = {"set": (5, 2, None), "grow2": (3, 1, 2), "grow3": (6, 2, 3), "grow4": (9, 3, 4), "grow5": (12, 4, 5)}  # the level of all three, the pen's look, the look it grows into
 
 
+MUTS = ("Golden", "Emerald", "Ruby", "Diamond", "Rainbow", "Cosmic", "Solar", "Storm", "Eclipse")
+
+
 def greet_of(name):
     """(section, size, species, the letters after it)"""
     if not re.match(r"greet(_|$)", name):
         return None
     parts = re.sub(r"_v\d", "", name).split("_")[1:]
     z = next((int(x[1:]) for x in parts if re.fullmatch(r"z\d+", x)), 3)
-    return z, next((x for x in parts if x in SIZES), "Normal"), next((x for x in parts if len(x) > 4 and x not in SIZES), "CloudPuppy"), parts
+    return z, next((x for x in parts if x in SIZES), "Normal"), next((x for x in parts if len(x) > 4 and x not in SIZES and x not in MUTS), "CloudPuppy"), parts
 
 
 def flight_of(name):
@@ -200,6 +205,8 @@ def case_of(name):
         return {"Flight": flight_of(name)}
     if greet_of(name):
         return {"Greet": greet_of(name)}
+    if pick_of(name):
+        return {"Pick": pick_of(name)[0]}
     if reveal_of(name):
         return {"Reveal": name}
     if land_of(name):
@@ -209,7 +216,7 @@ def case_of(name):
     m = re.fullmatch(r"(\d+)(_[srk])?", name)
     if m:
         return {"Kind": "Wings", "Data": {"Tier": int(m[1]), "Short": m[2] == "_s"}}
-    m = re.fullmatch(r"(.+?)_([A-Z][A-Za-z]+(?:-[A-Z][A-Za-z]+)*)", name)
+    m = re.fullmatch(r"(.+?)_([A-Z][A-Za-z]+(?:-[A-Z][A-Za-z]+)*)(?:_[rk])?", name)
     if m and C.CASES.get(m[1]):  # other creatures in its pets' places
         rarity = dict(re.findall(r'Id = "(\w+)", Name = "[^"]*", Rarity = "(\w+)"', (ROOT / "src/shared/Config/PetsConfig.luau").read_text(encoding="utf-8")))
         case, left = json.loads(json.dumps(C.CASES[m[1]])), m[2].split("-")
@@ -420,13 +427,15 @@ def play_greet(name, st):
     z, size, species, more = greet_of(name)
     lawn()
     run = f"greet{random.randrange(10 ** 6)}"
-    clouds = [CLOUDS[0], (species, "Rare", 3, 64), CLOUDS[2]]
+    rarity = re.search(rf'Id = "{species}", Name = "[^"]*", Rarity = "(\w+)"', (ROOT / "src/shared/Config/PetsConfig.luau").read_text(encoding="utf-8"))
+    tier = {"Ascended": 14, "Primordial": 15}  # a boss (Cine/BossFilm) comes in its true rarity: its entrance follows here
+    clouds = [CLOUDS[0], (species, rarity[1], tier[rarity[1]], 64) if rarity and rarity[1] in tier else (species, "Rare", 3, 64), CLOUDS[2]]
     offer = landing_json(run, 5, 60, clouds).replace('"ZoneId": 1', f'"ZoneId": {z}').replace('"PrevBest": 1500', '"PrevBest": %d' % (1500 if "b" in more else 9000))
     if "new" in more:
         offer = offer.replace('"Breakthrough": null', '"Breakthrough": {"ZoneId": %d, "Pedestals": 1}' % z)
     home = next((x[1:] for x in more if re.fullmatch(r"h\d", x)), "nil")
     every = "all" in more
-    pets = [{"Saved": every or i == 1, "Uid": "qa" if every or i == 1 else "", "SpeciesId": sp, "Rarity": rar, "SizeTier": size if i == 1 else "Normal", "Scale": SCALES.get(size, 1) if i == 1 else 1, "MutMod": "None",
+    pets = [{"Saved": every or i == 1, "Uid": "qa" if every or i == 1 else "", "SpeciesId": sp, "Rarity": rar, "SizeTier": size if i == 1 else "Normal", "Scale": SCALES.get(size, 1) if i == 1 else 1, "MutMod": next((x for x in more if x in MUTS), "None") if i == 1 else "None",
              "IsNew": True, "OneIn": n} for i, (sp, rar, _, n) in enumerate(clouds)]
     result = json.dumps({"Phase": "Result", "RunId": run, "Saved": [1, 2, 3] if every else [2], "How": "SaveAll" if every else "Pick", "NewIds": [], "Pets": pets})
     called = json.dumps({"Phase": "Result", "RunId": run, "Saved": [1, 3], "How": "CallBack", "CalledBack": True, "NewIds": [], "Pets": pets}) if "back" in more else None
@@ -470,6 +479,55 @@ def play_greet(name, st):
     clip = OUT / f"{ARGS[0]}_{DEV}_{name}.mp4"
     shutil.copyfile(m[1].replace("\\\\", "\\"), clip)
     return [str(clip), "[" + " ".join(f"{b:.2f}" for _, b in shots) + "]", str(clip.with_suffix(".jpg"))]
+
+
+def pick_of(name):
+    """(section, the letters after it)"""
+    return (lambda parts: (next((int(x[1:]) for x in parts if re.fullmatch(r"z\d+", x)), 1), parts))(name.split("_")[1:]) if re.match(r"pick(_|$)", name) else None
+
+
+def play_pick(name, st):
+    """an everyday landing from its fire on: the fall's end, the lens leaves him, the three on their thrones, a look at two of them, the pick, the reveal's first second"""
+    z, more = pick_of(name)
+    lawn()
+    run = f"pick{random.randrange(10 ** 6)}"
+    clouds = [("SkyChick", "Common", 1, 9.5), ("StormDragon", "Legendary", 5, 900), ("CloudPuppy", "Rare", 3, 64)] if "test" in more else clouds_of(z)
+    offer = landing_json(run, 2 if "l" in more else 1 if "first" in more else 5, 60, clouds).replace('"ZoneId": 1', f'"ZoneId": {z}').replace('"MaxPicks": 1', '"MaxPicks": %d' % (3 if "all" in more else 2 if "two" in more else 1))
+    if "god" in more:
+        offer = offer.replace('{"Slot": 2,', '{"Slot": 2, "God": true,')
+    if "l" in more:
+        offer = offer.replace('"Breakthrough": null', '"Breakthrough": {"ZoneId": %d, "Pedestals": 1}' % z)
+    got = [1, 2, 3] if "all" in more else [2, 3] if "two" in more else [2]
+    pets = [{"Saved": i + 1 in got, "Uid": "qa" if i + 1 in got else "", "SpeciesId": sp, "Rarity": rar, "SizeTier": "Normal", "Scale": 1, "MutMod": "None", "IsNew": True, "OneIn": n} for i, (sp, rar, _, n) in enumerate(clouds)]
+    result = json.dumps({"Phase": "Result", "RunId": run, "Saved": got, "How": "Pick", "NewIds": [], "Pets": pets})
+    until = lambda mark, cap: f"do local t = os.clock() while os.clock() - t < {cap} and not string.find(' ' .. tostring(p:GetAttribute('QARevealMarks')), ' {mark}=', 1, true) do task.wait(0.03) end end "
+    tap = lambda what: f"p:SetAttribute('QARescueTap', '') p:SetAttribute('QARescueTap', '{what}') "
+    review_play.front()
+    studio.call("video_capture", {"is_start": True, "datamodel_type": "Client"})
+    studio.run(C.PERF, "Client")
+    hover = "task.wait(2.6) " + tap("hover:1") + "task.wait(1.3) " + tap("hover:3") + "task.wait(1.3) " + tap("hover:0") + "task.wait(0.9) "
+    if "wait" in more:  # the fuse: nobody picks
+        hover = "task.wait(16) "
+    studio.run(LP + f"p:SetAttribute('QACalm', {'true' if 'r' in more else 'nil'}) p:SetAttribute('QAFallFrom', {repr('End') if 'l' in more or 'first' in more else 'nil'}) "
+               f"workspace:SetAttribute('QASection', nil) workspace:SetAttribute('QASection', {z}) p:SetAttribute('QARevealMarks', '') p:SetAttribute('QAReveal', '') p:SetAttribute('QAPickAt', os.clock()) p:SetAttribute('QAReveal', '{offer}') "
+               + ((until("film", 12) + "task.wait(1.4) " + tap("skip")) if "k" in more else "") + until("pick", 20) + "return 1", "Client")
+    studio.run(LP + hover + tap("double:2" if "two" not in more else "2") + ("task.wait(0.8) " + tap("3") if "two" in more else "") + f"task.wait(0.4) p:SetAttribute('QARescueResult', '') task.wait() p:SetAttribute('QARescueResult', '{result}') task.wait(3) return 1", "Client")
+    raw = C.last(LP + "return tostring(p:GetAttribute('QARevealMarks'))")
+    perf = C.last(LP + "p:SetAttribute('QAPerf', 'end') task.wait(0.3) return 'PERF ' .. tostring(p:GetAttribute('QAPerf'))")
+    r = studio.call("video_capture", {"is_start": False, "datamodel_type": "Client"})
+    left = C.last(LP + "p:SetAttribute('QAReveal', 'abort') task.wait(1.5) for _, n in { 'QACalm', 'QAFallFrom' } do p:SetAttribute(n, nil) end local o = {} "
+                  "for _, c in workspace:GetChildren() do if c.Name:find('Fall') or c.Name:find('Storm') or c.Name:find('Wake') or c.Name:find('Pick') then table.insert(o, c.Name) end end "
+                  "for _, c in game:GetService('Lighting'):GetChildren() do if c.Name:find('Pick') then table.insert(o, c.Name) end end return 'left in the world: ' .. table.concat(o, ' ')")
+    print("CASE", name, "| marks", raw[-420:], "|", left, "\n ", perf[:3000], flush=True)
+    st["films"] += 1
+    m = re.search(r'"video"\s*:\s*"([^"]+)"', r)
+    if not m:
+        print("NO VIDEO", r[-300:])
+        return None
+    clip = OUT / f"{ARGS[0]}_{DEV}_{name}.mp4"
+    shutil.copyfile(m[1].replace("\\\\", "\\"), clip)
+    clip.with_suffix(".marks.json").write_text(json.dumps(dict(re.findall(r"(\w+)=(-?[\d.]+)", raw))))
+    return None
 
 
 def play_cover(name, st):
@@ -656,7 +714,7 @@ def play_reveal(name, st):
     perf = C.last(LP + "p:SetAttribute('QAPerf', 'end') task.wait(0.3) return 'PERF ' .. tostring(p:GetAttribute('QAPerf'))")
     r = studio.call("video_capture", {"is_start": False, "datamodel_type": "Client"})
     studio.run(LP + "p:SetAttribute('QARevealFilm', '') p:SetAttribute('QARevealFrom', nil) task.wait(1.5) return 1", "Client")
-    left = C.last(LP + "local o = {} for _, n in { 'RevealFilm', 'AerialFX', 'RescueStormClouds' } do local f = workspace:FindFirstChild(n) if f and #f:GetChildren() > 0 then table.insert(o, n) end end return 'left in the world: ' .. table.concat(o, ' ')")
+    left = C.last(LP + "local o = {} for _, n in { 'RevealFilm', 'AerialFX', 'RescueStormClouds', 'PickStage' } do local f = workspace:FindFirstChild(n) if f and #f:GetChildren() > 0 then table.insert(o, n) end end return 'left in the world: ' .. table.concat(o, ' ')")
     at = [(a, float(b)) for a, b in (x.split("=") for x in raw.split() if "=" in x)]
     shots = [(a, round(c - b, 2)) for (a, b), (_, c) in zip(at, at[1:]) if a not in ("end", "now")]
     print("CASE", name, f"{sum(x for _, x in shots):.2f} s:", ", ".join(f"{a} {b:.2f}" for a, b in shots) or "DID NOT BEGIN", "|", left, "\n ", perf[:1500], flush=True)
@@ -681,6 +739,8 @@ def play(name, st):
         return play_flight(name, st)
     if greet_of(name):
         return play_greet(name, st)
+    if pick_of(name):
+        return play_pick(name, st)
     if reveal_of(name):
         return play_reveal(name, st)
     if land_of(name):
@@ -762,7 +822,8 @@ def inside():
             made.append(play(name, st))
         rows = [x for x in studio.call("get_console_output", {}).splitlines() if x.strip()]
         rows = rows[max((i for i, x in enumerate(rows) if "[LAB] job" in x), default=0) + 1:]
-        bad = [x[:300] for x in rows if re.search(r"error|Stack Begin|attempt to|unknown sound|\[FallFilm\]|\[WakeReveal\]|\[HorizonFilm\]|\[RevealFilm\] \w+ [\w ]+:(?! knocks)|RareWorldKit|\[Cinematics\]|\[Sets\]|\[PetToBag\]|\[Cine\]|warn", x, re.I) and not re.search(r"TeamCreate|QACine|asset content representation|vfx_\w+ failed", x)]
+        bad = [x[:300] for x in rows if re.search(r"error|Stack Begin|attempt to|unknown sound|\[FallFilm\]|\[WakeReveal\]|\[HorizonFilm\]|\[RevealFilm\] \w+ [\w ]+:(?! knocks)|RareWorldKit|\[Cinematics\]|\[Sets\]|\[BossFilm\]|\[PetToBag\]|\[Cine\]|warn", x, re.I) and not re.search(r"TeamCreate|QACine|asset content representation|vfx_\w+ failed", x)]
+        bad += [rows[i - 1][:300] for i, x in enumerate(rows) if "Stack Begin" in x and i]  # what a trace is about stands before it
         print("errors and warnings", len(bad), *bad[-14:], sep="\n  ", flush=True)
         SESSION.write_text(json.dumps(st))
         waiting = [f.name for f in sorted(QUEUE.glob("*")) if time.time() - f.stat().st_mtime < 30] if QUEUE.exists() else []
@@ -787,7 +848,7 @@ def bosses():
 
 def mods():
     own = ["WingStage"] * bool(tiers()) + [f"Sets{FILMS[t]}" for t in tiers() if t != 7] + ["HorizonFilm"] * any(map(land_of, ARGS[1:])) + ["FallOpenings", "FallEndings"] * any(map(fall_of, ARGS[1:]))
-    own += ["RevealWayKit", "RevealWayRodeo", "RevealWayFire", "RevealWayRope", "RevealWays", "RevealRamp", "LastPictures", "Takes"] * any(map(reveal_of, ARGS[1:])) + ["PopWays"] * any(a.startswith("pop") for a in ARGS[1:])
+    own += ["RevealWayKit", "RevealWayRodeo", "RevealWayFire", "RevealWayRope", "RevealWays", "RevealRamp", "LastPictures", "Takes"] * any(map(reveal_of, ARGS[1:])) + ["PopWays"] * any(a.startswith("pop") for a in ARGS[1:]) + ["PickStage"] * any(map(pick_of, ARGS[1:]))
     own += [m for start, two in {"merge": "FusionWays SetsFusion", "colossal": "FusionWays SetsFusion", "unbox": "GiftWays SetsGift", "grand": "GiftWays SetsGift", "gift": "GiftWays SetsGift", "daily": "GiftWays SetsGift", "index": "SetsHall", "egg": "SetsEgg", "boss": " ".join(["BossStage", *bosses(), "SetsBoss"]), "callback": "SetsCallBack", "bundle": "SetsBundle"}.items()
             if any(a.startswith(start) for a in ARGS[1:]) for m in two.split()]
     kinds = {f[0] for f in map(flight_of, ARGS[1:]) if f}

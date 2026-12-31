@@ -4,7 +4,7 @@
 -- of the rescue, one fact per beat, on ScreenGui "RescueUI" (DisplayOrder 52, over RevealUI). Scale-only, as UIValidate
 -- wants it.
 --   Caption(text?)             the pick's one line (storyboard v4-01, 2026-12-21): "Pick a Pet!" in the board's title
---                              look (Tap Simulator's), 0.62 across and 0.2 down, popped in; Caption(nil) fades it
+--                              look (Tap Simulator's), at the top in the middle, over the three pets, popped in; Caption(nil) fades it
 --   Fact(kind, ...)            the reveal's facts (v4-02 / v4-03), 0.75 across: "name" (pet, rarity, colour) the name
 --                              and its rarity under it; "odds" (n, seconds, onTick) "1 in N" counting up, then its
 --                              slam. HideFacts().
@@ -139,8 +139,8 @@ local function title(name: string, text: string, at: Vector2, h: number, pair: {
 	return holder
 end
 
--- the one line of the pick (v4-01, owner 2026-12-21: no text that explains what is on screen): "Pick a Pet!" at 0.62
--- across and 0.2 down, sky-blue words, popped in over 0.24 s with a back ease. Caption(nil) fades it. They stand on a pill
+-- the one line of the pick (v4-01, owner 2026-12-21: no text that explains what is on screen): "Pick a Pet!" at the
+-- top in the middle (since 31 December 2026 the three pets fill the picture under it), sky-blue words, popped in over 0.24 s with a back ease. Caption(nil) fades it. They stand on a pill
 -- with the storm itself moving in it (the Epic tier's world; no flat faces: owner, 2026-12-22).
 function M.Caption(text: string?)
 	local old = el.Caption
@@ -181,7 +181,7 @@ function M.Caption(text: string?)
 	if not text then
 		return
 	end
-	local holder = title("Caption", text, Vector2.new(0.62, 0.2), 0.12, { WHITE, RGB(159, 227, 255) }, RGB(143, 233, 255))
+	local holder = title("Caption", text, Vector2.new(0.5, 0.092), 0.1, { WHITE, RGB(159, 227, 255) }, RGB(143, 233, 255))
 	local words = holder:FindFirstChild("Text") :: TextLabel
 	words.Size = UDim2.fromScale(1, 0.84)
 	local pill = UITheme.pill(holder, { Name = "Body", Kind = "Purple", Size = UDim2.fromScale(1.1, 1.24), ZIndex = 4 })

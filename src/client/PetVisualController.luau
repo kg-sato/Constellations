@@ -1433,6 +1433,18 @@ function M.SetRevealAir(model: Model, on: boolean, shade: boolean?)
 end
 
 -- 2026-12-20 (the storm clouds' wild sky pets, WakeReveal): one reveal pet gone before the rest, with its blob and style
+function M.KeepRevealYaw(model: Model) -- one that looks at something (SetRevealLook) stays turned as it was last moved, and does not steer back to how it was spawned
+	local p = popOf(model)
+	if p then
+		p.yaw = yawOf(p.base.LookVector)
+	end
+end
+function M.SetRevealWings(model: Model, open: boolean) -- a reveal pet stands there with its wings spread; or folded, as in its pen
+	local p = popOf(model)
+	if p and p.rig then
+		p.rig.open = open
+	end
+end
 function M.RemoveRevealPet(model: Model)
 	for i, p in pops do
 		if p.model == model then

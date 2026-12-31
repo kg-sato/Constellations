@@ -1,9 +1,10 @@
 --!strict
 -- WakeReveal: the landing told as one story. Out of power, the player sees the fall film (Pets/FallFilm: his
 -- three pets dive after him, all four burn, the crash; 13 s, whole only on the first landing and in a section reached for the first time)
--- and stands in the crater before three storm clouds (Pets/StormClouds). The three rarity colours go slowly from cloud
--- to cloud, and which pet he gets is the server's draw (owner, 2026-12-27; PetGachaServer.DrawOrder). One tap picks
--- a cloud. The reveal after it is Pets/RevealFilm once that module has its Play; until then it is the clear below (v3-07): the
+-- and stands in the crater before three small storm clouds (Pets/StormClouds). From there the lens leaves him, through the clouds to the pick (Pets/PickStage,
+-- 31 December 2026; owner: "Remove the users character from the frame and have the 3 pets as the main attraction"): the three pets as giants in the eye of
+-- the storm. Their colours and shapes go slowly from throne to throne, and which pet he gets is the server's draw (owner, 2026-12-27; PetGachaServer.DrawOrder).
+-- One tap picks. The reveal after it is Pets/RevealFilm once that module has its Play; until then it is the clear below (v3-07): the
 -- player hops over and swipes the storm away (a tap or swipe anywhere is one swipe, 1.5 s without one swipes by itself): one
 -- swipe for a Common, a swipe and a backhand for a Rare, and a held push for an Epic, a third swipe for a Legendary, and now
 -- and then a fake-out where the cloud swells and its lightning climbs past the true colour while the player shields, then
@@ -25,7 +26,7 @@
 -- After a click there is no jump: the pet and its card stand until 0.9 s after it, the clouds close in 0.3 s, and the film at the hub begins
 -- that much further in. It makes up for whatever was late, a slow server, a slow device: it ends at 2.95 s and only its last 0.3 s are
 -- always shown. If the server has not answered after 2.6 s (CutsceneClient HUB_WAIT) the clouds open all the same. Fast Cutscenes halve it all.
--- The clouds he did not pick are gone when he has picked; CALL THEM BACK stands in the hub (payload.BackUntil), and so does the card of
+-- The pets he did not pick are gone when he has picked; CALL THEM BACK stands in the hub (payload.BackUntil), and so does the card of
 -- a section reached for the first time (both CutsceneClient's).
 -- The owner's standard (the Wing Forge's admire sequence): the body acts and looks, the camera follows the acting, the
 -- facts come one by one on their beats. Reduced Motion keeps the story with cuts and still shots: no shake, flash,
@@ -37,7 +38,7 @@
 -- click in the clear ends everything up to the hub, without CALL THEM BACK.
 -- 2026-12-26 (owner, after Snipe For Animals: short every time, long when he is lucky): from the 3rd landing on the way into the fire
 -- comes only when a section is new or its rarest pet is in one of the clouds; else the film is the crash alone. Pets he knows already get the
--- quick clear (RevealFilm Quick), but for a section's rarest, a Huge one and one with a rare mutation. The pick waits for him, except on Auto-Launch (env.hurry), which takes the rarest cloud.
+-- quick clear (RevealFilm Quick), but for a section's rarest, a Huge one and one with a rare mutation. The pick waits for him, except on Auto-Launch (env.hurry), which takes the rarest one.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -75,9 +76,11 @@ local M = {}
 
 local rad, sin, cos, clamp, PI = math.rad, math.sin, math.cos, math.clamp, math.pi
 local UP, WHITE = Vector3.yAxis, Color3.new(1, 1, 1)
+local STORM = Color3.fromRGB(120, 134, 178) -- the light on the clouds before and after the pick
 -- the boards' lenses (mm) as vertical fields of view
 local MM = { [20] = 62, [24] = 53, [28] = 46, [35] = 38, [50] = 27, [65] = 21, [85] = 16 }
 local QUICK_SIZE, QUICK_MUT = 4, 6 -- a pet he has already gets the quick reveal under this size (Huge) and a mutation this rare (Shown)
+local LEAVE = 0.44 -- seconds from the fall's last picture until the clouds before the pick are shut
 local RISE, SHUT = 0.45, 0.38 -- the way home: seconds of the leave before the clouds begin to close, and until they are closed
 local LENS42 = 2 * math.deg(math.atan(12 / 42)) -- the boards' push from 35 to 42 mm (a held push, a fake-out)
 local VIS = 1 - 2 * 0.09 -- the frame's height between RevealUI's letterbox bars (BAR_H 0.09 top and bottom)
@@ -279,7 +282,7 @@ function M.New(env: Env): any
 			add.Neck = Vector3.new(8 * sin(2 * PI * 1.2 * total), 14 * sin(2 * PI * 0.8 * total), 0) * R * k + Vector3.new(gP, gY, 0)
 		elseif mode == "ground" then
 			-- after the crash his back, shoulders and head go up and down (2026-12-22, owner: "have more human expression / visuals")
-			local k, b = F.Breath, R * sin(2 * PI * breath)
+			local k, b = if F then F.Breath else 0, R * sin(2 * PI * breath)
 			add.Waist = Vector3.new((1.2 + 8 * k) * b, 0, 0)
 			add.Neck = Vector3.new(5 * k * b, 0, 0)
 			add.LArm, add.RArm = Vector3.new(0, 0, -5 * k * b), Vector3.new(0, 0, 5 * k * b)
@@ -359,7 +362,8 @@ function M.New(env: Env): any
 	end
 	-- the crash site, the clouds, the pets ---------------------------------------------------------------------------------------
 	local site: any = nil
-	local J: any = nil -- StormClouds
+	local J: any = nil -- StormClouds: the three small clouds of the fall
+	local P: any = nil -- PickStage: the pick
 	local slots: { any } = {}
 	-- the clouds he did not pick: back out of the way as the player walks to the picked one (total)
 	local drift: { [number]: { back: number, side: number? } } = {}
@@ -509,19 +513,14 @@ function M.New(env: Env): any
 		return set * (cf + cf.RightVector * slideFor((aim - eye).Magnitude, fov, x))
 	end
 
-	-- the pick's shot (v3-06) and the clear's (v3-07) --------------------------------------------------------------------------
-	local hovered: number? = nil
-	local pushK = 0
-	-- low and wide, the player on the left and the clouds hovering apart on the right; a small push toward a hovered cloud
+	-- the fall's last picture (v3-06), how the lens leaves it for the pick, and the clear's (v3-07) ----------------------------
 	local function shotPick(): (CFrame, number)
-		local eye, aim, fov = site.Pick, site.PickAim, site.Fov
-		if hovered and not calm then
-			local j = cloudPlace(hovered) + UP * 2
-			eye += (j - eye).Unit * (0.9 * pushK)
-			aim = aim:Lerp(j, 0.25 * pushK)
-			fov -= 5 * pushK
-		end
-		return set * CFrame.lookAt(eye, aim), fov
+		return set * CFrame.lookAt(site.Pick, site.PickAim), site.Fov
+	end
+	local leftAt = 0
+	local function shotLeave(): (CFrame, number) -- up past his shoulder and over him, to where the storm hangs: he is out of the picture before the clouds are shut
+		local u = if calm then 0 else ((total - leftAt) / LEAVE) ^ 1.7
+		return set * CFrame.lookAt(site.Pick:Lerp(site.Player + Vector3.new(3.4, 13, -7), u), site.PickAim:Lerp(Vector3.new(4, 34, -60), math.min(1.5 * u, 1.2))), site.Fov
 	end
 	-- the clear's two-shot of cloud i: at chest height, the player left and the cloud right, 9 studs or more from both,
 	-- seen from FRONT degrees in front of side on (2026-12-20 fix round: side on, or from behind where a column turned the
@@ -642,7 +641,6 @@ function M.New(env: Env): any
 		else
 			gY, gP = gY * (1 - gk), gP * (1 - gk)
 		end
-		pushK += ((if hovered then 1 else 0) - pushK) * math.min(1, dt * 5)
 		layers()
 		-- the body
 		local cf: CFrame
@@ -695,8 +693,13 @@ function M.New(env: Env): any
 					J.Air(i, airFace(at(p)) * (if calm then CFrame.new() else CFrame.Angles(0, 0, 0.12 * sin(total * 2.3 + i))))
 				end
 			end
-			J.Pressure(if pressureFn then pressureFn() else 0)
-			J.Step(scene)
+			if F or not P then -- (in the pick they are out of the world)
+				J.Step(scene)
+			end
+		end
+		if P then
+			P.Pressure(if pressureFn then pressureFn() else 0)
+			P.Step(dt)
 		end
 		-- the pets: their flights, their heads to the player
 		if #pets > 0 or mode == "film" then
@@ -709,9 +712,9 @@ function M.New(env: Env): any
 			end
 			env.pvc.StepReveal(scene)
 		end
-		if dof and dof.Enabled and last then
-			local d = ((last :: CFrame).Position - at(site and site.PickAim or Vector3.zero)).Magnitude
-			dof.FocusDistance, dof.InFocusRadius, dof.NearIntensity, dof.FarIntensity = d, 0.7 * d, 0.2, 0.25
+		if dof and dof.Enabled and P then
+			local d, r, k = P.Focus()
+			dof.FocusDistance, dof.InFocusRadius, dof.NearIntensity, dof.FarIntensity = d, r, 0.5 * k, k
 		end
 		local cam = workspace.CurrentCamera
 		if mode == "ground" and W.Phase ~= "film" and cam and site then -- props and clouds between the camera and whoever it looks at step aside
@@ -787,6 +790,11 @@ function M.New(env: Env): any
 			for i = 1, #slots do
 				J.Form(i, 0)
 			end
+			local open = false -- the Olympus Potion's pet is his: its golden throne shows itself, and the others show theirs
+			for _, s in slots do
+				open = open or s.God == true
+			end
+			P = (require((script.Parent :: Instance):WaitForChild("PickStage") :: ModuleScript) :: any).New({ Set = set, Zone = zoneId, Slots = slots, Landmark = WakeSets.Landmark(), Calm = calm, Sfx = sfx, Pvc = env.pvc, Open = open })
 		else
 			landing = 4 -- no offer (an old save's landing): nothing to pick, the skip sign may show
 		end
@@ -1160,13 +1168,13 @@ function M.New(env: Env): any
 		local double = tonumber(string.match(v, "^double:(%d)$"))
 		local hover = tonumber(string.match(v, "^hover:(%d)$") or string.match(v, "^peek:(%d)$")) -- peek: tools/rescue_probe.py
 		local n = tonumber(v)
-		if J and hover then
-			J.ForceHover(if hover == 0 then nil else hover)
-		elseif J and double and J.OnTap and J.OnDouble then
-			J.OnTap(double)
-			J.OnDouble(double)
-		elseif J and n and J.OnTap then
-			J.OnTap(n)
+		if P and hover then
+			P.ForceHover(if hover == 0 then nil else hover)
+		elseif P and double and P.OnTap and P.OnDouble then
+			P.OnTap(double)
+			P.OnDouble(double)
+		elseif P and n and P.OnTap then
+			P.OnTap(n)
 		elseif v == "swipe" or v == "uncork" or v == "save" then
 			taps += 1
 		elseif v == "skip" then
@@ -1224,8 +1232,11 @@ function M.New(env: Env): any
 			return nil
 		end
 		cues = {}
-		if not F.Done() then
+		local whole = F.Done()
+		if not whole then
 			env.mark("skipFilm")
+		end
+		if not whole and not P then
 			skipSign(false)
 			wipeTo(1, 0.2)
 			if not env.wait(0.24) then
@@ -1242,10 +1253,44 @@ function M.New(env: Env): any
 		env.mark("pick")
 		look(shotPick, 0) -- the film's last picture
 
-		-- 2. the pick (v3-06): never skipped. Up on their feet, one tap picks a cloud and sends the pick (two for a two-pick
-		-- offer); a double tap also swipes it clear by itself. The wind straining the clouds is the fuse, and the server
-		-- settles a pick that never came. With the pass or a banked Save All, the tapped cloud is the one
-		-- cleared and all three are sent.
+		-- 2. the pick (Pets/PickStage, 31 December 2026): never skipped, and he is not in it. The lens leaves him, up over his shoulder into the clouds, and comes out of
+		-- them before the three pets. One tap picks one and sends the pick (two for a two-pick offer). The wind is the fuse, and the server settles a pick that never
+		-- came. With the pass or a banked Save All, the tapped one is revealed first and all three are sent.
+		if P then
+			CloudCover.Look(STORM)
+			leftAt = total
+			if whole then
+				look(shotLeave, 0)
+			end
+			wipeTo(1, if whole then LEAVE else 0.2)
+			cue(t + (if whole then 0.12 else 0), P.Sky)
+			if not env.wait(1, function()
+				return wipe >= 0.999
+			end) then
+				return nil
+			end
+			if not whole then
+				F.Settle()
+				sfx("FilmEnd")
+			end
+			F.Destroy() -- its light and its sky go back; the pick has its own
+			F = nil
+			J.Visible(false)
+			mode, blendFrom, bodyCF = "hold", nil, set * CFrame.new(0, -380, 260) -- he, his wings, his shadow and his trail: far under and behind the lens
+			local new = landing <= 1 or type(data.Breakthrough) == "table"
+			for i = 1, #slots do
+				new = new or tierOf(i) >= 7
+			end
+			WakeSets.Visible(false)
+			P.On(new)
+			look(P.View, 0)
+			if not env.wait(if whole then 0.06 else 0.14) then
+				return nil
+			end
+			wipeTo(0, 0.42)
+			local into = if new and not calm then P.IN[2] - 0.5 else 0.45
+			W.PickIn = into
+		end
 		local result: any = nil
 		local resultAt: number? = nil -- when it came: the CALL BACK window runs from there
 		local hero: number? = nil
@@ -1258,18 +1303,16 @@ function M.New(env: Env): any
 			local pickStart = os.clock()
 			local life = tonumber(offer.Expires) or 30
 			local deadline = if tonumber(payload.OfferAt) then (tonumber(payload.OfferAt) :: number) + life else pickStart + life
-			local open = false -- the Olympus Potion's pet is his: its golden cloud shows itself, and the others show theirs
-			for _, s in slots do
-				open = open or s.God == true
-			end
-			if not open then
-				J.Wander(true)
-			end
 			pressureFn = function(): number
 				return clamp((os.clock() - pickStart) / math.max(deadline - pickStart, 1), 0, 1)
 			end
 			env.ui("SetBars", false)
-			cue(t + 0.21, function()
+			cue(t + 0.14, function() -- as soon as they are to be seen
+				if not sent then
+					P.Awake(true)
+				end
+			end)
+			cue(t + W.PickIn, function() -- when all three are in their places
 				if not sent then
 					RescueUI.Caption(if maxPicks >= 3 then "Tap one! All 3 are yours!" elseif need >= 2 then "Pick 2 pets!" else "Pick a pet!")
 				end
@@ -1304,9 +1347,6 @@ function M.New(env: Env): any
 					end
 				end
 				env.choose(offer.RunId, list)
-				if not open then
-					J.Wander(false) -- the colours go out: the reveal tells what it is
-				end
 				env.mark("choiceSend")
 				env.mark("tap")
 				sfx("UIClick", { Volume = 0.5 })
@@ -1316,37 +1356,18 @@ function M.New(env: Env): any
 					return
 				end
 				if #picks >= need then
-					J.SetPicked(table.remove(picks, 1) :: number, false)
+					P.SetPicked(table.remove(picks, 1) :: number, false)
 				end
 				table.insert(picks, i)
-				J.SetPicked(i, true)
-				J.Show(i, nil, 1)
+				P.SetPicked(i, true)
 				sfx("EggPick")
 				env.mark("picked" .. i)
-				hovered = i
-				gazeFn = function(): Vector3?
-					return cloudPlace(i) + UP * 2
-				end
 				if #picks >= need then
 					send()
 				end
 			end
-			J.Awake(true)
-			J.OnHover = function(i: number?)
-				if sent then
-					return
-				end
-				hovered = i
-				if i then
-					gazeFn = function(): Vector3?
-						return cloudPlace(i) + UP * 2
-					end
-				elseif #picks == 0 then
-					gazeFn = nil
-				end
-			end
-			J.OnTap = pickCloud
-			J.OnDouble = function(i: number)
+			P.OnTap = pickCloud
+			P.OnDouble = function(i: number)
 				pickCloud(i)
 				allHits = true
 			end
@@ -1390,16 +1411,13 @@ function M.New(env: Env): any
 			end) then
 				return nil
 			end
-			J.Awake(false)
-			J.OnHover, J.OnTap, J.OnDouble = nil, nil, nil
+			P.Awake(false)
+			P.OnTap, P.OnDouble = nil, nil
 			pressureFn = nil
 			if dof then
 				dof.Enabled = false
 			end
 			env.ui("SetBars", true)
-			for _, i in picks do
-				J.SetPicked(i, false)
-			end
 		end
 
 		-- 3. the clear (v3-07): the plan by the cleared cloud's tier; the burst waits for the server's answer
@@ -1428,8 +1446,10 @@ function M.New(env: Env): any
 			end
 			return false
 		end
-		F.Calm() -- the clouds stop smoking
-		if env.pvc then
+		if F then
+			F.Calm() -- the clouds stop smoking
+		end
+		if env.pvc and not P then
 			pcall(env.pvc.SpawnRevealPets, {}, set) -- its reveal pets go 70 s after this: the film and the pick have used most of that
 		end
 		if offer and not hero then -- the timeout (or a Save All bought in the pick): the rarest saved cloud is cleared
@@ -1451,20 +1471,20 @@ function M.New(env: Env): any
 			-- the reveal is a film in its own place, and it leads home from there
 			local h = hero :: number
 			RescueUI.Caption(nil)
-			J.Show(h, nil, 1)
-			for s = 1, #slots do
-				if s ~= h then
-					drift[s] = { back = total, side = if table.find(also, s) then 0 else driftSide(s, h) }
-				end
-			end
-			pose("point", 0.15, outCubic)
+			P.Answer(h)
 			W.RevealOpen = true
 			pcall(RevealFilm.Prepare) -- the set, while the server answers
+			CloudCover.Look(STORM)
+			cue(t + 0.75 * P.ANSWER, function()
+				wipeTo(1, 0.26)
+			end)
 			if not env.wait(40, function()
-				return dataOf(h) ~= nil
+				return wipe >= 0.999 and dataOf(h) ~= nil
 			end) then
 				return nil
 			end
+			P.Destroy()
+			P = nil
 			for s = 1, #slots do -- what was in them
 				local p = dataOf(s)
 				if p then
@@ -1500,7 +1520,9 @@ function M.New(env: Env): any
 			local through = hurried() or (canSkip() and State.Settings.AutoSkip == true) -- he asked for it: no pictures at all
 			local quick = canSkip() and (plainOnes or through) and not (hurried() and find) -- Auto-Launch found a new Legendary: that one is worth looking up for
 			W.Phase, W.RevealOpen = "reveal", true
-			local ok, film = pcall(RevealFilm.Play, { Pet = d, All = all, Zone = payload.ZoneId, God = slots[h].God, Quick = quick })
+			local ok, film = pcall(RevealFilm.Play, { Pet = d, All = all, Zone = payload.ZoneId, God = slots[h].God, Quick = quick, Open = function()
+				wipeTo(0, 0.4)
+			end })
 			if not ok then
 				warn("[WakeReveal] RevealFilm.Play failed: " .. tostring(film))
 				film = {}
@@ -1531,13 +1553,18 @@ function M.New(env: Env): any
 			return payload
 		elseif hero then
 			local h = hero :: number
+			if P then -- (only when RevealFilm is not there: he and the small clouds come back)
+				P.Destroy()
+				P = nil
+				WakeSets.Visible(true)
+				J.Visible(true)
+			end
 			-- the tap (v3-06): the player points, the others drift back on the wind, two hops to the cloud and the camera
 			-- swings round to the two-shot
 			local spot = clearSpot(h)
 			W.Phase = "toCloud"
 			t = 0
 			cues = {}
-			hovered = h
 			RescueUI.Caption(nil)
 			for s = 1, #slots do
 				if s ~= h then
@@ -1547,7 +1574,6 @@ function M.New(env: Env): any
 			local walk: { { any } } = {
 				{ 0.5, function()
 					env.mark("toCloud")
-					hovered = nil
 					pose("stand", 0.15)
 					State.WakePose = "hop"
 					hop(standAt:Lerp(spot, 0.5), 0.35, 0.5)
@@ -1778,6 +1804,10 @@ function M.New(env: Env): any
 		if J then
 			J.Destroy()
 			J = nil
+		end
+		if P then
+			P.Destroy()
+			P = nil
 		end
 		WakeSets.Hide()
 		RescueUI.Hide(true, W.Phase == "done")

@@ -42,7 +42,7 @@ def setting(key, on):
 SKIP = "p:SetAttribute('QARescueTap', '') p:SetAttribute('QARescueTap', 'skip') "
 ABORT = "p:SetAttribute('QAReveal', 'abort') task.wait(1.5) "
 STATE = """local left, pets, who, L = {}, 0, '', game:GetService('Lighting')
-for _, d in workspace:GetChildren() do if table.find({ 'FallStage', 'FallFilm', 'BlockFx', 'Meteors', 'RescueStormClouds', 'WakeSet', 'AerialFX' }, d.Name) or string.find(d.Name, 'LandingGround') then table.insert(left, d.Name) end end
+for _, d in workspace:GetChildren() do if table.find({ 'FallStage', 'FallFilm', 'BlockFx', 'Meteors', 'RescueStormClouds', 'PickStage', 'WakeSet', 'AerialFX' }, d.Name) or string.find(d.Name, 'LandingGround') then table.insert(left, d.Name) end end
 for _, d in workspace.CurrentCamera:GetChildren() do if string.sub(d.Name, 1, 4) == 'Wake' then table.insert(left, d.Name) end end
 for _, n in { 'FilmGrade', 'FilmWhip', 'FilmFocus', 'FallShock', 'RevealGrade' } do if L:FindFirstChild(n) then table.insert(left, n) end end
 for _, n in { 'WakeFlash', 'QteUI', 'CloudCover' } do local g = p.PlayerGui:FindFirstChild(n) if g and g.Enabled then table.insert(left, n) end end

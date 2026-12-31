@@ -40830,5 +40830,19 @@
   "assetId": "73519339579546",
   "name": "Constellation_Cutscene_PickThrone",
   "time": "2026-12-31 04:19"
+ },
+ {
+  "file": "assets\\models\\Cutscene\\PickThrone.glb",
+  "type": "Model",
+  "assetId": "121242867582974",
+  "name": "Constellation_Cutscene_PickThrone",
+  "time": "2026-12-31 04:58"
+ },
+ {
+  "file": "assets\\models\\Cutscene\\PickThrone.glb",
+  "type": "Model",
+  "assetId": "99103894564034",
+  "name": "Constellation_Cutscene_PickThrone",
+  "time": "2026-12-31 05:04"
  }
 ]

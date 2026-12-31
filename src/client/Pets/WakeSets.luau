@@ -8,6 +8,7 @@
 --   Prepare(zoneId)            builds the section's plain over a few frames (while the player stalls)
 --   Show(zoneId, cf, reduced)  puts it at cf (cf.LookVector = the set's -Z), whole ground
 --   Visible(on)                out of the picture and back, while the film is in the clouds
+--   Landmark()                 a copy of what the section is known by (the first of its sky things)
 --   Crater(on)                 the impact: the lid gone, the torn slabs up
 --   Step(dt)                   drifting clouds; 15 times a second
 --   Clear(eye, points, dt)     props between the camera and whoever it looks at fade out
@@ -134,7 +135,7 @@ local AMBIENT: { { any } } = {
 }
 
 
-type Set = { model: Model, moves: { { m: Model, at: CFrame, drift: number, spin: number } }, blocks: { any }, lid: Model, torn: Model }
+type Set = { mark: Model?, model: Model, moves: { { m: Model, at: CFrame, drift: number, spin: number } }, blocks: { any }, lid: Model, torn: Model }
 local cache: { [number]: Set } = {}
 local shown: Set? = nil
 local shownAt = CFrame.new()
@@ -218,7 +219,7 @@ local function build(id: number, yield: boolean): Set
 	local lid, torn = Instance.new("Model"), Instance.new("Model")
 	lid.Name, torn.Name = "Lid", "Torn"
 	lid.WorldPivot, torn.WorldPivot = CFrame.new(), CFrame.new()
-	local set: Set = { model = m, moves = {}, blocks = {}, lid = lid, torn = torn }
+	local set: Set = { mark = nil, model = m, moves = {}, blocks = {}, lid = lid, torn = torn }
 	local top, rock, trim = colours(id)
 	local count = 0
 	local function breathe()
@@ -356,10 +357,13 @@ local function build(id: number, yield: boolean): Set
 		end
 		breathe()
 	end
-	for _, row in sky do
+	for i, row in sky do
 		local model = prop(row[1], row[6] * 1.5, math.rad(row[5]), Vector3.new(row[2] * 1.5, row[3] * 1.35, row[4] * 1.5), true)
 		if model then
 			model.Parent = m
+			if i == 1 then
+				set.mark = model
+			end
 			if row[7] or row[1] == "ArmillaryRing" then
 				table.insert(set.moves, { m = model, at = model:GetPivot(), drift = row[7] or 0, spin = if row[7] then 0 else math.rad(3) })
 			end
@@ -495,6 +499,11 @@ function M.Visible(on: boolean)
 	end
 end
 
+-- a copy of the section's landmark, for a place of its own (Pets/PickStage)
+function M.Landmark(): Model?
+	return if shown and shown.mark then shown.mark:Clone() else nil
+end
+
 function M.Crater(on: boolean)
 	local set = shown
 	if set then
@@ -579,7 +588,7 @@ function M.Hide()
 	end
 end
 
--- the pick's layout: the player on the left, the three clouds hovering evenly on the right (3.75 studs wide each times
+-- the fall's last picture (from it the lens leaves him for the pick, Pets/PickStage): the player on the left, the three clouds hovering evenly on the right (3.75 studs wide each times
 -- CloudSize, tools/art/storm_blocks.py), the camera low inside the crater's near edge, looking a little up. The lens keeps the
 -- same width of it on every screen, so a phone shows the clouds as large as a PC does
 function M.Site(): any

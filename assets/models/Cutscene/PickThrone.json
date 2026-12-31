@@ -1,0 +1,80 @@
+{
+ "id": "PickThrone",
+ "front": "-Z (Roblox LookVector)",
+ "tris": 4232,
+ "parts": [
+  {
+   "name": "Bank",
+   "parent": null,
+   "kind": "part",
+   "pivot_roblox": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "bbox_center_roblox": [
+    0.041,
+    -4.0782,
+    -0.9541
+   ],
+   "bbox_size_roblox": [
+    20.5351,
+    10.2217,
+    17.8752
+   ],
+   "tris": 1196,
+   "motion": "none"
+  },
+  {
+   "name": "ArcL",
+   "parent": "Bank",
+   "kind": "part",
+   "pivot_roblox": [
+    6.5,
+    0.0,
+    5.4
+   ],
+   "bbox_center_roblox": [
+    6.6408,
+    7.537,
+    5.1448
+   ],
+   "bbox_size_roblox": [
+    8.2138,
+    15.3382,
+    3.6815
+   ],
+   "tris": 1500,
+   "motion": "none"
+  },
+  {
+   "name": "ArcR",
+   "parent": "Bank",
+   "kind": "part",
+   "pivot_roblox": [
+    -6.5,
+    0.0,
+    5.4
+   ],
+   "bbox_center_roblox": [
+    -6.6283,
+    7.5209,
+    5.9047
+   ],
+   "bbox_size_roblox": [
+    8.2319,
+    15.426,
+    3.5589
+   ],
+   "tris": 1536,
+   "motion": "none"
+  }
+ ],
+ "anchors": {
+  "Light": [
+   -0.0,
+   7.2,
+   5.4
+  ]
+ }
+}

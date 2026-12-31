@@ -3,7 +3,8 @@ player clicks, not the QARescueTap seam) picks a cloud. PASS = the click picked 
 is back in the hub. Prints how long the fall film ran, and what the click hit when it picks nothing.
     python tools/pick_probe.py [cloud 1-3] [device label of ui_sweep.DEVICES, e.g. phone_20x9: the click becomes a touch]
                                [landings=5: a save with so many landings behind it, so the short film]
-                               [calm: Reduced Motion, with landings=] [film=<mp4>: the pick for 11 s before the click]"""
+                               [calm: Reduced Motion, with landings=] [film=<mp4>: the pick for 11 s before the click]
+                               [keys: the arrow key and Return instead of the click, for the middle one]"""
 import json, pathlib, re, shutil, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio, ui_sweep
@@ -38,7 +39,7 @@ while os.clock() - t < 45 do
 end
 if not string.find(' ' .. tostring(p:GetAttribute('QARevealMarks')), ' pick=', 1, true) then return 'POS none' end
 task.wait(0.6)
-local f, cam = workspace:FindFirstChild('RescueStormClouds'), workspace.CurrentCamera
+local f, cam = workspace:FindFirstChild('PickStage'), workspace.CurrentCamera
 if not f then return 'POS none' end
 local out = {}
 for _, h in f:GetDescendants() do
@@ -98,7 +99,8 @@ def main():
                 v = re.search(r'"video"\s*:\s*"([^"]+)"', studio.call("video_capture", {"is_start": False, "datamodel_type": "Client"}))
                 if v:
                     shutil.copyfile(v.group(1).replace("\\\\", "\\"), FILM)
-            print(studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [
+            print(studio.call("user_keyboard_input", {"datamodel_type": "Client", "actions": [
+                {"action": "keyPress", "key_code": "Right"}, {"action": "wait", "wait_time_ms": 400}, {"action": "keyPress", "key_code": "Return"}]})[-160:] if "keys" in sys.argv else studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [
                 {"action": "moveTo", "x": x, "y": y}, {"action": "wait", "wait_time_ms": 200},
                 {"action": "mouseButtonClick", "mouse_button": "left"}]})[-160:], flush=True)
             end = last(END)

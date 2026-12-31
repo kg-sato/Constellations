@@ -64,6 +64,7 @@ try:
                 "return tostring(p:GetAttribute('AutoTestState'))")
     rep["autotest_state"] = st.splitlines()[-1]
     rep["seconds"] = round(time.time() - t0, 1)
+    rep["reveal"] = client("return tostring(p:GetAttribute('QARevealMarks')) .. ' film ' .. tostring(p:GetAttribute('QAFilm'))").splitlines()[-1]
     rep["server"] = studio.run("local p = game:GetService('Players'):GetPlayers()[1] local r = {} for _, k in {'ActiveState','RunsCompleted','BestZone','LastRunFinalS','LastRunZone','LastRunPickups','LastRunStardust','LastRunWingPower','LastLaunchReject','LaunchRequests','Stardust','WingPower'} do r[k] = p:GetAttribute(k) end return game:GetService('HttpService'):JSONEncode(r)", "Server").splitlines()[-1]
     perf = "local r = {} for _, k in {'AvgMs','P95Ms','MaxMs','Top'} do r[k] = __T:GetAttribute('__P' .. k) end return game:GetService('HttpService'):JSONEncode(r)"
     rep["perf"] = {"client": client(perf.replace("__T", "p").replace("__P", "PerfClient")).splitlines()[-1],  # shared/PerfStats publishes 1 Hz
@@ -72,7 +73,7 @@ try:
     lines = [SCRUB(x) for x in con.splitlines()]
     rep["errors"] = [x for x in lines if re.search(r"error|Error|stack|Stack Begin|attempt to", x) and "TeamCreate" not in x][-30:]
     rep["warnings"] = [x for x in lines if "warn" in x.lower() or "[W]" in x][-20:]
-    print(json.dumps({k: rep[k] for k in ("autotest_state", "seconds", "server", "perf")}, indent=1))
+    print(json.dumps({k: rep[k] for k in ("autotest_state", "seconds", "reveal", "server", "perf")}, indent=1))
     print("errors", len(rep["errors"]), rep["errors"][:8])
 finally:
     try:

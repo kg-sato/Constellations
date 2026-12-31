@@ -151,6 +151,7 @@ def compare(pid):
         pb = {n: p for n, p in pb.items() if n in pa or not new(n)}
         skip = {p["name"] for p in b["parts"] if p["kind"] in ("glow", "lid")}
         fly = {n for n, _ in loose(A / f"{pid}.glb", skip)} | (set() if "seat_y" in b.get("own", ()) else set(b.get("own", ())))      # what flies beside its carved twin may fly here too, and what hovers here (_hover.py); a creature that stands otherwise lists its joints there
+        fly |= {p["name"] for p in b["parts"] if p.get("motion") == "reign"}      # what hovers over a head touches nothing, also on a creature that lists its joints as its own
         bad += ["loose %s at %s" % q for q in loose(B / f"{pid}.glb", skip | fly)]
         bad += ["%s is empty" % n for n in pa if pa[n]["tris"] and n in pb and not pb[n]["tris"]]
         k = b["game_height"] / b["height"]

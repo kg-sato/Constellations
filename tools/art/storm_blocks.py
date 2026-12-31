@@ -2,7 +2,7 @@
 low effort"): the storm villain of the fall film, his open hand, and the little storm clouds that hold the pets, all built of
 soft-edged blocks fused into closed skins (blockkit). The face is v7's, the owner's pick: yellow bolt horns, angry yellow eyes with
 red pupils, a mouth full of teeth with a violet glow, raised fists.
-    blender -b --factory-startup -t 4 -P tools/art/storm_blocks.py -- [StormGiant] [StormHand] [StormCloud]
+    blender -b --factory-startup -t 4 -P tools/art/storm_blocks.py -- [StormGiant] [StormHand] [StormCloud] [PickThrone]
 writes assets/models/Cutscene/<Name>.glb + .json for `python tools/cutscene_swap.py <Name>`. Parts, joints and anchors are what
 CutsceneArt moves. Blender studs: front -Y, up +Z; his left is +X."""
 import os
@@ -255,9 +255,51 @@ def cloud():
     return parts
 
 
+def throne():
+    """where a pet stands in the pick (Pets/PickStage): a bank of storm cloud, its top at z 0, and the storm torn open behind it: two thin strips of
+    cloud that rise out of it round the light, looser the higher they go, and do not meet. Greys, paler toward the light: the game gives the storm's colour. About 20 wide, 15 over the bank"""
+    ring, mid = 7.9, Vector((0, 5.4, 7.2))
+
+    def T(c, a, b):                                             # paler the nearer to the light in the middle, darker below
+        near = 1 - min(max(((Vector((c[0], 0, c[2])) - Vector((0, 0, mid.z))).length - 6.0) / 5.0, 0), 1)
+        k = min(max((c[2] + 8) / 22, 0), 1)
+        return mix(mix((58,) * 3, (96,) * 3, k), (150,) * 3, .55 * near), mix(mix((112,) * 3, (178,) * 3, k), (246,) * 3, .6 * near)
+    r = np.random.default_rng(31)
+    parts = []
+    bank = Heap(T, bevel=.15)
+    bank.add((0, .4, -1.5), (11.6, 9.2, 3.0), (0, 0, 2))                                 # it stands on this one; its top is even
+    for x, y, z, w, d, h, t in ((-7.4, .6, -2.5, 5.4, 7.4, 3.8, 8), (7.5, .4, -2.7, 5.2, 7.6, 3.7, -7), (-4.2, -4.4, -3.1, 6.4, 4.6, 3.6, -9), (3.0, -4.9, -3.4, 7.0, 4.8, 3.7, 6),
+                                (-9.6, -2.2, -4.7, 5.0, 5.6, 4.2, 14), (9.4, -2.6, -4.9, 5.2, 5.4, 4.3, -12), (-.6, -7.0, -5.3, 7.6, 4.6, 3.9, 4), (-6.6, -6.4, -6.2, 6.0, 5.0, 4.2, -13),
+                                (6.4, -7.0, -6.5, 6.4, 5.0, 4.3, 11), (0, 1.0, -5.4, 17.6, 10.4, 6.4, 0), (-8.0, 4.6, -4.2, 6.4, 6.0, 6.2, 9), (8.2, 4.6, -4.4, 6.2, 6.0, 6.0, -8)):
+        bank.add((.8 * x, y, z), (.86 * w, d, h), (r.uniform(-4, 4), r.uniform(-4, 4), t))
+    for x, y, z, s0, t in ((-2.2, -4.4, -1.5, 2.3, 12), (5.4, -3.9, -1.3, 2.5, -14), (-6.6, -3.2, -.9, 2.7, 9), (8.6, -.6, -.6, 2.4, 17), (-9.2, 1.2, -.4, 2.6, -11), (1.8, -7.6, -3.6, 2.6, -8),
+                           (9.6, -5.6, -4.2, 2.6, 8), (-10.4, -4.6, -4.2, 2.4, -16)):
+        bank.add((.82 * x, y, z), (s0 * 1.15, s0, s0), (r.uniform(-6, 6), r.uniform(-6, 6), t))
+    parts.append({"name": "Bank", "mesh": bank.mesh(), "pivot": (0, 0, 0)})
+    for side, name in ((-1, "ArcL"), (1, "ArcR")):
+        q = Heap(T, bevel=.15)
+        n = 11
+        for i in range(n):                                                                  # a torn strip of cloud, thinner and looser the higher it goes
+            u = i / (n - 1)
+            a = np.radians(-46 + 92 * u)
+            e = Vector((side * np.cos(a), 0, np.sin(a)))
+            w = 2.7 - 1.5 * u + r.uniform(-.3, .3)
+            at = mid + e * (ring + .3 + (.55 if i % 2 else -.1)) + Vector((0, r.uniform(-.8, .8), 0))
+            q.add(at, (w * 1.15, w * .95, w), (r.uniform(-10, 10), r.uniform(-14, 14), r.uniform(-16, 16)))
+            if i < 9:
+                b = w * r.uniform(.5, .72)
+                q.add(at + e * w * .5 * (1 if i % 3 else -1) + Vector((0, r.uniform(-.7, .9), r.uniform(-.5, .5))), (b * 1.1, b, b), (r.uniform(-12, 12), r.uniform(-12, 12), r.uniform(-24, 24)))
+        for a, out, w in ((53, .4, .95), (59, -.2, .7), (64, .7, .5), (38, 2.0, .6), (12, 2.4, .7), (-14, 2.6, .8), (70, .1, .34)):    # what the wind has torn off already
+            t = np.radians(a)
+            q.add(mid + Vector((side * np.cos(t), 0, np.sin(t))) * (ring + out) + Vector((0, r.uniform(-.8, .8), 0)), (w * 1.1, w, w), (r.uniform(-20, 20), r.uniform(-20, 20), r.uniform(-30, 30)))
+        parts.append({"name": name, "mesh": q.mesh(one=False), "parent": "Bank", "pivot": (side * 6.5, 5.4, 0)})
+    export("PickThrone", parts, anchors={"Light": S.to_rbx(mid)})
+    return parts
+
+
 def main():
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    make = {"StormGiant": giant, "StormHand": hand, "StormCloud": cloud}
+    make = {"StormGiant": giant, "StormHand": hand, "StormCloud": cloud, "PickThrone": throne}
     for n in [a for a in args if a in make] or list(make):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         make[n]()
