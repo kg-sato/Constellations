@@ -10,6 +10,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BadgeService = game:GetService("BadgeService")
+local GroupService = game:GetService("GroupService")
 
 local Config = ReplicatedStorage:WaitForChild("Config", 10) :: Instance
 local Shared = ReplicatedStorage:WaitForChild("Shared", 10) :: Instance
@@ -1205,11 +1206,68 @@ local function takeGifts(data: any, st: PlayerState)
 	end
 end
 
+-- The playtime gifts open for who likes the game and is in the owner's group (owner, 2026-12-30; UI/GiftGate shows both). The like is
+-- his word, saved; the group is asked of Roblox at every visit. Attributes LikedGame and InGroup.
+-- Studio only: ServerStorage attribute TestNoGroup = true: nobody is in it.
+local function inGroup(player: Player, joined: boolean): boolean
+	if game:GetService("RunService"):IsStudio() and game:GetService("ServerStorage"):GetAttribute("TestNoGroup") then
+		return false
+	end
+	-- a server remembers the answer it got: IsInGroupAsync is asked only after the prompt, so no "no" from before he joined comes back
+	local ok, yes = pcall(function()
+		if joined and player:IsInGroupAsync(EventsConfig.Group.Id) then
+			return true
+		end
+		for _, g in GroupService:GetGroupsAsync(player.UserId) do
+			if g.Id == EventsConfig.Group.Id then
+				return true
+			end
+		end
+		return false
+	end)
+	return ok and yes
+end
+
+local groupAsked: { [Player]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local function checkGroup(player: Player, joined: boolean)
+	if groupAsked[player] or player:GetAttribute("InGroup") then
+		return
+	end
+	groupAsked[player] = true
+	for _, pause in if joined then { 2, 3, 5, 10, 20, 20, 0 } else { 0 } do -- after the prompt for a minute: so long an old answer may live
+		if inGroup(player, joined) then
+			player:SetAttribute("InGroup", true)
+			break
+		end
+		task.wait(pause)
+	end
+	groupAsked[player] = nil
+end
+
+-- { Liked = true }: he says that he liked the game; { Joined = true }: the group's prompt is through, ask Roblox again
+actions.GiftGate = function(player: Player, p: any): (boolean, Info?)
+	local data = pm.GetData(player)
+	if type(p) ~= "table" or not data then
+		return fail("Bad request")
+	end
+	if p.Liked == true then
+		data.LikedGame = true
+		player:SetAttribute("LikedGame", true)
+	end
+	if p.Joined == true then
+		task.spawn(checkGroup, player, true)
+	end
+	return true, nil
+end
+
 -- Day 12 playtime gifts: { Index = n } opens that one, {} every ready one. Opened once a row, from anywhere.
 actions.ClaimPlaytime = function(player: Player, p: any): (boolean, Info?)
 	local data, st = pm.GetData(player), state[player]
 	if not (data and st) then
 		return fail("Still loading")
+	end
+	if not (data.LikedGame and player:GetAttribute("InGroup")) then
+		return fail("Like the game and join our group first!")
 	end
 	local list = EventsConfig.Playtime
 	local only = if type(p) == "table" and p.Index ~= nil then int(p.Index, 1, #list) else nil
@@ -1550,6 +1608,8 @@ local function onLoaded(player: Player, data: any)
 	takeGifts(data, st)
 	player:SetAttribute("GiftStart", st.giftStart - studioSessionOffset())
 	showGifts(player, st)
+	player:SetAttribute("LikedGame", data.LikedGame == true)
+	task.spawn(checkGroup, player, false)
 	st.plot = assignPlot(player)
 	player:SetAttribute("Training", false)
 	pm.SyncAttributes(player) -- Day 17: the pets stay where the save has them; nothing refills the pen on join

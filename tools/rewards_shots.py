@@ -5,9 +5,10 @@ LEAK (the world behind painted flat magenta: pixels the lights change outside th
 STILL (what still moves under Reduced Motion), the console's errors. All in <out folder>/report.json; films as .mp4.
 The part "shapes" (only when named) repeats the still checks on a 4:3 tablet, a 16:9 phone and a 21:9 monitor, takes the
 phone's quiet states (no gift ready, every chest cooling) and compares what the windows cost to draw with the shop.
+The part "gate" (only when named): a gift tapped by a player who has not liked the game nor joined the group yet.
 The part "cost" (only when named) hides one kind of piece at a time and reads what each kind costs to draw.
 Holds qa/.play_lock (daily_shots.py's helpers, same folder); refuses while Studio is in Play.
-    python tools/studio_lock.py <name> -- python tools/rewards_shots.py <out folder> [--ship] [daily|gifts|shapes|cost ...]
+    python tools/studio_lock.py <name> -- python tools/rewards_shots.py <out folder> [--ship] [daily|gifts|shapes|cost|gate ...]
                                                               (--ship syncs the reward scripts first)
     python tools/rewards_shots.py <out folder> canvas         (the review cards from its captures; no Studio)"""
 import json, os, re, shutil, subprocess, sys, tempfile, time
@@ -48,11 +49,11 @@ def shot(name):
 
 studio.run, D.shot = run, shot  # daily_shots' probe, attr and device, and ui_sweep, go through these
 
-SHIP = ["DailyScreen", "PlaytimeScreen", "RewardFx", "UIAssetIds"]  # --ship syncs these first
+SHIP = ["DailyScreen", "GiftGate", "PlaytimeScreen", "RewardFx", "UIAssetIds"]  # --ship syncs these first
 NEEDS = ["TierArt", "TierScene"]  # another worker's: synced only when the place does not have them
 FFMPEG = shutil.which("ffmpeg") or r"C:\Users\kgsat\AppData\Local\Microsoft\WinGet\Links\ffmpeg.exe"
 # a seasoned save, so Play starts in the hub and not in the first flight; no gift or chest taken yet
-SAVE = {"WingPower": 4200, "WingTier": 3, "EquippedWingTier": 3, "Stardust": 88000, "TotalFlights": 12, "TutorialDone": True, "IntroDone": True, "FtueStep": 6}
+SAVE = {"WingPower": 4200, "WingTier": 3, "EquippedWingTier": 3, "Stardust": 88000, "TotalFlights": 12, "TutorialDone": True, "IntroDone": True, "FtueStep": 6, "LikedGame": True}
 FIRE = "local R = require(game:GetService('ReplicatedStorage').Shared.Remotes) R.Get('HubAction'):FireServer(%s) return 1"
 # the server's own record: PetCount and the profile's OwnedPets (uid=species)
 PETS = """local pm = require(game:GetService('ServerScriptService').Core.ProfileManager)
@@ -553,9 +554,64 @@ def shapes(rep):
             print(key, rep[key], flush=True)
 
 
+GATE = "return 'LikedGame ' .. tostring(p:GetAttribute('LikedGame')) .. ', InGroup ' .. tostring(p:GetAttribute('InGroup')) .. ', opened ' .. tostring(p:GetAttribute('GiftsClaimed'))"
+
+
+def gate(rep):
+    """The first playtime gift asks for a like and the group (UI/GiftGate): as a new player who is not in it (ServerStorage TestNoGroup)."""
+    clock(990)
+    last(LISTEN)
+    new = """local p = game:GetService('Players'):GetPlayers()[1]
+game:GetService('ServerStorage'):SetAttribute('TestNoGroup', true)
+p:SetAttribute('LikedGame', false) p:SetAttribute('InGroup', nil) return 1"""
+
+    def say(what):
+        rep[what] = last(LP + GATE)
+        print(what, "|", rep[what], flush=True)
+    try:
+        D.device("phone")
+        for k in range(4):  # the first tap on the popup must count, every time
+            last(new, "Server")
+            screen("Gifts")
+            if k == 0:
+                tap("Count", "", True)
+            tap("Gift3", touch=True)
+            time.sleep(1.2)
+            hit = tap("LikeButton", "", True)
+            time.sleep(1.2)
+            say(f"phone, like at the first tap {k + 1}")
+            print("  ", hit, flush=True)
+        for label, gift, touch in (("phone", 1, True), ("pc", 2, False)):
+            D.device(label)
+            last(new, "Server")
+            screen("Gifts")
+            studio.run(FIRE % ("'ClaimPlaytime', { Index = %d }" % gift), "Client")
+            time.sleep(1)
+            say(f"{label}: asked past the window")
+            if touch:
+                tap("Count", "", True)
+            tap(f"Gift{gift}", touch=touch)
+            time.sleep(1.5)
+            take(rep, f"gate_{label}")
+            print("like:", tap("LikeButton", "", touch), flush=True)
+            time.sleep(1.2)
+            say(f"{label}: liked")
+            print("join:", tap("JoinButton", "", touch), flush=True)
+            time.sleep(1.5)
+            D.shot(f"gate_{label}_join")
+            say(f"{label}: joined, Roblox still says no")
+            last("game:GetService('ServerStorage'):SetAttribute('TestNoGroup', nil) return 1", "Server")
+            time.sleep(10.5)
+            say(f"{label}: Roblox says yes")
+            D.shot(f"gate_{label}_open")
+            time.sleep(4)
+    finally:
+        studio.run("game:GetService('ServerStorage'):SetAttribute('TestNoGroup', nil) return 1", "Edit")
+
+
 def main():
     D.OUT.mkdir(parents=True, exist_ok=True)
-    want = [a for a in sys.argv[2:] if a in ("daily", "gifts", "shapes", "cost")] or ["daily", "gifts"]
+    want = [a for a in sys.argv[2:] if a in ("daily", "gifts", "shapes", "cost", "gate")] or ["daily", "gifts"]
     for _ in range(20):
         try:
             D.LOCK.mkdir()
@@ -577,6 +633,9 @@ def main():
             more = [n for n in NEEDS if last(f"return tostring({ui}:FindFirstChild('{n}') ~= nil)", "Edit") != "true"]
             out = subprocess.run([sys.executable, str(ROOT / "tools" / "ship.py"), *SHIP, *more, "--no-smoke"], capture_output=True, text=True, encoding="utf-8")
             print("also synced (missing in the place):", more, (out.stdout or "")[-1500:], (out.stderr or "")[-400:], flush=True)
+        if want == ["gate"]:  # a player who has not liked it yet and is not in the group; with other parts he has done both
+            SAVE["LikedGame"] = False
+            studio.run("game:GetService('ServerStorage'):SetAttribute('TestNoGroup', true) return 1", "Edit")
         studio.run(f"game:GetService('ServerStorage'):SetAttribute('TestOldSave', '{json.dumps(SAVE)}') return 1", "Edit")
         print("play", studio.call("start_stop_play", {"is_start": True})[-40:], flush=True)
         subprocess.run([sys.executable, str(ROOT / "tools" / "studio_win.py"), "wake"], capture_output=True)
@@ -586,7 +645,7 @@ def main():
             time.sleep(2)
         time.sleep(5)
         for part in want:
-            {"daily": daily, "gifts": gifts, "shapes": shapes, "cost": cost}[part](rep)
+            {"daily": daily, "gifts": gifts, "shapes": shapes, "cost": cost, "gate": gate}[part](rep)
         rep["validate"] = last(D.VALIDATE)
         print(rep["validate"], flush=True)
     finally:

@@ -243,7 +243,7 @@ def collect(run, name):
     print(f"trace {name}: {len(raw['F']) // FRAME.itemsize} frames, {len(raw['R']) // ROW.itemsize} rows;", (text.get("L", ["?"])[-1].strip().splitlines() or ["?"])[-1], flush=True)
 
 
-SAVE = {"WingPower": 4200, "WingTier": 2, "EquippedWingTier": 2, "Stardust": 2e9, "TotalFlights": 12, "TutorialDone": True, "IntroDone": True, "FtueStep": 6, "BestZone": 2, "PetUidCounter": 20,
+SAVE = {"WingPower": 4200, "WingTier": 2, "EquippedWingTier": 2, "Stardust": 2e9, "TotalFlights": 12, "TutorialDone": True, "IntroDone": True, "LikedGame": True, "FtueStep": 6, "BestZone": 2, "PetUidCounter": 20,
         "UnlockedIndexIds": {k: True for k in ("SkyChick", "CloverLadybug", "WindBunny", "CloudPuppy", "GoldenRobin", "BalloonPiglet", "ZephyrDragonfly")},
         "OwnedPets": {f"p{i}": {"SpeciesId": "SkyChick", "Rarity": "Common", "SizeTier": "Normal", "SizeMult": 1, "MutMod": "None", "Level": 1, "AcquiredUnix": 1765000000, "Locked": False} for i in range(1, 7)}}
 

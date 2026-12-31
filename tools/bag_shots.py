@@ -20,7 +20,7 @@ DEVS = (sys.argv[2] if len(sys.argv) > 2 else "pc_16x9,phone_20x9").split(",")
 FFMPEG = r"C:\Users\kgsat\AppData\Local\Microsoft\WinGet\Links\ffmpeg.exe"
 LP = "local p = game:GetService('Players').LocalPlayer "
 SP = "local p = game:GetService('Players'):GetPlayers()[1] "
-SAVE = {"WingPower": 4200, "WingTier": 3, "EquippedWingTier": 3, "Stardust": 88000, "TotalFlights": 12, "TutorialDone": True, "IntroDone": True, "FtueStep": 6, "BestZone": 6}
+SAVE = {"WingPower": 4200, "WingTier": 3, "EquippedWingTier": 3, "Stardust": 88000, "TotalFlights": 12, "TutorialDone": True, "IntroDone": True, "LikedGame": True, "FtueStep": 6, "BestZone": 6}
 ISLAND = LP + """local out = {}
 for _, d in p.PlayerGui:GetDescendants() do
 	if d:IsA('GuiObject') and string.find(d.Name, '^Disc%d') and d.Visible then

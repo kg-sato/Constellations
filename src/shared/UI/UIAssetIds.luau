@@ -72,6 +72,7 @@ local UIAssetIds: { [string]: string } = {
 	["icon_gift"] = "rbxassetid://74005022754110",
 	["icon_index"] = "rbxassetid://117386403056007",
 	["icon_info"] = "rbxassetid://98333789728668",
+	["icon_like"] = "rbxassetid://117866050571574",
 	["icon_lock"] = "rbxassetid://110049376354223",
 	["icon_luck"] = "rbxassetid://137789052044323",
 	["icon_magnet"] = "rbxassetid://90726701928722",

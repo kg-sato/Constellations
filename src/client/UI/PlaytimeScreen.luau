@@ -32,6 +32,7 @@ local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 local Fx = require(script.Parent:WaitForChild("RewardFx"))
 local TierScene = require(script.Parent:WaitForChild("TierScene"))
 local Figures = require(script.Parent:WaitForChild("Figures"))
+local GiftGate = require(script.Parent:WaitForChild("GiftGate"))
 
 local PlaytimeScreen = {}
 PlaytimeScreen.Window = { Look = "TSR", Size = { 0.78, 0.7 } }
@@ -147,8 +148,23 @@ function PlaytimeScreen.Build(body, _args, api)
 		return if pet then string.upper(pet.Rarity) else PlaytimeScreen.Text(def)
 	end
 	local ready = 0 -- how many can open now (tick sets it)
+	-- i = one gift, nil = all that are ready. The first time he likes the game and joins the group before it opens (GiftGate)
+	local asking = nil
+	local function claim(i)
+		local function go()
+			Kit.HubAction("ClaimPlaytime", { Index = i })
+		end
+		if GiftGate.Done() then
+			go()
+		else
+			if asking then
+				asking()
+			end
+			asking = GiftGate.Ask(body, d, go)
+		end
+	end
 	local function openAll()
-		Kit.HubAction("ClaimPlaytime", {})
+		claim(nil)
 	end
 
 	------------------------------------------------------------------------------------------------ the backdrop
@@ -480,7 +496,7 @@ function PlaytimeScreen.Build(body, _args, api)
 		-- what hangs over the foot: OPEN!, the countdown, the padlock or OPENED
 		local sy, sw, sh = L.State[1], L.State[2], L.State[3]
 		local btn, holder = Kit.button(slab, { Name = "Open", Text = "OPEN!", Kind = "Lime", TSR = true, Corner = 0.3, Rect = { 0.5, sy, sw, sh }, ZIndex = z + 14, OnActivated = function()
-			Kit.HubAction("ClaimPlaytime", { Index = i })
+			claim(i)
 		end })
 		btn.Active = false -- the tile is the tap target; this shows the state (and answers the Studio QAPress seam)
 		UITheme.shine(btn, { Alpha = 0.4, Every = 2.6 + (i % 3) * 0.6 })
@@ -594,7 +610,7 @@ function PlaytimeScreen.Build(body, _args, api)
 		end)
 		hit.Activated:Connect(function()
 			if c.State == "ready" then
-				Kit.HubAction("ClaimPlaytime", { Index = i })
+				claim(i)
 			elseif c.State ~= "done" and UITheme.shake then
 				UITheme.shake(slab) -- not yet
 			end

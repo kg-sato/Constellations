@@ -274,6 +274,16 @@ def friends():
             disc((t * 1.05, -1.72, .55 - .6 * (1 - t * t)), .2, .3, dark, (0, 0, 0), .05, part=part, root=root)
 
 
+def thumb():
+    """a thumbs up in the white glove of the QTE's hand, its gold cuff at the left (like the game, 2026-12-31)"""
+    glove, gold = ((176, 204, 255), (240, 246, 255), WHITE), ((232, 120, 0), (255, 196, 20), (255, 240, 130))
+    block((-3.7, .1, -1.7), (1.9, 3.6, 5.6), gold, bevel=.7)                                       # the cuff
+    block((-.6, .2, -1.6), (4.9, 3.2, 5.2), glove, bevel=1.2)                                      # the back of the hand
+    block((-.35, -.1, 2.1), (2.5, 2.7, 5.6), glove, (0, math.radians(9), 0), 1.2)                  # the thumb
+    for k in range(4):                                                                             # four fingers, folded towards us
+        block((1.5 - .12 * abs(k - 1), -1.0, .55 - 1.42 * k), (4.6 - .25 * k, 2.4, 1.5), glove, (0, 0, 0), .68, "finger%d" % k)
+
+
 def airship():
     """the pet airship from its side: a chunky boat with a wing in front, under a cloud (2026-12-25; the model: airship.py)"""
     wood, gold, cloud = ((150, 78, 30), (226, 142, 70)), ((255, 146, 0), (255, 214, 50)), ((186, 206, 255), WHITE)
@@ -338,9 +348,9 @@ def heart():
     pillow((0, 0, 0), pts, 6.4, ((255, 104, 0), (255, 176, 8), (255, 250, 176)), soft=2.2)
 
 
-BUILD = {"icon_wingpower": wing, "icon_cash": cash, "icon_luck": clover, "icon_pedestal": pillar, "icon_pets": paw, "icon_paw": paw_green, "icon_star": star, "icon_friends": friends, "icon_airship": airship, "icon_crate": crate, "tree_heart": heart}
+BUILD = {"icon_wingpower": wing, "icon_cash": cash, "icon_luck": clover, "icon_pedestal": pillar, "icon_pets": paw, "icon_paw": paw_green, "icon_star": star, "icon_friends": friends, "icon_like": thumb, "icon_airship": airship, "icon_crate": crate, "tree_heart": heart}
 VIEW = {"icon_cash": 34, "icon_pedestal": 24, "icon_crate": 26, "icon_airship": 8}  # how far from above it is seen (degrees), else 0
-AIR = {"icon_wingpower": (2.5, (.5, .68, 1, 1), .72), "icon_pedestal": (2.6, (.42, .58, 1, 1), .52), "icon_cash": (2.6, (1, .95, .97, 1), .6), "tree_heart": (3.1, (1, .9, .72, 1), .78)}  # the key light, the light all round: blue on white things
+AIR = {"icon_like": (2.6, (.5, .68, 1, 1), .72), "icon_wingpower": (2.5, (.5, .68, 1, 1), .72), "icon_pedestal": (2.6, (.42, .58, 1, 1), .52), "icon_cash": (2.6, (1, .95, .97, 1), .6), "tree_heart": (3.1, (1, .9, .72, 1), .78)}  # the key light, the light all round: blue on white things
 
 
 def stage(name):

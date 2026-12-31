@@ -76,6 +76,7 @@ return {
 	DailyLuckExpiresUnix = 0, -- starts on CLAIM (since 27 December the day's gift is claimed at the first login of the day)
 	DailyLuckAdd = 0,
 	GiftRow = { Start = 0, Played = 0, Opened = {} }, -- playtime gifts: when the row began (unix), seconds played in it, the numbers of the open ones
+	LikedGame = false, -- he said that he liked the game (HubServer "GiftGate"; Roblox tells no game who did)
 	IslandChestClaims = {}, -- ["1h" | "6h" | "24h"] = last claim unix
 	PotionLuckExpiresUnix = 0, -- 15-min Luck Potion (Developer Product)
 	TrainBoostExpiresUnix = 0, -- 15-min 2x Training (Developer Product TrainBoost15, ShopConfig.TrainBoost)

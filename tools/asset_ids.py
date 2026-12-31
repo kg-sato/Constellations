@@ -4,7 +4,7 @@ order (2026-12-21: one mistyped digit had left a film's sky with a wrong side). 
 import json, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-NOT_ASSETS = {"2147483646", "2147483647"}  # the largest random seeds
+NOT_ASSETS = {"2147483646", "2147483647", "198526084"}  # the largest random seeds, the owner's group
 FACES = ["Bk", "Dn", "Ft", "Lf", "Rt", "Up"]
 
 

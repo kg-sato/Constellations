@@ -172,6 +172,10 @@ function EventsConfig.DailyLuckX(add: number): number
 	return 1 + add
 end
 
+-- The owner's group (2026-12-30: "require you to like the game and join our group"): the playtime gifts open for its members
+-- who say that they liked the game (HubServer "GiftGate", UI/GiftGate).
+EventsConfig.Group = { Id = 198526084, Name = "Daedalus Archives" }
+
 -- Day 12 playtime gifts (HubAction "ClaimPlaytime", payload { Index = n } or {} for every ready one): a gift opens after
 -- At minutes of play; the row is saved and starts again an hour after it began (HubServer GIFT_ROW_SECONDS).
 -- Day 25 (owner: the gifts "look too generic, offer actually real pets instead of just the icon aswell as other better

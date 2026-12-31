@@ -55,6 +55,11 @@
   "use": "the friend boost, bottom left (2026-12-25; tools/art/tree_icons.py)"
  },
  {
+  "file": "icon_like.png",
+  "name": "icon_like",
+  "use": "GiftGate: like the game (tools/art/tree_icons.py)"
+ },
+ {
   "file": "icon_magnet.png",
   "name": "icon_magnet",
   "use": "Sky Magnet pass: a red horseshoe magnet that pulls a gold ring (tools/art/shop_magnet_icon.py)."
