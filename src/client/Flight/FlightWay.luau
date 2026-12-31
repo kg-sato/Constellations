@@ -21,10 +21,10 @@ local V, RGB = Vector3.new, Color3.fromRGB
 local GOLD, LIGHT, LUCK, LUCK_LIGHT = RGB(248, 214, 172), RGB(255, 255, 255), RGB(255, 112, 226), RGB(255, 196, 255) -- over the model's own gold
 local GLOW = RGB(176, 156, 118) -- times these, for one that glows: a full gold in Neon blows out to white
 local DANGER = RGB(255, 34, 30)
-local MOST = 26 -- arrows there are
-local APART, BEAT = 21, 0.1 -- studs and seconds from one to the next, whichever is more
+local MOST = 32 -- arrows there are
+local APART, BEAT = 14, 0.1 -- studs and seconds from one to the next, whichever is more
 local SIGHT, SIGHT_SECONDS = 190, 1.4 -- how far ahead they stand
-local NEAR, OPEN = 13, 12 -- studs before him at which one is gone, and over which it grows: none under him, where it was a blot at his feet
+local NEAR, OPEN = 9, 9 -- studs before him at which one is gone, and over which it grows: none under him, where it was a blot at his feet
 local GLOWS = 70 -- farther off than this one glows as the rings do; nearer by its steps and its light and shade show what it is
 local UNDER = 8.5 -- studs under the middle of the rings: a road that he flies over, through the foot of every ring. In the middle they lay behind one another and before the ring
 local TILT = CFrame.Angles(math.rad(26), 0, 0) -- they lie on the way, turned up to the lens above and behind him
@@ -249,8 +249,8 @@ function FlightWay.Step(run: any, now: number, dt: number, gone: { [string]: boo
 	table.clear(seen)
 	local sight = math.max(SIGHT, SIGHT_SECONDS * run.MaxSpeed)
 	local apart = math.max(APART, BEAT * run.MaxSpeed)
-	if sight / apart > 16 then
-		apart = sight / 16
+	if sight / apart > 14 then
+		apart = sight / 14
 	end
 	apart = math.floor(apart + 0.5)
 	stepLane(main, 0, run, now, dt, sight, apart, not calm)
