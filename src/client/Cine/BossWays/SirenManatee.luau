@@ -435,6 +435,16 @@ d = {
 local high = d.GreySky
 local X = Stage.New(d)
 
+-- the stage loads the skies that d names ahead; the low moon of the first three pictures is one more
+local pictures = X.Pictures
+function X.Pictures()
+	local list = pictures()
+	for _, id in STILL do
+		table.insert(list, "rbxassetid://" .. id)
+	end
+	return list
+end
+
 -- the stage's thunder at the stroke: here it is the moon
 local film = X.Film
 function X.Film(w)

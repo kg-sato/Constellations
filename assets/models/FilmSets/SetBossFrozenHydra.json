@@ -1167,7 +1167,7 @@
   "FrozenHydraFall": {
    "parts": {
     "FrozenHydraFall": {
-     "tris": 1194,
+     "tris": 728,
      "centre": [
       0.0,
       88.0,
@@ -1195,12 +1195,12 @@
      "glow": false
     }
    },
-   "tris": 1350
+   "tris": 884
   },
   "FrozenHydraPool": {
    "parts": {
     "FrozenHydraPool": {
-     "tris": 1252,
+     "tris": 1102,
      "centre": [
       0.0,
       3.75,
@@ -1215,26 +1215,26 @@
      "stud": "painted"
     }
    },
-   "tris": 1252
+   "tris": 1102
   },
   "FrozenHydraStump": {
    "parts": {
     "FrozenHydraStump": {
-     "tris": 398,
+     "tris": 190,
      "centre": [
       0.0,
-      8.0,
+      6.0,
       0.0
      ],
      "size": [
       120.0,
-      24.0,
+      20.0,
       16.0
      ],
      "glow": false
     }
    },
-   "tris": 398
+   "tris": 190
   },
   "FrozenHydraShard": {
    "parts": {

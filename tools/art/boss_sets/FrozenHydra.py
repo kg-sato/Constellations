@@ -88,7 +88,7 @@ def FrozenHydraFall():
     x, y, z = g.X, g.Y, g.Z
     k, a, b = columns(x, 21, 16)
     side = np.abs(x) > 54
-    front = 4 * np.round((5 * a - 1 + 5 * np.clip((np.abs(x) - 48) / 60, 0, 1) + 2.6 * (y > 156) + 3.2 * np.exp(-np.maximum(y, 0) / 16)))
+    front = 4 * np.round((5 * a - 1 + 5 * np.clip((np.abs(x) - 48) / 60, 0, 1) + 2.6 * (y > 156)))
     top = 176 + 14 * (b - .5) - .02 * np.abs(x)
     pick = (T.K.hash3(k, 0 * k, 0 * k, 4) * 3).astype(int)
     solid = side & (y < top) & (z < front) & (z > -30)
@@ -127,7 +127,7 @@ def FrozenHydraPool():
     F.land(g, high, key)
     for i in range(6):
         s = (-1, 1)[i % 2]
-        c = np.array((s * r.uniform(60, 76), r.uniform(-90, 60)))
+        c = np.array((s * r.uniform(68, 78), r.uniform(-90, -20)))
         w, h = r.uniform(10, 16), r.uniform(6, 13)
         g.put(("Rock", "Black", "RockM")[i % 3], g.box((c[0] - w, -5, c[1] - w), (c[0] + w, h, c[1] + w)))
         g.put("Snow", g.box((c[0] - w, h - cell, c[1] - w), (c[0] + w, h, c[1] + w)))
@@ -140,11 +140,11 @@ def FrozenHydraStump():
     m = F.Set("FrozenHydraStump", grow=1.1, reach=16)
     g = m.cubes(4, (-60, -4, -12), (60, 40, 16))
     x, y, z = g.X, g.Y, g.Z
-    k, a, b = columns(x, 25)
-    high = 4 + 26 * a ** 2 * np.clip((np.abs(x) - 12) / 30, .1, 1)
+    k, a, b = columns(x, 25, 16)
+    high = 4 + 22 * a ** 2 * np.clip((np.abs(x) - 12) / 30, .1, 1)
     on = (y < high) & (np.abs(z - 8 * (b - .5)) < 6)
-    F.blocks(g, on, ("Ice", "IceM", "IceD"), 8, 3)
-    g.put("Rime", g.top())
+    g.put("IceD", on)
+    g.put("Ice", g.top())
     return m
 
 
@@ -238,13 +238,13 @@ def FrozenHydraPier():
 
 @T.model
 def FrozenHydraMouth():
-    """the way out of the hall: a frame of great black slabs, 300 wide and 230 high inside, through which one sees the falling water. 0 = the middle of its foot"""
+    """the way out of the hall: a frame of great black slabs, 400 wide and 230 high inside, through which one sees the falling water. 0 = the middle of its foot"""
     m = F.Set("FrozenHydraMouth", grow=1.1, reach=40)
     g = m.cubes(10, (-300, 0, -20), (300, 400, 20))
     x, y, z = g.X, g.Y, g.Z
     k = np.floor(x / 50).astype(int)
     a = T.K.hash3(k, 0 * k, 0 * k, 13)
-    low = np.where(np.abs(x) < 150, 236 - 20 * np.floor(np.abs(x) / 50) - 10 * np.round(2 * a), 0)
+    low = np.where(np.abs(x) < 200, 236 - 10 * np.floor(np.abs(x) / 50) - 10 * np.round(2 * a), 0)
     on = (y > low) & (z < 20 - 10 * np.round(1.4 * a))
     for i, n in enumerate(("Black", "Rock")):
         g.put(n, on & ((k % 2 == 0) == (i == 0)))
