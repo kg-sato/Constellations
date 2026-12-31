@@ -70,7 +70,9 @@ What every film looks like in one line each: docs/FILM_LEDGER.md, to read before
   TrainingClient asks for one only when the lowest of the three levels has risen (TunnelRules.Lowest); tools/workshop_film.py. The Sky Tree's only film, walking up to it: Cine/TreeFilm; tools/tree_film.py
 - the fall and the pick: Pets/FallFilm, FallStage, Meteors (everything that burns), BlockFx (its bursts), FallOpenings (two ways into the fire), FallEndings (three landings), FallLooks (colours per section), FallPoses, WakeReveal, WakeSets, PickStage (the pick), CutsceneArt (hands out the
   models); tools/film_lab.py (open<n>, end<n>, fall_s). 13 s whole, 3 s every day; a click skips it from a player's second landing on, the first plays whole. The pet reveal: Pets/RevealFilm (its header is the manual) and one world per tier in
-  Pets/RevealWorlds; tools/reveal_film.py. Two or more pets: after the first one's film he rubs his eyes, and all of them stand in a row, each with its
+  Pets/RevealWorlds; tools/reveal_film.py. Since 2026-12-31 the fall, the pick and the reveals are one look: dark, one strong light behind (Pets/FallAir; its head is the manual), and from Legendary up
+  the pet is a giant seen from the ground (RevealWorlds/LookUp, its head is the manual; a new or rebuilt pet: `film_lab.py <name> giants_<Id>`, and if its eyes are hidden when it bends down, a number in FACE_AT).
+  Two or more pets: after the first one's film he rubs his eyes, and all of them stand in a row, each with its
   card (Pets/AllOfThem, UI/PetCard.Small; cases `:row-3`, `:only`)
 - a pet in a present (playtime gift, chest, days 2 to 6) is shown inside the gift film by its own card and nothing follows (2026-12-26: `who` in Cine/SetsGift; a repeat within 25 s: its card
   alone, Scenes `Unbox.Brief`); what gifts, chests and days hold: `Gifts` in EventsConfig, opened by HubServer `openGifts`

@@ -641,7 +641,7 @@ return 'T ' .. Http:JSONEncode(out)""")
 
 
 def lost():
-    srv("S:SetAttribute('TestWing', '6:5000000') return 1")  # another level of each is for sale
+    srv("S:SetAttribute('TestWing', '9:50000000') return 1")  # another level is for sale, whatever the parts before this one bought
     time.sleep(1.5)
     enter(gate="Wings")
     was = levels()
@@ -650,7 +650,7 @@ def lost():
     rec(True)
     # the server drops what comes faster than twelve requests a second: the purchase is lost among these
     last(LP + "local t = os.clock() while os.clock() - t < 4.6 do for _ = 1, 6 do RS.Remotes.HubAction:FireServer('Nope') end task.wait() end return 1")
-    time.sleep(1)
+    time.sleep(2.5)
     rows = rec(False)["Rows"]
     asked = [x["At"] for x in rows if x["Asked"]]
     after = [x for x in rows if asked and x["At"] > asked[-1] + 1.4]
@@ -661,19 +661,21 @@ def lost():
 
 
 def wings():
+    srv("S:SetAttribute('TestWing', '5:0') return 1")
+    time.sleep(1)
     enter()
     time.sleep(1)
     rec(True)
-    srv("S:SetAttribute('TestWing', '7:2000000') return 1")
+    srv("S:SetAttribute('TestWing', '7:0') return 1")  # nothing to pay a gate with: its film would come in between
     t = until("f.Tier == 7", 6)
     time.sleep(0.6)
     shot("new_wings")
     srv("local w = p.Character:FindFirstChild('ConstellationWings') if w then w:Destroy() end return 1")
     time.sleep(1.2)
-    srv("S:SetAttribute('TestWing', '6:5000000') return 1")
+    srv("S:SetAttribute('TestWing', '6:0') return 1")
     t2 = until("f.Tier == 6", 6)
     rows = rec(False)["Rows"]
-    check("a new pair of wings is on him in the air, and he is never without", t is not None and t2 is not None and all(x["Wings"] for x in rows), f"after {t} s and {t2} s, {sum(not x['Wings'] for x in rows)} of {len(rows)} looks without wings")
+    check("a new pair of wings is on him in the air, and he is never without", t is not None and t2 is not None and all(x.get("Wings") for x in rows), f"after {t} s and {t2} s, {sum(not x.get("Wings") for x in rows)} of {len(rows)} looks without wings")
     leave()
 
 
