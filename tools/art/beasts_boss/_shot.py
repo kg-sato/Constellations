@@ -1,7 +1,8 @@
 """_shot: draws the boss from its file in the light of a storm, with a player of five studs beside it.
-    python tools/art/turn.py tools/art/beasts_boss/_shot.py <out.jpg> [flat | game] [size=1200x1500] [pose=Part:x,y,z;...] [glb=<file>[@x,y[,scale]] ...] [noplayer] [lids] [sky=ember | dawn] eye=x,y,z at=x,y,z [lens=35]
+    python tools/art/turn.py tools/art/beasts_boss/_shot.py <out.jpg> [flat | game] [size=1200x1500] [pose=Part:x,y,z;...] [glb=<file>[@x,y[,scale]] ...] [noplayer] [lids] [sky=ember | dawn | moon | glacier] eye=x,y,z at=x,y,z [lens=35]
 All places in studs of the game, z up, its front = -y, its left = x. flat = a silhouette in one colour, game = the colours of the hub (_light.py) without shadows; pose = degrees about the hinges; lids = its eyes are shut; several glb= stand together;
-sky = another light than the storm of the wyrm: ember = an eclipse over dunes of black glass, dawn = the last night above the clouds"""
+sky = another light than the storm of the wyrm: ember = an eclipse over dunes of black glass, dawn = the last night above the clouds,
+moon = a still night sea under a low moon, glacier = a gorge of ice"""
 import json
 import math
 import os
@@ -125,8 +126,10 @@ if "noplayer" not in args:                                  # an R6 figure, five
         box((x + dx, y, z), (w, 1, h), c)
 # a sky: its dark, its eye, the four colours between, then the lights: from the lens, from the eye, from the other side, from below; the ground
 SKY = dict(storm=((.004, .008, .024), (.50, .72, .86), ((.012, .022, .058), (.030, .058, .12), (.12, .22, .34)), ((.80, .88, 1), (.70, .95, 1), (.62, .66, 1), (.45, 1, .8)), (3.8, 4.2, 3.0, .7), (12, 18, 34)),
-           ember=((.010, .003, .006), (1.0, .42, .12), ((.040, .010, .012), (.13, .030, .018), (.50, .13, .03)), ((1, .84, .72), (1, .62, .32), (1, .40, .26), (1, .42, .16)), (3.4, 3.6, 2.4, .9), (26, 14, 16)),
-           dawn=((.016, .012, .060), (1.0, .66, .46), ((.050, .030, .13), (.17, .070, .20), (.62, .26, .28)), ((1, .92, .88), (1, .74, .56), (.80, .56, 1), (1, .66, .74)), (3.6, 4.0, 2.8, .9), (58, 40, 84)))[word("sky", "storm")]
+           ember=((.010, .003, .006), (1.0, .42, .12), ((.026, .007, .009), (.080, .018, .012), (.36, .085, .020)), ((1, .84, .72), (1, .62, .32), (1, .40, .26), (1, .42, .16)), (3.4, 3.6, 2.4, .9), (26, 14, 16)),
+           dawn=((.006, .005, .030), (1.0, .62, .40), ((.014, .010, .055), (.045, .020, .088), (.32, .11, .14)), ((1, .92, .88), (1, .74, .56), (.80, .56, 1), (1, .66, .74)), (5.2, 4.4, 3.0, 1.3), (40, 28, 66)),
+           moon=((.006, .010, .034), (.92, .84, .74), ((.016, .024, .070), (.040, .056, .15), (.17, .20, .34)), ((.96, .94, 1), (1, .93, .80), (.56, .62, 1), (.45, .95, 1)), (3.9, 4.0, 2.8, .9), (12, 24, 44)),
+           glacier=((.008, .024, .060), (.60, .84, 1.0), ((.014, .044, .10), (.034, .10, .21), (.15, .32, .50)), ((.94, .98, 1), (.80, .96, 1), (.60, .78, 1), (.60, .82, 1)), (6.4, 4.8, 3.4, 1.9), (30, 62, 98)))[word("sky", "storm")]
 sc.world = w = bpy.data.worlds.new("w")
 w.use_nodes = True
 n, l = w.node_tree.nodes, w.node_tree.links
