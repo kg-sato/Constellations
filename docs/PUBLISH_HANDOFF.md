@@ -99,7 +99,7 @@ From the publishing chat. Order set by the user: both chats finish, he gets one 
 3. Look through the ten ad pictures (`qa/store_pictures/ads/ad_pictures`) for pets with an old body and render those again.
 4. `python tools/shop_site.py list` once more after the last save. Today all 24 passes and products match the game and are for sale.
 
-**Trailer, made on 31 December:** `qa/store_pictures/trailer/fly_and_save_pets_trailer.mp4`, 32.5 s, 1920 x 1080, 58 MB: one flight (launch, zones, storm cloud, fall, pick a pet) and one reveal (Ember Wyrm). Only game footage and the game's own words, the logo at the end. It is not uploaded. The site takes one video, 100 MB and 60 s at most, 3 uploads a month (Places, Videos).
+**Trailer, made on 31 December:** `qa/store_pictures/trailer/fly_and_save_pets_trailer.mp4`, 33 s, 1920 x 1080, 59 MB: one flight (launch, zones, storm cloud, fall, pick a pet) and one reveal (Ember Wyrm). Only game footage, with five short lines the user asked for ("Time your launch!", "Fly through 16 zones!", "Dodge the storms!", "Save the pet!", "141 pets to find!"), the logo at the end. If the number of zones or pets changes, please write it here. It is not uploaded. The site takes one video, 100 MB and 60 s at most, 3 uploads a month (Places, Videos).
 - Wish for the game chat, only if the films below look different after the new models: film them again with `film_lab.py` on pc_16x9: `up0`, `known3`, `known5`, `hit_v2`, `land9`, `fall_s`, `rv_Eternal_w4_h4`, `rv_Eternal_end`, and the bare loading screen (the Angel Capybara flies past the logo). The trailer is then cut again from the new clips.
 
 **Only the user can do this:**
