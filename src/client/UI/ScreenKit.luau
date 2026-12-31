@@ -159,6 +159,65 @@ function Kit.trainRate()
 	return (ShopConfig.LadderValue("Training", Kit.Profile().Levels)) * wing.WingPowerMult
 end
 
+-- 2026-12-31: how far (studs) a pair of wings flies him with every stat of the training at `level`, his own speed bonuses counted (the Index, the pet that
+-- flies along), exactly as the launch card counts it (FlightClient updateDestination): "Lands in" there and "Next" in the training never disagree
+function Kit.Flies(tier, level)
+	local pct, species, lp = Kit.Num("SpeedPctBonus", 0), Players.LocalPlayer:GetAttribute("EquippedPetSpecies"), Players.LocalPlayer
+	if type(species) == "string" and species ~= "" then
+		local ok, st = pcall(PetsConfig.EquipStatsFor, species, lp:GetAttribute("EquippedPetScale"), lp:GetAttribute("EquippedPetMut"))
+		if ok and type(st) == "table" then
+			pct += tonumber(st.SpeedPct) or 0
+		end
+	end
+	return (select(2, LuckMath.FlightBudget(tier, 1, "Good", { WingSize = level, TopSpeed = level, Glide = level }, pct)))
+end
+
+-- An upgrade as every place shows it: the Sky Tree, the pen's sign and the offer card (2026-12-31; owner: "improve the skill tree and training
+-- upgrades to make more sense, be more streamline, and easy to understand"). One name, one picture, one short line, and what it changes in the
+-- number the player knows from the game: the money his pen earns, the Wing Power of one coin, the luck beside the clover, the pets that fit into
+-- his bag and his pen. Only the words: every value stays ShopConfig's.
+-- now, after = values of the upgrade's ladder (after nil: only what he has). Returns { Name, Icon, Line, Now, After, Full = his bag is full,
+-- Count(k) = the words k (0 .. 1) of the way from Now to After }
+local LINES = {
+	Income = "Your pets make more money",
+	Training = "Every coin gives more Wing Power",
+	Luck = "You find rarer pets",
+	Bag = "You can carry more pets",
+	Space = "One more pet in your pen",
+}
+function Kit.Upgrade(key, now, after)
+	local l, own = ShopConfig.LadderByKey[key], ShopConfig.LadderValue(key, Kit.Profile().Levels)
+	local money, luck = Kit.Num("PenPerSec"), Kit.Num("LuckShown")
+	local function say(v)
+		if key == "Income" and money > 0 then
+			return "$" .. UITheme.fmtShort(money * v / own) .. "/s"
+		elseif key == "Training" then
+			local wing = WingsConfig.List[math.clamp(Kit.Num("EquippedWingTier", 1), 1, #WingsConfig.List)]
+			local n = v * wing.WingPowerMult * ShopConfig.Training.FlapPay
+			return "+" .. (if n < 9.95 then (string.gsub(string.format("%.1f", n), "%.0$", "")) else UITheme.fmtShort(n))
+		elseif key == "Luck" and luck > 0 then
+			local x = luck * ShopConfig.CharmX(v) / ShopConfig.CharmX(own)
+			return "x" .. (if x < 10 then (string.gsub(string.format("%.2f", x), "%.?0+$", "")) else UITheme.fmtShort(math.floor(x + 1e-6)))
+		elseif key == "Space" then
+			return tostring(math.min(math.floor(Kit.Num("MaxPedestals", 4) + v - own + 0.5), WorldConfig.PEDESTALS_PER_PLOT))
+		end
+		return ShopConfig.LadderText(key, if key == "Bag" then math.floor(v + 0.5) else v)
+	end
+	if after and say(now) == say(after) then -- (a pen of so little money that a level changes no whole dollar)
+		say = function(v)
+			return ShopConfig.LadderText(key, v)
+		end
+	end
+	local full = key == "Bag" and Kit.Num("PetCount") >= Kit.Num("BagCapacity", math.huge)
+	return {
+		Name = l.Name, Icon = l.Icon, Line = if full then "Your bag is full!" else LINES[key] or "", Full = full,
+		Now = say(now), After = after and say(after),
+		Count = function(k)
+			return say(now + ((after or now) - now) * k)
+		end,
+	}
+end
+
 -- Day 15: where the local player trains, the ring by the pinwheel in their own pen (nil before a plot is assigned)
 function Kit.trainSpot()
 	local plot = Kit.Num("AssignedPlotIndex", 0)

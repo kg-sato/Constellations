@@ -178,6 +178,20 @@ function ShopConfig.NextUpgrade(levels: any, penFull: boolean?): (string?, numbe
 	return key, level, cost, now, after
 end
 
+-- the next n upgrades in the order they will be for sale, NextUpgrade's first (the Sky Tree's "Then", 2026-12-31); fewer at the end of the path
+function ShopConfig.UpNext(levels: any, penFull: boolean?, n: number): { { Key: string, Level: number, Cost: number, Now: number, After: number } }
+	local at, out = if type(levels) == "table" then table.clone(levels) else {}, {}
+	for _ = 1, n do
+		local key, level, cost, now, after = ShopConfig.NextUpgrade(at, penFull)
+		if not key then
+			break
+		end
+		table.insert(out, { Key = key, Level = level, Cost = cost, Now = now, After = after })
+		at[key] = level
+	end
+	return out
+end
+
 -- the Lucky Charm's times number for a value of its ladder; between two levels (a count-up) the lower one's
 function ShopConfig.CharmX(v: number): number
 	local l, x = ShopConfig.LadderByKey.Luck, 1

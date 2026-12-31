@@ -11,22 +11,25 @@ them or the named:
          stands round "$5", "$1.23K" and "$954M"
   open   16:9: the window opened six times: its longest frame, the time in frames over 25 ms and when those came (s after the call)
   clicks 16:9, Studio's own mouse, films off: how many BuyLevel reach the server and how many levels the tree shows after one
-         click, two, ten in a row, two slow ones, on levels, prices, medallions and BUY, a drag, the wheel, with no money and
-         on a maxed upgrade; how long the tree takes to answer a click and to show the level
+         click on the next level, on its price and on BUY, two quick ones, three in a row (one buy is shown for 0.9 s: the rest
+         buy nothing), three with time between them, three on another upgrade, a drag, the wheel, and with no money
   taps   the same with taps on the 20:9 phone
-  looks  16:9, its own Play from no levels at all: the tree with 0, 7, 14 .. 49 levels bought (QASkyTreeTest: nothing is bought)
+  path   the open window steps through all 49 levels (QASkyTreeTest: nothing is bought), on 16:9 and on the 20:9 phone: one
+         price on the tree, the next level whole in the view, at least 44 px and clear of the medallions, "Then" in the order
+         the upgrades really come; then twelve real buys: the card and the pen's sign say the same at each
+  sign   the pen's sign from close by, and the offer card, on 16:9 and on the phone
+  looks  16:9, its own Play from no levels at all: the tree with 0, 7, 14 .. 49 levels bought (QASkyTreeTest)
          (tools/tree_film.py can run the parts from here on after its films, in the same Play)
-  buy    16:9, from 18 levels on: Pen Space and its crown, then real clicks, filmed (qa/sky_tree/buy_raw.mp4): two on a
-         level, four more on the same spot and one on BUY; then the window's opening, filmed (open_raw.mp4)
-  phone  20:9, after those buys: the tree as it opens, a node picked (the card drawer), a tap on the bare tree (the drawer goes),
-         the fit button (the QAPress seam: the emulator's clicks miss), a tap zoomed out (it zooms in toward its spot), zoom
-         in, and a buy
+  buy    16:9, that Play: the one-level upgrade's crown (Bigger Pen), and a buy, filmed (buy_raw.mp4): one real click on the
+         next level, then one on BUY; then the window's opening, filmed (open_raw.mp4)
+  phone  20:9, after those buys: the tree as it opens (whole, the card beside it), the view's button close by and back (the
+         QAPress seam: the emulator's clicks miss), a tap on the bare tree (it leads and buys nothing), a buy while it is shown
+         and after
   calm   16:9 with Reduced Motion on: the tree as it opens and a buy
 UIValidate and the UI probe run on the open tree in each state, the HUD toasts are counted round the PC buy (a Sky Tree
 buy shows none), and the session's script errors are listed.
-    python tools/sky_tree_shots.py [part ...] [--wait]   (writes qa/sky_tree/*.png and report.json)
-    python tools/sky_tree_shots.py --canvas   (no Play: the v9 boards in qa/canvas/13-upgrade-hut, the pictures of qa/tree/before
-                                               beside these)"""
+Remade 2026-12-31 with the tree's clearer look (qa/detail/ideas/IDEAS.md).
+    python tools/sky_tree_shots.py [part ...] [--wait]   (writes qa/sky_tree/*.png and report.json)"""
 import json, os, pathlib, queue, re, shutil, subprocess, sys, threading, time, traceback
 os.environ.setdefault("STUDIO_KEEP", "1")  # one open session: 0.1 s a call instead of 0.5 s
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -73,33 +76,22 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "qa" / "sky_tree"
 REPORT = OUT / "report.json"
 LOCK = ROOT / "qa" / ".play_lock"
-CANVAS = ROOT / "qa" / "canvas" / "13-upgrade-hut"
-FFMPEG = shutil.which("ffmpeg") or str(pathlib.Path.home() / "AppData/Local/Microsoft/WinGet/Links/ffmpeg.exe")
 LP = "local p = game:GetService('Players').LocalPlayer "
 ERR = re.compile(r"error|Stack Begin|attempt to|infinite yield", re.I)
-PARTS = ("pc", "open", "clicks", "taps", "looks", "buy", "phone", "calm")
+PARTS = ("pc", "open", "clicks", "taps", "path", "sign", "looks", "buy", "phone", "calm")
 # the save Play starts on (ProfileManager's Studio seam)
 SAVE = {"WingPower": 4200, "WingTier": 3, "EquippedWingTier": 3, "Stardust": 20_100, "TotalFlights": 12, "TutorialDone": True,
         "IntroDone": True, "FtueStep": 6, "Levels": {"Training": 1}}
-# levels bought straight through the remote (the server spaces them) until the tree owns that many, each time of the upgrade
-# with the fewest; Pen Space is left for the crown picture (buy) while there is anything else
-UPTO = """local S = game:GetService('ReplicatedStorage')
-local r, L = require(S.Shared.Remotes).Get('HubAction'), require(S.Config.ShopConfig).LadderByKey
-local canvas = game:GetService('Players').LocalPlayer.PlayerGui.Screens:FindFirstChild('Tree', true).Canvas
-local function level(k)
-	local t = canvas['Head' .. k].Chip.Count.Text
-	return if string.upper(t) == 'MAX' then #L[k].Costs else tonumber(string.match(t, '^(%%d+)/')) or 0
-end
-local function all()
-	local n = 0
-	for _, k in { 'Space', 'Income', 'Training', 'Luck', 'Bag' } do n += level(k) end
-	return n
-end
+# levels bought straight through the remote (the server spaces them) until the tree owns that many
+UPTO = """local r = require(game:GetService('ReplicatedStorage').Shared.Remotes).Get('HubAction')
+local tree = game:GetService('Players').LocalPlayer.PlayerGui.Screens:FindFirstChild('Tree', true)
+local function all() return tree:GetAttribute('Bought') or 0 end
 local t0 = os.clock()
 while all() < %d and os.clock() - t0 < 60 do
-	local best = require(game:GetService('ReplicatedStorage').Config.ShopConfig).NextUpgrade({ Space = level('Space'), Income = level('Income'), Training = level('Training'), Luck = level('Luck'), Bag = level('Bag') }) or 'Space'
+	local key = string.match(tree:GetAttribute('Next') or '', '^(%%a+):')
+	if not key then break end
 	local was, t1 = all(), os.clock()
-	r:FireServer('BuyLevel', { Key = best })
+	r:FireServer('BuyLevel', { Key = key })
 	while all() == was and os.clock() - t1 < 3 do task.wait() end
 	task.wait(0.4)
 end
@@ -131,69 +123,74 @@ for _, n in { 'Screens', 'HUD' } do
   if g then local bad = V(g) table.insert(out, n .. ' ' .. #bad .. (bad[1] and (' first: ' .. bad[1]) or '')) end
 end
 return 'VALIDATE ' .. table.concat(out, ' | ')"""
-# what the tree shows (this runs in its own Lua state: the client's modules are not shared, its GUI is): v3, per upgrade
-# its price, its level nodes drawn (by state) and how many of them sit inside the panel's view; the layout, the view and
-# the card
+# what the tree shows (this runs in its own Lua state: the client's modules are not shared, its GUI is): the levels drawn by
+# state, what each medallion says, the next level and its price, the leaves, the layout, the view and the card's words
 STATE = LP + """local out = { 'money ' .. tostring(p:GetAttribute('Stardust')), 'pens ' .. tostring(p:GetAttribute('MaxPedestals')) }
 local g = p.PlayerGui:FindFirstChild('Screens')
 local tree = g and g:FindFirstChild('Tree', true)
 local canvas = tree and tree:FindFirstChild('Canvas')
 if canvas then
-	local a, s = tree.AbsolutePosition, tree.AbsoluteSize
-	local all, seen = 0, 0
+	local prices = {}
 	for _, k in { 'Space', 'Income', 'Training', 'Luck', 'Bag' } do
-		local b = canvas:FindFirstChild('Price' .. k)
-		local l = b and b:FindFirstChild('Label')
-		local states, nodes = {}, 0
+		local states = {}
 		for _, c in canvas:GetChildren() do
-			if c.Visible and string.match(c.Name, '^' .. k .. 'Node%d+$') then
-				nodes += 1
+			if string.match(c.Name, '^' .. k .. 'Node%d+$') then
 				local st = tostring(c:GetAttribute('State'))
 				states[st] = (states[st] or 0) + 1
-				local m = c.AbsolutePosition + c.AbsoluteSize / 2
-				if m.X >= a.X and m.Y >= a.Y and m.X <= a.X + s.X and m.Y <= a.Y + s.Y then seen += 1 end
 			end
 		end
-		all += nodes
+		local b = canvas:FindFirstChild('Price' .. k)
+		if b and b.Visible then table.insert(prices, k .. ' ' .. b.Label.Text) end
 		local list = {}
 		for st, n in states do table.insert(list, st .. ' ' .. n) end
 		table.sort(list)
-		table.insert(out, k .. ' ' .. (if b and b.Visible and l then l.Text else '-') .. ' n' .. nodes .. ' (' .. table.concat(list, ', ') .. ')')
+		table.insert(out, k .. ' says ' .. canvas['Head' .. k].Chip.Have.Text .. ' (' .. table.concat(list, ', ') .. ')')
 	end
-	table.insert(out, 'nodes ' .. all .. ', in view ' .. seen)
+	table.insert(out, 'prices ' .. #prices .. ': ' .. table.concat(prices, ', '))
+	for _, n in { 'Next', 'Then', 'Bought', 'Held' } do table.insert(out, n .. ' ' .. tostring(tree:GetAttribute(n))) end
 	local leaves, wide = 0, 0
 	for _, f in canvas.Wood:GetChildren() do
 		if f.Visible and string.find(f.Name, 'Leaves') then leaves += 1 wide += f.AbsoluteSize.X end
 	end
-	table.insert(out, 'heart ' .. canvas.Hub.Total.Text .. ', ' .. leaves .. ' heaps of leaves, ' .. math.floor(wide / math.max(leaves, 1)) .. ' px wide on average')
+	table.insert(out, leaves .. ' heaps of leaves, ' .. math.floor(wide / math.max(leaves, 1)) .. ' px wide on average')
 	table.insert(out, 'layout ' .. tostring(tree:GetAttribute('Layout')))
-	table.insert(out, string.format('view %s, panel drawn %dx%d px', tostring(tree:GetAttribute('View')), math.floor(s.X), math.floor(s.Y)))
-	for _, n in { 'LadderName', 'Level', 'Change', 'Buy' } do
+	table.insert(out, string.format('view %s, panel drawn %dx%d px', tostring(tree:GetAttribute('View')), math.floor(tree.AbsoluteSize.X), math.floor(tree.AbsoluteSize.Y)))
+	for _, n in { 'LadderName', 'Now', 'After', 'Line', 'Buy', 'Total' } do
 		local t = g:FindFirstChild(n, true)
 		t = t and (t:IsA('TextLabel') and t or t:FindFirstChild('Label'))
 		if t then table.insert(out, n .. ' ' .. t.Text) end
 	end
 end
 return table.concat(out, ' | ')"""
-# the upgrades' plates and prices as drawn: any two of different upgrades that overlap on screen
-OVERLAP = LP + """local g = p.PlayerGui:FindFirstChild('Screens')
-local tree = g and g:FindFirstChild('Tree', true)
-local boxes, hits = {}, {}
-for _, k in { 'Space', 'Income', 'Training', 'Luck', 'Bag' } do
-	for _, n in { 'Plate', 'Price' } do
-		local b = tree and tree:FindFirstChild(n .. k, true)
-		if b and b.Visible then table.insert(boxes, { k, n .. k, b.AbsolutePosition, b.AbsoluteSize }) end
-	end
-end
-for i = 1, #boxes do
-	for j = i + 1, #boxes do
-		local a, c = boxes[i], boxes[j]
-		if a[1] ~= c[1] and a[3].X < c[3].X + c[4].X and c[3].X < a[3].X + a[4].X and a[3].Y < c[3].Y + c[4].Y and c[3].Y < a[3].Y + a[4].Y then
-			table.insert(hits, a[2] .. '/' .. c[2])
+# the next level's tile, its price and the medallions with their plates: any two that overlap on the screen; and how much of the tile
+# and its price lies in the view
+NEXT = """local function look(tree)
+	local canvas = tree.Canvas
+	local a, s = tree.AbsolutePosition, tree.AbsoluteSize
+	local mine, others, hits, prices = {}, {}, {}, 0
+	for _, c in canvas:GetChildren() do
+		if c:IsA('GuiObject') and c.Visible then
+			if string.match(c.Name, '^Price%a+$') and c.Name ~= 'PriceHit' then prices += 1 table.insert(mine, { c.Name, c.AbsolutePosition, c.AbsoluteSize })
+			elseif c.Name == 'Next' then table.insert(mine, { 'Next', c.Body.Ring.AbsolutePosition, c.Body.Ring.AbsoluteSize })
+			elseif string.match(c.Name, '^Plate') or string.match(c.Name, '^Head%u') or c.Name == 'Hub' then
+				local k = if c.Name == 'Hub' then 0.12 else 0
+				table.insert(others, { c.Name, c.AbsolutePosition + c.AbsoluteSize * k, c.AbsoluteSize * (1 - 2 * k) })
+			end
 		end
 	end
+	local least = 9999
+	for i, m in mine do
+		if m[2].X < a.X - 1 or m[2].Y < a.Y - 1 or m[2].X + m[3].X > a.X + s.X + 1 or m[2].Y + m[3].Y > a.Y + s.Y + 1 then table.insert(hits, m[1] .. ' out of view') end
+		if m[1] == 'Next' then least = math.min(m[3].X, m[3].Y) end
+		for j, o in others do
+			if m[2].X + 1 < o[2].X + o[3].X and o[2].X + 1 < m[2].X + m[3].X and m[2].Y + 1 < o[2].Y + o[3].Y and o[2].Y + 1 < m[2].Y + m[3].Y then table.insert(hits, m[1] .. '/' .. o[1]) end
+		end
+	end
+	return prices, least, hits
 end
-return 'TAG_OVERLAP ' .. #hits .. ' of ' .. #boxes .. ' ' .. table.concat(hits, ',')"""
+"""
+OVERLAP = LP + NEXT + """local prices, least, hits = look(p.PlayerGui.Screens:FindFirstChild('Tree', true))
+return string.format('TAG_OVERLAP %d, prices %d, tile %d px %s', #hits, prices, least, table.concat(hits, ','))"""
 TOASTS = LP + """local n = 0
 local g = p.PlayerGui:FindFirstChild('Toasts')
 for _, c in (g and g:GetDescendants() or {}) do if c.Name == 'Toast' and c:IsA('GuiObject') and c.Visible then n += 1 end end
@@ -276,9 +273,9 @@ local d = (n.AbsolutePosition + n.AbsoluteSize / 2) - (tree.AbsolutePosition + t
 return string.format('%%s %%d,%%d px off the middle', n.Name, math.floor(d.X + 0.5), math.floor(d.Y + 0.5))"""
 
 
-def press(key, wait):
+def press(wait):
     attr("QASkyTreeBuy", "")
-    attr("QASkyTreeBuy", key)
+    attr("QASkyTreeBuy", "now")
     time.sleep(wait)
 
 
@@ -322,7 +319,7 @@ if not canvas then return 'FIT ?' end
 local a, s = tree.AbsolutePosition, tree.AbsoluteSize
 local n, ok, out = 0, 0, {}
 for _, c in canvas:GetChildren() do
-	if c:IsA('GuiObject') and (string.match(c.Name, '^%w+Node%d+$') or string.match(c.Name, '^Head%w+$')) then
+	if c:IsA('GuiObject') and c:GetAttribute('State') ~= 'next' and (string.match(c.Name, '^%w+Node%d+$') or string.match(c.Name, '^Head%w+$')) then
 		n += 1
 		local p0, p1 = c.AbsolutePosition, c.AbsolutePosition + c.AbsoluteSize
 		if c.Visible and p0.X >= a.X - 1 and p0.Y >= a.Y - 1 and p1.X <= a.X + s.X + 1 and p1.Y <= a.Y + s.Y + 1 then ok += 1 else table.insert(out, c.Name) end
@@ -353,11 +350,6 @@ end
 local e = p:GetAttribute('QAMouseAt') or Vector2.new(-1, -1)
 local m = uis:GetMouseLocation()
 return string.format('MOUSE %.2f %.2f %.2f %.2f %.2f', e.X, e.Y, m.X, m.Y, game:GetService('GuiService'):GetGuiInset().Y)"""
-# v4: a node's centre in the tree's viewport px (the QASkyTreeTap seam's space)
-NODE_LOCAL = LP + """local tree = p.PlayerGui.Screens:FindFirstChild('Tree', true)
-local n = tree.Canvas:FindFirstChild('%s')
-local c = n.AbsolutePosition + n.AbsoluteSize / 2 - tree.AbsolutePosition
-return string.format('LOCAL %%.0f,%%.0f', c.X, c.Y)"""
 # v4: the node to hover: the highest level drawn in the middle 60 % of the viewport (its path from the heart is the longest)
 HOVER_PICK = LP + """local g = p.PlayerGui:FindFirstChild('Screens')
 local tree = g:FindFirstChild('Tree', true)
@@ -402,10 +394,6 @@ return 'rec'"""
 BUTTON = LP + """local b = p.PlayerGui.Screens:FindFirstChild('%s', true)
 if not b then return 'BTN none' end
 return 'BTN ' .. b:GetFullName() .. ' ' .. string.sub(b:GetFullName(), #p.PlayerGui:GetFullName() + 2) .. ' ' .. tostring(b.Interactable) .. ' ' .. string.format('%%dx%%d', math.floor(b.AbsoluteSize.X), math.floor(b.AbsoluteSize.Y))"""
-DRAWER = LP + """local g = p.PlayerGui:FindFirstChild('Screens')
-local dr = g and g:FindFirstChild('CardDrawer', true)
-local tree = g and g:FindFirstChild('Tree', true)
-return string.format('drawer %s, tree %dx%d', tostring(dr and dr.Visible), tree and math.floor(tree.AbsoluteSize.X) or -1, tree and math.floor(tree.AbsoluteSize.Y) or -1)"""
 
 
 def mouse(acts):
@@ -536,10 +524,6 @@ def upto(n):
     return got
 
 
-def next_level(key):
-    return int(last(LP + f"for n = 1, 20 do local c = p.PlayerGui.Screens:FindFirstChild('{key}Node' .. n, true) if c and (c:GetAttribute('State') == 'next' or c:GetAttribute('State') == 'locked') then return n end end return 0"))
-
-
 def cash(n):
     studio.run(f"game:GetService('ServerStorage'):SetAttribute('TestWing', '{SAVE['WingTier']}:{SAVE['WingPower']}:{n}') return 1", "Server")
     time.sleep(0.6)
@@ -649,18 +633,13 @@ def pc(rep):
         tr = drag(float(sp[1]), float(sp[2]), dx, steps, hold)
         xs = [x for _, x, _, _ in tr] or [0]
         say(rep, name, f"{dx * steps} px drag: view x {xs[0]}, between {min(xs)} and {max(xs)}, ends at {xs[-1]} ({len(tr)} samples)")
-    rep["buttons pc"] = " | ".join(" ".join(button(n)[2:]) if button(n) else n + " none" for n in ("ZoomOut", "ZoomIn", "ZoomFit"))
-    zin = button("ZoomIn")
-    if zin:
-        mouse([a for _ in range(4) for a in ({"action": "mouseButtonClick", "mouse_button": "left", "instance_path": "game." + zin[0]},
-                                             {"action": "wait", "wait_time_ms": 600})])
-    shot("zoomed_in_pc")
-    say(rep, "zoomed in pc", f"{rep['buttons pc']} | zoom in on {button('ZoomIn')[2] if button('ZoomIn') else '?'} | " + last(STATE))
-    checks(rep, "pc_zoomed_in")
-    fit = button("ZoomFit")
-    if fit:
-        mouse([{"action": "mouseButtonClick", "mouse_button": "left", "instance_path": "game." + fit[0]}, {"action": "wait", "wait_time_ms": 900}])
-    say(rep, "fit pc", last(FITALL))
+    for name, key in (("zoomed in pc", "zoomed_in_pc"), ("fit pc", None)):  # the view's button: close by, and the whole tree again
+        b = button("ZoomFit")
+        mouse([{"action": "mouseButtonClick", "mouse_button": "left", "instance_path": "game." + b[0]}, {"action": "wait", "wait_time_ms": 900}])
+        if key:
+            shot(key)
+            checks(rep, "pc_zoomed_in")
+        say(rep, name, f"button {b[3]} | {last(STATE)} | {last(FITALL)}")
     bench(rep, "bench pc")
     attr("QASkyTreeFocus", "Income:15")
     time.sleep(0.8)
@@ -702,26 +681,41 @@ def film(name, acts):
 def buy(rep):
     cash(9_000_000_000)
     tree_open("hd_1080", 4.0)
-    upto(18)
+    upto(11)
     attr("AutoTest", "clip")  # no film comes in between
-    press("Space", 1.7)  # the one-level upgrade's crown
+    press(1.0)  # the one-level upgrade's crown
     shot("crown_pc")
     say(rep, "crown pc", last(STATE))
     upto(20)
+    time.sleep(1.0)
     last(MOUSE)
-    at = last(WHERE % ((f"IncomeNode{next_level('Income') + 1}",) * 2)).split()
+    at = last(WHERE % (("Next",) * 2)).split()
     mouse_to(float(at[1]), float(at[2]))
     press_, before, start = button("Buy"), last(TOASTS), last(STATE)
     pause = lambda ms: [{"action": "wait", "wait_time_ms": ms}]
-    got = film("buy", lambda: mouse([{"action": "moveTo", "x": AT[0], "y": AT[1]}] + pause(600) + click(2, 160) + pause(3600) + click(4, 260) + pause(2000)
+    got = film("buy", lambda: mouse([{"action": "moveTo", "x": AT[0], "y": AT[1]}] + pause(600) + click(1) + pause(2600)
                                     + [{"action": "mouseButtonClick", "mouse_button": "left", "instance_path": "game." + press_[0]}] + pause(2200))[-60:])
-    say(rep, "buy pc", f"real clicks, two on a level, four more on that spot, one on BUY: {got} | {start} -> {last(STATE)} | toasts {before} then {last(TOASTS)}")
+    say(rep, "buy pc", f"real clicks, one on the next level, one on BUY: {got} | {start} -> {last(STATE)} | toasts {before} then {last(TOASTS)}")
     shot("tree_after_pc")
     attr("AutoTest", "")
     attr("QAOpenScreen", "")
     time.sleep(1.0)
     say(rep, "opening pc", film("open", lambda: (attr("QAOpenScreen", "SkyTree"), time.sleep(4.5))[1]))
     checks(rep, "pc_after")
+    # a full bag with the bag's level next, and a pen that the sections have filled (both only in this client's eyes)
+    attr("QASkyTreeTest", "5")
+    last(LP + "p:SetAttribute('PetCount', p:GetAttribute('BagCapacity')) return 1")
+    time.sleep(1.0)
+    shot("full_bag_pc")
+    said = last(STATE)
+    say(rep, "full bag pc", f"{'PASS' if 'Bag says Full' in said and 'Your bag is full!' in said else 'FAIL'} {said}")
+    attr("QASkyTreeTest", "48")
+    last(LP + "p:SetAttribute('MaxPedestals', 10) return 1")
+    attr("QASkyTreeTest", "11")  # all before Bigger Pen: it is left out now
+    time.sleep(1.0)
+    said = last(STATE)
+    say(rep, "full pen pc", f"{'PASS' if 'Next Luck:3' in said and 'Bought 12' in said and 'Space says 10' in said else 'FAIL'} {said}")
+    attr("QASkyTreeTest", "")
 
 
 def opening(rep):
@@ -751,11 +745,7 @@ uis.InputEnded:Connect(function(i)
 	if not mine(i) or busy or not tree then return end
 	busy = true
 	local t0, popped = os.clock(), false
-	local function levels()
-		local s = ''
-		for _, k in { 'Space', 'Income', 'Training', 'Luck', 'Bag' } do s ..= tree.Canvas['Head' .. k].Chip.Count.Text .. ' ' end
-		return s
-	end
+	local function levels() return tree:GetAttribute('Held') == true end
 	local was = levels()
 	while os.clock() - t0 < 1 and tree.Parent do
 		if not popped then
@@ -764,7 +754,7 @@ uis.InputEnded:Connect(function(i)
 				if s and s.Scale < 0.97 then popped = true note('answered after %.0f ms', (os.clock() - t0) * 1000) break end
 			end
 		end
-		if levels() ~= was then note('a level after %.0f ms', (os.clock() - t0) * 1000) break end
+		if levels() and not was then note('a level after %.0f ms', (os.clock() - t0) * 1000) break end
 		rs.RenderStepped:Wait()
 	end
 	busy = false
@@ -778,14 +768,7 @@ if not r:GetAttribute('QACount') then
 end
 return 'counting'"""
 HEARD = LP + """local s = p.PlayerGui.Screens
-local c, out = s:FindFirstChild('Tree', true).Canvas, {}
-for _, k in { 'Space', 'Income', 'Training', 'Luck', 'Bag' } do
-	local t, max = c['Head' .. k].Chip.Count.Text, 0
-	while c:FindFirstChild(k .. 'Node' .. max + 1) do max += 1 end
-	table.insert(out, k .. '=' .. (string.match(t, '^(%d+)/') or max))
-end
-local buy = s:FindFirstChild('Buy', true)
-return table.concat(out, ' ') .. ' | ' .. (p:GetAttribute('QABuys') or 0) .. ' | card ' .. s:FindFirstChild('LadderName', true).Text .. ', ' .. buy:FindFirstChild('Label', true).Text .. ' | ' .. p:GetAttribute('QAPresses')"""
+return s:FindFirstChild('Tree', true):GetAttribute('Bought') .. ' | ' .. (p:GetAttribute('QABuys') or 0) .. ' | card ' .. s:FindFirstChild('LadderName', true).Text .. ', ' .. s:FindFirstChild('Buy', true).Label.Text .. ' | ' .. p:GetAttribute('QAPresses')"""
 # a piece of the tree in GUI px, and whether it lies in the view
 WHERE = LP + """local t = p.PlayerGui.Screens:FindFirstChild('Tree', true)
 local n = t.Canvas:FindFirstChild('%s') or p.PlayerGui.Screens:FindFirstChild('%s', true)
@@ -795,10 +778,10 @@ return string.format('WHERE %%.1f %%.1f %%s', c.X, c.Y, tostring(n:IsDescendantO
 
 def heard():
     a = (last(HEARD) + " ").split(" | ", 3)  # (no press yet: the line ends in its bar)
-    return dict((k, int(v)) for k, v in (e.split("=") for e in a[0].split())), int(a[1]), a[2], a[3]
+    return int(a[0]), int(a[1]), a[2], a[3]
 
 
-def real(rep, label, target, acts, key, want):
+def real(rep, label, target, acts, want):
     """Real mouse actions on a piece of the tree (its middle is put before them): the BuyLevel calls they made, and the levels bought"""
     studio.run(COUNT, "Server")
     last(HEAR)
@@ -811,11 +794,10 @@ def real(rep, label, target, acts, key, want):
         mouse_to(gx, gy)
         x, y = AT
     mouse([{"action": "moveTo", "x": x, "y": y}, {"action": "wait", "wait_time_ms": 200}] + [{**a, **({"x": x + a["x"], "y": y + a["y"]} if "x" in a else {})} for a in acts])
-    time.sleep(1.6)  # the clicks are over (SkyTreeScreen's ON), and the last buy is answered
+    time.sleep(2)  # the last buy has been shown, its light is in the heart
     now, calls, card, presses = heard()
-    more = {k: now[k] - was[k] for k in now if now[k] != was[k]}
-    good = calls == want and sum(more.values()) == want  # one path since 2026-12-29: whichever upgrade is next
-    say(rep, label, f"{'PASS' if good else 'FAIL'} {calls} BuyLevel (wanted {want}), levels {more or 'as before'} | {target}{'' if at[3] == 'true' else ' OUT OF VIEW'} | {card} | {presses}")
+    good = calls == want and now - was == want
+    say(rep, label, f"{'PASS' if good else 'FAIL'} {calls} BuyLevel (wanted {want}), {now - was} levels more | {target}{'' if at[3] == 'true' else ' OUT OF VIEW'} | {card} | {presses}")
     return good
 
 
@@ -833,7 +815,6 @@ def clicks(rep, dev="pc"):
     if dev == "pc":
         tree_open("hd_1080", 4.0)
         last(MOUSE)
-        see = lambda key, lvl=0: None
     else:
         tree_open("samsung_galaxy_s25_ultra", 4.0)
         last(HEAR)
@@ -843,78 +824,130 @@ def clicks(rep, dev="pc"):
         time.sleep(0.6)
         m = re.search(r"[a-z1] (-?\d+),(-?\d+)", heard()[3])
         OFFSET[:] = [float(sp[1]) - int(m.group(1)), float(sp[2]) - int(m.group(2))]
-
-        def see(key, lvl=0):  # a level (0: the next one) in the middle and picked, the card away again
-            attr("QASkyTreeFocus", f"{key}:{lvl or next_level(key)}")
-            time.sleep(0.8)
-            attr("QASkyTreeFocus", "")
-            attr("QASkyTreeTap", "8,8")
-            time.sleep(0.8)
-            attr("QASkyTreeTap", "")
-    nxt = lambda key, more=0: f"{key}Node{next_level(key) + more}"
     say(rep, f"{dev} clicks", "Studio's mouse stands %d,%d px off the client's" % tuple(OFFSET))
-    def goal():  # the one upgrade that is next
-        return last(LP + """local S = require(game:GetService('ReplicatedStorage').Config.ShopConfig) local lv = {}
-for _, k in { 'Space', 'Income', 'Training', 'Luck', 'Bag' } do for _, d in p.PlayerGui.Screens:GetDescendants() do if d.Name == 'Head' .. k then
- local t = d:FindFirstChild('Count', true).Text lv[k] = tonumber(string.match(t, '^%d+')) or #S.LadderByKey[k].Costs end end end return 'GOAL ' .. tostring(S.NextUpgrade(lv))""").split()[-1]
-    other = lambda: "Luck" if goal() != "Luck" else "Income"
-    see(goal())
-    real(rep, f"{dev} three clicks on another upgrade", nxt(other()), click(3, 120), "", 0)
-    real(rep, f"{dev} one click on the next level", nxt(goal()), click(1), "", 1)
-    real(rep, f"{dev} one click on its price", "Price" + goal(), click(1), "", 1)
-    n = 6 if dev == "pc" else 4
-    real(rep, f"{dev} {n} clicks in a row", nxt(goal()), click(n, 130), "", n - 1)  # (a double click is one buy)
-    real(rep, f"{dev} one click on BUY", "Buy", click(1), "", 1)
-    real(rep, f"{dev} two clicks on BUY", "Buy", click(2, 120), "", 1)
-    see(goal())
-    real(rep, f"{dev} a drag from the next level", nxt(goal()), SWIPE, "", 0)
+    other = "LuckNode13"  # far from the next one (a phone's first price covers the end of the money bough)
+    real(rep, f"{dev} three clicks on another level", other, click(3, 120), 0)
+    real(rep, f"{dev} one click on the next level", "Next", click(1), 1)
+    real(rep, f"{dev} one click on its price", "PriceHit", click(1), 1)
+    real(rep, f"{dev} two quick clicks on the next level", "Next", click(2, 120), 1)
+    real(rep, f"{dev} three clicks in a row on BUY", "Buy", click(3), 1)  # (Studio's mouse needs a third of a second for one; a buy is shown for 0.9 s)
+    real(rep, f"{dev} three clicks on BUY with time between them", "Buy", click(3, 1500), 3)
+    real(rep, f"{dev} a drag from the next level", "Next", SWIPE, 0)
     if dev == "pc":
-        real(rep, f"{dev} the wheel on the next level", nxt(goal()), [{"action": "scrollUp"}, {"action": "wait", "wait_time_ms": 100}, {"action": "scrollDown"}], "", 0)
+        real(rep, f"{dev} the wheel on the next level", "Next", [{"action": "scrollUp"}, {"action": "wait", "wait_time_ms": 100}, {"action": "scrollDown"}], 0)
     cash(10)
-    see(goal())
-    real(rep, f"{dev} two clicks with no money", nxt(goal()), click(2, 120), "", 0)
+    real(rep, f"{dev} two clicks with no money", "Next", click(2, 120), 0)
+    shot(f"short_{dev}")
+    say(rep, f"{dev} short", last(STATE))
     cash(9_000_000_000)
+    attr("AutoTest", "")
+
+
+# all 49 levels in the open window, a third of a second each
+STEPS = LP + NEXT + """local tree = p.PlayerGui.Screens:FindFirstChild('Tree', true)
+local bad, nexts, thens, small = {}, {}, {}, 9999
+for n = 0, 49 do
+	p:SetAttribute('QASkyTreeTest', tostring(n))
+	task.wait(0.45)
+	local prices, least, hits = look(tree)
+	nexts[n], thens[n] = string.match(tree:GetAttribute('Next') or '', '^(%a+)') or '', string.split(tree:GetAttribute('Then') or '', ',')
+	if n < 49 then small = math.min(small, least) end
+	if prices ~= (if n < 49 then 1 else 0) then table.insert(bad, n .. ': ' .. prices .. ' prices') end
+	if tree:GetAttribute('Bought') ~= n then table.insert(bad, n .. ': says ' .. tostring(tree:GetAttribute('Bought'))) end
+	for _, h in hits do table.insert(bad, n .. ': ' .. h) end
+end
+for n = 0, 48 do
+	for i, k in thens[n] do
+		if k ~= '' and nexts[n + i] ~= k then table.insert(bad, n .. ': Then ' .. i .. ' says ' .. k .. ', comes ' .. tostring(nexts[n + i])) end
+	end
+end
+p:SetAttribute('QASkyTreeTest', '')
+return string.format('STEPS %s, the smallest tile %d px %s', if #bad == 0 then 'PASS' else 'FAIL', small, table.concat(bad, '; ', 1, math.min(#bad, 12)))"""
+SAME = LP + """local s, i = p.PlayerGui.Screens, p:GetAttribute('AssignedPlotIndex')
+local function t(n) return s:FindFirstChild(n, true).Text end
+local f = p.PlayerGui:FindFirstChild('PenBoard' .. i):FindFirstChild('Face')
+local card = t('LadderName') .. ' | ' .. t('Now') .. ' \u2192 ' .. t('After') .. ' | ' .. string.gsub(s:FindFirstChild('Buy', true).Label.Text, '^Buy ', '')
+local sign = f.Title.Text .. ' | ' .. string.gsub(f.Value.Text, '<.->', '') .. ' | ' .. f.Price.Label.Text
+return 'SAME ' .. tostring(card == sign) .. ' ' .. card .. (if card == sign then '' else '  <>  ' .. sign)"""
+
+
+# the camera before the pen's sign, held there
+AT_SIGN = LP + """local b = workspace.Plots['Plot_' .. p:GetAttribute('AssignedPlotIndex')].PenSign.Board
+game:GetService('RunService'):BindToRenderStep('QASkyTreeShot', Enum.RenderPriority.Last.Value + 1, function()
+	workspace.CurrentCamera.CameraType, workspace.CurrentCamera.CFrame = Enum.CameraType.Scriptable, CFrame.lookAt((b.CFrame * CFrame.new(1.5, 0.6, -11)).Position, b.Position + Vector3.new(0, 1.2, 0))
+end)
+return 'ok'"""
+
+
+def path(rep):
+    for dev, name in (("hd_1080", "pc"), ("samsung_galaxy_s25_ultra", "phone")):
+        tree_open(dev, 4.0)
+        say(rep, f"path {name}", last(STEPS))
+    for pet in ("CloudPuppy:Big", "WindBunny:Normal"):  # money in the pen: the numbers are real ones then
+        studio.run(f"game:GetService('ServerStorage'):SetAttribute('TestPet', '{pet}') task.wait(0.5) return 1", "Server")
+    studio.run("game:GetService('ServerStorage'):SetAttribute('TestPet', nil) return 1", "Server")
+    cash(9_000_000_000)
+    attr("AutoTest", "clip")
+    tree_open("hd_1080", 4.0)
+    while last(STATE).find("Next Income") < 0:
+        press(1.4)
+    shot("money_pc")
+    say(rep, "money pc", last(STATE))
+    bad = []
+    for n in range(12):
+        time.sleep(0.8)  # the sign is written twice a second
+        got = last(SAME)
+        if not got.startswith("SAME true"):
+            bad.append(got)
+        press(1.4)
+    say(rep, "path card and sign", f"{'FAIL' if bad else 'PASS'} twelve buys | last {got} {bad[:3]}")
+    attr("AutoTest", "")
+
+
+def sign(rep):
+    attr("AutoTest", "clip")
+    attr("QAOpenScreen", "")
+    last(AT_SIGN)
+    for dev, name in (("hd_1080", "pc"), ("samsung_galaxy_s25_ultra", "phone")):  # the sign and the offer card, of the same upgrade
+        ui_sweep.set_device(dev, 0, 0, "Client")
+        attr("QAOffer", "")
+        time.sleep(1.2)
+        shot(f"sign_{name}")
+        attr("QAOffer", "Level")
+        time.sleep(1.5)
+        shot(f"offer_{name}")
+        say(rep, f"offer {name}", last(LP + """for _, d in p.PlayerGui:GetDescendants() do if d.Name == 'OfferCard' and d:IsA('GuiObject') then local b = d.Body
+return b.Title.Text .. ' | ' .. string.gsub(b.Line.Text, '<.->', '') .. ' | ' .. b.Price.Text end end return 'no card'"""))
+    attr("QAOffer", "")
+    last(CAM_FREE)
     attr("AutoTest", "")
 
 
 def phone(rep):
     tree_open("samsung_galaxy_s25_ultra", 3.8)
     shot("tree_phone")
-    say(rep, "tree phone", last(STATE))
-    checks(rep, "phone_closed")
-    attr("QASkyTreeFocus", f"Income:{next_level('Income')}")  # as a tap on that node: the card's drawer slides in beside the narrowed tree
-    time.sleep(1.0)
-    shot("node_phone")
-    say(rep, "node phone", last(STATE) + " | " + last(DRAWER))
-    checks(rep, "phone_card")
-    attr("QASkyTreeFocus", "")
-    attr("QASkyTreeTap", "8,8")  # a tap on the bare tree puts the drawer away
-    time.sleep(0.8)
-    say(rep, "drawer away phone", last(DRAWER))
+    say(rep, "tree phone", last(STATE) + " | " + last(FITALL))
+    checks(rep, "phone_open")
     fit = button("ZoomFit")
-    rep["buttons phone"] = " | ".join(" ".join(button(n)[2:]) if button(n) else n + " none" for n in ("ZoomOut", "ZoomIn", "ZoomFit"))
-    if fit:
+    for name in ("near_phone", "whole_phone"):
         qa_press(fit[1])
-    time.sleep(1.0)
-    shot("zoomed_out_phone")
-    say(rep, "zoomed out phone", rep["buttons phone"] + " | " + last(STATE) + " | " + last(FITALL))
-    checks(rep, "phone_zoomed_out")
-    attr("QASkyTreeTap", last(NODE_LOCAL % "TrainingNode6").split()[-1])  # zoomed out, a tap zooms in toward its spot
-    time.sleep(1.0)
-    say(rep, "tap zoom phone", tree_attr("View"))
-    zin = button("ZoomIn")
-    if zin:
-        for _ in range(2):
-            qa_press(zin[1])
-            time.sleep(0.8)
-    say(rep, "zoomed in phone", last(STATE))
-    checks(rep, "phone_zoomed_in")
-    # a buy, from the tree as it opens
-    tree_open("samsung_galaxy_s25_ultra", 3.8)
+        time.sleep(1.0)
+        shot(name)
+        say(rep, name, last(STATE))
+        checks(rep, name)
+    was = tree_attr("Bought")
+    attr("QASkyTreeTap", "8,8")  # a tap on the bare tree leads to the next level and buys nothing
+    time.sleep(0.8)
+    attr("QASkyTreeTap", "")
+    say(rep, "bare tap phone", f"{'PASS' if tree_attr('Bought') == was else 'FAIL'} {was} levels before, {tree_attr('Bought')} after, view {tree_attr('View')}")
     attr("AutoTest", "clip")
-    press("Luck", 0.7)
+    press(0)
     shot("buy_phone")
-    say(rep, "buy phone", f"{last(DRAWER)} | {last(STATE)}")
+    say(rep, "buy phone", last(STATE))
+    time.sleep(1.6)
+    shot("bought_phone")
+    say(rep, "bought phone", last(STATE))
+    checks(rep, "phone_bought")
     attr("AutoTest", "")
 
 
@@ -925,13 +958,15 @@ def calm(rep):
     say(rep, "calm pc", last(STATE))
     cash(9_000_000_000)
     attr("AutoTest", "clip")
-    press("Training", 1.2)
+    press(0.3)
+    shot("calm_buy_pc")
+    time.sleep(1.2)
     say(rep, "calm buy pc", last(STATE))
     attr("AutoTest", "")
     last(REDUCED % "false")
 
 
-RUN = {"pc": pc, "open": opening, "clicks": clicks, "taps": lambda r: clicks(r, "phone"), "looks": looks, "buy": buy, "phone": phone, "calm": calm}
+RUN = {"pc": pc, "open": opening, "clicks": clicks, "taps": lambda r: clicks(r, "phone"), "path": path, "sign": sign, "looks": looks, "buy": buy, "phone": phone, "calm": calm}
 
 
 def captures(rep, parts):
@@ -952,7 +987,7 @@ def main(want, wait):
     take_lock(wait)
     OUT.mkdir(parents=True, exist_ok=True)
     rep = json.loads(REPORT.read_text(encoding="utf-8")) if REPORT.exists() and set(want) != set(PARTS) else {}  # a part keeps the others' lines
-    sessions = ((SAVE, ("open", "pc", "clicks", "taps"), "errors"), ({**SAVE, "Levels": {}}, ("looks", "buy", "phone", "calm"), "errors looks"))
+    sessions = ((SAVE, ("open", "pc", "clicks", "taps", "path", "sign"), "errors"), ({**SAVE, "Levels": {}}, ("looks", "buy", "phone", "calm"), "errors looks"))
     broke = []
     try:
         for save, parts, label in sessions:
@@ -972,51 +1007,5 @@ def main(want, wait):
         sys.exit("broke off: " + ", ".join(broke))
 
 
-WINDOW = (0, 0.09, 1, 0.95)  # the window with its card, in shares of a PC picture
-BAR = (0.24, 0.1, 0.52, 0.19)  # its top bar from the title's end to the first zoom button
-CLICKS = (0.9, 1.1, 1.3, 1.4, 1.6, 1.8)  # moments of buy_raw.mp4 (s): the hand on the level, the two clicks, the light into the heart
-
-
-def canvas():
-    """the v9 boards: the last version (qa/tree/before) beside the same moment now"""
-    from PIL import Image
-    CANVAS.mkdir(parents=True, exist_ok=True)
-    before = ROOT / "qa" / "tree" / "before"
-
-    def board(name, title, width, *rows):
-        """rows of (picture, its part in shares), every row as wide as the board"""
-        lines, gap = [], 12
-        for row in rows:
-            cut = []
-            for f, (x0, y0, x1, y1) in row:
-                im = Image.open(f).convert("RGB")
-                cut.append(im.crop((round(x0 * im.width), round(y0 * im.height), round(x1 * im.width), round(y1 * im.height))))
-            h = (width - gap * (len(cut) - 1)) / sum(im.width / im.height for im in cut)
-            lines.append([im.resize((round(h * im.width / im.height), round(h)), Image.LANCZOS) for im in cut])
-        sheet = Image.new("RGB", (width, sum(r[0].height + gap for r in lines) - gap), (24, 14, 58))
-        y = 0
-        for r in lines:
-            x = 0
-            for im in r:
-                sheet.paste(im, (x, y))
-                x += im.width + gap
-            y += r[0].height + gap
-        sheet.save(CANVAS / f"{name}.jpg", quality=90)
-        (CANVAS / f"{name}.json").write_text(json.dumps({"kind": "capture", "path": f"qa/canvas/13-upgrade-hut/{name}.jpg", "title": title}), encoding="utf-8")
-
-    board("v9-tree-pc", "v9 \u00b7 the Sky Tree on PC, before and now, both at 14 of 49 levels", 2400,
-          [(before / "look_14.png", WINDOW), (OUT / "look_14.png", WINDOW)])
-    whole = (0, 0, 1, 1)
-    board("v9-tree-phone", "v9 \u00b7 the Sky Tree on a 20:9 phone, before and now: as it opens, and with a level picked", 2400,
-          [(before / "tree_phone.png", whole), (OUT / "tree_phone.png", whole)], [(before / "node_phone.png", whole), (OUT / "node_phone.png", whole)])
-    board("v9-money-pill", "v9 \u00b7 the money pill, before and now with $5, $1.23K and $954M", 1600,
-          [(before / "look_14.png", BAR), (OUT / "money_5_pc.png", BAR)], [(OUT / "money_1234_pc.png", BAR), (OUT / "money_954200000_pc.png", BAR)])
-    for i, t in enumerate(CLICKS):
-        subprocess.run([FFMPEG, "-y", "-loglevel", "error", "-ss", str(t), "-i", str(OUT / "buy_raw.mp4"), "-frames:v", "1", str(OUT / f"buy_{i}.png")], check=True)
-    f = [(OUT / f"buy_{i}.png", WINDOW) for i in range(len(CLICKS))]
-    board("v9-double-click-pc", "v9 \u00b7 two real clicks on a level buy one: " + ", ".join(f"{t - CLICKS[0]:.1f}" for t in CLICKS) + " s", 2400, f[:3], f[3:])
-    print("canvas cards in", CANVAS)
-
-
 if __name__ == "__main__":
-    canvas() if "--canvas" in sys.argv else main([p for p in PARTS if p in sys.argv] or list(PARTS), "--wait" in sys.argv)
+    main([p for p in PARTS if p in sys.argv] or list(PARTS), "--wait" in sys.argv)

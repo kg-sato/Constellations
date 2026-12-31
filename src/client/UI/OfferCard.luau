@@ -2,8 +2,9 @@
 -- OfferCard (Day 9; Day 11 look: References/J_Announcements/snipe_unlock_cards.jpg): one card at the top centre of the
 -- hub with a coloured title bar, a picture tile, the name, the price and a green button.
 --   Wing    NEW WINGS!      the next wings are affordable. SHOP takes you to the Wing Shop and opens it
---   Level   UPGRADE READY!  a Stardust upgrade is affordable. UPGRADE buys it on the spot, no walk and no menu (the
---           owner's note on the dummy of Snipe for Baddies); at most one a hub return
+--   Level   MORE LUCK! (its name)  a Stardust upgrade is affordable. UPGRADE buys it on the spot, no walk and no menu (the
+--           owner's note on the dummy of Snipe for Baddies); at most one a hub return. Its name, picture and numbers are the ones of
+--           the Sky Tree's card and the pen's sign (Kit.Upgrade, 2026-12-31)
 --   Train   TRAIN!          every third return with nothing to buy: takes you into your own training ring (Day 15: in
 --           front of your pen) and starts it. Wing Workshop (board v2-07): its tile shows your pen's station turning
 -- It takes the tutorial pill's place (HUDController.layoutCoach asks Layout for its height), closes by X or after
@@ -19,6 +20,8 @@ local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local WingsConfig = require(Config:WaitForChild("WingsConfig"))
 local ShopConfig = require(Config:WaitForChild("ShopConfig"))
 local WorldConfig = require(Config:WaitForChild("WorldConfig"))
+local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig"))
+local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
 local Figures = require(script.Parent:WaitForChild("Figures"))
@@ -38,8 +41,8 @@ local TRAIN_EVERY, TRAIN_SKIP = 3, 6 -- hub returns between train offers, and af
 -- Veil: the card's colours; new wings take their section's, as in the Wing Shop, and let it show through
 local LOOK = {
 	Wing = { Title = "NEW WINGS!", Head = { hex("#F03BE0"), hex("#B516C9") }, Tile = { hex("#A6F58A"), hex("#3FBF4C") }, Go = "SHOP" },
-	Level = { Title = "UPGRADE READY!", Head = { hex("#4FB4FF"), hex("#1C74E8") }, Tile = { hex("#9AD8FF"), hex("#3B8FE8") }, Go = "UPGRADE", Veil = { hex("#2C8FE0"), hex("#1A5CB8") } },
-	Train = { Title = "TRAIN YOUR WINGS!", Head = { hex("#FFC02E"), hex("#F08A0C") }, Tile = { hex("#FFE79A"), hex("#F0A83A") }, Go = "TRAIN", Veil = { hex("#2F80E2"), hex("#184EB0") } },
+	Level = { Title = "" --[[ the upgrade's name ]], Head = { hex("#4FB4FF"), hex("#1C74E8") }, Tile = { hex("#9AD8FF"), hex("#3B8FE8") }, Go = "UPGRADE", Veil = { hex("#2C8FE0"), hex("#1A5CB8") } },
+	Train = { Title = "FLY FARTHER!", Head = { hex("#FFC02E"), hex("#F08A0C") }, Tile = { hex("#FFE79A"), hex("#F0A83A") }, Go = "TRAIN", Veil = { hex("#2F80E2"), hex("#184EB0") } },
 }
 
 -- an upgrade's and the training's own sign, in rows over the whole card as on the Shop's boosts; new wings have their section
@@ -160,6 +163,7 @@ function OfferCard.Mount(parent, opts)
 	el.Station = Kit.viewport(tile, "Station", { 0.5, 0.5, 0.96, 0.96 }, 11)
 	Kit.popOut(el.Station, { Grow = 0.03, Shadow = 0.35 }) -- the menu pets' ink outline and soft shadow (PetsScreen)
 	el.Name = UITheme.label(body, { Name = "Line", XAlign = Enum.TextXAlignment.Left, ZIndex = 11, Stroke = 0.1 })
+	el.Name.RichText = true
 	el.Price = UITheme.label(body, { Name = "Price", Color = C.Cash, XAlign = Enum.TextXAlignment.Left, ZIndex = 11, Stroke = 0.11 })
 	el.Go = UITheme.candyButton(body, { Name = "Teleport", Text = "", Kind = "Lime", ZIndex = 11, Corner = 0.2, TextStroke = 0.1, OnActivated = press })
 	el.Time = UITheme.frame(body, { Name = "Time", Color = C.Gold, ZIndex = 10 })
@@ -324,14 +328,18 @@ local function fill(kind, id)
 		el.Price.Text = "$" .. UITheme.fmtShort(def.Cost)
 		Kit.wingPicture(el.Wing, id, 1)
 	elseif kind == "Level" then
-		local l = ShopConfig.LadderByKey[id]
-		local _, _, cost, nextValue = ShopConfig.LadderValue(id, o.State.Profile.Levels)
-		setIcon(l.Icon)
-		el.Name.Text = string.upper(l.Name) .. " " .. ShopConfig.LadderText(id, nextValue or 0)
+		local now, _, cost, nextValue = ShopConfig.LadderValue(id, o.State.Profile.Levels)
+		local up = Kit.Upgrade(id, now, nextValue or now)
+		setIcon(up.Icon)
+		el.Title.Text = string.upper(up.Name) .. "!" -- (two lines beside the picture were too small to read on a phone)
+		el.Name.Text = up.Now .. ' \u{2192} <font color="#7DFF3C">' .. up.After .. "</font>"
 		el.Price.Text = "$" .. UITheme.fmtShort(cost or 0)
 	else
 		setIcon(if stationPicture(el.Station) then nil else "icon_wingpower")
-		el.Name.Text = "+" .. UITheme.fmtShort(Kit.trainRate()) .. " POWER/s"
+		-- what for (2026-12-31): the next section he does not reach yet, as on the training's own bar
+		local far = Kit.Flies(math.max(num("EquippedWingTier"), 1), WorkshopConfig.Levels(Players.LocalPlayer:GetAttribute("Workshop")).Wings)
+		local nextOne = ZonesConfig.List[ZonesConfig.ZoneAt(far) + 1]
+		el.Name.Text = if nextOne then "NEXT: " .. string.upper(nextOne.Name) else "FLY FASTER!"
 		el.Price.Text = "FREE!"
 	end
 end

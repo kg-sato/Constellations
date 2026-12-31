@@ -2,7 +2,8 @@
 -- PenBoard (owner, 2026-12-26: "I dont like the pet income upgrade next to the teleporter ... can we instead just have it like have a sign on
 -- the pen like normal"): the writing on the sign beside the way into every pen (WorldBuilder/Plots: Plot_<i>.PenSign.Board, its prompt at
 -- Plot_<i>.PenSignPrompt). The pen's owner reads the one next upgrade there is (ShopConfig.NextUpgrade, the same as in the Sky Tree; owner,
--- 2026-12-29: "give players less options to diverge"), what it is now and what it becomes, and the price on a button, green when he can pay; the
+-- 2026-12-29: "give players less options to diverge"), its picture, what it is now and what it becomes (since 2026-12-31 in Kit.Upgrade's words, as on
+-- the tree's card: "$10/s" to "$12/s"), and the price on a button, green when he can pay; the
 -- whole board is a button too, and the prompt buys the same. Everybody else reads what that pen's pets earn, without a price (the plot attribute
 -- PenLevel). The server checks the buy (HubAction "BuyLevel"), and Flight/PenStations answers it.
 --   PenBoard.Init(hubAction)    PenBoard.Buy()    PenBoard.Tick(profile) (UI/WorldBillboards, twice a second)
@@ -13,6 +14,7 @@ local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("U
 local Config = ReplicatedStorage:WaitForChild("Config")
 local ShopConfig = require(Config:WaitForChild("ShopConfig"))
 local WorldConfig = require(Config:WaitForChild("WorldConfig"))
+local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 
 local PenBoard = {}
 
@@ -30,16 +32,16 @@ local function ladder(plot)
 	return ShopConfig.LadderValue("Income", { Income = plot:GetAttribute("PenLevel") })
 end
 
--- what a board says: an upgrade's name, its value now and then, its price
+-- what a board says: an upgrade's key and name, what it is now and what it becomes, its price
 local function offer(plot, own)
 	if own then
 		local key, _, cost, now, after = ShopConfig.NextUpgrade(levels, full)
 		if key then
-			return key, string.upper(ShopConfig.LadderByKey[key].Name), now, cost, after
+			local up = Kit.Upgrade(key, now, after)
+			return key, string.upper(up.Name), up.Now .. ' \u{2192} <font color="#7DFF3C">' .. up.After .. "</font>", cost
 		end
 	end
-	local now = ladder(plot)
-	return "Income", string.upper(ShopConfig.LadderByKey.Income.Name), now, nil, nil
+	return "Income", string.upper(ShopConfig.LadderByKey.Income.Name), ShopConfig.LadderText("Income", (ladder(plot))), nil
 end
 
 -- one level at the price that stands there. The next press counts when that level is here, or a second later (it was refused)
@@ -57,19 +59,26 @@ end
 
 local function draw(plot, b)
 	local own = mine(plot)
-	local key, name, now, cost, after = offer(plot, own)
-	local text = ShopConfig.LadderText(key, now)
-	if after then
-		text = (if key == "Space" then "" else text .. " to ") .. '<font color="#7DFF3C">' .. ShopConfig.LadderText(key, after) .. "</font>"
-	end
+	local key, name, text, cost = offer(plot, own)
 	if b.Value.Text ~= text or b.Title.Text ~= name then
 		b.Title.Text, b.Value.Text = name, text
+	end
+	local at = key .. (cost or text)
+	if b.At ~= at then -- another level (the pen's money alone changes all the time)
+		b.At = at
 		UITheme.pop(b.Value, 1.35, 0.4)
+	end
+	if b.IconKey ~= key then
+		b.IconKey = key
+		if b.Icon then
+			b.Icon:Destroy()
+		end
+		b.Icon = UITheme.icon(b.Face, ShopConfig.LadderByKey[key].Icon, { Name = "Icon", Size = UDim2.fromScale(0.26, 0.42), Position = UDim2.fromScale(0.17, 0.35) })
 	end
 	local kind = if not cost then "Gold" elseif (tonumber(lp:GetAttribute("Stardust")) or 0) >= cost then "Lime" else "Slate"
 	local price = if cost then "$" .. UITheme.fmtShort(cost) else "Max"
 	b.Price.Visible, b.Face.Active = own, own
-	b.Value.Position = UDim2.fromScale(0.5, if own then 0.47 else 0.62)
+	b.Value.Position = UDim2.fromScale(0.61, if own then 0.47 else 0.6)
 	if b.Price:GetAttribute("Kind") ~= kind then
 		UITheme.tsrPaint(b.Price, kind)
 	end
@@ -107,8 +116,8 @@ local function make(plot, side)
 		UITheme.corner(face, 0.05)
 	end
 	face.Parent = gui
-	local title = UITheme.label(face, { Name = "Title", Text = "", Size = UDim2.fromScale(0.8, 0.22), Position = UDim2.fromScale(0.5, 0.225), Glow = true })
-	local value = UITheme.label(face, { Name = "Value", Size = UDim2.fromScale(0.8, 0.24), Position = UDim2.fromScale(0.5, 0.47), Glow = true })
+	local title = UITheme.label(face, { Name = "Title", Text = "", Size = UDim2.fromScale(0.58, 0.22), Position = UDim2.fromScale(0.61, 0.225), Glow = true })
+	local value = UITheme.label(face, { Name = "Value", Size = UDim2.fromScale(0.58, 0.24), Position = UDim2.fromScale(0.61, 0.47), Glow = true })
 	value.RichText = true
 	local price = UITheme.candyButton(face, { Name = "Price", Kind = "Lime", TSR = true, Size = UDim2.fromScale(0.56, 0.25), Position = UDim2.fromScale(0.5, 0.75), OnActivated = press })
 	gui.Parent = lp:WaitForChild("PlayerGui")

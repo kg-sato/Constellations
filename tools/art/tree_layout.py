@@ -36,8 +36,8 @@ local function put(v)
 	return tostring(v)
 end
 local function ladder(n) return { Costs = table.create(n, 1) } end
-local L = Layout.Layout({ { Key = "Space", Label = "SPACE", Ladder = ladder(1) }, { Key = "Income", Label = "INCOME", Ladder = ladder(15) },
-	{ Key = "Training", Label = "TAILWIND", Ladder = ladder(15) }, { Key = "Luck", Label = "LUCK", Ladder = ladder(13) }, { Key = "Bag", Label = "BAG", Ladder = ladder(5) } }, SHAPE)
+local L = Layout.Layout({ { Key = "Space", Label = "Bigger Pen", Ladder = ladder(1) }, { Key = "Income", Label = "Pet Money", Ladder = ladder(15) },
+	{ Key = "Training", Label = "Faster Training", Ladder = ladder(15) }, { Key = "Luck", Label = "More Luck", Ladder = ladder(13) }, { Key = "Bag", Label = "Bigger Bag", Ladder = ladder(5) } }, SHAPE)
 L.U = Layout.U
 L.Crown = {}
 for key in L.Nodes do

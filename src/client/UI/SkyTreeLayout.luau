@@ -7,19 +7,22 @@
 --   and fills either. In each every upgrade has a bough of its own, a curve through a few points (SHAPES). It carries the upgrade's medallion,
 --   then its levels, left and right of the curve in turn, spread evenly over its length; every fifth level and the last one are bigger and
 --   sit in the middle. Leaves stand round every level (Crown): small from the start, big once it is bought.
+-- v14 (2026-12-31, owner: "improve the skill tree and training upgrades to make more sense, be more streamline, and easy to understand"): a level
+--   has only three looks: bought, still to come (a small pale bud) and the one next (a tile several times as big, Layout.Next). The levels'
+--   places are the same, for the wood is carved along them.
 -- More levels in a ladder only move closer together on their bough. A new ladder needs a curve in both SHAPES, and any change of a curve
--- the wood carved again (tree_wood.py). What does not fit (levels, 44 px taps, names, a price's bubble) is listed in Faults.
+-- the wood carved again (tree_wood.py). What does not fit (levels, names) is listed in Faults.
 local Layout = {}
 
 local V = Vector2.new
 local U = {
 	Small = 1.06, Big = 1.48, -- a level's token, a milestone's tile
-	NextSmall = 1.3, NextBig = 1.18, Locked = 0.94, -- how many times that the level to buy next stands, and one that is still locked
-	Tile = 2.3, Hub = 3.9, -- the medallions, the heart
+	LaterSmall = 0.58, LaterBig = 0.82, -- how many times that they stand while they are still to come
+	Next = 2.9, Frame = 3.55, -- the tile of the level to buy next, and the white frame round it
+	Tile = 2.3, Medal = 2.05, Hub = 3.9, -- the room a medallion takes on its bough, its own size, the heart
 	Off = 0.62, Beside = 1.6, -- how far a small level sits off its bough's middle; how many times the room between two that a milestone takes to its neighbours
-	Gap = 0.12, Tap = 0.92, -- the least room between two levels; between two taps on the longer axis (44 px at 44 px a unit less the 4 px two may share)
-	HitSmall = 0.92, HitBig = 1.05, HitTile = 1.5, -- tap squares: as big as the rules above keep clear of each other
-	PillW = 2.4, PillH = 0.9, PlateH = 0.74, -- a price's bubble, a name plate
+	Gap = 0.12, -- the least room between two levels
+	PillW = 3.1, PillH = 1.35, PlateH = 0.84, -- the price's bubble, a name plate
 	DS = 0.1, -- a bough's points lie this far apart
 }
 Layout.U = U
@@ -46,10 +49,6 @@ local SHAPES = {
 
 local function isBig(lvl, n)
 	return lvl % 5 == 0 or lvl == n
-end
-
-function Layout.HitSize(nd)
-	return if nd.Big then U.HitBig else U.HitSmall
 end
 
 -- a bough's curve (a Catmull-Rom one): its points every DS, the direction at each, and which of them its medallion and its last level sit at
@@ -90,11 +89,11 @@ local function discOn(p, r, b) -- the disc of radius r at p reaches into the box
 end
 
 -- branches: { { Key, Label, Ladder = { Costs } } ... } (SkyTreeScreen's branchesOf); shape: "wide" or "tall".
--- Returns { Shape, Tiles[key], Plates[key] = box, Nodes[key][level] = { P, S, Big, Pill (its price's middle), I (its point of the bough), Dir, Out },
+-- Returns { Shape, Tiles[key], Plates[key] = box, Nodes[key][level] = { P, S, Big, I (its point of the bough), Dir, Out },
 -- Boughs[key] = { P = points every DS from the heart to the tip, D = the direction at each, Head = the medallion's point },
--- Names[key] = { P, A } (the big name of the zoomed out tree: its spot, and the side of it), Box = { x0, y0, x1, y1 }, Faults }
+-- Box = { x0, y0, x1, y1 }, Faults }
 function Layout.Layout(branches, shape)
-	local L = { Shape = shape, Tiles = {}, Plates = {}, Nodes = {}, Names = {}, Boughs = {}, Faults = {}, Box = SHAPES[shape].Box }
+	local L = { Shape = shape, Tiles = {}, Plates = {}, Nodes = {}, Boughs = {}, Faults = {}, Box = SHAPES[shape].Box }
 	local B = L.Box
 	local function fault(s)
 		table.insert(L.Faults, s)
@@ -126,7 +125,7 @@ function Layout.Layout(branches, shape)
 		table.insert(medals, { Name = "medal " .. key, P = pts[head], R = U.Tile / 2, Key = key })
 	end
 
-	-- the checks: levels, taps, medallions and the heart clear of each other, no level on another bough
+	-- the checks: levels, medallions and the heart clear of each other, no level on another bough
 	local solids = { { Name = "heart", P = V(0, 0), R = U.Hub / 2 * 0.86 } }
 	table.move(medals, 1, #medals, 2, solids)
 	for i, a in solids do
@@ -140,10 +139,8 @@ function Layout.Layout(branches, shape)
 	for i, a in nodes do
 		for j = i + 1, #nodes do
 			local b = nodes[j]
-			local dx, dy = math.abs(a.P.X - b.P.X), math.abs(a.P.Y - b.P.Y)
-			local bad = if dx * dx + dy * dy < ((a.S + b.S) / 2 + U.Gap) ^ 2 then "" elseif math.max(dx, dy) < U.Tap then "tap " else nil
-			if bad then
-				fault(bad .. a.Key .. a.Level .. "/" .. b.Key .. b.Level)
+			if (a.P - b.P).Magnitude < (a.S + b.S) / 2 + U.Gap then
+				fault(a.Key .. a.Level .. "/" .. b.Key .. b.Level)
 			end
 		end
 		for _, s in solids do
@@ -176,7 +173,7 @@ function Layout.Layout(branches, shape)
 		local key = t.Key
 		local p = L.Tiles[key]
 		local side = if p.X < -0.01 then -1 else 1
-		local w = math.max(2.6, 0.3844 * #t.Label + 0.6)
+		local w = math.max(2.6, 0.33 * #t.Label + 0.7)
 		local out = side * (1.2 + w / 2)
 		local free = nil
 		for _, d in { V(0, 1.5), V(out, 0.35), V(out, -0.4), V(0, -1.42), V(-out, 0) } do
@@ -201,75 +198,51 @@ function Layout.Layout(branches, shape)
 		end
 		L.Plates[key] = free or box(p + V(0, 1.5), w, U.PlateH)
 		table.insert(plates, L.Plates[key])
-		-- the big name of the zoomed out tree stands over the medallion, a side one's further out: three of them stand in a row
-		L.Names[key] = { P = p, A = V(if math.abs(p.X) < 1 then 0 else side * 0.4, 0) }
 	end
 
-	-- a price bubble for every level: straight over it first, then round it, clear of the level as big as it stands while it is
-	-- the next one (the levels after it are smaller then)
-	local function pillAt(nd, a, extra)
-		local dir, r = V(math.cos(a), math.sin(a)), nd.S / 2 * (if nd.Big then U.NextBig else U.NextSmall) + extra
-		local lo, hi = 0, 4
-		for _ = 1, 14 do
-			local d = (lo + hi) / 2
-			if discOn(nd.P, r, box(nd.P + dir * d, U.PillW, U.PillH)) then
-				lo = d
-			else
-				hi = d
-			end
+	return L
+end
+
+-- Where a level stands while it is the next one, and its price beside it (v14): the tile is several levels big, so it stands as near its level's
+-- own place as the medallions, their plates and the heart leave room for the tile and its price. o: Half = half the side of the tile's white
+-- frame, Medal = half a medallion's side, W, H = the price's bubble, Gap = between the frame and it, Plates = the name plates are seen,
+-- Keep = one more box to stay clear of, Top = how much sky the window shows over the tree. Returns { P, Pill (their middles), Side (where the
+-- price stands: 1 right, -1 left, 2 over it, -2 under it) }
+function Layout.Next(L, nd, o)
+	local B, solids = L.Box, { box(V(0, 0), U.Hub * 0.9) }
+	for key, p in L.Tiles do
+		table.insert(solids, box(p, o.Medal * 2))
+		if o.Plates then
+			table.insert(solids, L.Plates[key])
 		end
-		return box(nd.P + dir * hi, U.PillW, U.PillH)
 	end
-	-- strict: also clear of the other upgrades' prices and of their levels as big as the next one stands, for any two upgrades
-	-- have a next level at the same time
-	local function clear(nd, b, strict)
-		if b.X - b.W / 2 < B[1] + 0.1 or b.X + b.W / 2 > B[3] - 0.1 or b.Y - b.H / 2 < B[2] or b.Y + b.H / 2 > B[4] then
+	table.insert(solids, o.Keep)
+	local function clear(b)
+		if b.X - b.W / 2 < B[1] + 0.1 or b.X + b.W / 2 > B[3] - 0.1 or b.Y - b.H / 2 < B[2] - o.Top + 0.1 or b.Y + b.H / 2 > B[4] - 0.1 then
 			return false
 		end
-		for _, o in nodes do
-			local own, k = o.Key == nd.Key, 1
-			if own then
-				k = if o.Level > nd.Level then U.Locked else 1
-			elseif strict then
-				k = if o.Big then U.NextBig else U.NextSmall
-			end
-			if o ~= nd and ((if o.Big then meet(b, box(o.P, o.S * k), 0.06) else discOn(o.P, o.S / 2 * k + 0.05, b)) or (strict and not own and o.Pill and meet(b, box(o.Pill, U.PillW, U.PillH), 0.1))) then
-				return false
-			end
-		end
 		for _, s in solids do
-			if discOn(s.P, s.R, b) then
-				return false
-			end
-		end
-		for _, q in plates do
-			if meet(b, q, 0.05) then
+			if meet(b, s, 0.05) then
 				return false
 			end
 		end
 		return true
 	end
-	local function free(nd, strict)
-		for i = 0, 35 do
-			local a = -math.pi / 2 + (i + 1) // 2 * (if i % 2 == 1 then 1 else -1) * math.pi / 18
-			for _, extra in { 0.12, 0.24, 0.38, 0.54, 0.72 } do
-				local b = pillAt(nd, a, extra)
-				if clear(nd, b, strict) then
-					return b
+	local out = if nd.P.X < 0 then -1 else 1 -- the price stands on the outer side first: there is only sky
+	for r = 0, 8, 0.25 do
+		for i = 0, if r == 0 then 0 else 23 do
+			local p = nd.P + V(math.cos(i * math.pi / 12), math.sin(i * math.pi / 12)) * r
+			if clear(box(p, o.Half * 2)) then
+				for _, side in { out, -out, 2, -2 } do
+					local q = p + (if math.abs(side) == 1 then V(side * (o.Half + o.Gap + o.W / 2), 0) else V(0, -math.sign(side) * (o.Half + o.Gap + o.H / 2)))
+					if clear(box(q, o.W, o.H)) then
+						return { P = p, Pill = q, Side = side }
+					end
 				end
 			end
 		end
-		return nil
 	end
-	for n = #nodes, 1, -1 do
-		local nd = nodes[n]
-		local spot = free(nd, true) or free(nd, false)
-		if not spot then
-			fault("price " .. nd.Key .. nd.Level)
-		end
-		nd.Pill = if spot then V(spot.X, spot.Y) else nd.P + V(0, (nd.S + U.PillH) / 2)
-	end
-	return L
+	return { P = nd.P, Pill = nd.P + V(0, -o.Half - o.Gap - o.H / 2), Side = 2, Fault = true }
 end
 
 -- the leaves of an upgrade: heaps round its medallion and every level, { X, Y (its middle), W (how wide once it is full), Small (its share of
