@@ -40844,5 +40844,19 @@
   "assetId": "99103894564034",
   "name": "Constellation_Cutscene_PickThrone",
   "time": "2026-12-31 05:04"
+ },
+ {
+  "file": "assets\\models\\Vox\\corridor\\WayArrow.glb",
+  "type": "Model",
+  "assetId": "101599830993237",
+  "name": "Constellation WayArrow",
+  "time": "2026-12-31 08:49"
+ },
+ {
+  "file": "assets\\models\\WindTunnel\\Coin.png",
+  "type": "Image",
+  "assetId": "71345440438178",
+  "name": "Coin",
+  "time": "2026-12-31 09:13"
  }
 ]

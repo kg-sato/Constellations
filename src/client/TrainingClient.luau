@@ -9,7 +9,8 @@
 --   a coin flown through is a HubAction "Flap" with no payload, sent at the server's own pace; by himself every third one is. The server
 --   spaces the paid flaps on its clock, counts the row (the Lift), the bar and the Mega and Jackpot Gusts, and pays; "+N", the bar and the
 --   gusts are drawn from its answers. Under it all runs what standing at the station always paid (the server's tick);
---   a tap on the card of his wings, its key (1) or its gate flown through is a HubAction "WorkshopBuy". One upgrade since 2026-12-29 (owner:
+--   what he trains for is the next section (2026-12-31, TunnelRules.Road): the bar at the foot, its key (1) or the gate flown through is a HubAction
+--   "WorkshopBuy", and where new wings are the next step the bar leads to the Wing Shop. One upgrade since 2026-12-29 (owner:
 --   "give players less options to diverge"): it lifts size, speed and glide together, and its short film plays in the middle of the flight, once a
 --   visit (Cine/WorkshopBeat; owner, 2026-12-24: "only cutscenes for when all 3 are upgraded by 1 level").
 -- The real character stays on its spot all the time (the server looks at where it stands), where the other players see it held up by a
@@ -25,7 +26,9 @@ local HttpService = game:GetService("HttpService")
 local Config = ReplicatedStorage:WaitForChild("Config")
 local ShopConfig = require(Config:WaitForChild("ShopConfig"))
 local WorldConfig = require(Config:WaitForChild("WorldConfig"))
+local WingsConfig = require(Config:WaitForChild("WingsConfig"))
 local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig"))
+local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
 local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme"))
 
 local Flight = script.Parent:WaitForChild("Flight")
@@ -141,13 +144,42 @@ local function offers(v)
 	return Rules.Offer(levels, tonumber(lp:GetAttribute("EquippedWingTier")) or 1, tonumber(lp:GetAttribute("WingPower")) or 0, v.Orders)
 end
 
+-- the road to the next section, as the foot of the screen shows it
+local STARTS = {}
+for i, z in ZonesConfig.List do
+	STARTS[i] = z.StartS
+end
+local function road(gate, wp, worn, best)
+	local wear = best > worn
+	local tier = if wear then best else worn
+	local r = Rules.Road(tier, gate.Level - 1, Kit.Flies, STARTS, #WingsConfig.List)
+	local kind = table.remove(r.ToGo, if wear then #r.ToGo + 1 else 1)
+	local o = { Zone = r.Goal or #STARTS, Done = if wear then 0 else math.min(r.Done, 3), ToGo = { unpack(r.ToGo, 1, 4) }, Have = wp, Need = gate.Cost, State = gate.State }
+	o.Title = if r.Goal then "NEXT: " .. string.upper(ZonesConfig.List[r.Goal].Name) elseif gate.State == "done" then "YOU FLY TO THE END!" else "FLY FASTER!"
+	if wear then
+		o.State = "wear"
+	elseif gate.State ~= "asked" and (kind == "wings" or gate.State == "tier") then -- these wings are at their top, or a new pair leads there sooner
+		local pair = WingsConfig.List[tier + 1]
+		if pair then
+			o.Have, o.Need = tonumber(lp:GetAttribute("Stardust")) or 0, pair.Cost
+			o.State = if o.Have >= o.Need then "wings" else "save"
+		end
+	end
+	return o
+end
+
 local function refresh(v)
 	v.Stale = false
-	local wp, worn = tonumber(lp:GetAttribute("WingPower")) or 0, tonumber(lp:GetAttribute("EquippedWingTier")) or 1
+	local wp, worn, best = tonumber(lp:GetAttribute("WingPower")) or 0, tonumber(lp:GetAttribute("EquippedWingTier")) or 1, tonumber(lp:GetAttribute("WingTier")) or 1
 	local gates, any = offers(v)
+	local r = road(gates[1], wp, worn, best)
+	gates[1].Zone = r.Zone
 	TunnelUI.Power(wp)
 	WindTunnel.Prices(gates, any)
-	if TunnelUI.Stats(gates, wp, (tonumber(lp:GetAttribute("WingTier")) or 1) > worn) then -- a price was just reached
+	if any and v.Phase == "fly" and gates[1].State == "open" then
+		WindTunnel.Offer(gates) -- the gate comes as soon as he can pay for it (it came with a gust only)
+	end
+	if TunnelUI.Road(r) then -- a price was just reached
 		sfx("Notify")
 		if not reduced() then
 			Impact.Hit(0.5, UITheme.Colors.Gold)
@@ -205,6 +237,11 @@ local function over()
 		State.CineBusy = nil
 	end
 	syncPrompts()
+	if v.Shop and h.Health > 0 then -- the bar said "New Wings!"
+		task.delay(0.2, Kit.goTo, "WingShop", function()
+			State.Signals.OpenScreen:Fire("Wings")
+		end)
+	end
 	if lp:GetAttribute("Training") == true then
 		hub("Train", { On = false })
 		local tok = token
@@ -242,7 +279,7 @@ local function buy(stat)
 		v.Stale = true
 		hub("WorkshopBuy", { Stat = stat })
 	elseif g.State ~= "asked" then
-		TunnelUI.Deny(stat)
+		TunnelUI.Deny()
 		sfx("UIError")
 		return false
 	end
@@ -255,6 +292,39 @@ local function still(h)
 end
 
 local leave -- below
+
+-- what a farther flight is worth to him, once it can be seen: "+94 m", and the section he reaches now
+local function tell(v, was, now)
+	local function reached(far)
+		local n = 1
+		for i, s in STARTS do
+			n = if far >= s then i else n
+		end
+		return n
+	end
+	TunnelUI.Farther(now - was, if WindTunnel.X() < 0 then 1 else -1)
+	local zone = reached(now)
+	if zone > reached(was) then
+		task.delay(1.1, function()
+			if visit == v and v.Phase == "fly" and not v.Film then
+				TunnelUI.Reach(zone, ZonesConfig.List[zone].Name)
+				sfx("Notify")
+			end
+		end)
+	end
+end
+
+-- the bar's button: the training's level, or the way to the wings that come next
+local function press(state)
+	if state == "wings" or state == "wear" then
+		if visit and visit.Phase == "fly" and not visit.Film then
+			visit.Shop = true
+			leave()
+		end
+	else
+		buy(WorkshopConfig.Offers[1])
+	end
+end
 
 -- the server has taken him for gone (a film walks him about, a slow line): he asks to go on, and falls out of the wind only when it keeps saying no
 local function again(v)
@@ -319,10 +389,16 @@ local function into(v)
 	refresh(v)
 	refreshRow(v)
 	TunnelUI.Show(true)
+	WindTunnel.Room(TunnelUI.Top())
 	v.Hint = if v.First and v.Steered < 8 then os.clock() else nil
 	TunnelUI.Hint(v.Hint ~= nil)
 	task.spawn(WorkshopBeat.Prepare, v.Levels)
 	CloudCover.Open(0.7)
+	local t = v.Tell -- what the film was for
+	v.Tell = nil
+	if t and visit == v and v.Phase == "fly" then
+		tell(v, t[1], t[2])
+	end
 end
 
 -- out of the tunnel (the screen is covered): the character comes down onto its spot
@@ -520,7 +596,6 @@ local function fly(v, dt)
 		if v.Stale then -- once a frame: power, level and answer of one buy arrive one after the other, and no card may flicker between them
 			refresh(v)
 		end
-		TunnelUI.Bar(math.min(Rules.Filled(run), T.GaugeFlaps), T.GaugeFlaps)
 	end
 	WindTunnel.Step(dt, if run.Idle then nil else v.Hand.X)
 end
@@ -718,10 +793,7 @@ local function onFlap(v, ok, info)
 	elseif mega then
 		TunnelUI.Burst(jackpot, pay)
 		WindTunnel.Gust(jackpot)
-		local gates, any = offers(v)
-		if any then
-			WindTunnel.Offer(gates)
-		end
+		v.Stale = true
 	else
 		TunnelUI.Gain(pay, v.Heat, WindTunnel.Middle())
 		-- no sound of its own: the caught note is it (TrainNote; until 28 December CoinGain too, Volume = 0.16 + 0.1 * v.Heat)
@@ -746,7 +818,7 @@ local function onBuy(v, ok, info)
 	if not ok or not v.Levels[stat] or not level then
 		if order then
 			WindTunnel.Refused(order.Stat)
-			TunnelUI.Deny(order.Stat)
+			TunnelUI.Deny()
 		end
 		return
 	end
@@ -772,21 +844,39 @@ local function onBuy(v, ok, info)
 		v.Owed = v.Owed or set
 		return
 	end
+	local was, now = Kit.Flies(worn, level - 1), Kit.Flies(worn, level)
 	local wait = WindTunnel.Bought(stat, level, set)
-	TunnelUI.Bought(stat)
+	TunnelUI.Bought()
 	if set then
+		v.Tell = { was, now }
 		film(v, wait, false)
 		return
 	end
 	task.delay(wait, function()
 		if visit == v and v.Phase == "fly" and not v.Film then
-			TunnelUI.Level(stat, level, if WindTunnel.X() < 0 then 1 else -1)
+			tell(v, was, now)
 		end
 	end)
 end
 
+local asks = 0 -- in a row, for one and the same visit
 local function onResult(action, ok, info)
 	local v = visit
+	if action == "Train" and not v then
+		-- the server saw him a moment ago somewhere else (he was just brought here): he stands in the ring, so it is asked again
+		local at = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+		local spot = WorldConfig.Plots[myPlot()] and WorldConfig.TrainSpot(myPlot())
+		if ok or not at or not spot or ((at.Position - spot.Position) * FLOOR).Magnitude > TR.Ring + 2 or asks >= 5 then
+			asks = 0
+		else
+			asks += 1
+			task.delay(0.4, function()
+				if not visit and lp:GetAttribute("Training") ~= true then
+					hub("Train", { On = true })
+				end
+			end)
+		end
+	end
 	if not v then
 		return
 	end
@@ -888,7 +978,7 @@ local function enter()
 	end
 	hands(v)
 	table.insert(bag, h.Died:Connect(cut))
-	for _, name in { "WingPower", "Workshop", "EquippedWingTier" } do
+	for _, name in { "WingPower", "Workshop", "EquippedWingTier", "WingTier", "Stardust" } do
 		table.insert(bag, lp:GetAttributeChangedSignal(name):Connect(function()
 			v.Stale = true
 		end))
@@ -954,7 +1044,7 @@ function TrainingClient.Init(ctx)
 	end
 	TunnelUI.Mount(lp:WaitForChild("PlayerGui"), {
 		Leave = leave,
-		Buy = buy,
+		Step = press,
 	})
 	lp:GetAttributeChangedSignal("Training"):Connect(onTraining)
 	State.Signals.HubActionResult:Connect(onResult)

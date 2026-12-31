@@ -61,7 +61,7 @@ WorkshopConfig.Effects = {
 
 -- What a player reads: each stat's name and a level's value ("×1.10" wings, "+6.7 %" speed, "0.75 s" glide), one source
 -- for the training's cards, gates and popups and for the upgrade film.
-WorkshopConfig.Names = { WingSize = "Wing Size", TopSpeed = "Top Speed", Glide = "Glide", Wings = "Wings" }
+WorkshopConfig.Names = { WingSize = "Wing Size", TopSpeed = "Top Speed", Glide = "Glide", Wings = "Fly Farther" } -- Wings = the one that is sold (2026-12-31: "Wings" is what the Wing Shop sells)
 
 function WorkshopConfig.Shown(stat: string, level: number): string
 	local v = WorkshopConfig.Value(stat, level)

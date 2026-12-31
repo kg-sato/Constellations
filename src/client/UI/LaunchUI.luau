@@ -542,7 +542,7 @@ local function build()
 	UITheme.corner(rim, 0.14)
 	UITheme.outline(rim, { Dark = UITheme.Look.Edge, LightAlpha = UITheme.Look.Light })
 	local iconS = row * 1.25
-	local icon = UITheme.icon(body, "icon_wingpower", { Name = "Icon", ZIndex = 7 })
+	local icon = UITheme.icon(body, "icon_speed", { Name = "Icon", ZIndex = 7 }) -- (the blue wing is Wing Power and nothing else, 2026-12-31)
 	cplace(icon, r, pad + iconS / 2, topY, iconS, iconS)
 	local xl = pad + iconS + 0.03
 

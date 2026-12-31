@@ -902,7 +902,12 @@
  {
   "file": "icon_train_coin.png",
   "name": "icon_train_coin",
-  "use": "Training: the coin he flies after, head of the coin bar"
+  "use": "Training: the coin of Wing Power he flies after, head of the bar to the next section (blue since 2026-12-31)"
+ },
+ {
+  "file": "icon_train_gate.png",
+  "name": "icon_train_gate",
+  "use": "Training: a step to the next section that is a training level"
  },
  {
   "file": "icon_snowflake.png",

@@ -97,8 +97,8 @@ What every film looks like in one line each: docs/FILM_LEDGER.md, to read before
   DynamicHUDController's SPAN holds each width, so that the stamina bar stands just past the tip
 - skies: tools/section_sky.py (sections, events, films), section_sky_upload.py, reveal_worlds_art.py (the rare tiers' own), event_sky.py
   (Mythic's); tools/art/sky_clouds.py photographs the block clouds all round for the skies that show them
-- training: Flight/WindTunnel (the flight and its look), TunnelRules (numbers, the hands on it, aim assist; `python tools/luau_gate.py tunnel_test` checks them, no Studio needed), UI/TunnelUI (the three upgrade cards:
-  a tap, a key 1 to 3 or a gate buys; the popup), TrainingClient; tools/tunnel_shots.py. There is no Workshop window (owner, 2026-12-24): the switches of the wing effects
+- training: Flight/WindTunnel (the flight and its look), TunnelRules (numbers, the hands on it, aim assist; `python tools/luau_gate.py tunnel_test` checks them, no Studio needed), UI/TunnelUI (the road to the next section at the foot since
+  2026-12-31: a tap on its bar, key 1 or a gate buys; what each part says is in its head), TrainingClient; tools/tunnel_shots.py. There is no Workshop window (owner, 2026-12-24): the switches of the wing effects
   are in the Settings under Wing Effects; tools/workshop_e2e.py checks the buys, the switches and what others see. Its models are
   round, soft-edged and carry their light in one picture each (2026-12-23): tools/art/softkit.py (the tools), wind_set.py (the valley, the gates, the
   coin, and with `icons` the pictures for the screen), hub_portal.py (the start gate, two great wings that close round a whirl of wind, in five looks, whole and in pieces for the films,
@@ -110,7 +110,7 @@ What every film looks like in one line each: docs/FILM_LEDGER.md, to read before
   Into the place with tools/soft_swap.py, then tools/build_world.py Hub and Plots
 - loading screen: src/first/LoadingScreen.client.luau (tips = TIPS at its top), pictures tools/art/loading_scene.py, its pets and the tips' pictures tools/art/loading_pets.py;
   see it without Studio with tools/loading_preview.py, and the Shop, offer and boost cards with tools/shop_preview.py
-- Sky Tree: UI/SkyTreeScreen; where levels and boughs lie: UI/SkyTreeLayout. The tree behind the levels has two shapes, for a wide window and a high one, carved along the
+- Sky Tree (made clearer on 2026-12-31, qa/detail/ideas/TREE_REPORT.md: one big next level with the only price, later ones pale, the card with "Then"; words, pictures and numbers of an upgrade: Kit.Upgrade in UI/ScreenKit): UI/SkyTreeScreen; where levels and boughs lie: UI/SkyTreeLayout. The tree behind the levels has two shapes, for a wide window and a high one, carved along the
   layout's curves (tools/art/tree_wood.py writes UI/SkyTreeArt and the pictures tree_trunk, tree_leaves, tree_wide_*, tree_tall_*; run it after a change of a curve); tools/tree_preview.py paints the
   window without Studio; the levels: tree_nodes.py, their icons: tree_icons.py. The player attribute QASkyTreeTest = 0 to 49
   opens the window with that many levels, nothing is bought (tools/sky_tree_shots.py). The money pill SkyTreeScreen.MoneyPill sits in the Wings window too

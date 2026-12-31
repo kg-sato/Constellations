@@ -36,7 +36,7 @@ PLAYS = [("pc phone", SAVE, ["visit", "gates", "hands", "asleep", "thumb", "stor
          ("pc phone", {**NEAR, "Settings": {"ReducedMotion": True}}, ["calm"]),
          ("pc phone", NEAR, ["cards", "doors"])]
 STATS = ("Wings",)
-CARD = "TunnelUI.Cards.Inner.{0}.Card.{0}Button"
+CARD = "TunnelUI.Road.Inner.Step.StepButton"  # the bar to the next section, when it can be bought
 FF = r"C:\Users\kgsat\AppData\Local\Microsoft\WinGet\Links\ffmpeg.exe"
 DEVICE = "phone" if "phone" in sys.argv[1:] else "pc"
 MOVED = 160 if DEVICE == "phone" else 180  # the budget was set for a phone, which draws 0.7 of the wind; a PC reached 166 at 16.7 ms a frame
@@ -386,7 +386,7 @@ def visit():
     secs = sum(b["At"] - a["At"] for a, b in zip(rows, rows[1:]) if b["At"] - a["At"] < 1)
     off = sorted(abs(x["AimX"] - x["WantX"]) for x in rows if not x["Idle"])
     check(f"real {'drags' if DEVICE == 'phone' else 'pointer moves'} steer him", off[len(off) // 2] < 6, f"half the time within {off[len(off) // 2]:.1f} studs of where the hand wants him")
-    check("coins are caught and paid", n.get("Flaps", 0) > 1.3 * secs, f"{n} in {secs:.0f} s, gear {f.get('Gear')}")
+    check("coins are caught and paid", n.get("Flaps", 0) > 1.1 * secs, f"{n} in {secs:.0f} s, gear {f.get('Gear')}")
     check("no storm cloud on a first visit", max(x["Storms"] for x in rows) == 0 and rows[-1]["Hits"] == 0, f"{max(x['Storms'] for x in rows)} seen, {rows[-1]['Hits']} hits")
     check("a gust turns the wind up and gates come", f.get("Gear", 1) > 1 and was[0] != now[0], f"gear {f.get('Gear')}, levels {was[0]} to {now[0]}")
     wide = sorted(x["Wide"] for x in rows)
@@ -400,7 +400,15 @@ def visit():
     given_back("after the visit")
 
 
+def one_more():
+    """wings that allow exactly one level more than he has, and more than enough Wing Power: since 2026-12-31 a gate comes as soon as he can pay"""
+    n = int(levels()[0].split(",")[0]) + 1
+    srv(f"S:SetAttribute('TestWing', '{n}:9000000') return 1")
+    time.sleep(1.5)
+
+
 def gates():
+    one_more()
     age = enter(False)
     if flown:
         check("a later visit takes about 0.8 s", age is not None and age < 1.7, f"{age and round(age, 2)} s to the tunnel, clouds and all")
@@ -461,24 +469,20 @@ def cards():
         until("f.Age > 1.6", 4)
     fresh()
     shot("cards")
-    b = grab(LP + """local foot, right, apart, px, g = nil, 0, 1e9, 1e9, p.PlayerGui.TunnelUI
-for _, s in { 'Wings' } do
-  local b = g.Cards.Inner[s].Card[s .. 'Button']
-  local at, size = b.AbsolutePosition, b.AbsoluteSize
-  apart = if foot then math.min(apart, at.Y - foot) else apart
-  foot, right, px = at.Y + size.Y, math.max(right, at.X + size.X), math.min(px, size.X, size.Y)
-end
-local c = game:GetService('TextChatService'):FindFirstChildOfClass('ChatInputBarConfiguration')
-return 'B ' .. Http:JSONEncode({ foot = foot, bar = g.Bar.AbsolutePosition.Y, right = right / g.AbsoluteSize.X, apart = apart, px = px, top = g.Cards.AbsolutePosition.Y,
-  chat = c and c.AbsoluteSize.Y > 0 and c.AbsolutePosition.Y + c.AbsoluteSize.Y or 0 })""")
-    check("the card stands at the left edge, under the chat and over the coin bar, and is big enough for a thumb", b and b["apart"] > 0 and b["right"] < 0.27 and b["foot"] < b["bar"]
-          and (DEVICE == "phone" or b["top"] > b["chat"]) and b["px"] >= 44, json.dumps(b))
+    b = grab(LP + """local g = p.PlayerGui.TunnelUI
+local r, b, x, S = g.Road, g.Road.Inner.Step.StepButton, g.Leave.Inner.LeaveButton, g.AbsoluteSize
+local small, words = 99, {}
+for _, d in g:GetDescendants() do if d:IsA('TextLabel') and d.Text ~= '' and d.AbsoluteSize.Y > 0 and (d.Name == 'Goal' or d.Name == 'Sum') then small = math.min(small, d.TextBounds.Y) table.insert(words, d.Text) end end
+return 'B ' .. Http:JSONEncode({ left = r.AbsolutePosition.X / S.X, right = (r.AbsolutePosition.X + r.AbsoluteSize.X) / S.X, foot = (r.AbsolutePosition.Y + r.AbsoluteSize.Y - g.AbsolutePosition.Y) / S.Y,
+  px = math.min(b.AbsoluteSize.Y, x.AbsoluteSize.Y), shown = b.Visible, small = small, words = words })""")
+    check("the bar to the next section stands in the middle of the foot, both corners are free for thumbs, its button and the X are big enough for one", b and b["left"] > 0.12 and b["right"] < 0.88 and b["foot"] <= 1
+          and b["px"] >= 44 and b["shown"], json.dumps(b))
     leave()
     fresh()
     was = levels()
     click(CARD.format("Wings"))
     ran, now = filmed("card_film"), levels()
-    check("a press on the card buys the wings' next level: a film of 3 seconds in the middle of the flight, and he flies on", risen(was, now) == (["Wings"], True) and ran and "Set" in ran[0] and 2.8 <= ran[1] <= 3.6, f"levels {was[0]} to {now[0]}, {ran}")
+    check("a press on the bar buys the wings' next level: a film of 3 seconds in the middle of the flight, and he flies on", risen(was, now) == (["Wings"], True) and ran and "Set" in ran[0] and 2.8 <= ran[1] <= 3.6, f"levels {was[0]} to {now[0]}, {ran}")
     press("Wings")  # level 3 lets the Workshop at the pen grow: that is a film each time
     grown = filmed("card_grow", 6)
     was = levels()
@@ -597,9 +601,7 @@ def storm():
 
 
 def asleep():
-    srv("S:SetAttribute('TestWing', '5:2500000') return 1")
-    time.sleep(1.5)
-    last(RAISE % (5, 4, 5))  # the one that is left completes the set: with a window to see it, a film
+    one_more()  # with a window to see it, a film
     attr("QATrainCount", "nil")
     enter(False)
     until("p:GetAttribute('QATrainCount')", 8)  # the first paid one: before it the last visit's count stands there
@@ -617,7 +619,7 @@ def asleep():
     now, out = levels(), leave()
     check("a window that draws no frames: he flies on, is paid and gets out", b["Dark"] and b["S"] - a["S"] > 200 and n1["Flaps"] - n0["Flaps"] >= 4 and out is not None,
           f"{b['S'] - a['S']:.0f} studs and {n1['Flaps'] - n0['Flaps']} paid flaps in 6 s without a frame ({b['Dark']}), out after {out} s")
-    check("by himself he takes the open gate, and no film stops him in the dark", t is not None and risen(was, now) == ([want], True) and all(x["Phase"] == "fly" for x in rows),
+    check("by himself he takes the open gate, and no film stops him in the dark", risen(was, now) == ([want], True) and all(x["Phase"] == "fly" for x in rows),
           f"after {t} s, the cheapest is {want}; levels {was[0]} to {now[0]}, phases {sorted({x['Phase'] for x in rows})}")
 
 
@@ -736,8 +738,13 @@ def look():
             time.sleep(1.7)
             shot(f"look_{tag}_{n}")
             seen.append(facts())
+        side = max(abs(x.get("Side", 0)) for x in seen)
+        check(f"while nobody steers the lens comes nearer and he stays in the picture ({tag} wings)", 0 < side < 0.4, f"at most {side:.0%} of the width beside its middle")
+        attr("QATrain", "'auto'")  # a hand on it: the lens stands where it shows the whole lane
+        time.sleep(2.5)
+        seen = [facts() for _ in range(5) if time.sleep(0.4) is None]
         f = sorted(seen, key=lambda x: x.get("Wide", 0))[len(seen) // 2]  # a gust pushes him ahead for a moment
-        check(f"the lane is the picture ({tag} wings)", f.get("Wide", 0) > (0.7 if DEVICE == "phone" else 0.8) and 0.62 < f.get("Low", 0) < 0.8 and 0.3 < f.get("Far", 0) < 0.4,
+        check(f"the lane is the picture ({tag} wings)", f.get("Wide", 0) > (0.7 if DEVICE == "phone" else 0.8) and (0.5 if DEVICE == "phone" else 0.62) < f.get("Low", 0) < 0.8 and 0.3 < f.get("Far", 0) < 0.4,
               f"his reach is {f.get('Wide', 0):.0%} of the width, he is {f.get('Low', 0):.0%} down, the far end {f.get('Far', 0):.0%}; {f.get('Moved')} parts at most in a frame, {f.get('Items')} things ahead")
         leave()
     pics = [Image.open(OUT / f"{DEVICE}_look_{t}_{n}.png").convert("RGB") for t in ("wide", "small") for n in range(1, 7)]

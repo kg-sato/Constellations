@@ -304,6 +304,47 @@ function Rules.Offer(levels: { [string]: number }, tier: number, power: number, 
 	return gates, any
 end
 
+-- The road to the next section (2026-12-31, owner: "make more sense, be more streamline, and easy to understand"): what the bar at the foot of the
+-- training shows. flies(tier, level) = how far a pair of wings goes with that level, starts[i] = where section i begins, tiers = how many pairs there are.
+--   Goal   the first section he does not reach yet; nil = he reaches the last one
+--   ToGo   the steps to it from where he is, one after the other: "gate" = a level of the training, "wings" = the next pair out of the Wing Shop. A level
+--          while his wings allow one (WorkshopConfig.Cap), else the next pair. Without a goal: the levels that are left
+--   Done   the levels of these wings that already belong to this road: without them he would not even reach the section he reaches now
+export type Road = { Goal: number?, ToGo: { string }, Done: number }
+function Rules.Road(tier: number, level: number, flies: (number, number) -> number, starts: { number }, tiers: number): Road
+	local function reached(far: number): number
+		local n = 1
+		for i, s in starts do
+			if far >= s then
+				n = i
+			end
+		end
+		return n
+	end
+	local here = reached(flies(tier, level))
+	local goal: number? = if here < #starts then here + 1 else nil
+	local steps: { string } = {}
+	local t, l = tier, level
+	while true do
+		if goal and flies(t, l) >= starts[goal] then
+			break
+		elseif l < WorkshopConfig.Cap(t) then
+			l += 1
+			table.insert(steps, "gate")
+		elseif goal and t < tiers then
+			t += 1
+			table.insert(steps, "wings")
+		else
+			break
+		end
+	end
+	local done = 0
+	while done < level and reached(flies(tier, level - done - 1)) == here do
+		done += 1
+	end
+	return { Goal = goal, ToGo = steps, Done = done }
+end
+
 -- how far all three have come. Its next level is a film, every other one a popup (owner, 2026-12-24: "only cutscenes for when all 3 are
 -- upgraded by 1 level")
 function Rules.Lowest(levels: { [string]: number }): number

@@ -144,12 +144,12 @@ def GateGlide():
 # ------------------------------------------------------------------------------------------------ what comes along the way
 
 def Coin():
-    """6 across: a fat rim, a deeper face, a wing on both sides"""
+    """6 across: a fat golden rim, a blue face, a white wing on both sides: the blue wing is Wing Power everywhere, gold alone is money (2026-12-31)"""
     m = Model("Coin")
     m.add(hoop([(3.0, -.6), (3.0, .6), (2.78, .9), (2.44, .9), (2.24, .56), (2.24, -.56), (2.44, -.9), (2.78, -.9)], 28, 40), "gold2")
-    m.add(lathe([(0, -.5), (2.4, -.5), (2.4, .5), (0, .5)], 28, 40).at(rot=(90, 0, 0)), "amber", tone=((222, 136, 14), (248, 180, 36)))
+    m.add(lathe([(0, -.5), (2.4, -.5), (2.4, .5), (0, .5)], 28, 40).at(rot=(90, 0, 0)), "blue", tone=((16, 84, 214), (52, 150, 255)))
     H = 2.9
-    m.group(wing(H, ("gold2",), "gold2", "gold2", (5, 0), wide=1.16, tilt=5, edge=.04, thick=(1.5 / H, 0, 1.86 / H), lean=-22, fine=3), (-1.0, -1.15, 0))
+    m.group(wing(H, ("cloud",), "cloud", "cloud", (5, 0), wide=1.16, tilt=5, edge=.04, thick=(1.5 / H, 0, 1.86 / H), lean=-22, fine=3), (-1.0, -1.15, 0))
     return m
 
 
@@ -587,6 +587,9 @@ def valley(folder, gear=1, tag="valley"):
     K.shoot(os.path.join(folder, f"{tag}.jpg"), LENS, (0, LENS[1] - math.sin(a) * 100, LENS[2] - math.cos(a) * 100), 60, (1600, 900))
 
 
+ONLY = [a for a in sys.argv if a in ("size", "speed", "glide", "coin", "gate")]      # icons coin gate = only these
+
+
 def icons():
     """the pictures for the screen, assets/ui/icon_train_*.png: the heads of the three gates and the coin, with the black edge of every other picture"""
     def size():
@@ -606,7 +609,9 @@ def icons():
         m = Model("glide")
         watch(m)
         return m
-    for name, make, at in (("size", size, (0, 0, 1)), ("speed", speed, (0, .18, 1)), ("glide", glide, (-.3, .12, 1)), ("coin", Coin, (.42, .10, 1))):
+    for name, make, at in (("size", size, (0, 0, 1)), ("speed", speed, (0, .18, 1)), ("glide", glide, (-.3, .12, 1)), ("coin", Coin, (.42, .10, 1)), ("gate", GateSize, (0, 0, 1))):
+        if ONLY and name not in ONLY:
+            continue
         K.scene()
         m = make()
         ob, png = m.objects(), os.path.join(QA, "icon_" + name + ".png")

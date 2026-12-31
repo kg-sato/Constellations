@@ -201,5 +201,41 @@ for _, fps in { 30, 60, 144 } do
 	fastest = math.max(fastest, q.Fast)
 end
 assert(fastest < 150, "he jumps: " .. fastest .. " studs a second to the side")
+-- the road to the next section (2026-12-31): from every pair of wings and every level, with any speed bonus, it ends, its last step brings him there and the one before does not
+do
+	local LuckMath, Zones, Wings, Workshop = require(RS.Shared.LuckMath), require(RS.Config.ZonesConfig), require(RS.Config.WingsConfig), require(RS.Config.WorkshopConfig)
+	local starts, longest = {}, 0
+	for i, z in Zones.List do
+		starts[i] = z.StartS
+	end
+	for _, pct in { 0, 10, 25, 50 } do
+		local function flies(t, l)
+			return (select(2, LuckMath.FlightBudget(t, 1, "Good", { WingSize = l, TopSpeed = l, Glide = l }, pct)))
+		end
+		for tier = 1, #Wings.List do
+			for level = 0, Workshop.Cap(tier) do
+				local r = Rules.Road(tier, level, flies, starts, #Wings.List)
+				local what = string.format("wings %d level %d with %d %%", tier, level, pct)
+				local t, l, before = tier, level, flies(tier, level)
+				for _, step in r.ToGo do
+					before = flies(t, l)
+					if step == "gate" then
+						l += 1
+					else
+						t += 1
+					end
+					assert(l <= Workshop.Cap(t), what .. ": a level these wings do not allow")
+				end
+				if r.Goal then
+					assert(before < starts[r.Goal] and flies(t, l) >= starts[r.Goal], what .. ": its last step does not lead there")
+					assert(starts[r.Goal - 1] <= flies(tier, level), what .. ": it leaves one out")
+					longest = math.max(longest, #r.ToGo)
+				end
+				assert(r.Done <= level, what .. ": more done than bought")
+			end
+		end
+	end
+	print("the road: at most " .. longest .. " steps to the next section")
+end
 print(string.format("tunnel_test: all passed (%.2f coins a second, %.1f storms a line, fastest line %.0f studs a second; by himself %.2f, steered %.2f times standing still; to the side at most %.0f studs a second)",
 	caught / seconds, storms / 400, far, slow, fast, fastest))

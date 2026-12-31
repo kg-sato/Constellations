@@ -321,7 +321,7 @@ end
 
 function M.Run(kind: string, value: any?)
 	if kind == "distance" then
-		local row, l = runRow("Distance", "icon_wingpower", { WHITE, RGB(120, 200, 255) })
+		local row, l = runRow("Distance", "icon_speed", { WHITE, RGB(120, 200, 255) })
 		UITheme.countTo(l, 0, tonumber(value) or 0, if calm() then 0 else 0.45, { Suffix = " m", Format = commas })
 		el.Distance = row
 	elseif kind == "best" then

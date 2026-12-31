@@ -227,7 +227,7 @@ watch(0.6)
 p:SetAttribute('FilmLog', nil)
 local r = { steps = {} }
 for _, stat in { 'Wings' } do
-	press('TunnelUI.Cards.Inner.' .. stat .. '.Card.' .. stat .. 'Button')
+	press('TunnelUI.Road.Inner.Step.StepButton')
 	local popup = false
 	watch(0.9, function() popup = popup or facts().Cheer == stat return false end)
 	table.insert(r.steps, { ws = p:GetAttribute('Workshop'), popup = popup, phase = facts().Phase, film = p:GetAttribute('FilmName') })

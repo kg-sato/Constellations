@@ -1061,7 +1061,7 @@ local function onHubResult(action, ok, info)
 		end
 		return
 	end
-	if SILENT[action] then
+	if SILENT[action] or (action == "Train" and M.ScreenKit and M.ScreenKit.near(M.ScreenKit.trainSpot())) then -- (he stands there: TrainingClient asks again)
 		return
 	end
 	local text = if M.UIText then M.UIText.reason(info) else nil

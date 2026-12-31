@@ -32,6 +32,7 @@ local WingsConfig = require(Config:WaitForChild("WingsConfig"))
 local EventsConfig = require(Config:WaitForChild("EventsConfig"))
 local ShopConfig = require(Config:WaitForChild("ShopConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
+local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig"))
 local LuckMath = require(Shared:WaitForChild("LuckMath"))
 local PenBoard = require(script.Parent:WaitForChild("PenBoard"))
 
@@ -230,31 +231,32 @@ local function tintTitle(sign, info)
 	end
 end
 
--- Day 15: Snipe's "+5 (icon) / shot" over its dummy: the Wing Power icon, the number in cyan, "/ COIN" in white, one line.
--- Day 19: TFA-19's "+137M XP / rep": the sign is twice as big (Plots), the outline is the POWER counter's deep blue
--- and the text may grow to 110 px up close (the baked cap was 60)
-local function trainSign(sign, text)
+-- The sign over the own training ring (2026-12-31): what the ring is for, "Fly Farther", and under it the Wing Power he has and needs for the next step.
+-- Green, with the price alone, when he can pay. (Day 15 to then: "+5 / COIN", which said neither what for nor how much is left)
+local function trainSign(sign, text, ready)
 	local title, sub = sign:FindFirstChild("Title"), sign:FindFirstChild("Sub")
-	if not title then
+	if not title or not sub then
 		return
 	end
-	if not title.RichText then
-		title.RichText = true
-		title.Position, title.Size = UDim2.fromScale(0.56, 0.5), UDim2.fromScale(0.86, 0.92)
-		if sub then
-			sub.Visible = false
+	if not sign:GetAttribute("Tall") then
+		sign:SetAttribute("Tall", true)
+		sign.Size = UDim2.fromScale(sign.Size.X.Scale * 1.1, sign.Size.Y.Scale * 1.9)
+		title.Position, title.Size = UDim2.fromScale(0.5, 0.27), UDim2.fromScale(1, 0.5)
+		sub.Position, sub.Size, sub.Visible = UDim2.fromScale(0.56, 0.75), UDim2.fromScale(0.8, 0.42), true
+		for _, l in { title, sub } do
+			local st, lim = l:FindFirstChildOfClass("UIStroke"), l:FindFirstChildOfClass("UITextSizeConstraint")
+			if st then
+				st.Color = Color3.fromRGB(8, 14, 40)
+			end
+			if lim then
+				lim.MaxTextSize = 110
+			end
 		end
-		local st, lim = title:FindFirstChildOfClass("UIStroke"), title:FindFirstChildOfClass("UITextSizeConstraint")
-		if st then
-			st.Color = Color3.fromRGB(8, 14, 40)
-		end
-		if lim then
-			lim.MaxTextSize = 110
-		end
-		UITheme.icon(sign, "icon_wingpower", { Name = "Icon", Size = UDim2.fromScale(0.2, 0.72), Position = UDim2.fromScale(0.15, 0.5), ZIndex = 3 })
+		UITheme.icon(sign, "icon_wingpower", { Name = "Icon", Size = UDim2.fromScale(0.18, 0.42), Position = UDim2.fromScale(0.15, 0.75), ZIndex = 3 })
 	end
-	setLabel(title, text, C.White)
-	hugIcon(sign, sign:FindFirstChild("Icon"), title, 0.56, 0.86, 0.5)
+	setLabel(title, "FLY FARTHER", if ready then C.Cash else C.White)
+	setLabel(sub, text, if ready then C.Cash else C.White)
+	hugIcon(sign, sign:FindFirstChild("Icon"), sub, 0.56, 0.8, 0.75)
 end
 
 -- the plot owner's round headshot over their name and $/s (TFA-19). One fetch per user; the picture fills in on a later tick.
@@ -433,7 +435,13 @@ local function updateSign(sign, info, now)
 			sign.Enabled = on
 		end
 		if on then
-			trainSign(sign, string.format('<font color="#33C2FF">+%s</font> / COIN', num(Kit.trainRate() * ShopConfig.Training.FlapPay)))
+			local levels, tier, power = WorkshopConfig.Levels(lp:GetAttribute("Workshop")), tonumber(lp:GetAttribute("EquippedWingTier")) or 1, tonumber(lp:GetAttribute("WingPower")) or 0
+			if levels.Wings >= WorkshopConfig.Cap(tier) then -- these wings are at their top: what a coin pays, as before
+				trainSign(sign, "+" .. num(Kit.trainRate() * ShopConfig.Training.FlapPay) .. " / COIN", false)
+			else
+				local cost = WorkshopConfig.WingsCost(levels, levels.Wings + 1)
+				trainSign(sign, if power >= cost then UITheme.fmtShort(cost) else UITheme.fmtShort(power) .. " / " .. UITheme.fmtShort(cost), power >= cost)
+			end
 		end
 	elseif kind == "DailyChest" then
 		local last = tonumber(profile.LastDailyClaimUnix) or 0

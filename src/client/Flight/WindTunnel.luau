@@ -24,9 +24,14 @@
 --   Middle() -> Vector2?   where he is on the screen
 --   Auto(stat?) -> x       Studio: where to steer for the next coin, for that stat's gate or into the next storm cloud ("Storm")
 --   Drop()                 he lets go of the wind and falls out of the picture (while the clouds close over it)
+--   Room(top)              the screen's foot begins at this share of its height: he is over it
 --   Close() -> Double      no part, no connection and no light of it stays
 -- He really flies: the place stands still, the lens and the copy move through it and what is behind them is set down again ahead. So the
 -- wings' ribbons, the wind's streaks and the sparks stream past by themselves and only a few parts move in a frame.
+-- 2026-12-31 (owner, after the pick: "Also do the same type of improvements you just did in the other sections and improve the training section too"): the
+-- pick's light. The sun stands low at the end of the valley, behind everything: what is near lies in shade, what is far in the light (tone), rays and low
+-- banks of mist come out of it (air), and only the coins are gold. While nobody steers the lens comes nearer and lower and drifts about him (Film).
+local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -77,6 +82,7 @@ local SCALE = { 0, 2, 4, 7, 9, 12, 14, 16, 19, 21 } -- the notes of a line, in s
 local FACE = CFrame.Angles(-0.25, 0, 0) -- a coin leans back to the lens above it
 
 WindTunnel.COLOR = { Wings = RGB(255, 197, 46), WingSize = RGB(255, 197, 46), TopSpeed = RGB(188, 104, 255), Glide = RGB(63, 178, 255) }
+local GO = RGB(112, 222, 34) -- an open gate: green as every button that can be pressed
 local GATE = { Wings = "GateSize", WingSize = "GateSize", TopSpeed = "GateSpeed", Glide = "GateGlide" }
 
 -- a gear of the wind: its sky (Cine/Sets), its light, the colour of its far clouds, of its banks and floor (over their white picture) and of its rings. All of it is darker or cooler than the
@@ -92,6 +98,9 @@ local LOOKS = {
 	{ Sky = 7, Cloud = RGB(206, 104, 128), Bank = RGB(240, 150, 160), Ring = RGB(255, 96, 84), Rim = 0.25, Light = light(15.2, 2.2, RGB(156, 122, 112), RGB(188, 146, 126), RGB(255, 140, 100), RGB(140, 40, 30)) },
 	{ Sky = 6, Cloud = RGB(170, 132, 240), Bank = RGB(204, 172, 255), Ring = RGB(255, 132, 226), Rim = 0.45, Light = light(14.6, 2.1, RGB(146, 124, 160), RGB(172, 150, 186), RGB(150, 80, 200), RGB(80, 30, 140)) },
 }
+
+local NEAR_TONE, FAR_TONE, TONE_FROM, TONE_TO, TONES = 0.5, 1.12, -10, 330, 7 -- how deep the valley is right before the lens and at its end, and in how many steps
+local FILM_AFTER, FILM_BACK, FILM_UP, FILM_SIDE = 4, 0.74, 0.5, 5 -- seconds without a hand; the lens's distance and height then, and how far it drifts to each side
 
 local open = nil -- the visit that runs
 local place = nil -- everything the place is made of, built once and kept for the next visit
@@ -242,7 +251,7 @@ local function coin()
 	a0.Position, a1.Position = V(0, -HALO / 2, 0), V(0, HALO / 2, 0)
 	halo.Attachment0, halo.Attachment1, halo.Width0, halo.Width1, halo.FaceCamera, halo.Segments = a0, a1, HALO, HALO, true, 1
 	halo.Texture, halo.TextureMode, halo.TextureLength, halo.TextureSpeed = FXKit.T.glow or "", Enum.TextureMode.Stretch, 1, 0
-	halo.Color, halo.LightEmission, halo.LightInfluence, halo.Transparency, halo.ZOffset = ColorSequence.new(RGB(255, 186, 30)), 0.3, 0, NumberSequence.new(0.3), -3
+	halo.Color, halo.LightEmission, halo.LightInfluence, halo.Transparency, halo.ZOffset = ColorSequence.new(RGB(255, 186, 30)), 0.3, 0, NumberSequence.new(0.52), -3
 	a0.Parent, a1.Parent, halo.Parent = k.Parts[1], k.Parts[1], k.Parts[1]
 	k.Halo, k.Unit, k.Shine = halo, COIN / k.Box.X, HALO
 	return k
@@ -280,7 +289,11 @@ local function gate(stat)
 	local function words(n)
 		return UITheme.label(gui, { Name = n, Text = "", Size = UDim2.fromScale(0.94, 0.19), ZIndex = 3, Glow = true })
 	end
-	g.Name1, g.Name2, g.Level, g.Price = words("Name"), words("Name2"), words("Level"), words("Price")
+	g.Name1, g.Name2, g.Price = words("Name"), words("Name2"), words("Price")
+	local sign = Instance.new("ImageLabel")
+	sign.Name, sign.BackgroundTransparency, sign.ScaleType, sign.ZIndex, sign.Visible = "Sign", 1, Enum.ScaleType.Fit, 3, false
+	sign.AnchorPoint, sign.Position, sign.Size, sign.Parent = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.23), UDim2.fromScale(0.72, 0.4), gui
+	g.Sign = sign
 	g.Icons = {}
 	for state, icon in { open = "icon_wingpower", tier = "icon_wings" } do
 		g.Icons[state] = UITheme.icon(gui, icon, { Name = "Icon", Size = UDim2.fromScale(0.28, 0.18), ZIndex = 3 })
@@ -366,7 +379,40 @@ local function build()
 	glow.Texture, glow.TextureMode, glow.TextureLength, glow.TextureSpeed = FXKit.T.glow or "", Enum.TextureMode.Stretch, 1, 0
 	glow.Color, glow.LightEmission, glow.LightInfluence, glow.Transparency = ColorSequence.new(RGB(255, 222, 168)), 0.8, 0, NumberSequence.new(0.2)
 	a0.Parent, a1.Parent, glow.Parent = sun, sun, sun
-	p.Sun = sun
+	p.Sun, p.Glow = sun, glow
+	-- rays out of it over the valley, and low banks of mist between him and it: they go along with it
+	local function spot(at)
+		local a = Instance.new("Attachment")
+		a.Position, a.Parent = at, sun
+		return a
+	end
+	local function air(tex, a, b, w0, w1, stretch, segments)
+		local x = Instance.new("Beam")
+		x.Attachment0, x.Attachment1, x.Width0, x.Width1, x.FaceCamera, x.Segments = spot(a), spot(b), w0, w1, true, segments
+		x.Texture, x.LightInfluence = FXKit.tex(tex) or "", 0
+		x.TextureMode, x.TextureLength, x.TextureSpeed = if stretch then Enum.TextureMode.Stretch else Enum.TextureMode.Static, if stretch then 1 else 240, 0
+		x.Enabled = x.Texture ~= "" -- (a Beam without a picture is a solid sheet)
+		x.Parent = sun
+		return x
+	end
+	p.Rays, p.Mist = {}, {}
+	for i, r in { { -64, 62, 330, 0.62 }, { 58, 74, 360, 0.55 }, { -14, 96, 300, 0.7 } } do
+		local x = air("vfx_shafts", V(r[1] * 0.12, 26, 4), V(r[1], r[2], r[3]), 20, 150, true, 10)
+		x.LightEmission, x.Transparency = 0.8, FXKit.seqT({ 0, 1, 0.16, r[4], 0.65, r[4] + 0.12, 1, 1 })
+		p.Rays[i] = x
+	end
+	for i, m in { { 330, 30, 0.4 }, { 250, 24, 0.5 }, { 165, 18, 0.62 } } do -- how far before him, how high, how thin
+		local z = FAR + 60 - m[1]
+		local x = air("vfx_fog", V(-90, FLOOR - 20 + m[2] / 3, z), V(90, FLOOR - 20 + m[2] / 3, z), m[2], m[2], false, 8)
+		x.TextureSpeed, x.LightEmission, x.Transparency = (if i % 2 == 0 then -1 else 1) * 0.04, 0.12, FXKit.seqT({ 0, 1, 0.2, m[3], 0.8, m[3], 1, 1 })
+		p.Mist[i] = x
+	end
+	local grade = Instance.new("ColorCorrectionEffect")
+	grade.Name, grade.Contrast, grade.Saturation, grade.Brightness = "TunnelGrade", 0.14, 0.1, 0.01
+	p.Grade = grade
+	local lamp = Instance.new("PointLight") -- the sun is before him: this keeps his wings' colours
+	lamp.Name, lamp.Color, lamp.Range, lamp.Brightness, lamp.Shadows = "TunnelLamp", RGB(255, 244, 226), 20, 0.45, false
+	p.Lamp = lamp
 	for _ = 1, 30 do
 		table.insert(p.Free.Coin, coin())
 	end
@@ -374,6 +420,7 @@ local function build()
 		table.insert(p.Free.StormPuff, kit("StormPuff"))
 	end
 	p.Fx = bursts()
+	p.Lamp.Parent = p.Fx.Shine.part
 	place = p
 	return p
 end
@@ -403,22 +450,48 @@ end
 
 ---------------------------------------------------------------------------------------------------- the look of a gear
 
+-- how deep something is that stands `ahead` studs before him: near things are dark shapes, the end of the valley lies in the light
+local function tone(b, color, ahead)
+	local q = math.floor(smooth((ahead - TONE_FROM) / (TONE_TO - TONE_FROM)) * TONES + 0.5)
+	if q == b.Q then
+		return
+	end
+	b.Q = q
+	local k = NEAR_TONE + (FAR_TONE - NEAR_TONE) * q / TONES
+	local c = Color3.new(math.min(color.R * k, 1), math.min(color.G * k, 1), math.min(color.B * (k + 0.12 * (1 - q / TONES)), 1)) -- the shade is a little bluer
+	for _, skin in b.Kit.Skins do
+		skin.Color = c
+	end
+end
+
+-- the light of a gear with the sun low before him (Open sets where it stands): deep shade, bright edges
+local function staged(l)
+	local t = table.clone(l)
+	t.ClockTime, t.Brightness, t.AtmosphereDensity = 12.5, l.Brightness * 1.3, 0.3
+	t.Ambient, t.OutdoorAmbient = l.Ambient:Lerp(Color3.new(), 0.3), l.OutdoorAmbient:Lerp(Color3.new(), 0.28)
+	return t
+end
+
 local function dress(w, gear)
 	local L = LOOKS[gear]
 	w.Look = gear
-	Sets.Look({ Sky = L.Sky, Light = L.Light, Haze = L.Cloud }, 0)
-	for _, list in { place.Banks, place.Floor } do
+	Sets.Look({ Sky = L.Sky, Light = staged(L.Light), Haze = L.Cloud }, 0)
+	place.Grade.TintColor = WHITE:Lerp(L.Ring, 0.1)
+	local warm = RGB(255, 222, 168):Lerp(L.Light.AtmosphereColor, 0.35)
+	place.Glow.Color = ColorSequence.new(warm)
+	for _, x in place.Rays do
+		x.Color = ColorSequence.new(warm)
+	end
+	for _, x in place.Mist do
+		x.Color = ColorSequence.new(L.Bank:Lerp(L.Light.AtmosphereColor, 0.55))
+	end
+	for _, list in { place.Banks, place.Floor, place.Rings } do
 		for _, b in list do
-			for _, skin in b.Kit.Skins do
-				skin.Color = L.Bank
-			end
+			b.Q = nil -- valley() gives them their tone
 		end
 	end
-	for _, r in place.Rings do -- its clasps stay golden
-		for _, skin in r.Kit.Skins do
-			skin.Color = WHITE:Lerp(L.Ring, 0.3)
-		end
-		r.Kit.Glow.Color = lit(WHITE:Lerp(L.Ring, 0.6))
+	for _, r in place.Rings do
+		r.Kit.Glow.Color = lit(WHITE:Lerp(L.Ring, 0.75))
 	end
 	for _, c in place.Clouds do
 		c.Kit.Skins[1].Color = L.Bank:Lerp(L.Cloud, 0.55)
@@ -477,7 +550,7 @@ local function cheer(w, dt)
 		FXKit.kick(0.5, 0.4, c.Color)
 		sfx("WingGrow", { Volume = 0.6 })
 		w.D.Face("laugh")
-		w.Boost = if w.Calm then 0 else 0.6
+		w.Boost, w.Punch = if w.Calm then 0 else 1.5, if w.Calm then 0 else 9 -- he feels it: two seconds of rush (0.6 until 2026-12-31)
 		wings(w, "open")
 	end
 	if t >= CHEER then
@@ -847,18 +920,22 @@ local SHUT = RGB(126, 130, 158)
 -- what a gate's sheet says and shows: the thing, the level it brings and its price; a shut one is grey, with the padlock in it and what is
 -- missing under it, in the words of the cards (UI/TunnelUI)
 local function write(g, offer, state)
-	local color, on = WindTunnel.COLOR[offer.Stat], state == "open"
+	local on = state == "open"
+	local color = if on then GO else WindTunnel.COLOR[offer.Stat]
 	local two = string.split(string.upper(WorkshopConfig.Names[offer.Stat]), " ")
 	g.Fill.Color = if on then ColorSequence.new(color:Lerp(WHITE, 0.25), color) else ColorSequence.new(SHUT:Lerp(WHITE, 0.15), SHUT)
 	g.Edge.Color = if on then color:Lerp(WHITE, 0.75) else SHUT:Lerp(WHITE, 0.4)
 	g.Veil.Enabled, g.Veil.Color = on, ColorSequence.new(WHITE:Lerp(color, 0.5))
-	local h, wide = if on then 0.2 else 0.145, 0.93
+	-- 2026-12-31: an open one shows where it leads, the next section's sign, instead of a level ("Lv 0" said that his wings are worth nothing)
+	g.Sign.Visible = on and offer.Zone ~= nil
+	if g.Sign.Visible then
+		g.Sign.Image = UITheme.image(string.format("zone_%02d", offer.Zone)) or ""
+	end
+	local h, wide = if on then 0.15 else 0.145, 0.93
 	g.Name1.Text, g.Name2.Text = two[1], two[2] or ""
 	g.Name1.Size, g.Name2.Size = UDim2.fromScale(wide, h), UDim2.fromScale(wide, h)
-	local top = if on then 0.13 else 0.095
+	local top = if on then 0.5 else 0.095
 	g.Name1.Position, g.Name2.Position = UDim2.fromScale(0.5, if two[2] then top else top + 0.45 * h), UDim2.fromScale(0.5, top + 0.92 * h)
-	g.Level.Visible, g.Level.Text = on, "LV " .. offer.Level
-	g.Level.Size, g.Level.Position = UDim2.fromScale(0.94, 0.17), UDim2.fromScale(0.5, 0.56)
 	g.Price.Text = if on then UITheme.fmtShort(offer.Cost) elseif state == "tier" then "TIER " .. offer.Level elseif state == "done" then "MAXED" else "NEED " .. UITheme.fmtShort(offer.Cost)
 	-- the price and its picture stand as one pair in the middle
 	local y, tall = if on then 0.82 else 0.87, 0.19
@@ -1160,12 +1237,15 @@ end
 
 -- banks, floor, islands, rings, clouds, streaks: what is behind the lens goes ahead again. all = the place was set back, everything moves
 local function valley(w, all)
+	local L = LOOKS[w.Look]
+	local hoop = WHITE:Lerp(L.Ring, 0.35) -- bronze near him and lighter toward the end: gold is what he is after
 	for _, b in place.Banks do
 		local fresh = false
 		while b.N * place.Row < w.S - BACK do
 			b.N += place.Rows
 			fresh = true
 		end
+		tone(b, L.Bank, b.N * place.Row - w.S)
 		if fresh or all then
 			put(b.Kit, CFrame.new(at(b.Side * (SIDE + b.Out), FLOOR, b.N * place.Row)) * CFrame.Angles(0, if b.Side > 0 then 0 else math.pi, 0))
 		end
@@ -1176,6 +1256,7 @@ local function valley(w, all)
 			f.N += place.Tiles
 			fresh = true
 		end
+		tone(f, L.Bank, f.N * TILE - w.S + 20)
 		if fresh or all then
 			put(f.Kit, CFrame.new(at(0, FLOOR, f.N * TILE)))
 		end
@@ -1197,6 +1278,7 @@ local function valley(w, all)
 			r.N += #place.Rings
 			fresh = true
 		end
+		tone(r, hoop, r.N * HOOP - w.S)
 		if fresh or all then
 			put(r.Kit, CFrame.new(at(0, 0, r.N * HOOP)))
 		end
@@ -1230,22 +1312,29 @@ end
 -- where the lens stands (owner, 2026-12-23: "the training mode doesnt take up enough space on the screen"): so far back that his whole
 -- reach is 86 % of the picture's width (on a phone 76 %), so high that he is at 70 % of its height and the far end of the way at 35 %.
 -- fit = under 1 where the picture is too narrow for that; there the lens goes along with him
+-- low = how far down he is: 70 %, or on a low screen as much higher as the foot of the screen needs (2026-12-31: on a phone it lay over him)
+local low = 0.7
+function WindTunnel.Room(top)
+	low = math.clamp(top - 0.12, 0.54, 0.7)
+end
 local function stance(fov)
 	local size = workspace.CurrentCamera.ViewportSize
 	local t, wide = math.tan(math.rad(fov / 2)), size.X / math.max(size.Y, 1)
 	local deep = Rules.REACH / ((0.86 - 0.1 * math.clamp((wide - 1.78) / 0.38, 0, 1)) * wide * t)
 	local back = math.min(deep, 40)
-	local down, him = math.atan(0.3 * t), math.atan(0.4 * t)
+	local down, him = math.atan(0.3 * t), math.atan((2 * low - 1) * t)
 	local r = back / math.cos(him)
 	return r * math.cos(down + him), r * math.sin(down + him), down, back / deep
 end
 
 local function lookOf(w)
 	local back, up, down, fit = stance(w.Wide)
-	local x = w.CamX * math.max(w.Line, 1 - fit, 0.04)
+	local f = w.Film * (1 - w.Line)
+	back, up, down = back * (1 + (FILM_BACK - 1) * f), up * (1 + (FILM_UP - 1) * f), down * (1 - 0.55 * f)
+	local x = w.CamX * math.max(w.Line, 1 - fit, 0.04 + 0.5 * f) + f * FILM_SIDE * math.sin(w.Clock * 0.31)
 	local p = at(x, 0.6 * w.CamY + up + (5 - up) * w.Line, w.S - back - 2 * w.Boost)
-	local look = p + V(0, -math.tan(down * (1 - 0.6 * w.Line)) * 50, -50)
-	return CFrame.lookAt(p, look) * CFrame.Angles(0, 0, if w.Calm then 0 else w.Roll * 0.1), w.Wide + w.Punch
+	local look = p + V(-f * FILM_SIDE * 0.9 * math.sin(w.Clock * 0.31) + w.Lead, -math.tan(down * (1 - 0.6 * w.Line)) * 50, -50)
+	return CFrame.lookAt(p, look) * CFrame.Angles(0, 0, if w.Calm then 0 else w.Roll * (0.16 + 0.1 * f)), w.Wide + w.Punch
 end
 
 local function view()
@@ -1289,10 +1378,12 @@ function WindTunnel.Open(o)
 	local w = { Run = o.Run, Hip = o.Hip, SizeLevel = o.SizeLevel or 0, Calm = o.Calm == true, OnCatch = o.OnCatch, OnHit = o.OnHit, OnGate = o.OnGate, Rng = Random.new(),
 		Clock = 0, S = 0, X = 0, Y = -2, VX = 0, VY = 0, Ahead = -5, VAhead = 0, CamX = 0, CamY = -2, Line = 0, Fly = Rules.Wind(o.Run), Boost = 0.5, Slow = 1, Punch = 6, Wide = 60,
 		Roll = 0, VRoll = 0, Yaw = 0, VYaw = 0, Pitch = 0, VPitch = 0, Lean = 70, Safe = 0, Watch = 0, BeatT = 0, Stroke = 0, PuffAt = 0, Hand = 0, Help = 0,
-		Items = {}, Way = {}, Head = 85, Add = {}, At = at(0, -2, 0) }
+		Alone = 0, Film = 0, Lead = 0, Lat = Lighting.GeographicLatitude, Air = Lighting.EnvironmentDiffuseScale, Items = {}, Way = {}, Head = 85, Add = {}, At = at(0, -2, 0) }
 	w.Look = o.Run.Gear
 	adopt(w, o.Double)
 	dress(w, o.Run.Gear)
+	Lighting.GeographicLatitude, Lighting.EnvironmentDiffuseScale = -50, 0.45 -- the sun low at the valley's end
+	place.Grade.Parent = Lighting
 	for i, b in place.Banks do
 		b.N = (i - 1) // 2 - BACK // place.Row
 	end
@@ -1378,6 +1469,11 @@ function WindTunnel.Step(dt, aim)
 	w.Pitch, w.VPitch = spring(w.Pitch, w.VPitch, uy * 0.3, 8, 0.65, dt)
 	w.CamX += (w.X - w.CamX) * toward(8, dt)
 	w.CamY += (w.Y - w.CamY) * toward(8, dt)
+	-- the lens turns a little to where the coins lead, and comes nearer while nobody steers
+	w.Alone = if aim or w.Gates or w.Paused or w.Fall or calm then 0 else w.Alone + dt
+	w.Film += ((if w.Alone > FILM_AFTER then 1 else 0) - w.Film) * toward(if w.Alone > FILM_AFTER then 0.9 else 3.5, dt)
+	local ahead = way(w, w.S + 110)
+	w.Lead += (math.clamp((ahead - w.X) * 50 / 110, -10, 10) * (if calm then 0 else 0.22 + 0.4 * w.Film) - w.Lead) * toward(1.6, dt)
 	-- through a gate the lens goes right behind him: beside his line stands the post between two gates
 	w.Line += ((if w.Gates and w.Gates.Pick and w.S - w.Gates.S < 26 then 1 else 0) - w.Line) * toward(8, dt)
 	local float = if calm then 0 else 1
@@ -1565,7 +1661,7 @@ function WindTunnel.Facts()
 		storms += if it.Name == "StormPuff" and not it.Off then 1 else 0
 	end
 	return { Open = true, Moved = most, S = w.S, X = w.X, Y = w.Y, Fly = w.Fly, Gear = w.Run.Gear, Look = w.Look, Items = #w.Items, Storms = storms, Paused = w.Paused == true, Cheer = w.Cheer and w.Cheer.Stat or "", Help = w.Help,
-		Left = g and not g.Past and g.S - w.S or -1, Asked = g ~= nil and g.Asked ~= nil, Pick = g and g.Pick or 0, Wide = (on(Rules.REACH, w.Y, s)) - l, Low = low, Far = select(2, on(0, 0, w.S + 3000)),
+		Left = g and not g.Past and g.S - w.S or -1, Asked = g ~= nil and g.Asked ~= nil, Pick = g and g.Pick or 0, Wide = (on(Rules.REACH, w.Y, s)) - l, Low = low, Side = (on(w.X, w.Y, s)) - 0.5, Film = w.Film, Far = select(2, on(0, 0, w.S + 3000)),
 		Tier = w.Tier, Wings = w.D.Model:FindFirstChild("ConstellationWings") ~= nil, Scale = w.Mine and w.Mine.Parent and w.Mine:GetScale() or 0 }
 end
 
@@ -1596,6 +1692,8 @@ function WindTunnel.Close()
 	end
 	sfx("FallWind", { Stop = true, FadeOut = 0.6 })
 	Sets.HubLook()
+	Lighting.GeographicLatitude, Lighting.EnvironmentDiffuseScale = w.Lat, w.Air
+	place.Grade.Parent = nil
 	w.D.Cut()
 	w.D.Rim(0)
 	return w.D

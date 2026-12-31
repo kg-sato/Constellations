@@ -17,7 +17,7 @@ local Config = ReplicatedStorage:WaitForChild("Config")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local WingsConfig = require(Config:WaitForChild("WingsConfig"))
 local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig"))
-local LuckMath = require(Shared:WaitForChild("LuckMath"))
+local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
 local SectionLook = require(script.Parent:WaitForChild("SectionCard")).LOOK
@@ -92,10 +92,11 @@ function WingShopScreen.Build(body, _args, api)
 		local stroke = UITheme.outline(card, { LightAlpha = 0.55, Share = 0.004 }) -- Day 21: dark band + light line (was a black 0.02 stroke)
 		UITheme.gloss(card, 0.12)
 		Kit.text(card, { Name = "Title", Text = def.Name, Rect = { T[8], T[1], T[9], T[2] }, Stroke = 0.1 })
-		-- one number, how far he flies on them (owner, 2026-12-29: players of any age should see at once what to buy; until then the speed, this and
-		-- the Wing Power), with the levels his wings have from the training: the same number as on its card (UI/TunnelUI)
+		-- one word, how far he flies on them (owner, 2026-12-29: players of any age should see at once what to buy; until then the speed, this and
+		-- the Wing Power): since 2026-12-31 the section they carry him to, with the levels his wings have from the training, as on the training's bar and
+		-- the launch card ("Flies 1.2K" had no unit and named no place)
 		local trained = WorkshopConfig.Levels(Players.LocalPlayer:GetAttribute("Workshop")).Wings
-		Kit.text(card, { Name = "Sub", Text = "Flies " .. UITheme.fmtShort(LuckMath.Flies(tier, trained)), Color = C.Gold, Rect = { T[8], (T[3] + T[5]) / 2, T[9], T[4] * 1.45 }, Stroke = 0.12 })
+		Kit.text(card, { Name = "Sub", Text = "Flies to " .. ZonesConfig.List[ZonesConfig.ZoneAt(Kit.Flies(tier, trained))].Name, Color = C.Gold, Rect = { T[8], (T[3] + T[5]) / 2, T[9], T[4] * 1.45 }, Stroke = 0.12 })
 		-- Day 25 v4 (owner, 2026-12-19: "the wing ones look excellent too. Make sure to put more effort into those"): the
 		-- kit's halo behind the wings (Kit.halo), of which their light and the feathers that drift off them stay, more of them
 		-- with each tier, in the section's own light colour
