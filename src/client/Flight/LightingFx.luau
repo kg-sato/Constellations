@@ -180,15 +180,16 @@ function LightingFx.HoldClock(hold: number?, seconds: number)
 	end
 end
 
--- suspend (true) or resume (false) the clock hold; resuming tweens back to the held clock over `seconds`
-function LightingFx.SuspendClockHold(on: boolean, seconds: number)
+-- suspend (true) or resume (false) the clock hold; resuming tweens back to the held clock over `seconds`. Returns whether it was suspended before
+function LightingFx.SuspendClockHold(on: boolean, seconds: number): boolean
 	if holdSuspended == on then
-		return
+		return on
 	end
 	holdSuspended = on
 	if not on and clockHold then
 		tweenClock(clockHold, TweenInfo.new(math.max(seconds, 0.01), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), seconds <= 0)
 	end
+	return not on
 end
 
 -- hold the haze colours at `hold` ({ AtmosphereColor, AtmosphereDecay }; nil releases them back to the zone's)

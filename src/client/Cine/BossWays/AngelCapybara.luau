@@ -118,7 +118,7 @@ end
 return Stage.New({
 	Id = "AngelCapybara",
 	Gentle = true, Chance = "LIMITED",
-	Light = LIGHT, High = RGB(170, 180, 255), Pale = PALE, LampMuch = 1.4, EyeLight = RGB(255, 206, 120), LampColor = RGB(255, 226, 184), White = RGB(255, 246, 222), Dark = RGB(20, 24, 62), Dead = 0.12,
+	Light = LIGHT, High = RGB(170, 180, 255), Pale = PALE, LampMuch = 0.6, EyeLight = RGB(255, 206, 120), LampColor = RGB(255, 226, 184), White = RGB(255, 246, 222), Dark = RGB(20, 24, 62), Dead = 0.12,
 	Burn = 0.58, Dim = { 0.35, 0.6 },
 	-- its own seconds: the feather sinks, the wing draws aside, it touches the clouds
 	Times = { feather = 4.2, under = 4.7, aside = 6.75, land = 8.6, roar = 9.45 },
@@ -273,7 +273,7 @@ return Stage.New({
 			S.glint.Parent.Position = (w.Space * root(T, shot, K) * CF(8, if shot == 5 then 66 else 54, if shot == 5 then -64 else -54)).Position
 		end
 		S.glint.Color = if shot == 6 then RGB(255, 214, 160) else RGB(255, 236, 206)
-		S.glint.Brightness = if shot == 3 then 1.6 elseif shot == 5 or shot == 6 then 1.1 else 0
+		S.glint.Brightness = if shot == 3 then 1.6 elseif shot == 5 then 1.1 elseif shot == 6 then 0.5 else 0
 		for i, m in S.small do
 			local t = T - K.land + 0.9 - 0.13 * i
 			local on = (shot == 5 or shot == 6) and t > 0

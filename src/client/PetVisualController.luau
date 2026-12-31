@@ -428,6 +428,11 @@ local function greyStyle(mut: string?): MutStyle?
 	local st = if mut and mut ~= "None" and PetsConfig.Mutations[mut] then MUT_STYLE[mut] or MUT_DEFAULT else nil
 	return if st and not st.own then st else nil
 end
+-- the Part.Color that gives a model of its own (a boss's film) a rare colour; nil for a pet without one, and for one that keeps its own colours
+function M.MutTint(mut: string?): Color3?
+	local st = greyStyle(mut)
+	return st and (st.tint or WHITE:Lerp(PetsConfig.Mutations[mut :: string].Color, st.mul))
+end
 function M.PetPicture(vf: ViewportFrame, id: string, mut: string?, dark: boolean?, foot: number?): boolean
 	local st, pet = if dark then nil else greyStyle(mut), PetsConfig.Get(id)
 	local pic = PetPicture.Show(vf, id, { Grey = st ~= nil, Dark = dark, Fly = pet ~= nil and pet.Flying, Foot = foot })

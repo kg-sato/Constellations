@@ -576,19 +576,30 @@ HAIR["RunetailSquirrel"] = lambda done: _crest.bald(done, "Tail Tail2 Tail3 Tail
 
 
 def squirrel_crest(s):
-    """its tail is a row of plates that swell to a white tip, light in the grooves between them and broad runes on their sides; antlers of blocks with two leaves each"""
-    c = _crest.Crest(s.parts, s.o.PID, fresh="Tail Tail2 Tail3 TailGlow Tail2Glow Tail3Glow Stones StonesGlow", wine=(132, 30, 18), rusty=(206, 66, 20), autumn=(242, 112, 30), honey=(255, 168, 60), cream=(255, 244, 220),
-                     wood=(140, 78, 50), leaf=(38, 180, 96), deepleaf=(14, 104, 62), stone=(116, 126, 164), bed=(70, 16, 22))
-    fat = np.maximum(s.o.FAT * np.interp(np.arange(37), (0, 6, 24, 30, 36), (1.0, 1.0, 1.02, 1.22, 1)), .34)
-    L = _crest.Line(np.c_[s.o.LINE, fat, fat * .88], lambda u: A(0, min(1, u * 5), -max(0, 1 - u * 5)))
-    at, tones = (0, 5, 9, 12.6, 17, 21.6, 25.6, 29, 31.8, 34.2), "wine 164,42,20 rusty 224,84,24 autumn autumn honey cream cream".split()
+    """a brush of round rings with a white tip, light in every third groove, one rune on each side; antlers of blocks with two leaves each"""
+    c = _crest.Crest(s.parts, s.o.PID, fresh="Tail Tail2 Tail3 TailGlow Tail2Glow Tail3Glow Stones StonesGlow", cream=(255, 244, 220), wood=(140, 78, 50), leaf=(38, 180, 96), deepleaf=(14, 104, 62), stone=(116, 126, 164), bed=(70, 16, 22))
+    # a brush: 14 round rings along an S that rises over the back and curls out at its top. (place, half width); the hinges of Tail2 and Tail3 lie on two ends of rings
+    P_ = [((0, 2.05, 3.05), .46), ((.06, 2.95, 2.95), .78), ((.36, 3.82, 3.85), 1.08), ((.58, 4.05, 5.45), 1.32), ((.02, 3.38, 7.10), 1.44), ((-.56, 2.93, 8.78), 1.20),
+          ((-.26, 3.14, 9.46), 1.09), ((.38, 3.86, 9.80), 1.04), ((1.26, 4.66, 9.62), 1.02), ((2.14, 4.86, 9.02), .88), ((2.76, 4.36, 8.24), .48)]
+    L = _crest.Line([(*p, w, w * .94) for p, w in P_], lambda u: A(0, min(1, u * 5), -max(0, 1 - u * 5)))
+    far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L.p[:, :3], axis=0), axis=1))]                              # equal steps along it: rings of one length in each part
+    of = lambda s: np.interp(s, np.linspace(0, 1, 400), far)                                                    # noqa: E731
+    ends = [0, L.mark[3], L.mark[5], 1]
+    at = np.interp(np.concatenate([np.linspace(of(a), of(z), n + 1)[k > 0:] for k, (a, z, n) in enumerate(zip(ends, ends[1:], (4, 4, 6)))]), far, np.linspace(0, 1, 400))
+    hue = lambda i: "cream" if i > 8 else ",".join("%d" % np.interp(i, (0, 2, 5, 7, 8), q) for q in ((132, 176, 226, 244, 250), (30, 46, 88, 118, 146), (18, 18, 24, 30, 46)))      # noqa: E731
     for i, (a, z) in enumerate(zip(at, at[1:])):
-        n = "Tail" + ("" if z < 13 else "2" if z < 22 else "3")
-        (o, R, w, t), (o1, R1, w1, t1) = L.at(a / 36), L.at(z / 36)
-        rune = [dict(on=q, wide=.32, long=.62, ends=2, tone=tones[i], glow=(n + "Glow", MINTY), border="bed") for q in {2: ("sides",), 4: ("below",), 6: ("sides",)}.get(i, ())]
-        c.ring(n, (o, R, w * .94, t * .94), (o1, R1, w1 * 1.08, t1 * 1.08), tones[i], core=(n + "Glow", MINTY) if i not in (1, 8) else "bed", edge=None, dull=.80, shine=.14, band=rune)
-    o, R, w, t = L.at(34.2 / 36)
-    c.fang("Tail3", o, np.stack([R[:, 0], R[:, 2], -R[:, 1]], 1), .95, (2 * w, 2 * t), lean=0, bend=-4, tones=("cream",), steps=((.46, .84), (.34, .58), (.20, .32)))
+        n = "Tail" + ("" if i < 4 else "2" if i < 8 else "3")
+        (o, R, w, t), (o1, R1, w1, t1) = L.at(a), L.at(z)
+        c.ring(n, (o, R, w * .97, t * .97), (o1, R1, w1 * 1.04, t1 * 1.04), hue(i), core=(n + "Glow", MINTY) if i % 3 == 0 and i else hue(i) + "*.62", edge=None, rc=.95, h=max(.12, w / 7.5), dull=.84, shine=.12)
+        if i in (3, 7):                                     # in the joint a ball of the same colour: it looks the same however the next part turns
+            c.block(n, o1, R1, w1 / 7.5).egg((0, 0, 0), (w1 * .89, w1 * .89, t1 * .89), hue(i + 1), power=2.2)
+    c.block("Tail3", o1, R1, .12).egg((0, 0, 0), (w1 * 1.04, w1, t1 * 1.04), "cream", power=2.4)
+    o, R, w, _ = L.at((at[5] + at[6]) / 2)
+    for e in (1, -1):                                       # one rune on each side: a leaf of light in a dark bed
+        F = facing(R[:, 0] * e, R[:, 1])
+        leaf = A([(y * k, u) for k, U in ((1, LEAF), (-1, LEAF[::-1])) for u, y in U]) - (0, .5)
+        c.block("Tail2", o + F[:, 0] * w, F, .10).outline((-.5, .12), leaf * (1.05, 1.62), "bed")
+        c.light("Tail2Glow", MINTY, o + F[:, 0] * w, F, .10).outline((-.5, .22), leaf * (.62, 1.22), "light")
     for x in (1, -1):                                       # antlers: a stem in four steps, a twig, two broad leaves
         c.horn("Head", _crest.Line([(.62 * x, -2.42, 4.20, .19), (.80 * x, -2.30, 5.2, .17), (1.12 * x, -2.05, 6.2, .15), (1.62 * x, -2.05, 7.2, .12)], (0, 1, 0)), 5, ("wood*.8", "wood*1.15"), .3)
         c.horn("Head", _crest.Line([(1.00 * x, -2.12, 5.85, .12), (1.45 * x, -2.00, 6.15, .11), (1.80 * x, -1.95, 6.35, .10)], (0, 1, 0)), 2, ("wood", "wood*1.1"), .2)

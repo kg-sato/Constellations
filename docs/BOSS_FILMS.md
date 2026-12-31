@@ -1,6 +1,20 @@
 # How the entrance of a boss is made (31 December 2026)
 
-What each one is: docs/BOSS_REVEALS.md. Look first at `qa/detail/boss/film_AuroraWyrm.jpg` and `film_BlizzardTitan.jpg`: same seven pictures, two different films. **Nothing in the game calls them yet**; `tools/film_lab.py` plays them in the place of SetsEgg.
+What each one is: docs/BOSS_REVEALS.md. Look first at `qa/detail/boss/film_AuroraWyrm.jpg` and `film_BlizzardTitan.jpg`: same seven pictures, two different films. The game plays them since 31 December (`Cine/BossFilm`, next section); the lab cases `boss_<Id>` still show one alone, in the place of SetsEgg.
+
+## Where the game plays them (`src/client/Cine/BossFilm.luau`)
+| Who | Called by | What he sees |
+|---|---|---|
+| Aurora Wyrm, Blizzard Titan, Frozen Hydra | Cinematics "Eggs" -> `BossFilm.Run` | SetsEgg up to the light of the egg (`w.Part` "before"), the entrance; of 3 or 10 eggs then SetsEgg's last picture (`"after"`): all of them on the mountain with their cards |
+| Angel Capybara | Cinematics "Bundle" -> `BossFilm.Run` | the entrance, then SetsBundle's last picture (`"after"`): the pet beside him, what else he bought. A second bundle in one session: the old short film |
+| Sun Scarab, Siren Manatee, Radiant Llama | `Pets/RevealFilm` (landing: WakeReveal; pets without a box: Cinematics "Reveal") | the knocks as ever, the entrance in place of the world's film (`BossFilm.Stage`), then the world's last picture: its true size with its beat, its card; then the row (AllOfThem) and the way home (GreetWays). Only where the whole film would play; short and quick ones stay as they were |
+
+- **A boss has an entrance** when its way and its models (`<Id>Body`, `<Id>Sign` in `Assets.FilmSets`) are in the place: `BossFilm.Has`. Without them the film from before plays.
+- **Loading:** `BossFilm.Load` when it is known who comes (the egg or bundle is granted; the server has answered the pick), never at the start (`Sets.Preload` leaves packs named Boss* out). Did its models not come within 2.5 s behind the cloud (`Must` in SetsBoss), `Sets.Run` returns "late" and the old film goes on: the egg from its burst, the bundle whole, the reveal with its world. After the film the set goes (`Once`).
+- **Films in a row:** `st.within` (begins behind the shut cloud), `st.goesOn` (ends behind one), `st.part`; a film can say `From` (the second it opens at) and `Cut` (a tap ends it at once). A tap goes to the entrance's last picture, a second one ends it.
+- **Words** come from the pet he got (`data.Pets[1]`): size and rare colour before its name, money with both, "1 in N" as the other reveals say it; eggs have their percent, one that is sold has `d.Chance`. A rare colour also tints its body (`PetVisualController.MutTint`).
+- **The server's clocks** did not change: `WakeSeconds` (FlightServer.revealSeconds) is the longest case, and the film from before, which may still play, is longer than knocks + entrance. The client asks to go home by itself as soon as the reveal is over.
+- **Tests:** `film_lab.py <you> egg1_AuroraWyrm egg3_RimeWolf-AuroraWyrm-FrozenHydra bundle2 greet_z16_SunScarab greet_z15_Huge_Golden_SirenManatee_all`, each also with `_k` (a tap); `reveal_film.py <tag> Primordial:SunScarab` for the knocks too. After a change to the packs: `python tools/studio_lock.py <you> -- python tools/film_sets_swap.py Boss<Id> --no-upload`, then save the place.
 
 ## The files of one boss (nobody else writes into them)
 | File | What |

@@ -1,8 +1,8 @@
 --!nocheck
 -- Cine/SetsBoss (30 December 2026, docs/BOSS_REVEALS.md, docs/BOSS_FILMS.md; owner: "Can you do something like this where it feels less like a monster pet anymore and more
 -- like a boss"): the entrance of a creature of the highest rarities. Cine/BossStage is what all of them share, Cine/BossWays/<Id> what is each one's own; this only
--- finds the one that data.Pets asks for. A sample: NOTHING in the game calls it yet. Studio: python tools/film_lab.py <worker> boss_AuroraWyrm (_r, _k)
-local X = { Slot = "Boss", Once = true }
+-- finds the one that data.Pets asks for. Cine/BossFilm plays it in the game. Studio: python tools/film_lab.py <worker> boss_AuroraWyrm (_r, _k)
+local X = { Slot = "Boss", Once = true, Must = true }
 
 for _, name in { "Build", "Film", "Step", "Late", "Clean" } do
 	X[name] = function(w, ...)

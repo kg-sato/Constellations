@@ -9,15 +9,19 @@
 -- A film module (SetsForge, SetsFusion, SetsHall, SetsGift, ...; how to write one: docs/SET_FILMS.md) returns
 --   Slot                    its place in SLOTS
 --   Once                    true: its set is taken down after the film (a pair of wings is bought once)
+--   Must                    true: without its models no film: were they not there after 2.5 s behind the cloud, Run returns "late" and the cloud stays shut
 --   Build(w)                once a session: the props, into w.Folder; what it needs later goes in the table it returns (w.Set)
 --   Film(w)                 every run: this run's colours, pets and wings; returns Film.new's options without Space, Calm, Sfx
 --                           and Shake, plus Track = the actor's poses (Actor:Step), Look = { Sky = section number, Turn = degrees, Light = LightingFx target, Haze =
 --                           colour of the clouds on the horizon, Cloud = colour of the cloud between hub and set }, Settle = the
---                           scene second a skip goes to, and Start() = what happens behind that cloud, just before the film
+--                           scene second a skip goes to, and Start() = what happens behind that cloud, just before the film; Look.Load = more
+--                           pictures to wait for, From = the second it opens at, Cut = true: a skip ends it at once
 --   Step(w, film, dt)       once a frame, before the bodies: everything it moves, from film.T (dt is scene time)
 --   Late(w, film)           optional, after the bodies: what hangs on them (their parts are where this frame shows them)
 --   Door(w)                 optional, the same while he leaves the hub
 --   Clean(w)                takes away what Film put in
+-- Films that follow each other (Cine/BossFilm): st.within = it begins behind the shut cloud of the one before it, st.goesOn = it ends behind one, for the next;
+-- st.part = which part of its story it plays (w.Part).
 -- w (World): Space, Folder, Set, Data, St, Short, Calm, Me (the actor), FX, Sfx(key, opts), Shake(m, s), Flash(color, strength), P(x,
 -- y, z) a world point, Prop(name, cf, scale, parent) a model standing in the set (cf in set space), Cloud(name, cf, scale, color) and
 -- Sea(top, size, color) the films' block clouds, Light(range) a PointLight on a part of its own, moved by its Parent, Flow(o) a stream of
@@ -261,7 +265,8 @@ function Sets.Preload()
 	local function take(want) -- the models of the packs that are wanted
 		local all = {}
 		for _, m in f:GetChildren() do
-			if want(WING_TIER[m:GetAttribute("Pack") or ""]) then
+			local pack = m:GetAttribute("Pack") or ""
+			if want(if string.find(pack, "^Boss") then 0 else WING_TIER[pack]) then -- (a boss's come with it: Cine/BossFilm)
 				local list = m:GetDescendants()
 				table.insert(list, m)
 				table.insert(all, list)
@@ -1455,7 +1460,7 @@ function Sets.Look(o, seconds)
 	if not look then
 		local tint = Lighting:FindFirstChild("EventTint")
 		look = { snap = LightingFx.Capture(), sky = Lighting:FindFirstChildOfClass("Sky"), tint = tint and tint.Enabled and tint or nil, clouds = {} }
-		LightingFx.SuspendClockHold(true, 0)
+		look.held = LightingFx.SuspendClockHold(true, 0) -- (in the middle of a reveal the clock is the reveal's already)
 		if look.tint then
 			look.tint.Enabled = false
 		end
@@ -1500,7 +1505,9 @@ local function hubLook()
 		p.Color = c
 	end
 	LightingFx.Restore(look.snap, 0)
-	LightingFx.SuspendClockHold(false, 0)
+	if not look.held then
+		LightingFx.SuspendClockHold(false, 0)
+	end
 	look = nil
 end
 Sets.HubLook, Sets.Pictures = hubLook, pictures -- Flight/WindTunnel (2026-12-22) borrows a sky and its light the same way
@@ -1656,7 +1663,7 @@ local function world(st, F, short)
 		buildFx()
 	end
 	local space = CFrame.new(SLOTS[F.Slot])
-	local w = { St = st, Data = st.data, Short = short, Calm = State.Settings.ReducedMotion == true, Space = space, FX = FX, Color = WHITE }
+	local w = { St = st, Data = st.data, Part = st.part, Short = short, Calm = State.Settings.ReducedMotion == true, Space = space, FX = FX, Color = WHITE }
 	local b = built[F.Slot]
 	if b and b.F ~= F then -- tools/film_lab.py has put a newer version of the film into the running game
 		drop(F.Slot)
@@ -1844,6 +1851,7 @@ function Sets.Run(st, F, short)
 	me.Feet = w.Home
 
 	local flash, flashFull, flashColor = 0, 0, WHITE
+	local within, goesOn = st.within == true, st.reveals == true or st.goesOn == true
 	local onward = false -- the last cloud of a film that the pets' reveal follows (Cinematics) stays shut, and lies over the bars
 	local function veil(a, color) -- the clouds of the doors under the film's black bars (no colour = the hub's daylight), and the short light of a hit
 		CloudCover.Look(color, not onward)
@@ -1929,7 +1937,7 @@ function Sets.Run(st, F, short)
 				break
 			elseif st.stop == "skip" then
 				st.stop, tapped = nil, true
-				if not onSkip or hold then
+				if not onSkip or o.Cut or hold then
 					break
 				end
 				hold = os.clock() + 2.4 -- the longest closing cloud (Hall) takes 2.2 s
@@ -1982,7 +1990,7 @@ function Sets.Run(st, F, short)
 		hubLook()
 		st.cine.Cloud(0, WHITE, false, 0, WHITE)
 		CloudCover.Look()
-		if CloudCover.Covered() and not (st.reveals and how ~= "abort") then -- a film that was cut off behind its cloud
+		if CloudCover.Covered() and not (goesOn and how ~= "abort") then -- a film that was cut off behind its cloud
 			task.spawn(CloudCover.Open, 0.7)
 		end
 		st.ui.FilmSpot(false)
@@ -2010,6 +2018,7 @@ function Sets.Run(st, F, short)
 	local dressed = false
 	task.spawn(function() -- while he is on the way: pictures that nothing shows between two films have left the memory again
 		local list = pictures(L.Sky)
+		table.move(L.Load or {}, 1, #(L.Load or {}), #list + 1, list)
 		if F.Once then -- its models were never drawn before
 			for _, d in w.Folder:GetDescendants() do
 				if d:IsA("MeshPart") then
@@ -2020,32 +2029,40 @@ function Sets.Run(st, F, short)
 		FXKit.load(list)
 		dressed = true
 	end)
-	local door = doorIn(w, cam0, fov0, veil, cloud)
-	door.Late = F.Door
-	local signs, leave = {}, door.Step -- the hub's names and prices stay out of the picture; WorldBillboards turns its own on again twice a second
-	for _, d in workspace:QueryDescendants("BillboardGui") do
-		if d.Name == "Sign" and d.Enabled then
-			table.insert(signs, d)
+	local skipped, seconds, waited, late = false, 0, 0, false
+	if not within then
+		local door = doorIn(w, cam0, fov0, veil, cloud)
+		door.Late = F.Door
+		local signs, leave = {}, door.Step -- the hub's names and prices stay out of the picture; WorldBillboards turns its own on again twice a second
+		for _, d in workspace:QueryDescendants("BillboardGui") do
+			if d.Name == "Sign" and d.Enabled then
+				table.insert(signs, d)
+			end
 		end
-	end
-	function door.Step(f)
-		leave(f)
+		function door.Step(f)
+			leave(f)
+			for _, g in signs do
+				g.Enabled = false
+			end
+		end
+		skipped = play(door)
 		for _, g in signs do
-			g.Enabled = false
+			g.Enabled = true
 		end
 	end
-	local skipped, seconds, waited = play(door), 0, 0
-	for _, g in signs do
-		g.Enabled = true
-	end
-	if st.stop ~= "abort" then
+	if st.stop ~= "abort" and not (skipped and o.Cut) then
 		-- behind the cloud: the set's sky and light, the avatar at its first mark. The cloud stays shut until the pictures are there
 		Sets.Look(L, 0)
 		film, clock = nil, os.clock()
 		repeat
 			task.wait()
 			waited = os.clock() - clock
-		until st.stop or waited > (if F.Once then 2.5 else 0.7) or dressed and waited > 0.06
+		until st.stop == "abort" or st.stop and not F.Must or waited > (if F.Once then 2.5 else 0.7) or dressed and waited > 0.06
+		late = F.Must == true and not dressed
+	end
+	if late then
+		goesOn = true
+	elseif st.stop ~= "abort" and not (skipped and o.Cut) then
 		me.Track, me.key, me.Look, me.Grounded = o.Track, 0, nil, true
 		o.Space, o.Late = w.Space, F.Late
 		if o.Start then
@@ -2058,7 +2075,7 @@ function Sets.Run(st, F, short)
 				filmSky.SkyboxOrientation = Vector3.new(0, skyTurn - 0.5 * (length - f.T), 0)
 			end
 			local out = (f.T - length + 0.52) / 0.5 -- the next cloud closes over the last half second
-			onward = st.reveals == true and out > 0
+			onward = goesOn and out > 0
 			veil(math.max(1 - f.Real / 0.8, out), if out > 0 then nil else cloud)
 		end
 		local function settle(f)
@@ -2067,6 +2084,10 @@ function Sets.Run(st, F, short)
 		end
 		if skipped then -- he tapped on the way up: the film opens on its end
 			table.insert(o.Cues, { At = 0, Do = settle })
+		elseif o.From then
+			table.insert(o.Cues, { At = 0, Do = function(f)
+				f:Jump(o.From)
+			end })
 		end
 		table.clear(times)
 		sum, frames, worst, part = 0, 0, 0, "film"
@@ -2074,6 +2095,11 @@ function Sets.Run(st, F, short)
 		local tapped
 		tapped, seconds = play(o, settle)
 		skipped = skipped or tapped
+	end
+	if skipped and goesOn and not late and st.stop ~= "abort" and not (film and film.Length == length and film.T >= length) then -- cut off in the middle: the cloud comes over it
+		film, onward = nil, true
+		CloudCover.Look(cloud)
+		CloudCover.Close(0.3)
 	end
 	if IS_STUDIO and frames > 0 then
 		local at = {}
@@ -2085,7 +2111,7 @@ function Sets.Run(st, F, short)
 		print("[Film] " .. line)
 		Players.LocalPlayer:SetAttribute("QAFilm", line)
 	end
-	local how = if st.stop == "abort" then "abort" elseif skipped then "skip" else "end"
+	local how = if st.stop == "abort" then "abort" elseif late then "late" elseif skipped then "skip" else "end"
 	if how ~= "abort" then
 		st.cine.HideTitle()
 		F.Clean(w)
@@ -2094,7 +2120,7 @@ function Sets.Run(st, F, short)
 		veil(1)
 		hubLook()
 		st.mark("home")
-		if not st.reveals then
+		if not goesOn then
 			play(doorOut(w, cam0, fov0, veil, cloud))
 		end
 		if st.stop == "abort" then

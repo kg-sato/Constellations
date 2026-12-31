@@ -8,6 +8,8 @@
 -- As the rarest egg bursts, the mountain becomes the world of that rarity (28 December; the owner: "Have the area transform to how the actual reveals
 -- for mingame pets look"): WORLDS below says which seconds of that world's own reveal play here (Pets/RevealPlace). The new ground runs out from the
 -- creature's feet, the wings of ice sink before the new horizon, and ice shoots up at both edges, where it stays. Until that world is built the ice stays.
+-- A boss (31 December: Aurora Wyrm, Blizzard Titan, Frozen Hydra) has an entrance of its own in place of that world (Cine/BossFilm, w.Part): "before" ends in the light
+-- of its egg; "after", for three or ten, is the last picture alone, all of them on the mountain; "late", its models did not come in time, goes on from the burst as told above.
 -- Three: the two others stand beside it and open first. Ten: nine in a half circle open one after the other, the rarest last, in a picture
 -- of its own; all of them stand in the new world with it, the wolves and owls at the back as their far twins (2,500 triangles in place of 10,000).
 -- A click goes to the last picture. Reduced Motion: the same pictures, still; the world changes with a cut. data.Pets = what the server has rolled and saved.
@@ -234,8 +236,22 @@ local function ground(x, z)
 	return 0.9 * smooth((13.6 - r) / 0.8) + smooth((11.8 - r) / 0.8) + smooth((10 - r) / 0.8)
 end
 
+-- the creature the film is about: the rarest, of several the last
+function Egg.Boss(pets)
+	local best, tier = nil, -1
+	for _, p in pets do
+		local own = WORLDS[p.SpeciesId]
+		local t = own and PetsConfig.Rarities[own.From].Tier or 0
+		if t >= tier then
+			best, tier = p, t
+		end
+	end
+	return best
+end
+
 function Egg.Film(w)
 	local me, FX, st, S = w.Me, w.FX, w.St, w.Set
+	local before, after = w.Part == "before", w.Part == "after"
 	local eggs = {}
 	for i, p in w.Data.Pets or {} do
 		local def = PetsConfig.Get(p.SpeciesId)
@@ -249,8 +265,13 @@ function Egg.Film(w)
 	local size = if n > 3 then 10 elseif n > 1 then 3 else 1
 	local K, row, star = table.clone(TIMES[size]), ROW[size], eggs[n]
 	local W = WORLDS[star.Id]
-	local late = if w.Calm then 0 else W.Stand
+	local late = if w.Calm or after then 0 else W.Stand
 	K.Word, K.End = K.Word + late, K.End + W.More
+	if before then -- (its words come in its own film)
+		K.Word, K.End = 99, K.Star + 1.1
+	elseif after then -- long enough to read the cards
+		K.End = K.Word + (if n > 3 then 4.5 else 3.9)
+	end
 	K.Change = if w.Calm then K.Last or (if n == 1 then K.Open else K.Star) else K.Star -- Reduced Motion: with the cut
 	w.K, w.eggs, w.star, w.cards = K, eggs, star, {}
 	for i, e in eggs do
@@ -282,6 +303,11 @@ function Egg.Film(w)
 	end
 	-- the last picture: the rarest before its nest, he left of it
 	local b = measure(st, star.Rp)
+	if size == 3 and b.tall - b.low > 9.6 then -- an upright one, close to the lens: its head stays in the picture
+		star.Scale *= 9.6 / (b.tall - b.low)
+		star.Rp.Scale = star.Scale
+		b = measure(st, star.Rp)
+	end
 	local out = math.clamp(b.half, 2.5, 6.5)
 	local x0 = if size == 3 then 1 else 1.4
 	-- of three it stands in front of the others, largest and free in the middle, he at the side behind it (still on the round stone)
@@ -305,7 +331,7 @@ function Egg.Film(w)
 		end
 	end
 	local feet = V(star.To.X, TOP + 0.03, star.To.Z)
-	w.place = RevealPlace.New({ Space = w.Space * CF(feet), Rarity = W.From, SpeciesId = star.Id, Scale = star.Scale, Size = V(2 * b.half, b.tall - b.low, 2 * b.half), Avatar = w.beside - V(feet.X, 0, feet.Z), Down = TOP, Tone = W.Tone,
+	w.place = if before or after then nil else RevealPlace.New({ Space = w.Space * CF(feet), Rarity = W.From, SpeciesId = star.Id, Scale = star.Scale, Size = V(2 * b.half, b.tall - b.low, 2 * b.half), Avatar = w.beside - V(feet.X, 0, feet.Z), Down = TOP, Tone = W.Tone,
 		Way = if w.Calm then { { K.Change - K.Star, "two", 0, 1 } } else W.Way, Pvc = st.pvc, Calm = w.Calm, Phone = FXKit.DeviceScale < 1, Many = n > 1, Sfx = w.Sfx, Shake = w.Shake })
 	w.W = W
 
@@ -349,7 +375,7 @@ function Egg.Film(w)
 			if e.Far then
 				e.Doll = e.Doll or twin(e, w.Folder)
 			end
-			if not e.Pet and not e.Doll then
+			if not e.Pet and not e.Doll and not (rare and before) then
 				e.Pet = st.pvc.SpawnAerialPet(e.Rp, w.Space * GONE, 0, { Walk = true, GroundY = (w.Space * GONE).Y })
 			end
 		end })
@@ -471,14 +497,16 @@ function Egg.Film(w)
 		shot(K.Last, { Cam = { V(3, TOP + 2.2, star.To.Z + near + 2.5), V(1.4, TOP + 2.4, star.To.Z + near) }, Look = follow(V(2.4, TOP + aim, star.To.Z)), Mm = 22, Hand = 0.1, Ease = "Out" })
 	end
 
-	cue(K.Change, { Keep = true, Do = function()
-		local g = table.clone(W.Grade or {})
-		g.In = 0.5
-		shots[#shots].Grade = g
-	end })
+	if w.place then
+		cue(K.Change, { Keep = true, Do = function()
+			local g = table.clone(W.Grade or {})
+			g.In = 0.5
+			shots[#shots].Grade = g
+		end })
+	end
 
 	return {
-		Length = K.End, Settle = K.Word + 0.5, Shots = shots, Cues = cues,
+		Length = K.End, Settle = K.Word + 0.5, From = if after then K.Word + 0.5 elseif w.Part == "late" then K.Star - 0.05 else nil, Cut = before, Shots = shots, Cues = cues,
 		Track = { { -99, "stand", 0.01 }, { 0, "egWalk", 0.02 }, { K.Near + 0.1, "egHand", 0.4 }, { K.Taps[1] + 0.06, "egOh", 0.14 }, { K.Taps[1] + 0.3, "egHand", 0.16 }, { K.Taps[3] + 0.04, "egOh", 0.14 },
 			{ K.Answer, "egSky", 0.3 }, { K.Star - 0.05, "egStep", 0.16 }, { K.Star + 0.75, "egShow", 0.3 } },
 		Look = { Sky = 5, Turn = 180, Haze = AIR.Haze, Cloud = RGB(196, 206, 246), Light = AIR.Light },
@@ -583,7 +611,7 @@ function Egg.Step(w, film, dt)
 	w.Show(S.near, T < K.Near)
 	-- the world of the rarest one
 	local first = if w.Calm then K.Change - K.Star else w.W.Way[1][1]
-	local on = T - K.Star >= first - RevealPlace.AHEAD and place.Step(T - K.Star, dt, film) and T >= K.Change
+	local on = place ~= nil and T - K.Star >= first - RevealPlace.AHEAD and place.Step(T - K.Star, dt, film) and T >= K.Change
 	local x = if on then T - K.Change else -1
 	local rise = if not on then 0 elseif w.Calm then 1 else RevealPlace.Rise(x)
 	turn(w, x)

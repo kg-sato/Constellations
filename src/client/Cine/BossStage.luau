@@ -13,12 +13,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = ReplicatedStorage:WaitForChild("Config")
 local EventsConfig = require(Config:WaitForChild("EventsConfig"))
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
+local LuckMath = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LuckMath"))
 local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme"))
 local Client = script.Parent.Parent
 local BodyPose = require(Client:WaitForChild("Flight"):WaitForChild("BodyPose"))
 local FXKit = require(Client:WaitForChild("Flight"):WaitForChild("FXKit"))
 local Shine = require(Client:WaitForChild("Flight"):WaitForChild("Shine"))
 local ScreenKit = require(Client:WaitForChild("UI"):WaitForChild("ScreenKit"))
+local PetVisual = require(Client:WaitForChild("PetVisualController"))
 local Sets = require(script.Parent:WaitForChild("Sets"))
 
 local BossStage = {}
@@ -443,7 +445,7 @@ end
 --   b.at, b.up, b.order          the hinges in the model, what each hangs on, all joints from the root outward; b.frame = where each hinge was put this frame
 function BossStage.Puppet(w, name)
 	local m = w.Prop(name, CF())
-	local b = { at = {}, up = {}, list = {}, order = {}, frame = {}, mark = {}, axis = {}, eyes = {}, crown = {}, rest = {}, k = 1 }
+	local b = { at = {}, up = {}, list = {}, order = {}, frame = {}, mark = {}, axis = {}, eyes = {}, crown = {}, rest = {}, body = {}, k = 1 }
 	local solid = {}
 	for _, p in Sets.Parts(m) do
 		local bits = p.Name:sub(#name + 2):split("__")
@@ -472,6 +474,8 @@ function BossStage.Puppet(w, name)
 		b.list[joint][p] = { pos = rel.Position, rot = rel.Rotation, size = p.Size, k = 1 }
 		if kind ~= "P" then
 			table.insert(if kind == "GlowEyes" then b.eyes elseif kind == "GlowCrown" then b.crown else b.rest, p)
+		else
+			table.insert(b.body, p)
 		end
 	end
 	local function deep(j)
@@ -648,23 +652,37 @@ function BossStage.New(d)
 		return f
 	end
 
+	-- what it shows besides its models: both skies and the strips (Cine/BossFilm loads them ahead, Cine/Sets waits for them behind the cloud)
+	function X.Pictures()
+		local list = { BossStage.STRANDS, BossStage.FAR, BossStage.SPRAY }
+		for _, name in { "vfx_mist", "vfx_shafts", "vfx_strike_a", "vfx_strike_b", "vfx_strike_c", "vfx_arcs", "vfx_plume_fb", "vfx_airring", "vfx_foam", "vfx_blur_fb" } do
+			table.insert(list, picture(name))
+		end
+		for _, sky in { d.HomeSky, d.Sky, d.GreySky or {} } do
+			for _, id in sky do
+				table.insert(list, "rbxassetid://" .. id)
+			end
+		end
+		return list
+	end
+
 	function X.Film(w)
 		local me, FX, A = w.Me, w.FX, w.air
-		local def = PetsConfig.Get(Id)
+		local def, pet = PetsConfig.Get(Id), w.Data.Pets[1] -- the one he got: its size, its colour, its luck
 		w.K, w.pane, w.words, w.lit = K, pane(), {}, { 0, 0, 0 }
 		w.lat = Lighting.GeographicLatitude
-		task.spawn(function() -- both skies and the strips, while he is on his way
-			local list = { BossStage.STRANDS, BossStage.FAR, BossStage.SPRAY }
-			for _, name in { "vfx_mist", "vfx_shafts", "vfx_strike_a", "vfx_strike_b", "vfx_strike_c", "vfx_arcs", "vfx_plume_fb", "vfx_airring", "vfx_foam", "vfx_blur_fb" } do
-				table.insert(list, picture(name))
+		local mut = PetsConfig.Mutations[pet.MutMod or "None"]
+		local tint = mut and PetVisual.MutTint(pet.MutMod)
+		if tint then -- a rare one wears its colour, over its own light and shade
+			for _, p in w.boss.body do
+				p.TextureID, p.Color = "", tint
 			end
-			for _, sky in { d.HomeSky, d.Sky, d.GreySky or {} } do
-				for _, id in sky do
-					table.insert(list, "rbxassetid://" .. id)
-				end
-			end
-			FXKit.load(list)
-		end)
+			w.rare = Instance.new("Model")
+			w.rare.Name = "Rare"
+			local h = Instance.new("Highlight")
+			h.FillColor, h.FillTransparency, h.OutlineTransparency, h.DepthMode, h.Parent = tint:Lerp(WHITE, 0.2), 0.55, 1, Enum.HighlightDepthMode.Occluded, w.rare
+			w.rare.Parent = w.Folder
+		end
 		for _, x in if w.Calm then w.Folder:GetDescendants() else {} do -- Reduced Motion: what streams stands
 			if x:IsA("Beam") then
 				x.TextureSpeed = 0
@@ -706,14 +724,17 @@ function BossStage.New(d)
 		sound(K.word, snd.reveal, 0.6)
 
 		---------------------------------------------------------------- the words, in the air over its head: rarity, name, then money and chance side by side
-		local chance = d.Chance -- (one that is sold says so in its place)
+		local chance = if tonumber(pet.OneIn) and not def.Exclusive then "1 in " .. LuckMath.CardOneIn(LuckMath.ShownOneIn(tonumber(pet.OneIn), pet)) else d.Chance -- (one that is sold says so in its place)
 		for _, h in EventsConfig.WinterEgg.Hatch do
 			if h.Id == Id then
 				chance = EventsConfig.WinterEggPercent(h.Parts)
 			end
 		end
-		local money = "$" .. UITheme.fmtShort(ScreenKit.PetIncome({ SpeciesId = Id, SizeTier = "Normal", MutMod = "None" })) .. "/s"
-		local rows = { { "Rarity", string.upper(def.Rarity), "gold", 0.093, 0.046, 0.5, 0.5 }, { "Name", string.upper(def.Name), "white", 0.156, 0.092, 0.86, 0.5 }, { "Money", money, "cash", 0.225, 0.052, 0.2, if chance then 0.435 else 0.5 } }
+		local size, name = PetsConfig.Sizes[pet.SizeTier or "Normal"], def.Name
+		name = if mut and pet.MutMod ~= "None" then PetsConfig.MutLabel(pet.MutMod) .. " " .. name else name
+		name = if size and size ~= PetsConfig.Sizes.Normal then pet.SizeTier .. " " .. name else name
+		local money = "$" .. UITheme.fmtShort(ScreenKit.PetIncome({ SpeciesId = Id, SizeTier = pet.SizeTier or "Normal", MutMod = pet.MutMod or "None" })) .. "/s"
+		local rows = { { "Rarity", string.upper(def.Rarity), "gold", 0.093, 0.046, 0.5, 0.5 }, { "Name", string.upper(name), "white", 0.156, 0.092, 0.86, 0.5 }, { "Money", money, "cash", 0.225, 0.052, 0.2, if chance then 0.435 else 0.5 } }
 		if chance then -- (one that no egg holds has none)
 			table.insert(rows, { "Chance", chance, "sky", 0.225, 0.052, 0.2, 0.565 })
 		end
@@ -766,9 +787,9 @@ function BossStage.New(d)
 		end
 
 		return {
-			Length = K.End, Settle = K.still, Shots = shots, Cues = cues,
+			Length = K.End, Settle = K.word + 0.4, Shots = shots, Cues = cues,
 			Track = d.Track or { { 0, "bossSmall", 0.01 }, { K.light + 0.05, "bossWind", 0.16 }, { K.near + 0.3, "bossAwe", 0.1 } },
-			Look = { Sky = 8, Turn = 0, Haze = d.Mist, Cloud = d.DoorCloud or RGB(120, 130, 176), Light = greys },
+			Look = { Sky = 8, Turn = 0, Haze = d.Mist, Cloud = d.DoorCloud or RGB(120, 130, 176), Light = greys, Load = X.Pictures() },
 			Start = function()
 				me:Mode("idle")
 				FX.Air(d.Air())
@@ -789,6 +810,7 @@ function BossStage.New(d)
 		local home, out = shot == 7, shot ~= 7 and shot ~= 4
 		if home and not w.homed then
 			w.homed = true
+			w.leapt = if T > K.home + 0.3 then os.clock() else nil -- after a tap: the engine takes its time over a new sky, the light of the cut covers that
 			Sets.Look({ Light = d.Hall }, 0)
 			Lighting.GeographicLatitude = d.HallLat or 62
 		end
@@ -953,6 +975,11 @@ function BossStage.New(d)
 		elseif w.lit[1] + w.lit[2] + w.lit[3] <= 0 then
 			boss.Only(false)
 		end
+		for _, p in if w.rare then boss.body else {} do -- (what glows stays out of it)
+			if p.Parent == w.Folder then
+				p.Parent = w.rare
+			end
+		end
 		local eyes, crown, rest = w.lit[1], w.lit[2], w.lit[3]
 		local live = if w.Calm then 1 else 0.94 + 0.06 * math.sin(2.6 * T) -- its light breathes
 		boss.Light(if gentle then 0.62 * eyes else eyes, crown * burn * live, rest * burn * live)
@@ -1094,6 +1121,9 @@ function BossStage.New(d)
 		if w.pane then -- (the first second still carries the hub's bright sky in its haze and reflections: it comes out of the dark)
 			w.pane.BackgroundColor3 = if shot == 1 then d.Dark or RGB(20, 26, 66) else d.White or RGB(206, 246, 236)
 			w.pane.BackgroundTransparency = if w.Calm then 1 elseif shot == 1 then 0.35 + 0.65 * smooth(span(T, 0.75, 1.5)) elseif shot == 4 then 0.35 + 0.65 * smooth(span(T, K.near, K.near + 0.32)) elseif shot == 5 then 0.35 + 0.65 * smooth(span(T, K.rise, K.rise + 0.32)) elseif T < K.home then 1 - smooth(span(T, K.home - (if gentle then 0.75 else 0.2), K.home - 0.04)) else smooth(span(T, K.home + 0.05, K.home + 0.6))
+			if w.leapt and not w.Calm then
+				w.pane.BackgroundTransparency = math.min(w.pane.BackgroundTransparency, smooth((os.clock() - w.leapt - 0.3) / 0.35))
+			end
 		end
 	end
 

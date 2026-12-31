@@ -12,6 +12,8 @@
 --              the rarest of All
 --       First  true = the whole film, false = the short cut; left out = PetsConfig.GetsWholeFilm: whole for the rarest pet of its section
 --              every time and for a new one a rung below it, short for the rest (2026-12-26: the length follows the luck)
+--              In the whole film a boss (31 December, Cine/BossFilm) comes in an entrance of its own after the knocks, in place of the world's film: that
+--              shows its last picture after it. A tap goes to the entrance's last picture, a second one ends it
 --       Quick  true = only the settled end of it: the pet, its card and its number, QUICK seconds (2026-12-25: a pet he knows)
 --   film.Skipped = he tapped it away      film.Since = os.clock() at the end of the reveal: its last beat, or the click that ended it
 --   film.Leave()                                -- they leave the picture (Pets/GreetWays), while the caller closes its cover over them
@@ -114,6 +116,8 @@ local PetsConfig = need(ReplicatedStorage:WaitForChild("Config"), "PetsConfig")
 local LuckMath = need(ReplicatedStorage:WaitForChild("Shared"), "LuckMath")
 local Film = need(Client:WaitForChild("Cine"), "Film")
 local FilmSpeed = need(Client:WaitForChild("Cine"), "FilmSpeed")
+local BossFilm = need(Client:WaitForChild("Cine"), "BossFilm")
+local CloudCover = need(Client:WaitForChild("UI"), "CloudCover")
 local FXKit = need(Client:WaitForChild("Flight"), "FXKit")
 local LightingFx = need(Client:WaitForChild("Flight"), "LightingFx")
 local RevealDouble = need(Pets, "RevealDouble")
@@ -134,6 +138,7 @@ local ASIDE: { [string]: CFrame } = { SunScarab = CFrame.Angles(0, math.rad(-62)
 local HOLLOW = Color3.fromRGB(20, 10, 46) -- the inside of the cloud between two knocks
 local STUDIO = RunService:IsStudio()
 local QUICK = 1.7 -- seconds of the quick reveal's one picture
+local STORM = Color3.fromRGB(120, 134, 178) -- the light on the clouds between the storm and a boss's entrance
 
 local current: any = nil -- the film that runs
 local stood: any = nil -- a set that stands ready for the next one
@@ -194,6 +199,9 @@ local function settings(): (boolean, boolean)
 end
 
 function RevealFilm.Prepare(speciesId: string?, rarity: string?)
+	if speciesId then
+		task.spawn(BossFilm.Load, speciesId)
+	end
 	rarity = if rarity then worldName(speciesId, rarity) else nil
 	local list: { Instance } = {}
 	if not stood then
@@ -263,6 +271,7 @@ function RevealFilm.Play(p: any): any
 	local calm, phone = settings()
 	local short = p.Only == true or not (if p.First == nil then PetsConfig.GetsWholeFilm(data.SpeciesId, isNew(data, State)) else p.First)
 	local all = if p.Only or #(p.All or {}) > 1 then p.All or { data } else nil
+	local boss = not short and not p.Quick and BossFilm.Has(data.SpeciesId)
 	local light = p.Light or LightingFx.Capture()
 	if not set then
 		stood = nil
@@ -304,6 +313,12 @@ function RevealFilm.Play(p: any): any
 		table.insert(later, { At = f.clock + seconds, Do = fn })
 	end
 
+	local function cut() -- a boss's film that plays in the middle of this one, first: it puts back what it found
+		if f.guest then
+			f.guest.Cut()
+			f.guest = nil
+		end
+	end
 	function f.close() -- until the film stands (the full one is below): a pet that cannot be built must not leave the storm up
 		f.closed = true
 		pvc.SpawnRevealPets({}, SPACE)
@@ -791,6 +806,10 @@ function RevealFilm.Play(p: any): any
 			end
 			return
 		end
+		if f.guest then
+			f.guest.stop = f.guest.stop or "skip"
+			return
+		end
 		if f.skipped or f.closed or f.clock < 1 then
 			return
 		end
@@ -798,8 +817,8 @@ function RevealFilm.Play(p: any): any
 		ui("TapSkips", false)
 		env.Sfx("FilmEnd")
 	end
-	-- the settled end: the hero picture, everything told
-	local function settle()
+	-- the settled end: the hero picture, everything told. seen = a boss's entrance went before it, and he has seen it through: its size has its beat yet
+	local function settle(seen: boolean?)
 		f.settled = true
 		if f.phase == "ramp" then
 			open()
@@ -816,16 +835,68 @@ function RevealFilm.Play(p: any): any
 		else
 			ui("ShowPet", data, 1, 1)
 		end
-		f.shown = { Name = true, Odds = true, Size = true }
+		f.shown = { Name = true, Odds = true, Size = not seen }
 		tell("Land")
 		SizeBeat.Stop()
-		grow("now")
-		hold(if p.Quick then QUICK else math.max(0.4, 0.9 - (os.clock() - f.tapAt))) -- after a click the way home counts from the click
+		if not seen then
+			grow("now")
+		end
+		hold(if p.Quick or seen then QUICK else math.max(0.4, 0.9 - (os.clock() - f.tapAt))) -- after a click the way home counts from the click
+	end
+
+	local function look() -- the lens is this film's
+		camera.SetMode("Cutscene")
+		camera.SetCutsceneShot({ Focus = SPACE.Position, Yaw = 0, Distance = 10, Height = 4, Drive = f.drive })
+		ui("FilmSpot", true)
+	end
+	-- a boss: its own film behind the clouds, there and back
+	local function entrance()
+		boss = false
+		local guest = BossFilm.Stage(data, { Pvc = pvc, Ui = RevealUI, Cam = camera, State = State, Calm = calm })
+		guest.stop = if f.skipped then "skip" else nil
+		f.guest = guest
+		CloudCover.Look(STORM)
+		CloudCover.Close()
+		if f.closed then
+			CloudCover.Open(0.5)
+			return
+		end
+		f.away, f.veil = true, 0
+		RevealRamp.End(env)
+		ui("ClearFilm")
+		ui("Veil", 0)
+		ui("TapSkips", true)
+		local how = guest.Run()
+		if f.closed then
+			return
+		end
+		local from = os.clock()
+		while not f.ready and os.clock() - from < 2.5 do -- the world it goes on in
+			task.wait()
+		end
+		if f.closed then
+			return
+		end
+		f.guest, f.away = nil, false
+		look()
+		if how == "late" then -- its models did not come in time: the world's own film, as for any other
+			f.skipped = false
+			open()
+		else
+			ui("TapSkips", false)
+			if how == "skip" then
+				handle.Skipped, f.tapAt = true, os.clock()
+			end
+			f.skipped = true
+			settle(how ~= "skip")
+		end
+		CloudCover.Open(0.5)
+		CloudCover.Look()
 	end
 
 	------------------------------------------------------------------------------------------------ every frame
 	local function step(dt: number)
-		if f.closed then
+		if f.closed or f.away then
 			return
 		end
 		dt = math.min(dt, 0.1)
@@ -857,7 +928,10 @@ function RevealFilm.Play(p: any): any
 				end
 			end
 		end
-		if STUDIO and f.ready and f.phase == "ramp" and Players.LocalPlayer:GetAttribute("QARevealFrom") == "hero" then -- a test of the last two pictures
+		local jump = STUDIO and f.ready and f.phase == "ramp" and not f.guest and Players.LocalPlayer:GetAttribute("QARevealFrom") == "hero"
+		if jump and boss then -- a test of the last two pictures, or of all that follows the knocks
+			film:Jump(film.Length)
+		elseif jump then
 			open()
 			film = f.film
 			for _, s in f.made.Shots do
@@ -869,7 +943,11 @@ function RevealFilm.Play(p: any): any
 			env.PetBlack(false)
 			env.PetShow(true)
 		end
-		if f.skipped and not f.settled and (f.ready or f.late > 2) then
+		if boss and (f.skipped or f.phase == "ramp" and film.T >= film.Length) then
+			task.spawn(entrance)
+		elseif f.guest then
+			f.late += dt -- (the clouds are closing over the hush)
+		elseif f.skipped and not f.settled and (f.ready or f.late > 2) then
 			settle()
 			film = f.film
 		elseif f.phase == "ramp" and film.T >= film.Length then
@@ -1026,6 +1104,7 @@ function RevealFilm.Play(p: any): any
 	local conns: { RBXScriptConnection } = {}
 	function f.close()
 		f.closed = true
+		cut()
 		RunService:UnbindFromRenderStep(STEP)
 		RunService:UnbindFromRenderStep(LENS)
 		for _, c in conns do
@@ -1062,15 +1141,14 @@ function RevealFilm.Play(p: any): any
 		end
 	end
 
-	camera.SetMode("Cutscene")
-	camera.SetCutsceneShot({ Focus = SPACE.Position, Yaw = 0, Distance = 10, Height = 4, Drive = drive })
-	ui("FilmSpot", true)
+	f.drive = drive
+	look()
 	ui("Veil", 1, f.veilColor, f.storm)
 	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Camera.Value - 2, step)
 	-- the lens is the film's alone: the cards' own camera hits (Impact) stop at 40 degrees, a face lens is 16
 	RunService:BindToRenderStep(LENS, Enum.RenderPriority.Camera.Value + 2, function()
 		local cam = workspace.CurrentCamera
-		if cam then
+		if cam and not f.away then
 			cam.FieldOfView = f.fov
 		end
 	end)

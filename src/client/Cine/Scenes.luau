@@ -3,6 +3,7 @@
 --   Weight "Scene" | "Pop", Film = the film on its own set (Cine/Sets*), Short(data, seconds since the last one) = its short
 --   cut this time, Seconds(data, full) for the watchdog, SkipAfter, Pet (AutoSkip makes it brief), Reopen (window args after
 --   the scene), Fly(data, done) = instead of all this a film in the hub that Cine/FlightFilm runs, Brief(st) = the form without a camera (a quick repeat, AutoTest), played round the avatar in the hub,
+--   Bosses = a boss among data.Pets comes with an entrance of its own (Cine/BossFilm)
 --   Reveals = the pets in data.Pets are revealed after it (Cinematics; st.reveals while that is so), Waits = never dropped.
 -- Stage space of a brief form: feet at the origin, +Z toward the camera, +X the camera's right (st.at).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -107,7 +108,7 @@ local Grand = { Weight = "Scene", SkipAfter = 1.0, Pet = true, Reopen = true, Wa
 
 -- The pet of a bundle: the film Cine/SetsBundle in a hall of its own (owner, 2026-12-27), whole for the first of a session. data.Tiles =
 -- what else is in the bundle. The film shows who the pet is; no reveal follows it
-local BundleDef = { Weight = "Scene", SkipAfter = 1.0, Pet = true, Reopen = true, Waits = true, Film = film("SetsBundle"), Seconds = Unbox.Seconds, Brief = Unbox.Brief }
+local BundleDef = { Weight = "Scene", SkipAfter = 1.0, Pet = true, Reopen = true, Waits = true, Bosses = true, Film = film("SetsBundle"), Seconds = Unbox.Seconds, Brief = Unbox.Brief }
 local bought = false
 
 function BundleDef.Short()
@@ -137,7 +138,7 @@ end
 
 -- The Winter Eggs (docs/WINTER_EGG.md): the film Cine/SetsEgg on the highest peak. data.Pets = what hatched, as the server has rolled and
 -- saved it. Whole every time, however soon the next egg is bought: it is what he has paid for
-local Eggs = { Weight = "Scene", SkipAfter = 1.0, Pet = true, Reopen = true, Waits = true, Whole = true, Film = film("SetsEgg"), Seconds = Unbox.Seconds, Brief = Unbox.Brief }
+local Eggs = { Weight = "Scene", SkipAfter = 1.0, Pet = true, Reopen = true, Waits = true, Whole = true, Bosses = true, Film = film("SetsEgg"), Seconds = Unbox.Seconds, Brief = Unbox.Brief }
 
 ------------------------------------------------------------------------------------------------------------ Wings
 

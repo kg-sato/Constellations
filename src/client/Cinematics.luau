@@ -20,7 +20,7 @@
 -- AutoTest leave the reveal out; the brief form shows the pets then.
 -- Films (2026-12-21, docs/FILM_PLAN.md): a def with Film = a film module (Cine/Sets*) plays on its own set far from the hub
 -- with a copy of the character (Cine/Sets.Run), whole or as its short cut: def.Short(data, seconds since the last one), or
--- data.Short from the QA seam. Under Reduced Motion a film plays with still shots instead of the brief form.
+-- data.Short from the QA seam. def.Bosses: a boss in it has an entrance of its own (Cine/BossFilm). Under Reduced Motion a film plays with still shots instead of the brief form.
 -- Studio QA seam on the LocalPlayer: QACine = JSON {"Kind": "Wings", "Data": {...}}, or what the server would send:
 -- {"Result": a HubAction's name, "Info": its answer}, {"Toast": the "Reward" notice of a purchase} (or "skip" / "abort"),
 -- QA_CineHold = seconds to hold the end state, QACineMarks = the beat marks of the last run, QACineFresh = true turns off
@@ -53,7 +53,7 @@ local QUEUE_MAX, TTL, REPEAT_BRIEF = 3, 20, 25
 
 local ctx, State = nil, nil
 local Cam, PVC, RS, UI, CineUI, SM = nil, nil, nil, nil, nil, nil
-local Impact, Sets = nil, nil
+local Impact, Sets, BossFilm = nil, nil, nil
 local RevealFilm, CloudCover = nil, nil
 local defs = {}
 local queue = {}
@@ -217,6 +217,9 @@ function Cinematics.Request(kind, data, opts)
 		if not dropped then
 			return false
 		end
+	end
+	if def.Film and def.Bosses and BossFilm then -- the entrance of the boss that is in it loads while he waits for the film
+		task.spawn(BossFilm.LoadFor, def.Film, data and data.Pets)
 	end
 	table.insert(queue, { kind = kind, data = data or {}, toast = opts.Toast, first = opts.First, born = os.clock(), ttl = if def.Waits then math.huge else opts.Ttl or TTL })
 	pump()
@@ -817,7 +820,7 @@ playOne = function(item)
 			if short == nil then
 				short = def.Short ~= nil and def.Short(item.data, os.clock() - (lastEnd[item.kind] or -1e6))
 			end
-			how = Sets.Run(st, film, short)
+			how = (if def.Bosses and BossFilm then BossFilm else Sets).Run(st, film, short)
 		elseif not quick and full then
 			def.Beats(st)
 		elseif def.Brief then
@@ -966,6 +969,7 @@ function Cinematics.Init(c)
 	CineUI = loadIn("UI", "CineUI")
 	Impact = loadIn("UI", "Impact")
 	Sets = loadIn("Cine", "Sets")
+	BossFilm = loadIn("Cine", "BossFilm")
 	RevealFilm = loadIn("Pets", "RevealFilm")
 	CloudCover = loadIn("UI", "CloudCover")
 	local scenes = loadIn("Cine", "Scenes")

@@ -6,6 +6,7 @@
 -- onto the round stone in the middle and settles like a coin, faster and faster, he bent over it with his hands on his knees. It lies: a
 -- held breath, and light stands in it up to the window. Down in that light comes the pet, and lands inside the ring. Last picture: the halo
 -- has risen round the two of them and hangs over their heads, he beside the pet, an arm round it; its card, and what else was in the bundle.
+-- A pet with an entrance of its own (Cine/BossFilm, w.Part "after") has that first, and of this film the last picture.
 -- data: Pets = { the pet }, Tiles = the rest. The short film (a second bundle in one session) begins with the halo on the stone.
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -207,7 +208,9 @@ function Bundle.Film(w)
 		end
 	end
 	sound(0, "BedTemple")
-	sound(0, "CueWonder", { Land = K.light })
+	if w.Part ~= "after" then
+		sound(0, "CueWonder", { Land = K.light })
+	end
 	sound(K.fall, "GiftFall", { Land = K.land - K.fall, Volume = 0.35, Pitch = 1.5 })
 	cue(K.land, { Sfx = "CrystalRing", Opts = { Pitch = 0.8 }, Shake = { 0.6, 0.3 }, Do = function()
 		local at = w.Space * (haloAt(w, K.land) * V(1, 0, 1) + V(0, FLOOR, 0))
@@ -311,7 +314,7 @@ function Bundle.Film(w)
 	end
 	local length = named + 1.5
 	return {
-		Length = length, Settle = math.max(K.word + 0.4, length - 2), Shots = shots, Cues = cues, Track = track,
+		Length = length, Settle = math.max(K.word + 0.4, length - 2), From = if w.Part == "after" then K.hero else nil, Shots = shots, Cues = cues, Track = track,
 		Look = { Sky = 11, Turn = 180, Haze = CREAM, Cloud = CREAM, Light = { ClockTime = 12.6, Brightness = 1.3, ExposureCompensation = -0.2, FogEnd = 9000, Ambient = Color3.fromRGB(126, 98, 70), OutdoorAmbient = Color3.fromRGB(150, 120, 88),
 			AtmosphereDensity = 0.24, AtmosphereColor = Color3.fromRGB(255, 226, 168), AtmosphereDecay = Color3.fromRGB(226, 160, 88) } },
 		Start = function()
