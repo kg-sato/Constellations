@@ -514,7 +514,7 @@ PetsConfig.List = {
 	{ Id = "StarHamster", Name = "Star Hamster", Rarity = "Legendary", Section = 4, Role = "Stardust", Refs = { "REF-130", "REF-131" }, Colors = { Primary = c(255, 160, 70), Secondary = c(255, 240, 215), Accent = c(170, 230, 255) }, Flying = true },
 	{ Id = "MechaDog", Name = "Mecha Dog", Rarity = "Mythic", Section = 4, Role = "Speed", Refs = { "REF-132", "REF-133" }, Colors = { Primary = c(245, 248, 255), Secondary = c(40, 90, 220), Accent = c(60, 230, 255) }, Flying = false },
 	{ Id = "PlanetOtter", Name = "Planet Otter", Rarity = "Mythic", Section = 4, Role = "Luck", Refs = {}, Colors = { Primary = c(64, 128, 178), Secondary = c(240, 232, 214), Accent = c(60, 230, 255) }, Flying = true },
-	{ Id = "AstroCat", Name = "Astro Cat", Rarity = "Sacred", Section = 4, Role = "Luck", Refs = { "REF-134", "REF-135" }, Colors = { Primary = c(70, 60, 120), Secondary = c(250, 250, 255), Accent = c(90, 240, 255) }, Flying = true },
+	{ Id = "AstroCat", Name = "Astro Prowler", Rarity = "Sacred", Section = 4, Role = "Luck", Refs = { "REF-134", "REF-135" }, Colors = { Primary = c(70, 60, 120), Secondary = c(250, 250, 255), Accent = c(90, 240, 255) }, Flying = true },
 	{ Id = "VoyagerAlbatross", Name = "Voyager Albatross", Rarity = "Divine", Section = 4, Role = "WingPower", Refs = {}, Colors = { Primary = c(255, 204, 84), Secondary = c(250, 250, 255), Accent = c(60, 200, 255) }, Flying = true },
 	-- Section 5: Lunar Crater (Day 17: eight species, rarest last)
 	{ Id = "DustArmadillo", Name = "Dust Armadillo", Rarity = "Epic", Section = 5, Role = "Speed", Refs = {}, Colors = { Primary = c(232, 200, 170), Secondary = c(150, 130, 150), Accent = c(140, 230, 255) }, Flying = false },

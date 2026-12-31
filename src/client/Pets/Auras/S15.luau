@@ -45,9 +45,9 @@ return {
 		{ "hang", { "Ray1", "Ray2", "Ray3", "Ray4", "Ray5", "Fin" }, { Shape = "star", Color = { WHITE, GOLD }, Size = 0.036, Share = 0.8 } },
 		{ "pulse", { "SunGlow", "BodyGlow", "CrownGlow", "FinLGlow", "FinRGlow", "TailGlow" }, { Color = WHITE, Time = 2.6 } },
 	},
-	SirenManatee = { -- a curtain of rose light hangs between her wings, drowned stars rise out of the pearl, and its light climbs into the crown
+	SirenManatee = { -- a curtain of light hangs between her shoulders and the conch, drowned stars rise out of it, and its light climbs up her throat
 		{ "veil", { "WingL", "Crown", "WingR" }, { Color = { SEA, ROSE }, Wide = 0.14, Sag = 0.1 } },
-		{ "rise", "Pearl", { Shape = "star", Color = { WHITE, GOLD, ROSE }, Size = 0.03, Grow = 0.3, Share = 1.2 } },
-		{ "pulse", { "PearlGlow", "BodyGlow", "JawGlow", "HeadGlow", "CollarGlow", "CrownGlow" }, { Color = WHITE, Time = 3 } },
+		{ "rise", "Crown", { Shape = "star", Color = { WHITE, GOLD, ROSE }, Size = 0.03, Grow = 0.3, Share = 1.2 } },
+		{ "pulse", { "TailGlow", "BodyGlow", "BodyMidGlow", "BodyHighGlow", "BodyTopGlow", "CollarGlow", "CrownGlow" }, { Color = WHITE, Time = 3 } },
 	},
 }

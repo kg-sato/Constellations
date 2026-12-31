@@ -42,14 +42,14 @@ return {
 		{ "hang", "Heart", { Color = { WHITE, GOLD }, Size = 0.036, Speed = 3 } },
 		{ "pulse", { "SunGlow", "HeadGlow", "BodyGlow", "LegLGlow", "LegRGlow", "WingLGlow", "WingRGlow" }, { Color = WHITE, Time = 3 } },
 	},
-	RadiantLlama = { -- clouds of rose under every hoof, a curtain of dawn between its antlers, stars out of the silk
+	RadiantLlama = { -- clouds of rose under every hoof, a curtain of dawn between its ears, and light climbs up its neck into the gate
 		{ "smoke", "Hoof", { Shape = "dust", Color = { CLOUD, ROSE }, Size = 0.045, Fall = 0 } },
 		{ "veil", { "AntlerL", "AntlerR" }, { Color = { ROSE, GOLD, ROSE }, Wide = 0.12, Sag = -0.05 } },
-		{ "sink", { "Silk", "TailTip" }, { Shape = "twinkle", Color = { WHITE, ROSE }, Size = 0.03 } },
+		{ "pulse", { "BodyGlow", "NeckGlow", "NeckMidGlow", "NeckHighGlow", "ManeGlow", "ManeHighGlow", "EarLGlow", "EarRGlow", "HeadGlow" }, { Color = WHITE, Time = 3.4 } },
 	},
 	SunScarab = { -- the first sun burns above it, light climbs from its legs into the wings, gold grains rain from them
 		{ "burn", "Sun", { Color = { WHITE, FIRE, DAWN }, Size = 0.05, Cone = 70, Share = 1.4 } },
-		{ "pulse", { "ShinHLGlow", "ShinHRGlow", "ShinFLGlow", "ShinFRGlow", "BodyGlow", "HeadGlow", "ArmLGlow", "ArmRGlow", "CaseLGlow", "CaseRGlow", "WingLGlow", "WingRGlow", "SunGlow" }, { Color = WHITE, Time = 2.6 } },
+		{ "pulse", { "ShinHLGlow", "ShinHRGlow", "ShinMLGlow", "ShinMRGlow", "ShinFLGlow", "ShinFRGlow", "BodyGlow", "HeadGlow", "HeadMawGlow", "ArmLGlow", "ArmRGlow", "CaseLGlow", "CaseRGlow", "WingLGlow", "WingRGlow", "SunGlow" }, { Color = WHITE, Time = 2.6 } },
 		{ "sink", "Wing", { Shape = "grains", Color = { WHITE, GOLD }, Size = 0.026, Share = 1.2 } },
 	},
 }

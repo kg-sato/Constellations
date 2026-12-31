@@ -15,7 +15,7 @@ import creature_bones
 import moves_check as C
 
 ROOT, PETS = C.ROOT, C.PETS
-RARITY = "Common Uncommon Rare Epic Legendary Mythic Sacred Divine Celestial Eternal Cosmic Supreme Secret Ascended Primordial".split()
+RARITY = "Common Uncommon Rare Epic Legendary Mythic Sacred Divine Celestial Eternal Cosmic Supreme Secret Ascended Primordial Starborn".split()
 MOCK = r"""
 C.ToObjectSpace=function(a,b) return b end Random={new=function() return {NextNumber=function(_,a,b) return (a+b)/2 end,NextInteger=function(_,a) return a end} end}
 local rs=inst("Folder","ReplicatedStorage") local cf=inst("Folder","Config") cf.Parent=rs local pc=inst("ModuleScript","PetsConfig") pc.Parent=cf
@@ -49,7 +49,7 @@ print("%(id)s",if #bad==0 then "OK" else "WRONG: "..table.concat(bad,"; "),strin
 
 
 def main():
-    code = C.MOCK.replace("script=inst", "TIERS={%s} script=inst" % ",".join("%s={Tier=%d}" % (r, i + 1) for i, r in enumerate(RARITY))) + MOCK
+    code = C.MOCK.replace("script=inst", "TIERS={%s} script=inst" % ",".join("%s={Tier=%d}" % (r, 14 if r == "Starborn" else i + 1) for i, r in enumerate(RARITY))) + MOCK
     code += "SAID={} warn=function(...) table.insert(SAID,(...)) end SECTION={} MIX={}\n"
     code += "OPTION={%s}\n" % ",".join(o + "=true" for o in "Shape Color Size Speed Share Life Grow Fall Cone Way Every N Wide Sag Tex Time Ray".split())
     for f in sorted((PETS / "Auras").glob("*.luau")):
@@ -68,7 +68,7 @@ def main():
             lost.append(got[1])
             continue
         d, tier = json.loads(p.read_text(encoding="utf-8")), RARITY.index(got[2]) + 1
-        tries.append(TRY % {"id": got[1], "rarity": got[2], "section": section, "high": d["game_height"], "most": 1 if tier < 4 else 2 if tier < 8 else 3, "least": 1 if tier < 4 else 2,
+        tries.append(TRY % {"id": got[1], "rarity": got[2], "section": section, "high": d["game_height"], "most": 1 if tier < 4 else 2 if tier < 8 else 3 if tier < 16 else 5, "least": 1 if tier < 4 else 2,
                             "parts": ",".join('{"%s","%s"}' % (q["name"], q["kind"]) for q in d["parts"]), "spots": ",".join('{"%s","%s"}' % s for s in d["emit_on"].items())})
     with tempfile.TemporaryDirectory() as t:
         f = pathlib.Path(t) / "auras.luau"

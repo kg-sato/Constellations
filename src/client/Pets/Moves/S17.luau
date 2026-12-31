@@ -96,6 +96,8 @@ return {
 			{ 0.78, "ring", "Feet", { Shape = "shard", Color = { WHITE, CYAN, BLUE }, Reach = 0.9, N = 20, Size = 0.16, Life = 0.7 } },
 			{ 0.8, "burst", "Ground", { Shape = "shard", Color = { WHITE, SKY }, N = 12, Speed = 1.3, Size = 0.13, Fall = 1.1, Cone = 60, Life = 0.9 } },
 			{ 0.8, "flare", "Back", { For = 0.8, Color = WHITE } },
+			{ 0.8, "breath", "Back", { Shape = "nebula", Color = { WHITE, CYAN, BLUE }, For = 0.7, N = 22, Size = 0.26, Grow = 2.2, Long = 1.1, Cone = 20, Tilt = 90, Life = 1.2 } },
+			{ 1.0, "ring", "Feet", { Shape = "snow", Color = { WHITE, CYAN }, Reach = 1.5, N = 30, Size = 0.12, Life = 1 } },
 		},
 		Sound = { { 0.68, "VoiceHowl", 0.50, 1 }, { 0.76, "IceCrack", 0.26 } },
 	},
