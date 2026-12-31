@@ -5,6 +5,7 @@ import numpy as np
 
 import _bare as B
 import _bare_hoofs
+import _crest
 import _voxel as V
 from _bare import A, mix, teeth, unit
 
@@ -132,16 +133,12 @@ def balloon(c, r, tone):
 
 
 def piglet_parts(done):
-    deep, sky, pale = A(20, 78, 214), A(52, 156, 255), A(186, 238, 255)
-    line = [(0, -2.35, 3.80), (0, -1.90, 4.10), (0, -1.30, 4.32), (0, -.60, 4.26), (0, .05, 4.02)]
-    crest = B.crest(line, [(0, -.35, 1), (0, -.15, 1), (0, .1, 1), (0, .35, 1), (0, .6, 1)], (.45, .85, 1.0, .80, .35), (deep, sky, pale), .16, .52, .40, .66)
-    r = A((1.12, -.55, 3.66))
-    wing = fan([r + (0, -.16, .10), r + (.05, .02, .02), r + (.05, .22, -.10), r + (0, .40, -.24)], [(2.95, -.30, 5.35), (3.35, .75, 4.75), (3.05, 1.60, 3.95), (2.15, 1.95, 3.30)], (deep, sky, pale), (.35, -.55, .75), .17, .45, .20, 5, .22)
+    deep = A(20, 78, 214)
+    grain = lambda: [dict(V=A([(0, 0, 3), (.02, 0, 3), (0, .02, 3), (0, 0, 3.02)]), F=[(0, 2, 1), (0, 1, 3), (0, 3, 2), (1, 2, 3)], C=np.tile(deep, (4, 1)), U=np.zeros((4, 2)), smooth=False)]      # noqa: E731      sail and wings: piglet_sails()
     bags, lights = zip(*[balloon(*s) for s in SACS])
     end = [(0, 2.15, 2.78), (.10, 2.80, 2.72), (.34, 3.25, 2.35), (.42, 3.62, 2.60), (.30, 3.80, 3.0)]
     tail = B.tail(end, (.24, .19, .15, .13, .12), ((232, 96, 170), (232, 96, 170)), soft=0, m=8)
-    tip = fan([(.30, 3.72, 2.86), (.30, 3.80, 2.92), (.30, 3.84, 3.02)], [(.30, 3.55, 3.72), (.30, 4.20, 3.72), (.30, 4.42, 3.12)], (deep, sky, pale), (1, 0, 0), .13, .5, .22, 4)
-    return dict(Sail=[crest], WingL=[wing], WingR=[B.flip(wing)], Balloons=[q for b in bags for q in b], BalloonsGlow=[q for b in lights for q in b], Tail=tail + [tip])
+    return dict(Sail=grain(), WingL=grain(), WingR=grain(), Balloons=[q for b in bags for q in b], BalloonsGlow=[q for b in lights for q in b], Tail=tail)
 
 
 HAIR["BalloonPiglet"] = piglet_parts
@@ -181,7 +178,30 @@ def piglet_coat(s):
     s.mark("Body|Leg..", cloud, lambda q: mix(rose, plum, up_(q, 3.0, 4.2)), .17)
 
 
-PAINT["BalloonPiglet"] = piglet_coat
+def piglet_sails(s):
+    """the sail on its neck in four blades, each wing in four long blades and three short ones over their roots, three blades at the tail's end"""
+    c = _crest.Crest(s.parts, s.o.PID, fresh="Sail WingL WingR", rim=(30, 104, 236), deep=(24, 92, 226), sky=(52, 156, 255), light=(112, 198, 255), pale=(190, 238, 255))
+    c.fires("Sail", None, [(0, y) for y in (-2.05, -1.55, -1.00, -.45)], (.80, 1.12, 1.16, .88), .74, .58, tones=("rim", "pale", "sky"), shine=False, lick=0)
+    r = A(1.12, -.55, 3.66)
+    for e, n in ((1, "WingL"), (-1, "WingR")):
+        k, up = A(e, 1, 1), unit(A(.35 * e, -.55, .75))
+        far = [A(q) for q in ((2.95, -.30, 5.35), (3.35, .75, 4.75), (3.05, 1.60, 3.95), (2.15, 1.95, 3.30))]
+        for i, (tip, long, wide, lift) in enumerate([*((q, 1.04, 1.24, 0) for q in far), *(((q + v) / 2, .60, .90, .09) for q, v in zip(far, far[1:]))]):
+            o = r + (.02, -.10 + .12 * (i % 4), .08 - .10 * (i % 4))
+            d = (tip - o) * long
+            c.quill(n, [(o + d * u) * k + up * (lift + .16 * np.sin(np.pi * u)) for u in (-.06, .35, .70, 1)], up, wide, ("deep", "sky") if not lift else ("sky", "light"), bands=((.60, .80, "light"), (.80, 1.1, "pale")), thick=(.5, 1.0, 1))
+    for tip in ((.30, 3.62, 3.70), (.30, 4.14, 3.66), (.30, 4.38, 3.18)):
+        a = A(.30, 3.74, 2.84)
+        c.feather("Tail", [a, (a + tip) / 2, A(tip)], (1, 0, 0), .40, ("deep", "sky"), bands=((.70, 1.1, "pale"),), thick=(.5, 1.0, 1))
+    c.lay()
+
+
+def piglet_paint(s):
+    piglet_coat(s)
+    piglet_sails(s)
+
+
+PAINT["BalloonPiglet"] = piglet_paint
 
 
 # ---------------------------------------------------------------- GlacierOx
@@ -451,21 +471,14 @@ def beam_cow(a):
     for t in "LR":
         a.out("ShinF" + t, [i for g in a.pieces("ShinF" + t) if len(g[0]) == 64 for i in g[0]])
         cuff(a, "ShinF" + t, A(o.LEGS["F" + t][2]) + (0, -.02, -.10), (0, 0, 1), .24, ((246, 184, 60), (168, 98, 26), (255, 230, 136)), .8, .05, .03)
+    for n in ("Body", "BodyGlow"):                          # the thin cooling plates on her spine: cow_plates()
+        a.out(n, a.pick(n, (-.7, .7, 4.36), (.7, 3.2, 5.6)))
     a.lift("Ring", (0, 3.0, 2.15), (-68, 0, 0), .60, "spin")            # the ring of the beam lies in the air over her back, under the saucers that draw it
     for t, s in (("L", 1), ("R", -1)):
         hug(a, "LegF" + t, (s, 0, 0), gap=.05, bend=.3)
 
 
 ALL["BeamCow"] = beam_cow
-
-
-def cow_parts(done):
-    line = [(0, -2.36, 4.55), (0, -1.95, 4.86), (0, -1.35, 4.92), (0, -.70, 4.70), (0, -.20, 4.42)]
-    mane = B.crest(line, [(0, -.35, 1), (0, 0, 1), (0, .2, 1), (0, .45, 1), (0, .6, 1)], (.45, .72, .78, .60, .28), ((30, 28, 88), (62, 54, 176), (128, 116, 240), (196, 190, 255)), .17, .52, .42, .66)
-    return dict(Body=done["Body"] + [dict(mane, skin=False)])
-
-
-HAIR["BeamCow"] = cow_parts
 
 
 def cow_coat(s):
@@ -476,7 +489,20 @@ def cow_coat(s):
     s.mark("Body|LegF.", s.spots([(-2.05, 4.35, .62, 1.3), (-1.05, 3.05, .50, 1.35), (-.70, 4.60, .58, 1.2), (-1.95, 2.75, .34, 1.2), (.32, 3.55, .46, 1.0), (-.35, 2.45, .36, 1.4)], (1, 2), .26, 6), lambda q: mix(ink, navy, up_(q, 2.2, 4.6)), .24, only=coat)
 
 
-PAINT["BeamCow"] = cow_coat
+def cow_plates(s):
+    """a mane of four blades on her neck, four cooling plates with a green heart on the machine behind"""
+    c = _crest.Crest(s.parts, s.o.PID, ink=(34, 32, 104), violet=(66, 58, 184), lilac=(140, 128, 246), navy=(28, 28, 84), steel=(78, 78, 176))
+    c.fires("Body", None, [(0, y) for y in (-2.12, -1.62, -1.08, -.55)], (.84, 1.06, 1.04, .84), .70, .60, tones=("ink*1.5", "lilac", "violet*1.25"), shine=False, lick=0)
+    c.fires("Body", "BodyGlow", [(0, y, 4.20) for y in (.92, 1.40, 1.88, 2.32)], (1.12, 1.30, 1.06, .82), .52, .50, tones=("navy*1.4", "steel*1.3", "steel"), shine=False, lick=0)
+    c.lay()
+
+
+def cow_paint(s):
+    cow_coat(s)
+    cow_plates(s)
+
+
+PAINT["BeamCow"] = cow_paint
 
 
 # ---------------------------------------------------------------- DustArmadillo

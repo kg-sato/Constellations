@@ -5,8 +5,10 @@ import inspect
 import numpy as np
 
 import _bare as B
+import _crest
 import _voxel as V
 from _bare import A, mix, teeth, unit
+from _crest import UP, facing, frame, turn
 
 BARE, PAINT, HAIR, ALL = {}, {}, {}, {}
 M = B.MAIN
@@ -169,40 +171,51 @@ def blooms(places, axes=(1, 2), petals=5, core=0.0):
     return f
 
 
-def about(line, n=61):
-    """-> f(q): the share of the way along a line and the angle round it (0 = its upper side)"""
-    L = V.curve(A(line), n)
-    way = B.along(line)
-    d = unit(np.gradient(L, axis=0))
-    u = unit(np.cross(d, np.cross((0, .3, 1.0), d)))
-    w = np.cross(d, u)
+# ------------------------------------------------------------------------------------------------ armour, moons and stars of plates (31 December), on top of _crest.py
 
-    def f(q):
-        t = way(q)[0]
-        i = np.clip((t * (n - 1)).round().astype(int), 0, n - 1)
-        return t, np.arctan2(((q - L[i]) * w[i]).sum(1), ((q - L[i]) * u[i]).sum(1))
-    return f
+dull = lambda c: c.min() < 150                              # noqa: E731      not the white coat
+FLAT = facing(UP, (0, 1, 0))                                # a plate that lies: x = up, y = left, z = back
 
 
-def flat_face(p, tone, out):
-    """one flat face that looks to `out`"""
-    p = [A(q) for i, q in enumerate(p) if not i or np.linalg.norm(A(q) - A(p[i - 1])) > 1e-6]
-    n = unit(np.cross(p[1] - p[0], p[2] - p[0]))
-    p = p if n @ out > 0 else p[::-1]
-    n = n if n @ out > 0 else -n
-    return dict(V=A(p), F=[tuple(range(len(p)))], C=np.tile(np.clip(A(tone) * B.light_of(n)[0], 0, 255), (len(p), 1)), smooth=False)
+def circle(r, o=(0, 0), n=24, ry=None, spin=0.0):
+    """the outline of a plate: a circle, or an egg with ry"""
+    g = 2 * np.pi * (np.arange(n) + spin) / n
+    return np.c_[np.cos(g) * r + o[0], np.sin(g) * (ry or r) + o[1]]
 
 
-def scut(o, r, tones, d=(0, 1, .35), n=10):
-    """the round tail of a hare: one clean cut ball, a little longer than thick, light on its end"""
-    d = unit(A(d))
-    x = unit(np.cross(d, (0, 0, 1.0)))
-    y = np.cross(x, d)
-    rows = []
-    for t, k in ((-.85, .42), (-.45, .86), (.10, 1.0), (.62, .80), (1.0, .34)):
-        g = 2 * np.pi * (np.arange(n) + .5 * (len(rows) % 2)) / n
-        rows.append(A([A(o) + d * t * r * 1.1 + (x * np.cos(q) + y * np.sin(q)) * r * k for q in g]))
-    return B.loft(rows, [ramp(A([t]), *tones)[0] for t in (0, .3, .6, .85, 1)])
+def star(r, k=.45, n=5, o=(0, 0)):
+    """the outline of a star, one point on top"""
+    g = np.pi / 2 + np.pi * np.arange(2 * n) / n
+    q = np.where(np.arange(2 * n) % 2, r * k, r)
+    return np.c_[np.cos(g) * q + o[0], np.sin(g) * q + o[1]]
+
+
+def hole(b, x, corners):
+    """cuts an outline out of a block"""
+    b.ops.append(("outline", (sorted(x), A(corners)), 0, 2.0, "cut", True))
+    return b
+
+
+def moon(b, x, r, tone="light", turn_=35, o=(0, 0), fat=.80):
+    """a young moon: a disc, less a smaller one"""
+    g = np.radians(turn_)
+    return hole(b.outline(x, circle(r, o), tone), (x[0] - 9, x[1] + 9), circle(r * fat, (o[0] + np.cos(g) * r * .48, o[1] + np.sin(g) * r * .48)))
+
+
+def pauldron(c, part, x, centre, r, long, wide, angles=(18, 52, 84), tones=("blue", "gold"), h=None, thick=.20):
+    """plates that overlap like roof tiles over a shoulder, x = its side"""
+    h = h or c.h
+    for i, g in enumerate(angles):
+        T, l_, q = turn(y=x * g), long * (1 - .10 * i), r - .06 * i
+        b = c.block(part, A(centre) + T @ A(0, 0, q), T, h)
+        b.slab([(-l_, wide * .36, -thick, -h), (-l_ + 2 * h, wide * .5, -thick, 0), (l_ - 2 * h, wide * .5, -thick, 0), (l_, wide * .36, -thick, -h)], .01, tones[0])
+        b.box((-wide * .26, wide * .26), (-l_ * .62, l_ * .62), (-h, 1.5 * h), 0, tones[0] + "*1.14")
+        b.box(sorted((x * (wide * .5 - .9 * h), x * (wide * .5 + .6 * h))), (-l_ - .5 * h, l_ + .5 * h), (-thick * 1.15, 1.6 * h), 0, tones[1])
+
+
+def ball(c, part, o, r, tone, R=None, h=None):
+    """a ball of blocks: a cube with three clean steps at every edge"""
+    return c.block(part, o, R, h).slab([(-r, r * .62, -r * .62, r * .62), (-r * .86, r * .86, -r * .86, r * .86), (-r * .60, r, -r, r), (r * .60, r, -r, r), (r * .86, r * .86, -r * .86, r * .86), (r, r * .62, -r * .62, r * .62)], r * .52, tone)
 
 
 # ---------------------------------------------------------------- SunfurMonkey: gold, flames of the sun
@@ -224,30 +237,6 @@ def sunfur_monkey(a):
     to(a, "Crown", f.at((0, -.60, .60)), (22, 0, 0), 1.25)
     for n in ("ArmL", "ArmR"):                              # the lower plates of its shoulders had sunk into the arm, only their rims looked out
         a.drop(n, (-4, -4, 3), (4, 4, 4.5))
-    # the hood of the sun: a corona of broad rays in one closed piece round the face, a smooth cap behind it
-    empty(a, "Mane")
-    k, n = f.k, 15
-    at = lambda g, r, y: f.at((np.cos(g) * r, y, .06 + np.sin(g) * r))                                         # noqa: E731
-    rings, cols = [], []
-    for i in range(2 * n + 1):
-        g = -np.pi / 2 + 2 * np.pi * i / (2 * n)
-        ray = i % 2
-        low = .5 + .5 * np.sin(g)                           # shorter under the chin
-        far = (1.16 + (.42 + .26 * low) * ray)
-        rings.append(A([at(g, .66, .02), at(g, .92, -.10 - .05 * ray), at(g, far * .86, .10), at(g, far, .30 + .16 * ray), at(g, far * .80, .42), at(g, .70, .46)]))
-        cols.append(A([AMBER * .9, GOLD, GOLD if ray else AMBER, LIGHT if ray else AMBER, AMBER if ray else FLAME, FLAME]))
-    add(a, "Mane", B.loft(rings, cols, (False, False)))
-    cap = [(.30, 1.04), (.62, 1.08), (.98, .94), (1.18, .68), (1.30, .34), (1.33, .0)]
-    for i in range(n):                                      # seen from behind it is a sun too: golden rays on flame red
-        g = -np.pi / 2 + 2 * np.pi * (i + .5) / n
-        for lo, hi, tone in ((-.5, -.17, GOLD), (-.17, .17, FLAME), (.17, .5, GOLD)):
-            t0, t1 = g + lo * 2 * np.pi / n, g + hi * 2 * np.pi / n
-            rows = [[at(t, r, y - .10 * np.sin(t) * (y > .9)) for t in (t0, t1)] for y, r in cap]
-            add(a, "Mane", *[flat_face([p[0], p[1], q[1], q[0]], tone, f.R @ A(0, 1, .2)) for p, q in zip(rows, rows[1:])])
-    R = f.R
-    for s, e in ((1, "EarL"), (-1, "EarR")):                # round ears before the corona
-        empty(a, e)
-        add(a, e, disc(f.at((.84 * s, -.16, .06)), R @ np.diag((s, 1.0, 1.0)) @ V.turn(0, 0, -16), .27 * k, .075 * k, ((70, 160, 246), (40, 120, 224), (24, 84, 190)), (150, 206, 255), n=16, bumps=0, high=0, dent=.02))
 
 
 ALL["SunfurMonkey"] = sunfur_monkey
@@ -272,7 +261,54 @@ def monkey_coat(s):
     s.mark("Tail", lambda q: .036 - np.abs((tail(q)[0] * 6.5 + .4) % 1 - .5) * .16, FLAME, .5, only=coat)
 
 
-PAINT["SunfurMonkey"] = monkey_coat
+HAIR["SunfurMonkey"] = lambda done: _crest.bald(done, "Mane Staff StaffGlow Suns Crown CrownGlow EarL EarR")
+
+
+def monkey_crest(s):
+    """a mane of heavy rays in two layers, the disc of the sun over it, a thick staff"""
+    c = _crest.Crest(s.parts, s.o.PID, fresh="Mane Halo HaloGlow Staff StaffGlow Suns Crown CrownGlow EarL EarR", h=.105, gold=(255, 184, 48), amber=(250, 136, 26), flame=(216, 62, 20), wine=(140, 28, 18), sun=(255, 226, 110), navy=(24, 40, 120), blue=(40, 92, 220), sky=(80, 168, 250), red=(206, 44, 44))
+    light = (255, 228, 120)
+    o = A(0, -1.10, 5.10)
+    c.block("Mane", (0, -.62, 5.20), turn(x=-8), .16).egg((0, 0, 0), (1.26, .84, 1.28), "flame", power=3)
+    c.block("Mane", (0, .12, 5.24), facing((0, 1, .12)), .16).outline((-.3, .22), circle(.86, spin=.5), "amber").outline((-.3, .38), circle(.48, spin=.5), "gold")
+    for n, r0, r1, w, y, tones in ((11, .80, 2.66, 1.06, .20, ("238,98,24", "amber", "gold")), (10, .75, 1.98, .92, -.22, ("amber", "gold", "sun"))):
+        for i in range(n):
+            g = np.radians(-68 + (316) * i / (n - 1))       # from below its left cheek over the crown to the right one
+            d = A(np.cos(g), 0, np.sin(g))
+            k = 1 + .06 * np.sin(g) - (.24 if np.sin(g) < -.3 else 0)
+            b, l_ = c.block("Mane", o + A(0, y, 0) + d * r0, facing(A(0, -1, 0) + d * .22, d), .12), r1 * k - r0                         # a ray: three steps to its point, a rim, a heart, a bright middle
+            for e, (a, m) in enumerate(((1, 1), (.62, .80), (.26, .58))):
+                b.outline((-.12 * (e + 1), .12 * (e + 1)), [(-w / 2 * a, -.2), (w / 2 * a, -.2), (w / 2 * a, l_ * .34 * m), (w * .30 * a, l_ * .72 * m), (w * .10 * a, l_ * m), (-w * .10 * a, l_ * m), (-w * .30 * a, l_ * .72 * m), (-w / 2 * a, l_ * .34 * m)], tones[e])
+    for x, n in ((1, "EarL"), (-1, "EarR")):
+        F = turn(z=14 * x) @ facing((0, -1, 0))
+        c.block(n, (1.16 * x, -1.90, 5.08), F, .10).outline((-.12, .10), circle(.40, spin=.5), "blue").outline((-.12, .18), circle(.24, spin=.5), "sky")
+    F = facing((0, -1, .28))                                # the circlet
+    for x in (1, -1):
+        c.cuboid("Crown", (0, -2.84, 5.80), F @ turn(x=24 * x), (-.10, .2 * x, -.09), (.12, .74 * x, .10), "gold")
+    c.block("Crown", (0, -2.92, 5.88), F, .08).outline((-.1, .20), [(-.34, -.22), (0, -.42), (.34, -.22), (.34, .22), (0, .52), (-.34, .22)], "gold").outline((-.1, .28), [(-.22, -.14), (0, -.28), (.22, -.14), (.22, .16), (0, .34), (-.22, .16)], "navy")
+    c.cuboid("CrownGlow", (0, -2.92, 5.90), F, (.1, -.11, -.13), (.36, .11, .15), "fire", light)
+    q = A(0, 1.07, 8.96)                                    # the sun: a ring, a disc of night, eight rays
+    F = facing((0, -1, 0))
+    b = hole(c.block("Halo", q, F, .13).outline((-.20, .20), circle(1.36, spin=.5), "gold"), (-9, 9), circle(1.10, spin=.5))
+    b.outline((-.13, .13), circle(1.12, spin=.5), "navy")
+    g_ = c.light("HaloGlow", light, q, F, .13).outline((-.26, .26), circle(.56, spin=.5), "light")
+    for i in range(8):
+        T = F @ turn(x=45 * i)
+        l_ = 2.18 if i % 2 == 0 else 1.92
+        for w, a, z in ((.30, 1.46, 1.66), (.19, 1.62, 1.86), (.09, 1.82, l_)):
+            c.cuboid("HaloGlow", q, T, (-.13, -w, a), (.13, w, z), "fire", light)
+    a, z = A(-2.55, 2.37, 8.86), A(3.46, 2.96, 5.12)
+    R, long = V.along(a, z, (0, 1, 0)), np.linalg.norm(z - a)
+    m = (a + z) / 2
+    c.cuboid("Staff", m, R, (-.20, -long / 2 + .9, -.20), (.20, long / 2 - .9, .20), "red")
+    for e in (1, -1):
+        for y0, y1, r, tone in ((.96, 1.20, .30, "gold*.8"), (.34, .98, .38, "gold"), (-.16, .16, .46, "gold*1.06")):
+            c.cuboid("Staff", m + R[:, 1] * e * long / 2, R, (-r, -e * y0, -r), (r, -e * y1, r), tone)
+        c.cuboid("StaffGlow", m + R[:, 1] * e * long / 2, R, (-.34, -e * .14, -.34), (.34, -e * .36, .34), "fire", light)
+    c.lay()
+
+
+PAINT["SunfurMonkey"] = lambda s: (monkey_coat(s), monkey_crest(s))
 
 # ---------------------------------------------------------------- SlumberKoala: a blanket of night with moons on it
 BARE["SlumberKoala"] = dict(cubes=dict(calm=2.2, step=1.25))
@@ -286,8 +322,7 @@ def slumber_koala(a):
     ring = next(q for q in a.pieces("Body") if len(q[0]) == 168)                                              # the belt follows the new body
     a.out("Body", ring[0])
     U.cuff(a, "Body", [(0, .50, 1.55), (0, .42, 2.15), (0, .34, 2.75)], .56, .84, (96, 48, 132), (246, 194, 66), .115, most=1.8, n=22)
-    for n in ("Body", "BodyGlow", "Lantern", "LanternGlow"):                      # moon and lantern before the belt
-        a.move(n, by=(0, -.12, 0))
+    a.move("Body", by=(0, -.12, 0))
     look = unit(A(.36, -.92, .06))
     front = U.round_eye(A(.43, -.76, .12), look, .84, .60)
     coat, pale = (168, 150, 238), (240, 234, 254)
@@ -295,19 +330,13 @@ def slumber_koala(a):
     flat = lambda q: {**q, "smooth": False}                                                                     # noqa: E731
     for s in (1, -1):
         add(a, "Head", V.ball(f.at((.22 * s, -.74, -.22)), A(.28, .27, .20) * k, pale, 10, 6, f.R))
-    U.add(a, "Head", flat(V.ball(f.at((0, -.90, .035)), A(.195, .17, .31) * k, (44, 32, 96), 12, 9, f.R)))       # the nose of a koala: a great dark oval
+    U.add(a, "Head", flat(V.ball(f.at((0, -.90, .035)), A(.195, .17, .31) * k, (44, 32, 96), 12, 9, f.R)))       # its nose, the foremost of it, says where its middle lies; koala_crest() makes it of blocks
     U.add(a, "Head", flat(V.ball(f.at((0, -.98, .16)), A(.10, .10, .10) * k, (86, 70, 160), 9, 6, f.R)))
-    for s in (1, -1):
-        U.add(a, "Head", V.ball(f.at((.085 * s, -1.035, -.10)), A(.036, .030, .042) * k, (16, 10, 40), 8, 5, f.R))
     empty(a, "Jaw")
     U.add(a, "Jaw", flat(V.ball(f.at((0, -.66, -.42)), A(.32, .32, .15) * k, pale, 12, 7, f.R)))
     on = U.onskin(a, f)
     for s in (1, -1):
         U.add(a, "Head", V.tube([on(.02 * s, -.285), on(.12 * s, -.335), on(.24 * s, -.335), on(.36 * s, -.28), on(.43 * s, -.20)], [.030, .038, .038, .032, .012], (38, 26, 88), f.R @ A(0, -1, 0), 6, 9))
-    for s, n in ((1, "EarL"), (-1, "EarR")):                # round ears with a soft edge, white inside
-        empty(a, n)
-        R = f.R @ np.diag((s, 1.0, 1.0)) @ V.turn(6, 0, -14)
-        add(a, n, disc(f.at((.93 * s, .02, .56)), R, .475 * k, .115 * k, (LILAC, VIOLET, VIOLET * .8), MILK, n=44, bumps=11, high=.12))
 
 
 ALL["SlumberKoala"] = slumber_koala
@@ -326,7 +355,41 @@ def koala_coat(s):
     s.mark("Body", lambda q: np.minimum(stars([(.02, 2.35, .17), (.62, 3.18, .15), (-.62, 2.36, .14), (.0, 3.42, .13)], (0, 2))(q), out(q)), (255, 246, 214), .12)
 
 
-PAINT["SlumberKoala"] = koala_coat
+HAIR["SlumberKoala"] = lambda done: _crest.bald(done, "Lantern LanternGlow Dreams DreamsGlow Horns EarL EarR BodyGlow", Body=lambda a, z, c: z[1] < -.8, ForeL=lambda a, z, c: dull(c) and c[0] < 70, ForeR=lambda a, z, c: c[0] < 70, Head=lambda a, z, c: z[1] - a[1] < .8 and a[1] < -3.05)
+
+
+def koala_crest(s):
+    """ears with depth, claws of plates, one moon over its head"""
+    c = _crest.Crest(s.parts, s.o.PID, fresh="Lantern LanternGlow Dreams DreamsGlow Horns EarL EarR BodyGlow", lilac=(176, 158, 244), violet=(122, 98, 218), night=(52, 38, 132), milk=(244, 238, 255), shade=(150, 128, 216), gold=(246, 184, 58), nose=(46, 34, 106), claw=(40, 30, 96), horn=(206, 190, 240))
+    light = (255, 226, 120)
+    h = .115
+    R = turn(y=16) @ turn(z=14) @ facing((0, -1, 0))
+    o = A(2.02, -.70, 5.86)
+    b = c.block("EarL", o, R, h).outline((-3 * h, 0), circle(1.12, spin=.5), "violet").outline((-2 * h, 2 * h), circle(1.04, spin=.5), "lilac")
+    hole(b, (0, 9), circle(.70, (.02, .02), spin=.5)).outline((-1 * h, 0), circle(.70, (.02, .02), spin=.5), "shade").outline((-1 * h, h), circle(.52, (0, -.06), spin=.5), "milk")
+    for y, z, w in ((-.34, -.52, .26), (.06, -.62, .30), (.44, -.50, .24)):    # tufts at its lower edge
+        c.cuboid("EarL", o, R, (0, y - w / 2, z - .22), (2.9 * h, y + w / 2, z + .22), "milk")
+    for x in (1, -1):
+        c.spike("Horns", (.74 * x, -.80, 5.92), frame((.30 * x, .1, 1), (0, 1, 0)), 1.05, .54, 22, ("shade", "shade*1.1", "horn", "horn*1.05", "milk"), None, .9)
+    for part, x, places in (("ForeL", 1, ((1.80, -1.54, 1.74), (2.14, -1.74, 1.44), (2.52, -1.68, 1.39), (2.88, -1.50, 1.40))), ("ForeR", -1, ((-2.06, -2.32, 2.00), (-1.70, -2.38, 1.95), (-1.33, -2.30, 1.96), (-1.02, -1.86, 2.10)))):
+        for q in places:
+            c.fang(part, A(q) + (0, .02, .06), turn(z=8 * x), .62, (.25, .30), lean=24, bend=15, tones=("claw", "claw*1.25", "claw*1.6", "horn"))
+    b = moon(c.light("DreamsGlow", light, (0, -1.0, 7.30), facing((-.25, -1, 0)), .115), (-.33, .33), .80)
+    moon(c.block("Dreams", (0, -1.0, 7.30), facing((-.25, -1, 0)), .115), (-.13, .13), .92, "gold", fat=.72)
+    b = c.block("Head", (0, -2.70, 4.56), turn(x=-4), .085)              # the nose: a tall oval in steps, a light on it
+    b.slab([(-.40, .22, -.42, .46), (-.32, .32, -.56, .58), (-.16, .39, -.64, .66), (.30, .39, -.64, .66)], .27, "nose").paint((-.17, .17), (-.48, -.3), (.10, .40), "nose*1.9")
+    for x in (1, -1):
+        c.cuboid("Head", (0, -2.70, 4.56), turn(x=-4), (.20 * x - .07, -.38, -.50), (.20 * x + .07, -.2, -.30), "14,8,34")
+    for n in ("Lantern", "LanternGlow"):                    # what is left of its lamp lies behind the belt
+        c.crumb(n, (0, .3, 2.4))
+    F = facing((0, -1, .02))                                # the buckle of its belt: a moon on a plate of night
+    c.block("Body", (0, -.93, 2.34), F, .075).outline((-.12, .10), circle(.56, spin=.5), "gold").outline((-.12, .15), circle(.46, spin=.5), "night")
+    moon(c.light("BodyGlow", light, (0, -.93, 2.34), F, .075), (0, .21), .34)
+    c.lay()
+    c.twins("EarL")
+
+
+PAINT["SlumberKoala"] = lambda s: (koala_coat(s), koala_crest(s))
 
 # ---------------------------------------------------------------- BlossomSloth: moss in leaves, cherry blossoms on it
 BARE["BlossomSloth"] = {}
@@ -401,7 +464,7 @@ def static_hedgehog(a):
             stand = np.radians(np.interp(y, (-1.9, -.6, 1.2, 2.7), (60, 52, 40, 22)) * (1 - .34 * t * t))
             d = unit(o * np.sin(stand) + A([0, 1, -.10 * t * t]) * np.cos(stand) + r.normal(size=3) * .025)
             long = np.interp(y, (-1.9, -1.2, -.2, 1.2, 2.7), (.78, 1.25, 1.62, 1.55, 1.05)) * (1 - .20 * t * t) * (1.0 + .10 * (-1) ** (i + j))
-            bolt = abs(abs(t) - (.46 + .22 * (abs(((y + .3) / 1.9) % 1 - .5) * 4 - 1))) < 1.5 / n
+            bolt = False
             every.append([place(y, q) - o * .10, d, long, .175, bolt])
     for name in ("QuillFront", "QuillTop", "QuillBack", "QuillL", "QuillR"):               # sparks leave these points: the nearest needle that shines points there
         aim = A(tuple(a.b.emit[name]))
@@ -422,15 +485,9 @@ def static_hedgehog(a):
         if bolt:                                            # its point shines
             s = B.loft([ring(.70, .62), ring(1.04, .02)], [(255, 232, 60)] * 2, (True, False))
             add(a, "ManeGlow", s, skin=False)
-    for p, d, long, w, bolt, *_ in every:
-        needle(p, d, long, w, bolt)
+    add(a, "ManeGlow", B.loft([A([(0, .5, z), (.02, .5, z), (0, .52, z)]) for z in (2.0, 2.02)], [(255, 232, 60)] * 2), skin=False)       # its quills are laid on the finished body: hedgehog_quills()
     a.move("HeadGlow", by=f.R @ A(0, .6, -.1), size=.3)     # the line of light under the carved eye lies in the skull now
-    n, T = "Head", U.T.tree(a, ["Head"])
-    for i, (y, m, half, stand, long) in enumerate(((-.42, 5, .30, 52, .55), (-.20, 6, .42, 48, .68), (.02, 7, .52, 44, .80), (.24, 7, .56, 40, .90))):         # the needles begin over the brow
-        for v in np.linspace(-half, half, m):
-            c = T.ray_cast(U.Vector(f.at((v, y, 2.0))), U.Vector(f.R @ A(0, 0, -1)))[0]
-            if c is not None:
-                needle(A(tuple(c)) - f.R @ A(0, 0, .10), f.R @ unit(unit(A(v * 1.1, 0, 1)) * np.sin(np.radians(stand)) + A(0, 1, 0) * np.cos(np.radians(stand))), long * f.k * .9, .15, False)
+    n = "Head"
     for s in (1, -1):                                       # small round ears before the needles
         R = f.R @ np.diag((s, 1.0, 1.0)) @ V.turn(4, 18, -16)
         add(a, n, disc(f.at((.60 * s, -.16, .60)), R, .25 * f.k, .06 * f.k, ((104, 84, 206), (78, 60, 170), (52, 40, 120)), (255, 176, 168), n=24, bumps=0, high=0))
@@ -453,7 +510,38 @@ def hedgehog_coat(s):
     s.ground("Body|Leg..|Shin..|Head|Jaw", lambda q, d: ramp((q[:, 2] - .2) / 2.4, (246, 204, 158), (255, 238, 204)), only=lambda c: (c[:, 0] > 1.05 * c[:, 2]) & (c[:, 0] < 1.55 * c[:, 2]) & (c[:, 1] > .80 * c[:, 0]))
 
 
-PAINT["StaticHedgehog"] = hedgehog_coat
+def hedgehog_quills(s):
+    """four rows of broad stepped blades that overlap like roof tiles from the brow to the tail; the third row is gold with a core of light, one band from side to side"""
+    c = _crest.Crest(s.parts, s.o.PID, fresh="ManeGlow", night=(58, 42, 142), violet=(122, 98, 238), pale=(146, 124, 252), gilt=(240, 152, 18), gold=(255, 190, 34))
+    size = lambda y: [float(np.interp(y, YS, q)) for q in (WIDE, HIGH, ZS)]                                     # noqa: E731
+    for row, (y, n, half, long, wide, lift) in enumerate(((-1.55, 7, 74, 1.90, .80, .66), (-.70, 8, 96, 2.25, .94, .56), (.25, 9, 104, 2.25, .96, .46), (1.15, 8, 96, 1.95, .94, .38), (1.95, 7, 88, 1.45, .80, .30))):
+        w, h, z = size(y)
+        for j, g in enumerate(np.radians(np.linspace(-half, half, n) + 0)):
+            out = unit(A([np.sin(g) / w, 0, np.cos(g) / h]))
+            p = A([w * 1.02 * np.sin(g), y, z + h * 1.02 * np.cos(g)])
+            side = abs(j - (n - 1) / 2)
+            bolt = row == 2                                 # one clear band of gold from side to side
+            L = long * (1 - .10 * side / (n / 2))
+            c.tiles("Mane", [[(p, out, (.10 * np.sin(g), 1, 0))]], L, wide, lift, tones=("gilt", "gold") if bolt else ("night", "violet"), glow="ManeGlow" if bolt else None, bands=() if bolt else ((.74, 1.1, "pale"),), sink=.16, h=c.h * 1.35, thick=(1, 2, 2))
+    f = NOW["head"]                                         # they begin over the brow
+    for y, xs, long, lift in ((-.28, (-.26, .26), .95, .62), (.10, (-.46, 0, .46), 1.15, .52)):
+        rows = [[(c.hit(f.at((x, y, 0)), f.R @ A([0, 0, 1.0]), "Head"), f.R @ unit(A([x * .9, 0, 1])), f.R @ A([x * .2, 1, 0])) for x in xs]]
+        c.tiles("Head", rows, long * f.k, .46 * f.k, lift, tones=("night", "violet"), bands=((.80, 1.1, "pale"),))
+    for t, o in (("FL", 1), ("HR", -1)):                    # its broken chains: three square links of iron
+        q = A(CHAIN[t]) + A(s.o.LEGS[t][1]) * .28 + A(s.o.LEGS[t][2]) * .72
+        c.chain("Shin" + t, q, .42, .32, .10, ("132,144,178", "206,216,240"))
+    c.lay()
+
+
+CHAIN = dict(FL=((.58, .02, -.04), (.84, .02, -.34), (.92, -.22, -.62), (.86, -.66, -.66), (.70, -1.08, -.66)), HR=((-.52, 0, -.02), (-.72, .02, -.32), (-.76, .10, -.62)))
+
+
+def hedgehog_paint(s):
+    hedgehog_coat(s)
+    hedgehog_quills(s)
+
+
+PAINT["StaticHedgehog"] = hedgehog_paint
 
 # ---------------------------------------------------------------- RunetailSquirrel: flames of autumn, a white belly, a tail in one clean piece
 BARE["RunetailSquirrel"] = dict(crisp=1)
@@ -475,16 +563,6 @@ ALL["RunetailSquirrel"] = runetail_squirrel
 
 
 def squirrel_coat(s):
-    o = s.o
-    parts = dict(Tail=(0, 15), Tail2=(9, 25), Tail3=(20, 36))                                                # each part looks only along its own stretch: the tail bends back to itself
-    at = {n: about(o.LINE[a:z + 1]) for n, (a, z) in parts.items()}
-    for n, (a, z) in parts.items():
-        s.ground(n, lambda q, _: ramp((a + at[n](q)[0] * (z - a)) / 36, WINE, WINE * 1.1, RUSTY, AUTUMN, AUTUMN, AUTUMN, HONEY, HONEY), only=red)       # noqa: B023
-
-    def tip(q):                                             # a cream end with one ring of long points
-        t, g = at["Tail3"](q)
-        return (t - .62) * 3.2 + teeth(g + 9, np.pi / 3, .75)
-    s.mark("Tail3", tip, CREAM, .24, only=red)
     s.ground("Body|Neck|Leg..", lambda q, _: ramp((q[:, 2] - 1.3) / 2.2, HONEY, AUTUMN, RUSTY), only=red)
     top = lambda y: np.interp(y, (-3.0, -2.2, -1.4, -.6, .5, 1.5, 2.2), (4.0, 3.7, 3.36, 3.44, 3.62, 3.88, 3.6))        # noqa: E731
     s.mark("Body|Neck|Leg..", lambda q: q[:, 2] - top(q[:, 1]) + .30 + .20 * np.abs(q[:, 0]) + teeth(q[:, 1], .62, .42, .75), WINE, .26, only=red)
@@ -492,10 +570,43 @@ def squirrel_coat(s):
     s.mark("Body|Neck", lambda q: low(q[:, 1]) - q[:, 2] - teeth(q[:, 1] + .2, .55, .12), CREAM, .26, only=red)
 
 
-PAINT["RunetailSquirrel"] = squirrel_coat
+MINTY = (120, 255, 170)
+LEAF = ((0, .07), (.12, .20), (.30, .44), (.50, .50), (.68, .38), (.84, .20), (1, .07))
+HAIR["RunetailSquirrel"] = lambda done: _crest.bald(done, "Tail Tail2 Tail3 TailGlow Tail2Glow Tail3Glow Stones StonesGlow", Head=lambda a, z, c: z[2] > 5, HeadGlow=lambda a, z, c: z[2] > 5)
+
+
+def squirrel_crest(s):
+    """its tail is a row of plates that swell to a white tip, light in the grooves between them and broad runes on their sides; antlers of blocks with two leaves each"""
+    c = _crest.Crest(s.parts, s.o.PID, fresh="Tail Tail2 Tail3 TailGlow Tail2Glow Tail3Glow Stones StonesGlow", wine=(132, 30, 18), rusty=(206, 66, 20), autumn=(242, 112, 30), honey=(255, 168, 60), cream=(255, 244, 220),
+                     wood=(140, 78, 50), leaf=(38, 180, 96), deepleaf=(14, 104, 62), stone=(116, 126, 164), bed=(70, 16, 22))
+    fat = np.maximum(s.o.FAT * np.interp(np.arange(37), (0, 6, 24, 30, 36), (1.0, 1.0, 1.02, 1.22, 1)), .34)
+    L = _crest.Line(np.c_[s.o.LINE, fat, fat * .88], lambda u: A(0, min(1, u * 5), -max(0, 1 - u * 5)))
+    at, tones = (0, 5, 9, 12.6, 17, 21.6, 25.6, 29, 31.8, 34.2), "wine 164,42,20 rusty 224,84,24 autumn autumn honey cream cream".split()
+    for i, (a, z) in enumerate(zip(at, at[1:])):
+        n = "Tail" + ("" if z < 13 else "2" if z < 22 else "3")
+        (o, R, w, t), (o1, R1, w1, t1) = L.at(a / 36), L.at(z / 36)
+        rune = [dict(on=q, wide=.32, long=.62, ends=2, tone=tones[i], glow=(n + "Glow", MINTY), border="bed") for q in {2: ("sides",), 4: ("below",), 6: ("sides",)}.get(i, ())]
+        c.ring(n, (o, R, w * .94, t * .94), (o1, R1, w1 * 1.08, t1 * 1.08), tones[i], core=(n + "Glow", MINTY) if i not in (1, 8) else "bed", edge=None, dull=.80, shine=.14, band=rune)
+    o, R, w, t = L.at(34.2 / 36)
+    c.fang("Tail3", o, np.stack([R[:, 0], R[:, 2], -R[:, 1]], 1), .95, (2 * w, 2 * t), lean=0, bend=-4, tones=("cream",), steps=((.46, .84), (.34, .58), (.20, .32)))
+    for x in (1, -1):                                       # antlers: a stem in four steps, a twig, two broad leaves
+        c.horn("Head", _crest.Line([(.62 * x, -2.42, 4.20, .19), (.80 * x, -2.30, 5.2, .17), (1.12 * x, -2.05, 6.2, .15), (1.62 * x, -2.05, 7.2, .12)], (0, 1, 0)), 5, ("wood*.8", "wood*1.15"), .3)
+        c.horn("Head", _crest.Line([(1.00 * x, -2.12, 5.85, .12), (1.45 * x, -2.00, 6.15, .11), (1.80 * x, -1.95, 6.35, .10)], (0, 1, 0)), 2, ("wood", "wood*1.1"), .2)
+        for q, d, l_, w in (((1.62, -2.05, 7.25), (.35, .0, 1), 1.45, 1.0), ((1.85, -1.95, 6.35), (.9, .1, .35), 1.15, .84)):
+            q, d = A(q) * (x, 1, 1), unit(A(d) * (x, 1, 1))
+            leaf = lambda k, a=0.0, z=1.0: [(a + (z - a) * u, y * w * k * e) for e, U in ((1, LEAF), (-1, LEAF[::-1])) for u, y in U]      # noqa: E731, B023
+            c.drape("Head", [q - d * .12, q + d * l_ * .5 + (0, -.05, 0), q + d * l_], (0, -1, .12), [(1.1, leaf(1), "deepleaf"), (1.9, leaf(.66, .06, .90), "leaf"), (2.6, leaf(.20, .12, .72), "HeadGlow")])
+    for q, k in (((2.75, 2.3, 6.3), 1.0), ((-2.6, 3.7, 5.2), .9)):          # two rune stones are left
+        c.cuboid("Stones", q, turn(z=20), A(-.26, -.22, -.55) * k, A(.26, .22, .40) * k, "stone")
+        c.cuboid("Stones", q, turn(z=20), A(-.17, -.14, -.78) * k, A(.17, .14, .66) * k, "stone*1.15")
+        c.cuboid("StonesGlow", q, turn(z=20), A(-.31, -.27, -.13) * k, A(.31, .27, .05) * k, "fire", MINTY)
+    c.lay()
+
+
+PAINT["RunetailSquirrel"] = lambda s: (squirrel_coat(s), squirrel_crest(s))
 
 # ---------------------------------------------------------------- TidepoolPlatypus: waves
-BARE["TidepoolPlatypus"] = dict(crisp=1, cubes=dict(keep="Jaw", stay={"Head": lambda lo, hi: lo[1] < -3.75}))         # its bill is horn
+BARE["TidepoolPlatypus"] = dict(crisp=1)
 ABYSS, TIDE, SURF, SAND = A(10, 66, 156), A(26, 138, 226), A(126, 216, 252), A(255, 240, 206)
 blue = lambda c: c[:, 2] > 1.25 * c[:, 0]                                                                        # noqa: E731
 
@@ -506,10 +617,6 @@ SHANKS = dict(FL=((1.55, -1.15, 1.62), (1.55, -1.85, .82)), FR=((-1.55, -.70, 1.
 def tidepool_platypus(a):
     U = fur()
     NOW["head"] = a.b.head
-    n = 14                                                  # the water of the tide pool shines
-    g = 2 * np.pi * np.arange(n) / n
-    top, low = [(.86 * np.sin(q), .30 + 1.02 * np.cos(q), 4.10) for q in g], [(.80 * np.sin(q), .30 + .96 * np.cos(q), 3.92) for q in g]
-    U.add(a, "BodyGlow", V.sheet([low, top], np.tile(A(255, 236, 130), (2, n, 1)), False))
     for tag, (k, w) in SHANKS.items():                      # cuffs that follow the leg: the old ones had been square trays
         k, w = A(k), A(w)
         U.newcuffs(a, "Shin" + tag, [k, w, w * 1.3 - k * .3], .34, .66, (26, 62, 158), (246, 194, 66), keep=(80, 44, 20) if tag[0] == "F" else (), on=["Shin" + tag, "Leg" + tag], most=.9, up=(0, -.6, 1), out=.11)
@@ -536,7 +643,48 @@ def platypus_coat(s):
     s.mark("Body", lambda q: 2.12 + .10 * np.abs(q[:, 1]) - q[:, 2] - .16 * np.abs(np.sin(q[:, 1] * 3.2)), SAND, .28, only=blue)
 
 
-PAINT["TidepoolPlatypus"] = platypus_coat
+HAIR["TidepoolPlatypus"] = lambda done: _crest.bald(done, "BodyGlow PoolGlow Tail2 Tail2Glow", Head=lambda a, z, c: c[0] > 200 and a[1] < -3.8 or z[1] < -3.4 and c[0] < 60 or a[1] < -4.8, Body=lambda a, z, c: a[2] > 3.3 or c[0] > 200)
+
+
+def platypus_crest(s):
+    """a pool of blocks with water of light and one coral, a bill of plates, a tail of golden bands"""
+    c = _crest.Crest(s.parts, s.o.PID, fresh="BodyGlow PoolGlow Tail2 Tail2Glow", gold=(255, 172, 44), amber=(232, 118, 26), bill=(255, 164, 50), ridge=(240, 104, 28), stone=(132, 146, 186), slate=(100, 112, 156), coral=(250, 92, 92), bed=(16, 34, 92), pale=(255, 238, 206), sand=(255, 226, 170))
+    water = (255, 236, 130)
+    b = c.light("BodyGlow", water, (0, .30, 0), FLAT, .16)
+    b.outline((3.7, 4.22), circle(1.12, ry=1.28, spin=.5), "light")
+    for i, (g, r, hi) in enumerate(((-90, .50, 4.50), (-50, .36, 4.42), (-12, .50, 4.92), (30, .40, 4.52), (70, .50, 4.80), (112, .40, 4.50), (150, .50, 5.10), (194, .40, 4.56), (232, .44, 4.66))):
+        q, T = A(np.cos(np.radians(g)) * 1.14, .30 + np.sin(np.radians(g)) * 1.30, 0), turn(z=g + 90 + (7 if i % 2 else -7))
+        c.cuboid("Body", q, T, (-r * 1.15, -.34, 3.6), (r * 1.15, .30, hi - .40), "slate" if i % 2 else "stone*.92")
+        c.cuboid("Body", q, T, (-r * .8, -.24, 3.7), (r * .8, .22, hi - .2), "stone" if i % 2 else "stone*1.12")
+    # one coral
+    c.horn("Body", _crest.Line([(.66, .86, 4.1, .17), (.74, .90, 4.85, .15), (.94, .94, 5.55, .12)], (0, 1, 0)), 4, ("coral*.8", "coral*1.15"), .18)
+    c.horn("Body", _crest.Line([(.74, .90, 4.80, .11), (.36, .90, 5.10, .10), (.26, .88, 5.45, .09)], (0, 1, 0)), 3, ("coral", "coral*1.15"), .14)
+    c.light("PoolGlow", water, (-.30, -.05, 5.36), facing((.35, -1, 0)), .10).outline((-.15, .15), star(.58, .50, 5), "light")            # one star hovers over it
+    # the bill: a broad flat mass in few steps, a ridge down its middle
+    T = turn(x=3)
+    b = c.block("Head", (0, -3.05, 3.06), T, .12)
+    b.slab([(-2.62, .84, -.44, -.22), (-2.36, 1.14, -.44, -.12), (-1.95, 1.34, -.44, -.04), (-1.2, 1.28, -.44, .02), (-.72, 1.02, -.42, .08), (-.55, .40, -.40, .20), (.1, .34, -.40, .42)], .24, "bill")
+    b.slab([(-2.68, .92, -.58, -.36), (-2.0, 1.46, -.58, -.36), (-1.2, 1.40, -.58, -.36), (-.6, 1.06, -.56, -.34)], .24, "pale")
+    b.slab([(-1.80, .20, -.1, .14), (-.9, .22, -.1, .24), (-.4, .24, 0, .40), (.35, .24, .2, .66)], .01, "ridge")
+    for x in (1, -1):
+        c.cuboid("Head", (0, -3.05, 3.06), T, (.46 * x - .15, -1.74, -.1), (.46 * x + .15, -1.42, .10), "45,22,30")
+    # the tail: a sheet that bends forward, golden bands across it, light between them
+    L = [(0, 4.55, 4.05), (0, 4.75, 5.1), (0, 4.35, 6.25), (0, 3.55, 7.32), (0, 3.1, 7.73)]
+    half = lambda u: np.interp(u, (0, .16, .42, .68, .86, .95, 1), (.46, .86, 1.42, 1.50, 1.18, .80, .40))                # noqa: E731
+    u = np.linspace(0, 1, 25)
+    edge = [(a, half(a) + (.26 if int(a * 9.99) % 2 and a > .15 else 0)) for a in u]
+    out = lambda e, k=1.0, less=0.0: [(a, (w - less) * k) for a, w in e] + [(a, -(w - less) * k) for a, w in e[::-1]]        # noqa: E731
+    base = [(a, half(a)) for a in np.linspace(.02, .97, 25)]
+    bands = []
+    for i, (a, z) in enumerate(((.05, .19), (.225, .385), (.42, .58), (.615, .765), (.80, .93))):
+        w0, w1 = half(a) - .16, half(z) - .16
+        for y0, y1 in ((.05, 1.0), (-1.0, -.05)):
+            bands.append((4.0, [(a, w0 * y0), (a + .03, w0 * y1), (z, w1 * y1), (z - .03, w1 * y0)] if y0 > 0 else [(a + .03, w0 * y0), (a, w0 * y1), (z - .03, w1 * y1), (z, w1 * y0)], "gold" if i % 2 else "amber*1.12"))
+    c.drape("Tail2", L, (0, 1, .2), [(1.6, out(edge), "amber"), (2.0, out(base), "bed"), *bands, (2.8, out(base, 1, .12), "Tail2Glow")], h=.115)
+    c.lay()
+
+
+PAINT["TidepoolPlatypus"] = lambda s: (platypus_coat(s), platypus_crest(s))
 
 # ---------------------------------------------------------------- MoonRabbit: the moon as it grows
 BARE["MoonRabbit"] = {}
@@ -544,19 +692,7 @@ SNOW, PEARL, DUSK, INK = A(250, 252, 255), A(214, 224, 252), A(140, 160, 236), A
 
 
 def moon_rabbit(a):
-    U = fur()
     NOW["head"] = a.b.head
-    for tag, x in (("L", 1), ("R", -1)):
-        a.drop("Arm" + tag)                                 # new shoulders in one piece of work
-        U.pauldron(a, "Arm" + tag, (1.52 * x, -.10, 4.72), (x, 0, -.10), (.98, 1.14, 1.02), U.STEEL, U.GILT, studs=3)
-    a.drop("Body", (-1.2, -1.2, 5.0), (1.2, -.2, 5.3))
-    legs = ["Body", "LegL", "LegR"]
-    for lo, hi in (((.6, -1.6, 2), (1.5, -.7, 3.2)), ((-1.5, -1.6, 2), (-.6, -.7, 3.2)), ((1.5, -.4, 2), (2, .6, 3.2)), ((-2, -.4, 2), (-1.5, .6, 3.2)), ((.4, .7, 2), (1.2, 1.4, 3.2)), ((-1.4, .7, 2), (-.5, 1.6, 3.2))):
-        U.T.wrap(a, "Body", lo, hi, on=legs, gap=.04)
-    for tag in "LR":                                        # the greaves follow the shin
-        U.T.wrap(a, "Shin" + tag, (-3, -3, .72), (3, 3, 3), out=(0, -.86, -.50), down=(0, .50, -.86), on=["Shin" + tag], gap=.03)
-    empty(a, "Tail")
-    add(a, "Tail", scut((0, 1.22, 3.30), .52, (DUSK, PEARL, SNOW, (255, 255, 255)), (0, 1, .55)))
 
 
 ALL["MoonRabbit"] = moon_rabbit
@@ -571,7 +707,74 @@ def moon_coat(s):
     s.mark("Fore.", lambda q: q[:, 1] + .10 - scallops(q[:, 2], .4, .12), DUSK, .24, only=pale)
 
 
-PAINT["MoonRabbit"] = moon_coat
+HAIR["MoonRabbit"] = lambda done: _crest.bald(done, "BodyGlow ForeRGlow EarL EarR EarLGlow Scarf Tail", Body=lambda a, z, c: dull(c), ShinL=lambda a, z, c: c[2] < c[0], ShinR=lambda a, z, c: c[2] < c[0], ArmL=lambda a, z, c: dull(c),
+                                       ArmR=lambda a, z, c: dull(c), ForeL=lambda a, z, c: c[2] < c[0] or c[2] > 150 and c[0] < 100, ForeR=lambda a, z, c: dull(c), Head=lambda a, z, c: z[2] > 7)
+
+
+def rabbit_crest(s):
+    """ears straight and thick, armour of plates with golden edges, a hammer of plates with a moon of light"""
+    c = _crest.Crest(s.parts, s.o.PID, fresh="BodyGlow ForeRGlow EarL EarR EarLGlow Scarf Tail", h=.10, blue=(44, 88, 220), deepblue=(26, 48, 150), sky=(96, 160, 250), gold=(255, 190, 62), snow=(250, 252, 255), pearl=(206, 218, 250), bed=(18, 26, 84), steel=(150, 176, 232))
+    light = (255, 224, 100)
+    P = lambda k, w=1.0: [(0, y * w) for y in ()] or [(y * w, z) for y, z in ((-.30, 0), (.30, 0), (.46, .9), (.52, 1.9), (.42, 2.8), (.22, 3.45), (.10, 3.78 * k), (-.10, 3.78 * k), (-.22, 3.45), (-.42, 2.8), (-.52, 1.9), (-.46, .9))]      # noqa: E731
+    for x, n, k, d in ((1, "EarL", 1.0, (.20, .06, 1)), (-1, "EarR", .93, (-.20, .34, 1))):
+        R = turn(z=-10 * x) @ facing((0, -1, 0))
+        z = unit(A(d))
+        R = np.stack([unit(R[:, 0] - z * (R[:, 0] @ z)), np.cross(z, unit(R[:, 0] - z * (R[:, 0] @ z))), z], 1)
+        b = c.block(n, (.46 * x, -.52, 6.42), R, .11)
+        b.outline((-.26, .02), P(k), "snow").outline((-.12, .14), P(k, 1.12), "gold").outline((-.26, .02), P(k, .9), "snow")
+        b.outline((0, .24), [(y * .72, .30 + q * .86) for y, q in P(k)], "blue").outline((0, .34), [(y * .30, .75 + q * .62) for y, q in P(k)], "sky")
+    T = turn(x=20)                                          # the helmet: three plates and a golden ridge
+    o = A(0, -1.20, 6.52)
+    c.cuboid("Head", o, T, (-.86, -.62, -.12), (.86, .66, .20), "blue")
+    c.cuboid("Head", o, T, (-.62, -.50, .10), (.62, .56, .36), "blue*1.16")
+    c.cuboid("Head", o, T, (-.90, -.70, -.06), (.90, -.56, .12), "gold")
+    c.cuboid("Head", o, T, (-.12, -.86, -.06), (.12, .60, .54), "gold")
+    c.cuboid("Head", o, T, (-.13, -.10, .5), (.13, .76, .76), "gold*1.1")
+    # the breast, two plates below it, the belt, four hanging plates
+    F = facing((0, -1, .10))
+    b = c.block("Body", (0, -1.02, 4.32), F, .10)
+    b.outline((-.2, .16), [(-.62, .78), (.62, .78), (.98, .44), (.98, -.12), (.56, -.62), (-.56, -.62), (-.98, -.12), (-.98, .44)], "gold").outline((-.2, .28), [(-.54, .66), (.54, .66), (.84, .38), (.84, -.08), (.48, -.50), (-.48, -.50), (-.84, -.08), (-.84, .38)], "blue")
+    moon(c.light("BodyGlow", light, (0, -1.02, 4.34), F, .075), (0, .37), .42)
+    for z, w in ((3.56, .82), (3.30, .90)):
+        c.cuboid("Body", (0, -.90, z), F, (-.2, -w, -.13), (.16, w, .12), "deepblue" if z > 3.4 else "blue")
+    c.cuboid("Body", (0, .08, 3.06), np.eye(3), (-1.12, -1.10, -.13), (1.12, .98, .13), "gold")
+    c.cuboid("Body", (0, -1.10, 3.06), F, (-.1, -.24, -.24), (.16, .24, .24), "gold*1.1")
+    for o_, out, w, l_ in (((.86, -1.34, 2.50), (.30, -1, .30), .78, 1.10), ((-.80, -1.02, 2.50), (-.25, -1, .12), .78, 1.10), ((1.78, .10, 2.55), (1, 0, .16), .84, 1.10), ((-1.72, .10, 2.55), (-1, 0, .16), .84, 1.10), ((.62, 1.06, 2.55), (.1, 1, .1), .72, 1.0), ((-.66, 1.10, 2.55), (-.1, 1, .1), .72, 1.0)):
+        c.shield("Body", o_, out, w, l_)
+    for x, n, y in ((1, "ShinL", -1.50), (-1, "ShinR", -.84)):
+        c.shield(n, (1.10 * x, y, 1.42), (0, -1, -.42), .74, 1.20)
+    for x, n in ((1, "ArmL"), (-1, "ArmR")):
+        pauldron(c, n, x, (1.46 * x, -.10, 4.62), 1.14, .92, .78, h=.10)
+    a, z = A(2.42, .16, 3.92), A(2.04, -1.02, 3.84)
+    L = _crest.Line([(*a, .74), (*(a * .5 + z * .5), .72), (*z, .64)])
+    c.rings("ForeL", L, (0, .16, .84, 1), lambda i: "gold" if i != 1 else "blue", core=None, gap=0, edge=None, dull=.86, shine=.1)
+    a, z = A(-2.56, .10, 4.05), A(-3.00, -.55, 2.9)
+    L = _crest.Line([(*a, .80), (*z, .70)])
+    c.rings("ForeR", L, (0, .16, .78, 1), lambda i: "gold" if i != 1 else "blue", core=None, gap=0, edge=None, dull=.86, shine=.1)
+    # the hammer: a drum of plates
+    d, o = unit(A(1.10, -3.22, .53)), A(-3.32, -1.12, 1.88)
+    R = np.stack([*(lambda x: (x, d, np.cross(x, d)))(unit(np.cross(d, UP)))], 1)
+    st = [(o + d * t, R, r, r) for t, r in ((-1.62, 1.16), (-1.30, 1.34), (-.80, 1.34), (.80, 1.24), (1.30, 1.34), (1.62, 1.34))]
+    st = [(o + d * t, R, r, r) for t, r in ((-1.60, 1.22), (-.98, 1.36), (.98, 1.20), (1.60, 1.40))]
+    c.ring("ForeR", st[0], st[1], "gold", core=None, gap=0, edge=None, rc=.9)
+    c.ring("ForeR", st[1][:2] + (1.18, 1.18), st[2][:2] + (1.18, 1.18), "blue", core=None, gap=0, edge=None, rc=.9, dull=.9, shine=.05)
+    c.ring("ForeR", st[2][:2] + (1.32, 1.32), st[3], "gold", core=None, gap=0, edge=None, rc=.9)
+    for t in (-.52, .52):
+        c.ring("ForeR", (o + d * (t - .13), R, 1.27, 1.27), (o + d * (t + .13), R, 1.27, 1.27), "sky", core=None, gap=0, edge=None, rc=.9, dull=1)
+    for e, t in ((1, 1.60), (-1, -1.60)):
+        F = facing(d * e)
+        c.block("ForeR", o + d * t, F, .12).outline((-.1, .12), circle(1.02, n=8, spin=.5), "deepblue")
+        moon(c.light("ForeRGlow", light, o + d * t, F, .12), (0, .24), .84, turn_=70)
+    # a scarf in one band, the scut
+    up = [(.2, 0, 1), (.4, -.2, .8), (.5, 0, .8), (.3, .1, .9)]
+    band = [(0, -.36), (0, .36), (.86, .42), (.93, .24), (.86, 0), (1, -.2), (.98, -.46)]
+    c.drape("Scarf", [(-.05, .70, 5.30), (.25, 1.5, 5.45), (.85, 2.35, 5.0), (1.50, 3.15, 5.25)], up, [(1, band, "blue")], [([(-1, .26), (2, .26), (2, 1), (-1, 1)], "gold"), ([(-1, -1), (2, -1), (2, -.28), (-1, -.28)], "gold")], h=.12)
+    c.cuboid("Scarf", (-.05, .74, 5.28), turn(x=20), (-.28, -.18, -.3), (.28, .2, .3), "gold")
+    ball(c, "Tail", (0, 1.20, 3.32), .54, "snow", h=.12)
+    c.lay()
+
+
+PAINT["MoonRabbit"] = lambda s: (moon_coat(s), rabbit_crest(s))
 
 # ---------------------------------------------------------------- WindBunny: gusts of wind
 BARE["WindBunny"] = {}
@@ -584,8 +787,6 @@ def wind_bunny(a):
         e, w = A(e), A(w)
         for u0, u1 in ((.14, .38), (.42, .66)):
             fur().newcuffs(a, "Shin" + tag, [e, w, w * 1.3 - e * .3], u0, u1, (236, 246, 252), (255, 132, 186), keep=(), on=["Shin" + tag, "Leg" + tag], most=.7, up=(0, 0, 1), out=.10)
-    empty(a, "Tail")
-    add(a, "Tail", scut((0, 1.98, 2.36), .56, ((150, 214, 216), (214, 246, 244), FROST, (255, 255, 255)), (0, 1, .62)))
 
 
 ALL["WindBunny"] = wind_bunny
@@ -606,7 +807,37 @@ def wind_coat(s):
     s.mark("Body", lambda q: np.abs(q[:, 0]) - np.interp(q[:, 2], (1.9, 2.6, 3.4, 4.1), (.10, .52, .74, .60)) + teeth(q[:, 2] + .3 * np.abs(q[:, 0]), .46, .20, .3), MINT, .20, only=snow)       # a pointed bib, not a white door
 
 
-PAINT["WindBunny"] = wind_coat
+HAIR["WindBunny"] = lambda done: _crest.bald(done, "HeadGlow EarL EarR Scarf Tail", Head=lambda a, z, c: z[2] > 5.5, Body=lambda a, z, c: c[1] < 160 and a[2] > 3.5)
+
+
+def bunny_crest(s):
+    """one clear pair of horns with tips of light, ears of plates, one thick scarf that blows back"""
+    c = _crest.Crest(s.parts, s.o.PID, fresh="HeadGlow EarL EarR Scarf Tail", h=.10, storm=(16, 84, 132), deepstorm=(12, 54, 96), mint=(56, 214, 184), foam=(166, 250, 224), pink=(236, 40, 116), rose=(255, 132, 180), snow=(240, 252, 252), gold=(255, 190, 62), blush=(255, 150, 196))
+    glow = ("HeadGlow", (255, 128, 190))
+    for x in (1, -1):
+        L = _crest.Line([(.42 * x, -1.75, 5.05, .33), (.82 * x, -1.70, 5.70, .30), (1.42 * x, -1.62, 6.28, .26), (1.98 * x, -1.72, 6.75, .20)], (0, -1, .3))
+        c.horn("Head", L, 6, lambda i: "deepstorm" if i < 2 else "storm" if i < 5 else "storm*1.3", .05, core=None)
+        o, R, w, t = L.at(1)
+        F = np.stack([R[:, 0], R[:, 2], -R[:, 1]], 1)
+        F = frame(F[:, 2] * -1 if F[2, 2] < 0 else F[:, 2], (0, 1, 0))
+        c.tine("Head", glow, o - F[:, 2] * .1, F, 1.33, .44, ("storm*1.2", "storm*1.3", "storm*1.4"), 24, .20)
+        c.tine("Head", glow, (.86 * x, -1.85, 5.75), frame((.30 * x, -.62, 1), (0, 1, 0)), 1.10, .36, ("storm", "storm*1.15", "storm*1.3"), -10, .36)
+    E = _crest.Line([(.42, -1.35, 5.10, .34, .17), (1.02, -.62, 5.62, .60, .20), (1.72, .35, 5.98, .68, .19), (2.42, 1.35, 6.08, .54, .17), (2.9, 2.0, 6.0, .30, .14)], (.55, -.35, .75))
+    c.rings("EarL", E, (0, .27, .56, .82, 1), lambda i: ("mint*.88", "mint", "mint*1.04", "storm")[i], core="deepstorm", edge=None, h=.09, rc=.3, dull=.80, shine=.14, band=lambda i: dict(on="above", wide=.46, tone="foam", border="foam*.86", long=1.4) if i < 3 else ())
+    # the scarf: a ring of plates round its neck, a knot, one band
+    o, n = A(0, -1.06, 4.22), unit(A(0, -.50, .866))
+    R = V.along(o, o + n)
+    c.ring("Body", (o - n * .26, R, 1.10, 1.08), (o + n * .26, R, 1.06, 1.04), "pink", core=None, gap=0, edge="rose", rc=.42, dull=.86, shine=.05)
+    c.cuboid("Body", (0, -2.10, 3.72), turn(x=30), (-.26, -.16, -.26), (.26, .1, .26), "gold")
+    c.cuboid("Scarf", (.52, -.02, 4.72), turn(x=30, z=-20), (-.30, -.22, -.26), (.30, .22, .26), "pink*1.1")
+    band = [(0, -.34), (0, .34), (.2, .44), (.88, .52), (.95, .30), (.88, .04), (1, -.16), (.97, -.52), (.2, -.44)]
+    c.drape("Scarf", [(.55, .10, 4.75), (.95, 1.0, 5.05), (1.50, 1.95, 4.72), (2.00, 2.85, 5.05)], [(.8, -.2, .6), (.7, -.3, .7), (.8, 0, .6), (.7, -.2, .7)], [(1.2, band, "pink")], [([(.80, -2), (2, -2), (2, 2), (.80, 2)], "rose"), ([(.70, -2), (.75, -2), (.75, 2), (.70, 2)], "rose")], h=.13)
+    ball(c, "Tail", (0, 1.98, 2.36), .58, "snow", h=.13)
+    c.lay()
+    c.twins("EarL")
+
+
+PAINT["WindBunny"] = lambda s: (wind_coat(s), bunny_crest(s))
 
 # ---------------------------------------------------------------- StarHamster: an orange coat with stars of cream
 BARE["StarHamster"] = {}
@@ -672,7 +903,69 @@ def roo_coat(s):
     s.mark("Body|Neck", lambda q: .60 - np.abs(q[:, 0]) + teeth(q[:, 2], .52, .20, .3) - np.where(q[:, 1] < mid(q[:, 2]) - .35, 0, 9), CREAM, .26, only=teal)
 
 
-PAINT["StarhopKangaroo"] = roo_coat
+glove = lambda a, z, c: c[2] < .65 * c[0] or c[1] < .7 * c[0]  # noqa: E731
+armour = lambda a, z, c: c[2] < .75 * c[0] or c[1] < .8 * c[0]  # noqa: E731
+HAIR["StarhopKangaroo"] = lambda done: _crest.bald(done, "ForeLGlow ForeRGlow Tail Tail2 Tail2Glow Stars StarsGlow EarL EarR LegLGlow LegRGlow HeadGlow BodyGlow",
+                                                               Head=lambda a, z, c: z[1] - a[1] < 2 and (a[2] > 8.9 or abs(a[0] + z[0]) > 2.6) and c[1] < .8 * c[0] or c[2] > 1.7 * c[0] and a[2] > 8.9, Body=lambda a, z, c: z[1] < -.3 and c[1] < .85 * c[0] and c[2] < 80,
+                                                               ForeL=glove, ForeR=glove, LegL=lambda a, z, c: c[0] > 150, LegR=lambda a, z, c: c[0] > 150, ArmL=armour, ArmR=armour)
+
+
+def kangaroo_crest(s):
+    """gloves of blocks with one star, flames that stream back from them; a tail of plates with one calm ball"""
+    c = _crest.Crest(s.parts, s.o.PID, fresh="ForeLGlow ForeRGlow Tail Tail2 Tail2Glow Stars StarsGlow EarL EarR LegLGlow LegRGlow HeadGlow BodyGlow", h=.12, purple=(122, 80, 214), deep=(62, 38, 132), gold=(255, 186, 60), cream=(255, 226, 160), teal=(60, 210, 206), deepteal=(24, 130, 160), rose=(255, 120, 160), edge=(240, 96, 30), fire=(255, 160, 40), root=(255, 226, 110), armour=(62, 38, 132))
+    light = (255, 222, 104)
+    for part, x, elbow, o in (("ForeL", 1, (2.75, -1.15, 5.55), (3.27, -3.72, 6.06)), ("ForeR", -1, (-3.05, -.25, 5.80), (-3.50, -2.95, 6.10))):
+        d, o = unit(A(o) - elbow), A(o)
+        F = facing(d)
+        y, z = F[:, 1], F[:, 2]
+        R = np.stack([-y, d, z], 1)
+        b = c.block(part, o, R, .15)
+        b.slab([(-.90, .70, -.66, .68), (-.72, .90, -.84, .86), (-.45, 1.02, -.96, .98), (.45, 1.02, -.96, .98), (.75, .88, -.82, .84), (.95, .70, -.64, .66)], .46, "purple")
+        b.box((-.80, .80), (.30, 1.05), (.16, .86), 0, "purple*1.16")           # the knuckles
+        b.box((-.42 * x - .30, -.42 * x + .30), (-.2, 1.10), (-1.05, -.55), 0, "purple*1.1")
+        c.cuboid(part, o, R, (-.80, -1.22, -.78), (.80, -.88, .80), "gold")
+        q = o + d * .92
+        c.block(part, q, F, .10).outline((-.1, .22), star(.80), "deep")
+        c.light(part + "Glow", light, q, F, .10).outline((0, .32), star(.62), "light")
+        for e, u, l_, w in ((.10, 1, 2.5, 1.25), (.78, .62, 2.1, 1.10), (-.78, .62, 2.1, 1.10)):       # tongues round the glove, blown back
+            out = unit(y * e + z * u)
+            up = unit(out * .55 - d * .16 + A(0, 0, .85))
+            back = unit(-d - up * (-d @ up))
+            c.tongue(part, part + "Glow", o + out * .74 - d * .35, np.stack([np.cross(back, up), back, up], 1), l_, w, .42, lick=0)
+    for x, n in ((1, "ArmL"), (-1, "ArmR")):
+        pauldron(c, n, x, (1.80 * x, -.18, 6.72), 1.12, .98, .84, tones=("purple", "gold"), h=.12)
+        q, out = A(1.66 * x, -1.58 if x > 0 else -1.28, 2.62), A(.12 * x, -1, .42)          # one plate on each knee, a light in it
+        c.shield(n.replace("Arm", "Leg"), q, out, 1.50, .98, tones=("gold", "purple"), h=.11, low=.30)
+        c.cuboid(n.replace("Arm", "Leg") + "Glow", q, facing(out), (.1, -.19, -.15), (.40, .19, .19), "fire", light)
+    L = _crest.Line(np.c_[s.o.TAIL, s.o.THICK * .98])
+    at = (0, 1.3, 2.7, 4.1, 5.6, 7.2, 8.8, 10.4, 12)
+    for i, (a, z) in enumerate(zip(at, at[1:])):
+        c.rings("Tail" if z < 5.7 else "Tail2", L, (a / 12, z / 12), "cream" if i % 2 else "purple", core="deep", edge=None, dull=.84, shine=.10)
+    o = A(0, 7.55, 2.45)
+    d = unit(A(0, .62, .78))
+    ball(c, "Tail2", o, .66, "purple", frame(d, (0, 1, 0)), .13)
+    T = frame(d, (0, 1, 0))
+    c.block("Tail2", o, T, .13).slab([(-.76, .60, -.16, .16), (-.60, .76, -.16, .16), (.60, .76, -.16, .16), (.76, .60, -.16, .16)], .01, "gold")
+    c.cuboid("Tail2", o, T, (-.30, -.30, .5), (.30, .30, .86), "gold")
+    c.cuboid("Tail2Glow", o, T, (-.19, -.19, .8), (.19, .19, 1.06), "fire", light)
+    T, o = turn(x=-24), A(0, -1.62, 9.30)                    # a band over its brow, a plate on each cheek, one star
+    c.cuboid("Head", o, T, (-1.21, -.20, -.27), (1.21, .34, .31), "gold")
+    c.cuboid("Head", o, T, (-1.27, -.28, -.17), (1.27, .26, .20), "purple")
+    for x in (1, -1):
+        c.shield("Head", (1.30 * x, -1.20, 8.62), (x, -.1, 0), .92, 1.26, tones=("gold", "purple"), h=.10)
+    for part, q, out, r in (("Head", (0, -2.30, 9.74), (0, -1, .42), .56), ("Body", (0, -.92, 3.50), (0, -1, -.1), .52)):
+        F = facing(out)
+        c.block(part, q, F, .09).outline((-.2, .12), star(r * 1.3), "gold")
+        c.light(part + "Glow", light, q, F, .09).outline((0, .22), star(r * .72), "light")
+    R = turn(y=14) @ turn(z=8) @ facing((0, -1, 0))
+    P = [(-.24, 0), (.24, 0), (.40, .8), (.44, 1.5), (.30, 2.2), (.12, 2.72), (-.12, 2.72), (-.30, 2.2), (-.44, 1.5), (-.40, .8)]
+    b = c.block("EarL", (.56, -1.05, 9.32), R, .115).outline((-.22, .08), P, "teal").outline((-.12, .16), P, "teal*.84")
+    b.outline((0, .24), [(y * .66, .34 + z * .78) for y, z in P], "rose")
+    c.lay()
+    c.twins("EarL")
+
+
+PAINT["StarhopKangaroo"] = lambda s: (roo_coat(s), kangaroo_crest(s))
 
 # ---------------------------------------------------------------- DewdropCapybara: the dew runs down its back
 BARE["DewdropCapybara"] = {}
@@ -735,7 +1028,54 @@ def beaver_coat(s):
     s.mark("Body", lambda q: np.minimum(np.hypot(q[:, 0] / 1.02, (q[:, 2] - 2.55) / 1.25) - 1.06, np.minimum(-q[:, 1], q[:, 2] - 1.75)), CLAY, .50, only=lambda c: (c[:, 2] > .5 * c[:, 0]) & (c[:, 0] > 1.05 * c[:, 2]) & (c.mean(1) > 120))        # crumbs of the older bib
 
 
-PAINT["EarthdiverBeaver"] = beaver_coat
+HAIR["EarthdiverBeaver"] = lambda done: _crest.bald(done, "Tree Rocks Tail2 Tail2Glow", Body=lambda a, z, c: c[2] > .75 * c[0] or c[1] > 1.2 * c[0], BodyGlow=lambda a, z, c: z[2] > 5)
+
+
+def paddle(c, part, glow, o, R, P, rows, tones, h):
+    """a tail like a paddle: a dark sheet, a net of light on it, thick plates on both sides. P = its outline, rows = ((z from, to, (y from, to), ...), ...)"""
+    P = A(P)
+    m = A((0, (P[:, 1].min() + P[:, 1].max()) / 2))
+    b = c.block(part, o, R, h).outline((-1.5 * h, 1.5 * h), P, tones[0])
+    c.light(*c.lit(glow), o, R, h).outline((-2.4 * h, 2.4 * h), m + (P - m) * .90, "light")
+    for i, (a, z, *cols) in enumerate(rows):
+        for j, (y0, y1) in enumerate(cols):
+            e = min(.24 * (y1 - y0), .24)
+            b.outline((-3.6 * h, 3.6 * h), [(y0, a + e), (y0 + e, a), (y1 - e, a), (y1, a + e), (y1, z - e), (y1 - e, z), (y0 + e, z), (y0, z - e)], tones[1 + (i + j) % (len(tones) - 1)])
+            b.outline((-4.6 * h, 4.6 * h), [(y0 + e, a + e), (y1 - e, a + e), (y1 - e, z - e), (y0 + e, z - e)], tones[1 + (i + j) % (len(tones) - 1)] + "*1.12")
+    return b
+
+
+def beaver_crest(s):
+    """one island with one tree on its back, its tail a paddle of slate with a net of light"""
+    c = _crest.Crest(s.parts, s.o.PID, fresh="Tree Rocks Tail2 Tail2Glow", grass=(126, 214, 58), turf=(62, 156, 50), stone=(140, 130, 178), slate=(112, 102, 152), bed=(58, 50, 92), wood=(146, 86, 56), pink=(255, 160, 206), rose=(224, 84, 154), moss=(70, 164, 66))
+    o, h = A(0, .42, 0), .20
+    b = c.block("Body", o, FLAT, h, c.run(o + A(0, 0, 4.6), FLAT))
+    b.outline((4.10, 4.62), circle(1.80, n=12, ry=2.10, spin=.5), "slate").outline((4.60, 5.10), circle(2.14, n=12, ry=2.42, spin=.5), "stone")
+    b.outline((5.08, 5.40), circle(2.42, n=12, ry=2.72, spin=.5), "turf").outline((5.38, 5.60), circle(2.24, n=12, ry=2.54, spin=.5), "grass")
+    for g, w, l_ in ((-100, .62, .50), (-62, .5, .30), (-22, .66, .56), (18, .5, .34), (60, .6, .5), (104, .52, .34), (150, .66, .52), (196, .5, .36), (232, .6, .46)):       # the turf hangs over the stone in blocks
+        T = turn(z=g + 90)
+        q = o + A(np.cos(np.radians(g)) * 2.34, np.sin(np.radians(g)) * 2.64, 5.12)
+        c.cuboid("Body", q, T, (-w / 2, -.12, -l_), (w / 2, .14, .1), "turf*.9")
+    c.limb("Tree", (.35, 1.05, 5.4), (.28, .95, 7.9), .40, .30, "wood", 3, ball=False, edge=None)
+    for g in (20, 140, 265):
+        T = turn(z=g)
+        c.cuboid("Tree", (.35, 1.05, 5.55), T, (-.16, .1, -.12), (.16, .86, .16), "wood*.86")
+    c.limb("Tree", (.3, 1.0, 6.7), (-.75, .75, 7.6), .18, .15, "wood*1.1", 2, ball=False, edge=None)
+    c.fade["pink"] = "rose", (0, 0, 9.0), (0, 0, 7.1)
+    for q, r, g in (((.25, .95, 8.35), (1.62, 1.50, .66), 6), ((.35, 1.10, 9.05), (1.05, 1.0, .56), -14), ((1.45, .30, 7.95), (.86, .82, .50), 20), ((-1.10, .55, 7.95), (.90, .84, .52), -22), ((.30, 2.00, 7.95), (.84, .76, .48), 9)):
+        c.block("Tree", q, turn(z=g), .17).egg((0, 0, 0), r, "pink", power=3.4)
+    for q, g in (((-.62, -.42, 8.62), 10), ((1.02, -.38, 8.42), 30), ((.10, .70, 9.49), -10), ((-1.50, .10, 8.22), 20), ((1.30, 1.55, 8.84), 0), ((.62, 2.45, 8.36), 15), ((-.70, 1.80, 8.88), -20)):      # a few pale blossoms
+        c.cuboid("Tree", q, turn(z=g), (-.22, -.22, -.12), (.22, .22, .13), "255,206,230")
+    for q, k in (((3.05, 1.6, 5.15), 1.0), ((-1.95, 3.35, 6.2), .8)):
+        for r, a, z, tone in ((.50, 0, .20, "grass"), (.42, -.22, .02, "stone"), (.24, -.44, -.18, "slate")):
+            c.cuboid("Rocks", q, turn(z=24), A(-r, -r, a) * k, A(r, r, z) * k, tone)
+    P = [(-.42, 0), (.42, 0), (.95, .75), (1.55, 1.75), (1.72, 2.7), (1.60, 3.5), (1.15, 4.2), (.55, 4.62), (-.55, 4.62), (-1.15, 4.2), (-1.60, 3.5), (-1.72, 2.7), (-1.55, 1.75), (-.95, .75)]
+    paddle(c, "Tail2", "Tail2Glow", (0, 4.05, 3.28), facing((0, -.97, .24)), P, ((.14, .98, (-.52, .52)), (1.10, 2.00, (-1.20, -.06), (.06, 1.20)), (2.12, 3.04, (-1.58, -.62), (-.50, .50), (.62, 1.58)), (3.16, 3.92, (-1.36, -.06), (.06, 1.36)), (4.04, 4.50, (-.72, .72))),
+           ("bed", "stone", "slate"), .115)
+    c.lay()
+
+
+PAINT["EarthdiverBeaver"] = lambda s: (beaver_coat(s), beaver_crest(s))
 
 # ---------------------------------------------------------------- FrostYeti: icicles
 BARE["FrostYeti"] = {}

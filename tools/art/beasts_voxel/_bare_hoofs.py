@@ -5,7 +5,9 @@ import sys
 import numpy as np
 
 import _bare as B
+import _crest
 from _bare import A, mix, teeth, unit
+from _crest import frame
 
 BARE, PAINT, HAIR, ALL = {}, {}, {}, {}
 V, MAIN = B.V, B.MAIN
@@ -156,16 +158,6 @@ def ringed(path, r0, r1, colours, n=13, step=.84, sides=8, bend=1.2, up=(1, 0, 0
     f, nn, s = V.frames(Q, up)
     g = 2 * np.pi * (np.arange(sides) + .5) / sides
     return dict(B.loft([Q[i] + (s[i] * np.cos(g)[:, None] + nn[i] * np.sin(g)[:, None]) * w[i] for i in range(len(ts))], [np.minimum(tone(t) * ((1.0, 1.0, 1.0) if i % 2 == 0 else (.90, .78, .66)), 255) for i, t in enumerate(ts)]), skin=False)
-
-
-def silence(a, y0):
-    """the end of the black line of the mouth came out again behind the cheek"""
-    f = NOW["head"]
-    for n in ("Head", "Jaw"):
-        p = a.parts.get(n)
-        ids = [j for j in range(len(p.faces)) if np.max(p.cols[j]) < 45 and ((np.mean([tuple(p.verts[i]) for i in p.faces[j]], 0) - f.o) @ f.R / f.k)[1] > y0] if p else []
-        if ids:
-            shed(a, n, ids)
 
 
 # ------------------------------------------------------------------------------------------------ fields and borders
@@ -447,6 +439,7 @@ def aurora_stag(a):
     shed(a, "Neck")
     white = A(250, 252, 255)
     skin(a, "Neck", barrel([(0, -1.20, 4.35), (0, -1.75, 5.05), (0, -2.22, 5.85), (0, -2.60, 6.70), (0, -2.98, 7.50)], [(1.16, 1.20), (1.06, 1.18), (.88, 1.02), (.70, .84), (.58, .66)], white, (0, 1, .3), 10))
+    # (its middle is the hinge of the cape that stag_crest() lays in its place)
     # the light: a ribbon folded to and fro, seen from above; it rises over the back and leans with the wind
     n = 57
     t = np.linspace(0, 1, n)
@@ -491,13 +484,6 @@ def aurora_stag(a):
 ALL["AuroraStag"] = aurora_stag
 
 
-def stag_tail(done):
-    return dict(Tail=B.tail([(0, 2.42, 4.66), (0, 2.92, 4.72), (0, 3.30, 4.46), (0, 3.50, 4.02)], (.20, .30, .28, .05), ((250, 252, 255), (250, 252, 255)), [(.45, .72, TEAL), (.72, 1.0, VIOLET)], None, soft=0, m=7))
-
-
-HAIR["AuroraStag"] = stag_tail
-
-
 def stag_coat(s):
     white, mist = A(252, 253, 255), A(182, 200, 250)
     pale = lambda c: c.min(1) > 90                                                                              # noqa: E731
@@ -509,7 +495,38 @@ def stag_coat(s):
         s.mark("Neck", lambda q, z=z, i=i: z + .35 * (q[:, 1] + 1.9) + low(q, i * .9) - q[:, 2], c, near=.16)
 
 
-PAINT["AuroraStag"] = stag_coat
+HAIR["AuroraStag"] = lambda done: _crest.bald(done, "AntlerGlow Tail Runes RunesGlow", Head=lambda a, z, c: z[2] > 8.7, Body=lambda a, z, c: c[2] > 1.7 * c[0])
+
+
+def stag_crest(s):
+    """antlers of plate horns with tips of crystal, the aurora as one broad stepped cape that lifts off its back"""
+    c = _crest.Crest(s.parts, s.o.PID, fresh="AntlerGlow Tail Runes RunesGlow Aurora AuroraGlow", h=.13, violet=(122, 64, 226), deep=(56, 34, 150), lav=(176, 112, 246), teal=(30, 222, 214), blue=(58, 112, 246), pink=(236, 92, 240), snow=(250, 252, 255), silver=(186, 200, 236))
+    for x in (1, -1):
+        L = _crest.Line([(.46 * x, -2.45, 8.25, .34), (.95 * x, -2.25, 9.35, .32), (1.75 * x, -1.95, 10.55, .28), (2.25 * x, -2.05, 11.7, .24), (2.10 * x, -2.15, 12.5, .20)], (0, -1, .2))
+        c.horn("Head", L, 7, lambda i: "deep" if i < 2 else "violet" if i < 5 else "lav", .05, core=None)
+        o = L.at(1)[0]
+        g = ("AntlerGlow", (96, 255, 220))
+        for q, d, l_, w in ((o - (0, 0, .1), (-.05 * x, 0, 1), 1.30, .46), ((.78 * x, -2.45, 8.95), (.30 * x, -.80, .72), 1.95, .42), ((1.50 * x, -2.05, 10.05), (.92 * x, .28, .55), 2.65, .46), ((2.18 * x, -2.05, 11.25), (.95 * x, -.05, .62), 2.30, .42)):
+            c.tine("Head", g, q, frame(d, (0, 1, 0)), l_, w, ("violet", "violet*1.15", "lav"), -14 if abs(d[0]) > .5 else 8, .60 if l_ > 1.5 else .40)
+    pts = [(0, -.70, 5.70), (0, -.05, 6.70), (0, 1.05, 7.75), (0, 2.45, 8.15), (0, 3.75, 7.60), (0, 4.85, 6.70), (0, 5.75, 6.55)]
+    up = [(0, -.9, .5), (0, -.8, .7), (0, -.4, 1), (0, .1, 1), (0, .5, 1), (0, .5, 1), (0, 0, 1)]
+    half = lambda u: np.interp(u, (0, .25, .6, 1), (.80, 1.15, 1.60, 1.85))                                     # noqa: E731
+    side = [(u, half(u)) for u in np.linspace(0, .84, 12)]
+    tongues = [(.84, 1.80), (.92, 1.80), (.92, 1.30), (.86, 1.02), (1.0, .98), (1.0, .36), (.90, .22), (.90, -.22), (1.0, -.36), (1.0, -.98), (.86, -1.02), (.92, -1.30), (.92, -1.80), (.84, -1.80)]
+    zig = lambda u, d=.06: [(u, -9), *[(u + (d if i % 2 else -d), y) for i, y in enumerate(np.linspace(-1.8, 1.8, 9))], (u, 9), (2, 9), (2, -9)]        # noqa: E731
+    c.drape("Aurora", pts, up, [(1.3, side + tongues + [(u, -w) for u, w in side[::-1]], "teal")], [(zig(.26), "blue"), (zig(.50), "violet"), (zig(.76), "pink")], h=.17)
+    for y, a, z in ((0, .06, .80), (.80, .16, .74), (-.80, .16, .74)):
+        c.drape("Aurora", pts, up, [(2.2, [(a, y - .13), (a, y + .13), (z, y * 1.3 + .13), (z, y * 1.3 - .13)], ("AuroraGlow", (96, 255, 220)))], h=.17)
+    c.cuboid("Body", (0, .75, 5.36), np.eye(3), (-1.02, -1.08, -.2), (1.02, 1.08, .10), "silver")        # a saddle: one plate on its back, one on each flank
+    c.cuboid("Body", (0, .75, 5.36), np.eye(3), (-.86, -.92, -.1), (.86, .92, .20), "blue")
+    for x in (1, -1):
+        c.shield("Body", (1.44 * x, .75, 4.42), (x, 0, .16), 1.96, 1.56, tones=("silver", "blue"), h=.13)
+        c.shield("Body", (1.56 * x, .75, 4.44), (x, 0, .16), .90, .76, tones=("teal", "silver"), h=.10, thick=(3.9, 4.6))
+    c.lock("Tail", [(0, 2.45, 4.62), (0, 2.95, 4.86), (0, 3.45, 4.62), (0, 3.75, 4.15)], (0, .3, 1), .72, ("violet", "teal", "snow"), h=.12)
+    c.lay()
+
+
+PAINT["AuroraStag"] = lambda s: (stag_coat(s), stag_crest(s))
 
 # ---------------------------------------------------------------- CapricornSeagoat: the mane is a fin of the sea like the ones on its arms and tail
 BARE["CapricornSeagoat"] = {}
@@ -603,46 +620,13 @@ PAINT["ZenithGiraffe"] = giraffe_coat
 
 # ------------------------------------------------------------------------------------------------ the two horses
 
-def cannon(a, tag, joint, foot, tones, h):
-    """the lower leg of a horse: knee, slim cannon, fetlock, pastern, which goes into the crown of the hoof. h = how high that is"""
-    k, x, y = A(joint), *foot[:2]
-    fet, top = A((x, y + .30, h + .40)), A((x, y + .14, h * .86))
-    n = "Shin" + tag
-    shed(a, n)
-    skin(a, n, barrel([k + (0, .02, .20), k + (0, 0, .02), k - (0, -.02, .24), k * .5 + fet * .5, fet + (0, 0, .10), fet - (0, .01, .08), fet * .45 + top * .55, top], [(.25, .26), (.31, .32), (.245, .26), (.185, .20), (.225, .25), (.235, .26), (.20, .22), (.28, .32)], tones, (0, 1, 0), 8))
-
-
-# ---------------------------------------------------------------- SkyUnicorn: a shorter face, a mane in one fin, flames that climb up its legs; the banner stands in a socket on its girth
+# ---------------------------------------------------------------- SkyUnicorn: a fine long head, heavy locks that fall down one side of an arched neck, slender legs that get deeper to the hoof (_mold.py); the banner stands in a socket on its girth
 BARE["SkyUnicorn"] = {}
 
 
 def sky_unicorn(a):
     import _fix_heavy as H
     o, f = H.own(), a.b.head
-    wine, rose, pale = A(140, 14, 108), A(244, 50, 168), A(255, 206, 242)
-    # "face too long": everything before the eyes is drawn back, but not the horn
-    root, way = o.LANCE[0], unit(o.LANCE[1])
-    for n in ("Head", "HeadGlow", "HeadFace", "Jaw", "JawFace"):
-        if n not in a.parts:
-            continue
-        for q in a.parts[n].verts:
-            v = (A(tuple(q)) - f.o) @ f.R / f.k
-            t = (v - root) @ way
-            if v[1] > -.74 or n.startswith("Head") and t > .2 and np.linalg.norm(v - root - way * t) < .32 * (1 - .9 * t / 2.2) + .03:
-                continue
-            v[1] = -.74 + (v[1] + .74) * .62
-            q[:] = f.R @ v * f.k + f.o
-    h = H.Hair(4)                                           # "tail is fine": as it was
-    line = [(0, 1.95, 3.45), (0, 2.60, 4.06), (0, 3.30, 3.92), (0, 3.78, 3.16), (0, 4.02, 2.30)]
-    mid = rose * .55 + pale * .45
-    h.brush(line, [.20, .34, .38, .34, .22, .08], [(.02, 7, 1.15, .30, .22, (wine, rose, rose)), (.16, 9, 1.35, .42, .235, (wine, rose, rose)), (.32, 9, 1.45, .48, .24, (wine, rose, pale)), (.50, 9, 1.45, .46, .235, (rose, mid, pale)),
-                                                   (.68, 8, 1.35, .36, .22, (rose, mid, pale)), (.84, 6, 1.10, .20, .20, (mid, pale, pale))], wine, full=(1.35, 1.35, 1.35))
-    H.add(a, "Tail", *h.got)
-    for t in o.LEGS:
-        cannon(a, t, o.LEGS[t][2], o.LEGS[t][3], (255, 255, 255), .56)
-    for s, t in ((1, "L"), (-1, "R")):
-        H.seat(a, "LegF" + t, (-9, -9, 0), (9, 9, 9), (s, 0, 0), ["LegF" + t], slope=-.06, level=.5)
-        a.drop("LegH" + t, *min(((lo - .01, hi + .01) for _, _, lo, hi, _ in a.pieces("LegH" + t)), key=lambda q: np.ptp(q, 0)[2]))          # the small star was cut in half by the rump
     H.seat(a, "Body", (-.8, -9, 2.2), (.8, -1.9, 3.7), (0, -1, 0), ["Body", "Neck"], slope=True)
     for n in ("Body", "BodyGlow"):
         a.move(n, (-.8, -9, 2.2), (.8, -2.1, 3.7), (0, .17, 0))
@@ -673,27 +657,56 @@ def sky_unicorn(a):
 ALL["SkyUnicorn"] = sky_unicorn
 
 
+def horse_of(done, m, f, eye, tones, leg, cuff=None, k=1.0):
+    """what the two horses share: head, jaw, eyes, ears, the four legs. tones = (shoulder, forearm, knee, cannon, fetlock), leg = {tag: how far out}"""
+    import _mold as M
+    M.horse(m, f, eye, wide=.46, brow=("coat*.86", 10, .62, .11, .34))
+    for t, (h, e, c, foot) in NOW["own"].LEGS.items():
+        s, z = (1 if t[1] == "L" else -1), t[0] == "H"
+        x = leg * s
+        a, b = A((x, h[1] + (.12 if z else -.02), h[2] + (.42 if z else .36))), A((x * 1.02, e[1] + (.10 if z else .06), e[2] - (.02 if z else .10)))
+        knee = A((x * 1.02, *c[1:]))
+        M.upper(m, "Leg" + t, a, b, knee, ((.30, .62), (.23, .32), (.17, .20)) if z else ((.27, .46), (.21, .26), (.17, .19)), tones[:2], s)
+        M.shin(m, "Shin" + t, knee, (x * 1.02, foot[1]), tones[2:], cuff=cuff, k=k, hind=z)
+
+
 def unicorn_mane(done):
-    line = NOW["top"]
-    ups = [(0, .1, 1), (0, .4, 1), (0, .6, 1), (0, .8, 1), (0, .9, 1), (0, .8, 1), (0, .6, 1)]
-    return dict(Mane=[B.crest(line, ups, (.55, 1.05, 1.35, 1.40, 1.20, .85, .35), ((128, 8, 100), (232, 36, 156), (255, 120, 204), (255, 222, 246)), .24, .62, .40)])
+    import _mold as M
+    got = {}
+    m = M.Mold(.095, coat=(252, 250, 255), muzzle=(255, 196, 226), pit=(120, 20, 84), lip=(70, 16, 70), brow=(236, 214, 240), heart=(255, 150, 206), rose=(250, 74, 178), wine=(172, 18, 126), pale=(255, 176, 222), light=(255, 220, 240),
+               gold=(255, 178, 36), brass=(206, 122, 24), shine=(255, 224, 120), ivory=(255, 246, 214))
+    f = M.Frame((0, -3.18, 4.72), 36, 1.10)
+    horse_of(done, m, f, (239, 47, 186), ("coat", "pale", "rose", "wine", "wine"), .60)
+    # the horn: it stands up and forward out of a collar on the forehead, plates that get narrower, by turns gold and ivory
+    root, tip = f.at((0, -.34, .36)), A((0, -4.98, 6.12))
+    M.SPOTS.update(HornTip=tip + unit(tip - root) * .36, TailTip=A((0, 3.66, 1.42)))
+    line = M.P.Line([(*(root + (tip - root) * t), w) for t, w in ((0, .215), (.5, .145), (1, .06))], (0, 1, 1))
+    m.horn("Head", line, 7, lambda i: "gold" if i % 2 == 0 else "ivory", .30, h=.05, dull=.94)
+    m.boxes("Head", f, [(.20, (-.60, -.10), (.20, .44)), (.12, (-1.20, -.50), (.10, .33)), (.26, (-.46, -.18), (.30, .47))], "gold")
+    m.light("HeadGlow", (255, 150, 226), f.o, f.R, k=f.k).box((-.075, .075), (-1.08, -.74), (.2, .37))
+    M.mane(m, "Mane", [f.at((0, .42, .44)), *NOW["top"][2:]], (.36, .36, .40, .46, .52, .54), (.95, 1.35, .95), ("wine", "rose", "rose*1.12"), 1, 5, .80, h=.085, band=((.78, 1, "pale"),))
+    M.horsetail(m, "Tail", (0, 2.02, 3.40), ("wine", "rose", "rose*1.12"), 1.25, .88, h=.085, band=((.70, .86, "pale"), (.86, 1, "light")))
+    for s, t in ((1, "L"), (-1, "R")):                      # three plates of gold on each shoulder
+        for i, (y, a, z, x) in enumerate(((.30, 2.86, 3.22, .13), (.26, 2.62, 2.90, .10), (.20, 2.38, 2.66, .07))):
+            b = m.block("LegF" + t, (.86 * s, -1.37, 0), None, .07).box(sorted((-.1 * s, x * s)), (-y, y), (a, z), 0, "gold").paint((-9, 9), (-9, 9), (a, a + .07), "shine")
+            if not i:
+                b.box(sorted((0, (x + .07) * s)), (-.12, .12), (2.95, 3.14), 0, "rose")
+    return M.own(got, m)
 
 
 HAIR["SkyUnicorn"] = unicorn_mane
 
 
 def unicorn_coat(s):
-    white, blush, rose, wine = A(255, 253, 255), A(250, 214, 242), A(248, 70, 176), A(166, 16, 124)
+    white, blush, rose = A(255, 253, 255), A(250, 214, 242), A(248, 70, 176)
     s.ground("Body|Neck|Leg..|Shin..", lambda q, d: mix(blush, white, up_(q, 1.6, 3.2)))
-    lick = lambda g, h: long_short(g, np.pi / 2, h, .30)                                                          # noqa: E731    tongues of flame
-    socks(s, [(1.12, lambda g: lick(g, .90), A(255, 150, 214)), (.80, lambda g: lick(g, .80), lambda q: mix(wine, rose, up_(q, .4, 1.9)))], near=.12)
     root = B.along(NOW["top"])                              # the fire of the mane licks down the neck
     s.mark("Neck|Body", lambda q: (lambda u, far, long: np.minimum(.34 + teeth(u * long, .62, .46, .7) - far, np.minimum(u - .02, .97 - u) * 9))(*root(q)), rose, near=.10)
 
 
 PAINT["SkyUnicorn"] = unicorn_coat
 
-# ---------------------------------------------------------------- RainbowPegasus: clouds with round edges on a blue sky, a mane in one fin, a tail in clean bands
+# ---------------------------------------------------------------- RainbowPegasus: the same horse with wings in one sheet of broad rainbow bands (_mold.py)
 BARE["RainbowPegasus"] = {}
 
 
@@ -713,18 +726,6 @@ def rainbow_pegasus(a):
         d = R @ A(np.sin(g), -np.cos(g), 0)
         H.add(a, "Halo", star(c + d * .98, R @ A(0, 0, 1), d, .20, .07, (255, 206, 84), 4, .36))
     a.lift("Halo", motion="reign")
-    for t in o.LEGS:
-        n = "Shin" + t
-        cannon(a, t, o.LEGS[t][2], o.LEGS[t][3], (255, 255, 255), .56)
-        hoops(a, n, least=90)
-        k, x, y = A(o.LEGS[t][2]), *o.LEGS[t][3][:2]
-        fet = A((x, y + .30, .96))
-        shed(a, n, [i for g in a.pieces(n) if g[1][2] > .75 for i in g[0]])
-        at = band(a, n, k * .45 + fet * .55, k - fet, .30, (o.ROYAL[1], GOLD[1], GOLD[2]), near=.7, thick=.05, rim=.045)
-        p, out = at((0, -1, 0))
-        import _blocks as K
-        a.b.put(n, K.stone(p + out * .03, out, .12, o.LIGHT, o.METAL, 6), studs=False)
-    silence(a, -.57)
     NOW["top"] = [f.at((0, -.10, .60)), f.at((0, .28, .52)), *ridge(a, "Neck", (-2.0, -1.7, -1.35)), *ridge(a, "Neck Body", (-.95, -.55))]
 
 
@@ -733,20 +734,28 @@ MANE4 = ((82, 22, 164), (150, 60, 244), (255, 96, 196), (255, 196, 232))
 
 
 def pegasus_mane(done):
-    line = NOW["top"]
-    ups = [(0, .0, 1), (0, .6, 1), *[(0, 1, .6)] * 3, (0, .9, .8), (0, .6, 1)]
-    line_t = [(0, 1.95, 3.50), (0, 2.62, 4.02), (0, 3.32, 3.66), (0, 3.72, 2.80), (0, 3.92, 1.90), (0, 4.36, 1.10)]
-    tail = B.tail(line_t, (.20, .46, .62, .60, .42, .03), (MANE4[0], MANE4[1]), [(.30, .52, (255, 86, 190)), (.52, .74, (255, 134, 96)), (.74, 1.0, (255, 206, 70))], None, soft=0, m=10)
-    return dict(Mane=[B.crest(line, ups, (.30, .80, 1.25, 1.35, 1.20, .90, .35), MANE4, .24, .62, .40)], Tail=tail)
+    import _mold as M
+    m = M.Mold(.10, coat=(252, 253, 255), muzzle=(120, 194, 255), pit=(24, 44, 150), lip=(20, 30, 90), brow=(214, 228, 250), heart=(66, 150, 250), sky=(120, 198, 255), blue=(48, 132, 250), deep=(30, 78, 214), gold=(255, 178, 36), brass=(206, 122, 24), shine=(255, 224, 120),
+               royal=(34, 66, 196), red=(250, 40, 60), orange=(255, 128, 24), yellow=(255, 206, 44), green=(56, 206, 96), azure=(44, 150, 255), violet=(130, 60, 240), plum=(82, 22, 164), lilac=(166, 92, 255), pink=(255, 86, 190))
+    f = M.Frame((0, -3.02, 6.86), 38, 1.22)
+    horse_of(done, m, f, (239, 47, 167), ("coat", "sky", "blue", "deep", "deep"), .64, ("royal", "gold"))
+    m.boxes("Head", f, [(.20, (-.64, -.10), (.20, .47)), (.13, (-1.26, -.50), (.10, .39)), (.27, (-.44, -.14), (.30, .53))], "gold")
+    m.light("HeadGlow", (255, 130, 208), f.o, f.R, k=f.k).box((-.055, .055), (-.44, -.14), (.4, .58)).box((-.11, .11), (-.38, -.20), (.4, .58))
+    arm = [(5.55, 1.98), (4.75, 1.96), (3.95, 1.86), (3.15, 1.68), (2.40, 1.40), (1.70, 1.02), (1.05, .60), (.40, .16)]
+    tips = [(6.15, 1.50), (5.85, .52), (5.25, -.36), (4.45, -1.06), (3.60, -1.56), (2.75, -1.84), (1.90, -1.90), (1.05, -1.62)]
+    for s, t in ((1, "L"), (-1, "R")):
+        M.wing(m, "Wing" + t, (.62, -.70, 3.80), (1, .45, .25), (0, -.62, .78), arm, tips, ((1, "violet", 1), (.84, "azure", 2), (.68, "green", 3), (.52, "yellow", 4), (.36, "orange", 5), (.20, "red", 6)), .085, .80, s)
+    M.mane(m, "Mane", [f.at((0, .42, .44)), *NOW["top"][2:]], (.38, .40, .44, .54, .62, .64), (1.0, 1.7, 1.1), ("plum", "violet", "lilac"), 1, 6, .84, h=.095, band=((.80, 1, "pink"),))
+    M.horsetail(m, "Tail", (0, 2.02, 3.44), ("plum", "violet", "lilac"), 1.30, .92, h=.095, band=((.52, .70, "pink"), (.70, .86, "orange"), (.86, 1, "yellow")))
+    return M.own({}, m)
 
 
 HAIR["RainbowPegasus"] = pegasus_mane
 
 
 def pegasus_coat(s):
-    white, mist, sky, blue, deep = A(255, 255, 255), A(214, 234, 255), A(120, 198, 255), A(48, 132, 250), A(30, 78, 214)
+    white, mist, sky = A(255, 255, 255), A(214, 234, 255), A(120, 198, 255)
     s.ground("Body|Neck|Leg..|Shin..", lambda q, d: mix(mist, white, up_(q, 2.2, 3.6)))
-    socks(s, [(h, lambda g, k=k: -scallop(g, 2 * np.pi / 5, .20, k), c) for h, c, k in ((2.15, sky, 0), (1.72, blue, .5), (.90, deep, 0))], near=.14)          # the sky under the edge of the clouds
     root = B.along(NOW["top"])
     s.mark("Neck|Body", lambda q: (lambda u, far, long: np.minimum(.38 + scallop(u * long, .52, .24) - far, np.minimum(u - .02, .97 - u) * 9))(*root(q)), A(MANE4[1]), near=.14)
     s.mark("Body", lambda q: 2.62 - scallop(q[:, 1] + 9, .52, .20) - q[:, 2], sky, near=.12)
@@ -787,11 +796,9 @@ NIGHT, SKY = A(14, 20, 92), A(44, 84, 226)
 
 
 def bull_mane(done):
-    line = NOW["top"]
-    ups = [(0, -.2, 1), (0, .0, 1), (0, .1, 1), (0, .2, 1), (0, .3, 1), (0, .4, 1), (0, .4, 1), (0, .3, 1)]
     tail = [barrel([(0, 2.15, 3.50), (.04, 2.82, 3.56), (.20, 3.26, 3.06), (.34, 3.52, 2.44), (.42, 3.66, 2.06)], (.22, .15, .13, .12, .13), (SKY, SKY, NIGHT), (0, 0, 1), 8, 9),
             barrel([(.42, 3.66, 2.10), (.44, 3.70, 1.92), (.48, 3.78, 1.60), (.52, 3.88, 1.24), (.56, 3.98, .86)], (.13, .27, .33, .22, .01), (NIGHT, NIGHT, SKY, (120, 200, 255), (190, 240, 255)), (0, 1, .3), 6)]
-    return dict(Body=[*done["Body"], dict(B.crest(line, ups, (.30, .60, .85, 1.05, 1.05, .85, .60, .20), (NIGHT, (26, 48, 176), (70, 130, 250), (170, 226, 255)), .28, .62, .42), skin=False)], Tail=tail)
+    return dict(Tail=tail)
 
 
 HAIR["TaurusBull"] = bull_mane
@@ -809,7 +816,21 @@ def bull_coat(s):
     s.mark("Body|LegH.", stars(sky), A(196, 236, 255), only=dark, near=.10, side=lambda n: np.abs(n[:, 0]) > .72)
 
 
-PAINT["TaurusBull"] = bull_coat
+def bull_fire(s):
+    """star fire over the hump: one row of blue tongues from the nape to the loins, in a crack of light, the largest on the hump"""
+    c = _crest.Crest(s.parts, s.o.PID, edge=(20, 46, 178), fire=(40, 122, 255), root=(120, 220, 255), armour=NIGHT * 1.5)
+    row, light = [NOW["top"][0] + (0, .10, 0), *[c.top(0, y) for y in (-1.75, -1.05, -.30, .45, 1.15)]], ("BodyGlow", (150, 236, 255))
+    c.fires("Body", light, row, (.95, 1.45, 1.80, 1.60, 1.25, .90), .60, .62)
+    c.seam("Body", light, [*row[1:], c.top(0, 1.70)], .42, high=1.4)
+    c.lay()
+
+
+def bull_paint(s):
+    bull_coat(s)
+    bull_fire(s)
+
+
+PAINT["TaurusBull"] = bull_paint
 
 
 for _n, _f in list(ALL.items()):                            # the frame of the head goes over to what is made after the things have been laid on

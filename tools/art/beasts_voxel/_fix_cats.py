@@ -1249,9 +1249,9 @@ def SabreCub(a):
         """the two great teeth of amber: they grow out of the upper lip and curve back to their points, a ring of gold round each"""
         amber, gold = [A(190, 84, 20), A(214, 108, 26), A(236, 140, 34), A(250, 176, 66), A(255, 228, 156)], A(246, 184, 56)
         for s in (1, -1):
-            q = [h.at(A(p) * (s, 1, 1)) for p in ((.300, .10, -.46), (.312, .03, -.74), (.306, .02, -1.06), (.285, .10, -1.38), (.26, .26, -1.66))]
-            an.add(part + "Face", tube(q, A([(.120, .125), (.118, .122), (.098, .100), (.064, .066), (.006, .006)]) * h.k, amber, h.R @ A(0, -1, .2), 8, 13, False),
-                   tube([h.at(A(.311, .045, -.66) * (s, 1, 1)), h.at(A(.312, .032, -.71) * (s, 1, 1)), h.at(A(.312, .026, -.76) * (s, 1, 1))], A([.128, .150, .128]) * h.k, gold, h.R @ A(0, -1, .2), 8, 3, False))
+            q = [h.at(A(p) * (s, 1, 1)) for p in ((.290, .10, -.52), (.346, .03, -.74), (.348, .02, -1.06), (.336, .08, -1.38), (.322, .20, -1.66))]          # outside of the slender lower jaw (sabre_parts() in _bare_cats.py)
+            an.add(part + "Face", tube(q, A([(.085, .100), (.118, .122), (.098, .100), (.064, .066), (.006, .006)]) * h.k, amber, h.R @ A(0, -1, .2), 8, 13, False),
+                   tube([h.at(A(.342, .045, -.66) * (s, 1, 1)), h.at(A(.345, .032, -.71) * (s, 1, 1)), h.at(A(.346, .026, -.76) * (s, 1, 1))], A([.128, .150, .128]) * h.k, gold, h.R @ A(0, -1, .2), 8, 3, False))
     a.lo[0], a.hi[0] = -99, 99                              # its paws were drawn out sideways to the width of its carved twin
     faces(a, brow=(110, 48, 30), more=sabres, nose=.92, size=.82, tusk=(.6, .9))
     a.out("HeadFace", list(range(len(a.parts["HeadFace"].faces))))

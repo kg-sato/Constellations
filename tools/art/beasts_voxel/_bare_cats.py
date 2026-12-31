@@ -4,6 +4,7 @@ import sys
 import numpy as np
 
 import _bare as B
+import _crest
 import _fit
 import _fix_cats as C
 from _bare import A, mix, unit
@@ -404,16 +405,13 @@ UMBER, RUST, SAND, GOLD, CREAM = A(84, 34, 24), A(140, 62, 30), A(206, 110, 44),
 def sabre_parts(done):
     h = face()
     head_skin(done)
-    r = np.random.default_rng(5)
     dark = A(62, 32, 30)
-    amber = A(176, 76, 16), A(232, 128, 30), A(255, 184, 74), A(255, 236, 170)
+    for n in ("Jaw", "JawFace"):                            # "tooth and the mouth overlap a little": its lower jaw is slender in front, so that it passes between the long teeth
+        for q in done[n]:
+            v = (A(q["V"]) - h.jaw.o) @ h.jaw.R / h.jaw.k
+            v[:, 0] *= 1 - .27 * np.clip((-.45 - v[:, 1]) / .40, 0, 1)
+            q["V"] = v @ h.jaw.R.T * h.jaw.k + h.jaw.o
     g, body = C.Ground("Body"), []
-    for y, s, k in ((-1.25, -1, 1.75), (-.80, 1, 1.60), (2.10, 1, 1.0), (1.72, -1, .86)):
-        o = unit(A(.62 * s, .10, .80))
-        q = g.hit((.55 * s, y, 4.4), o)
-        for a, L, w in ((0, 1.0, 1.0), (60, .70, .84), (140, .56, .74), (215, .74, .84), (300, .58, .74)):
-            d = A(np.cos(np.radians(a)), np.sin(np.radians(a)), 0) * (a > 0)
-            body.append(C.crystal(q + d * .20 * k - o * .16, o + A(0, .30, .25) + d * .62, L * k * r.uniform(.94, 1.06), .165 * k * w, amber, 6, .4))
     glow = []
     for s in (1, -1):
         for i in range(3):                                  # three scars of light on the open flank
@@ -460,7 +458,23 @@ def sabre_coat(s):
     stamp(s, "Head", [q for i in range(3) for q in claw_mark((2.0, .10 - .24 * i), (1.04 + .05 * i, -.20 - .15 * i), .075, .04)], lambda q: f(q)[:, (1, 2)], UMBER, lambda m, n: np.abs(f(m)[:, 0]) > .3, sand)
 
 
-PAINT["SabreCub"] = sabre_coat
+def sabre_horns(s):
+    """its amber stands in horns of plates: two rows over the shoulders that lean out, one row down the loins"""
+    c = _crest.Crest(s.parts, s.o.PID, armour=UMBER * .9, foot=(150, 66, 16), mid=(240, 146, 36), gold=(255, 208, 104), tip=(255, 248, 212))
+    tones = "foot", "mid", "gold", "tip"
+    how = dict(tones=tones, deep=1.0, steps=((.36, 1), (.30, .76), (.22, .52), (.14, .28)))
+    for x in (.52, -.52):
+        c.horns("Body", [(x, y) for y in (-1.45, -.55)], (1.85, 1.55), .30, 44, 26, lean=6, **how)
+    c.horns("Body", [(0, y) for y in (.45, 1.22, 1.92)], (1.40, 1.12, .84), .34, 44, lean=8, **how)
+    c.lay()
+
+
+def sabre_paint(s):
+    sabre_coat(s)
+    sabre_horns(s)
+
+
+PAINT["SabreCub"] = sabre_paint
 
 # ------------------------------------------------------------------------------------------------ SnowLeopard
 
@@ -478,6 +492,18 @@ def rosette(r, size):
         w = np.linspace(a - half, a + half, 5)
         arcs.append(A([(np.sin(q) * size * k, np.cos(q) * size * k * .92) for q, k in zip(w, r.uniform(.94, 1.12, 5))] + [(np.sin(q) * size * .56, np.cos(q) * size * .52) for q in w[::-1]]))
     return C.ngon(7, size * .62, .92, a0), [[a[i], a[i + 1], a[8 - i], a[9 - i]] for a in arcs for i in range(4)]
+
+
+ICE = []
+
+
+def leopard_wings(s):
+    """wings of thick cut ice: seven long stepped blades, six short ones over their roots, deep blue rims and white ends"""
+    c = _crest.Crest(s.parts, s.o.PID, deep=(34, 84, 200), sky=(92, 168, 246), light=(150, 212, 252), snow=(240, 250, 255))
+    for e, n in ((1, "WingL"), (-1, "WingR")):
+        for p, front, wide, row in ICE:
+            c.quill(n, [q * (e, 1, 1) for q in p[::1]], front * (e, 1, 1), wide, ("deep", "sky") if not row else ("deep*1.2", "light"), bands=((.66, .84, "light"), (.84, 1.1, "snow")), thick=(.5, 1.0, 1))
+    c.lay()
 
 
 def leopard_parts(done):
@@ -502,7 +528,8 @@ def leopard_parts(done):
     wings += [C.crystal(root - arm * .16, arm, np.linalg.norm(arm) * 1.18, .30, (ice[0], ice[1], ice[2]), 6, .1), C.crystal(wrist - A(.10, .06, .22), (.30, -.42, .86), .92, .19, ice[1:], 6, .3), C.crystal(wrist - A(.0, .0, .12), (.72, -.30, .50), .62, .14, ice[1:], 6, .3),
               C.crystal(wrist - A(.1, -.02, .16), (-.28, -.45, .76), .60, .14, ice[1:], 6, .3)]
     ends = ((2.75, .10, 6.60), (3.35, .75, 6.25), (3.82, 1.45, 5.65), (3.95, 2.10, 4.95), (3.70, 2.55, 4.28), (3.15, 2.75, 3.72), (2.40, 2.70, 3.30))
-    for row, (k1, wide, lift, tones) in enumerate(((1.0, .30, 0, ice), (.66, .25, .16, (ice[0] * 1.15, ice[1], ice[2], ice[3])), (.40, .22, .30, (ice[1], ice[2], ice[3])))):
+    ICE.clear()                                             # the lines of its blades: leopard_wings()
+    for row, (k1, wide, lift) in enumerate(((1.06, .86, 0), (.62, .66, .16))):
         for i, e in enumerate(ends if row == 0 else ends[:-1]):
             q = i / 6 if row == 0 else (i + .5) / 6
             e = A(e) if row == 0 else (A(ends[i]) + A(ends[i + 1])) / 2
@@ -511,7 +538,7 @@ def leopard_parts(done):
             t = np.linspace(0, 1, 6)[:, None]
             bow = A(.20, -.14, .26 - .22 * q) * np.linalg.norm(d) * .22
             p = o - d * .06 + d * 1.06 * t + bow * np.sin(np.pi * t) + front * (.05 * (i % 2))
-            wings.append(blade(p, wide * (1 - .16 * abs(q - .4)), np.tile(front, (6, 1)), A(tones), .07, .30, .22, .55, (1.06, .80, .55), (.85, 1.0, 1.08)))
+            ICE.append((p, front, wide, row))
     lights = {n: [round_ear(h, s, (.60, 1.52, .46), (.34, -1, .18), .30, (222, 222, 244), (120, 104, 176))] for n, s in (("EarL", 1), ("EarR", -1))}
     for n, s in (("WingL", 1), ("WingR", -1)):
         parts[n] = wings if s > 0 else [mirror(q) for q in wings]
@@ -562,7 +589,12 @@ def leopard_coat(s):
     lay(s, "Head", row, INK)
 
 
-PAINT["SnowLeopard"] = leopard_coat
+def leopard_paint(s):
+    leopard_coat(s)
+    leopard_wings(s)
+
+
+PAINT["SnowLeopard"] = leopard_paint
 
 # ------------------------------------------------------------------------------------------------ AstroCat
 
@@ -700,7 +732,11 @@ BARE["BlazePanda"] = {}
 ALL["BlazePanda"] = C.ALL["BlazePanda"]
 
 
+WRIST = []                                                  # where its cuffs burn: (leg, side, place, how high)
+
+
 def blaze_parts(done):
+    WRIST.clear()
     h = face()
     head_skin(done)
     white = A(255, 248, 232)
@@ -722,10 +758,10 @@ def blaze_parts(done):
     C.on_head(paint)
     out = dict(HeadGlow=[], Brow=[])
     for i, s in enumerate((1, -1)):
-        q, light = C.fire(h.at((.33 * s, 1.24, .54)), h.R @ A(.16 * s, .20, 1), 6, .66, .095, .11, (hot, amber, flame, tip), 3 + i)
-        out["Brow"] += q
-        out["HeadGlow"] += light
-    out["TailFace"], out["TailGlow"] = C.fire(A(.85, 3.55, 5.30), (-.25, -.10, 1), 9, 1.30, .19, .24, (hot, amber, flame, tip), 7)
+        crumb = C.gem(h.at((.33 * s, 1.24, .40)), .03, .03, amber)[0]                                           # blaze_fire()
+        out["Brow"].append(crumb)
+        out["HeadGlow"].append(crumb)
+    out["TailFace"] = out["TailGlow"] = [C.gem(A(.85, 3.55, 5.20), .03, .03, amber)[0]]                       # blaze_fire()
     gold_ = A(186, 112, 34), A(246, 182, 62), A(255, 226, 136)
     for tag, s, k, w in (("FL", 1, (1.80, -1.45, 2.05), (1.80, -1.98, 1.02)), ("FR", -1, (-1.80, -1.05, 2.05), (-1.80, -1.32, 1.02))):
         k, w, part = A(k), A(w), "Shin" + tag
@@ -738,9 +774,10 @@ def blaze_parts(done):
         for i, (dy, L) in enumerate(((-.42, .80), (.02, 1.12), (.46, .84))):
             e = g.hit(at + A(0, dy, -.10), (s, 0, 0))
             if e is not None:
-                f, light = C.fire(e + A(.17 * s, 0, 0), (.24 * s, .10, 1), 5, L, .14, .13, (hot, amber, flame, tip), 11 + i)
-                out["Fist" + tag] += f
-                out["Fist" + tag + "Glow"] += light
+                crumb = C.gem(e, .03, .03, amber)[0]
+                out["Fist" + tag].append(crumb)
+                out["Fist" + tag + "Glow"].append(crumb)
+                WRIST.append((tag, s, e, L))
     return dict(JawGlow=[C.tongue(h)], EarLGlow=[out["HeadGlow"].pop(0)], HeadFace=[C.gem(h.at((0, 1.2, -.3)), .03, .03, (190, 90, 100))[0]], JawFace=[C.gem(h.jaw.at((0, -.5, -.15)), .03, .03, (190, 90, 100))[0]], **out)
 
 
@@ -775,7 +812,27 @@ def blaze_coat(s):
         stamp(s, "Body|LegF.", front, FRONT, tone, lambda m, n: (np.abs(n[:, 0]) < np.abs(n[:, 1])) & (n[:, 2] <= .55) & (m[:, 1] <= -1), only=orange, lift=lift)
 
 
-PAINT["BlazePanda"] = blaze_coat
+def blaze_fire(s):
+    """the fire at its tail's end: one flame round a core of light; two small ones on its brow, three tongues on each cuff"""
+    c = _crest.Crest(s.parts, s.o.PID, fresh="TailFace TailGlow Brow FistFL FistFLGlow FistFR FistFRGlow", edge=(214, 58, 18), fire=(255, 128, 24), root=(255, 200, 60))
+    c.torch("TailFace", "TailGlow", A(.85, 3.55, 5.20), (-.25, -.10, 1), 1.50, 1.25, h=c.h * .8)
+    h = face()
+    for x in (1, -1):
+        c.torch("Brow", "HeadGlow", h.at((.33 * x, 1.24, .52)), h.R @ A(.16 * x, .20, 1), .74, .52, n=3, h=c.h * .56)
+    for i, (tag, x, e, L) in enumerate(WRIST):
+        up = unit(A(.34 * x, .10 + .22 * (i % 3 - 1), 1))
+        n = A(x, 0, 0)
+        n = unit(n - up * (n @ up))
+        c.tongue("Fist" + tag, "Fist" + tag + "Glow", e + A(.10 * x, 0, -.16), np.stack([n, np.cross(up, n), up], 1), L * 1.12, .56 * L ** .5, .22 * (i % 3 - 1) * x, lick=0, h=c.h * .72, shape="bud")
+    c.lay()
+
+
+def blaze_paint(s):
+    blaze_coat(s)
+    blaze_fire(s)
+
+
+PAINT["BlazePanda"] = blaze_paint
 
 for _n in HAIR:                                             # closed pieces that look inwards are turned round, as in _fix_cats.py
     HAIR[_n] = lambda done, f=HAIR[_n]: (lambda got: [C.outwards(q) for q in got.values()] and got)(f(done))

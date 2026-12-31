@@ -2071,7 +2071,9 @@ def run(own, mode, out):
             done.update(BA.of(pid, "HAIR")(done))
         done.update({n: pieces_of(p) for n, p in air.items()})
         BA.finish(pid, done, own, new, carved)
-    return FI.save(pid, done, off, out, not grey, {n: p.parent for n, p in parts.items()}, free=bool(HOW.get("gentle")) or any("tones" in q for q in FACES), places=places, new=new, bare=bool(HOW.get("bald")), **(dict(spots=spots, loose=loose) if air else {}))
+        moved_spots = getattr(sys.modules.get("_mold"), "SPOTS", None)         # effect places that went along with a new horn or tail
+        spots = {**(spots or {}), **moved_spots} if moved_spots else spots
+    return FI.save(pid, done, off, out, not grey, {n: p.parent for n, p in parts.items()}, free=bool(HOW.get("gentle")) or any("tones" in q for q in FACES), places=places, new=new, bare=bool(HOW.get("bald")), **(dict(spots=spots, loose=loose) if air else dict(spots=spots) if spots else {}))
 
 
 def deeper(c):

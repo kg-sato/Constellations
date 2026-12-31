@@ -8,6 +8,7 @@ import sys
 import numpy as np
 
 import _bare as B
+import _crest
 import _fit
 import _fix_cats as C
 import _voxel as V
@@ -29,10 +30,10 @@ full = lambda c: A(B.MAIN.full(c))                          # noqa: E731      a 
 
 # rows from the skull to the rump: y, z of the middle, half the width, how far up and how far down (across the way the line runs); then how many of them belong to the neck, and its part
 TRUNK = dict(
-    LunarWolf=([(-3.10, 4.78, .64, .36, .74), (-2.66, 4.56, .92, .68, 1.22), (-2.05, 4.16, 1.04, .88, 1.26), (-1.35, 3.74, 1.08, .94, 1.36), (-.55, 3.50, 1.00, .84, 1.16), (.30, 3.48, .82, .70, .78), (1.10, 3.52, .76, .62, .58),
-                (1.80, 3.48, .78, .60, .56), (2.32, 3.38, .52, .42, .42)], 2, "Mane"),
-    SparkWolf=([(-2.95, 3.66, .52, .30, .66), (-2.52, 3.50, .74, .54, 1.00), (-1.95, 3.30, .86, .76, 1.08), (-1.30, 3.08, .92, .84, 1.06), (-.55, 2.98, .86, .74, .92), (.25, 2.99, .70, .58, .64), (1.00, 3.03, .62, .50, .48), (1.65, 2.99, .66, .52, .50),
-                (2.12, 2.90, .44, .36, .38)], 2, "Mane"),
+    LunarWolf=([(-3.10, 4.78, .64, .36, .74), (-2.66, 4.56, .92, .68, 1.22), (-2.05, 4.16, 1.04, .88, 1.26), (-1.35, 3.74, 1.06, 1.24, 1.36), (-.60, 3.50, .98, 1.02, 1.16), (.25, 3.46, .80, .54, .76), (1.00, 3.50, .74, .60, .56),
+                (1.66, 3.46, .80, .80, .54), (2.30, 3.36, .52, .50, .40)], 2, "Mane"),
+    SparkWolf=([(-2.95, 3.66, .52, .30, .66), (-2.52, 3.50, .74, .54, 1.00), (-1.95, 3.30, .86, .76, 1.08), (-1.30, 3.08, .92, 1.10, 1.06), (-.58, 2.98, .84, .86, .92), (.22, 2.98, .68, .44, .62), (.92, 3.01, .62, .50, .46), (1.55, 2.97, .70, .72, .48),
+                (2.12, 2.88, .46, .44, .36)], 2, "Mane"),
     RimeWolf=([(-3.30, 4.10, .68, .36, .82), (-2.78, 3.92, .94, .66, 1.26), (-2.10, 3.68, 1.08, .96, 1.36), (-1.35, 3.36, 1.14, 1.04, 1.34), (-.55, 3.12, 1.04, .90, 1.12), (.25, 3.00, .88, .72, .82), (1.00, 2.98, .80, .62, .62), (1.70, 2.94, .82, .60, .60),
                (2.25, 2.84, .56, .44, .48)], 2, "Mane"),
     VoidKitsune=([(-2.34, 6.72, .42, .28, .28), (-2.08, 6.16, .60, .46, .50), (-1.92, 5.46, .62, .54, .58), (-1.74, 4.76, .68, .60, .70), (-1.40, 4.14, .80, .72, .92), (-.86, 3.68, .88, .76, 1.04), (-.25, 3.46, .84, .68, .92), (.45, 3.44, .74, .58, .68), (1.10, 3.46, .70, .56, .54),
@@ -44,6 +45,9 @@ TRUNK = dict(
                  (2.32, 2.70, .58, .46, .48)], 0, None),
     MarbleCerberus=([(-2.32, 3.02, .92, .84, .70), (-1.86, 3.12, 1.44, 1.06, .98), (-1.20, 3.16, 1.62, 1.18, 1.18), (-.50, 3.18, 1.52, 1.08, 1.12), (.20, 3.24, 1.26, .92, .94), (.90, 3.28, 1.06, .78, .78), (1.60, 3.28, 1.06, .76, .72),
                      (2.20, 3.22, 1.00, .72, .68), (2.66, 3.12, .66, .48, .50)], 0, None))
+
+
+SLIM = dict(PrismFox=.84, VoidKitsune=.90)              # finer legs than the kit makes them
 
 
 def rings(rows, n=12, power=2.5):
@@ -93,7 +97,7 @@ def trunk(clay, pid, tone):
         if part.startswith("Leg"):
             if laid.count(part) > 1:
                 return None
-            sizes = [(w * 1.06, t * 1.24) for w, t in sizes]
+            sizes = [(w * 1.06 * SLIM.get(pid, 1), t * 1.24 * SLIM.get(pid, 1)) for w, t in sizes]
         return was(part, line, sizes, *a, **k)
     clay.tube = tube
 
@@ -465,6 +469,11 @@ def faced(*names, i=0):
     return f
 
 
+def gum(s, tone, i=0):
+    """a jaw that is drawn less open pushes the back of its gum through the cheek: there it has the colour of the coat"""
+    s.mark("Jaw", local(head(i), lambda v: np.minimum(v[:, 1] - .80, v[:, 2] + .50)), tone, only=faced("throat", "mouth", i=i), side=lambda N: (np.abs(N[:, 0]) > .2) | (N[:, 1] > -.2) | (N[:, 2] > .2))
+
+
 def throat(s, tone, i=0, part="Head|Jaw"):
     """behind the corner of the mouth one looked at the dark of the throat from outside"""
     s.mark(part, local(head(i), lambda v: np.minimum(v[:, 1] - 1.02, -.36 - v[:, 2])), tone, only=faced("throat", "mouth", i=i), side=lambda N: (np.abs(N[:, 0]) > .2) | (N[:, 1] > -.2))
@@ -478,7 +487,7 @@ PALE, SILVER, VIOLET, NIGHT, MOON = A(238, 242, 255), A(180, 188, 236), A(112, 9
 @things("LunarWolf")
 def _(a):
     C.LunarWolf(a)
-    C.NOW["own"].update(size=.90, wide=1.16, nose=.80, long=1.20)
+    C.NOW["own"].update(size=.90, wide=1.16, nose=.80, long=1.20, gape=.70)          # the moves open the jaw
     a.lift("Crescent", (0, .16, -.52), size=.54, motion="reign")       # "moon is too big"
     for n in ("ShinFL", "ShinHR"):                          # the broken shackles hung on its feet like boards
         a.out(n, [j for q in a.pieces(n) if q[1][2] < (.98 if n == "ShinFL" else 9) for j in q[0]])
@@ -488,9 +497,13 @@ def lunar_wolf(done):
     old = shorn("LunarWolf")
     h = head()
     coat_of(done)
-    line = [(0, 1.90, 3.42), (.06, 2.65, 3.50), (.30, 3.50, 3.30), (.66, 4.35, 3.30), (.92, 5.10, 3.70), (.98, 5.62, 4.28)]
-    ears = {n: [C.ear(h.at((.44 * s, 1.50, .28)), h.at((.80 * s, 2.02, 1.22)), h.R @ A(.4 * s, -1, .3), .30 * h.k, NIGHT * 1.35, VIOLET, deep=.55)] for n, s in (("EarL", 1), ("EarR", -1))}
-    return dict(HeadGlow=widened(old["HeadGlow"]), **ears, Tail=B.tail(line, (.30, .44, .58, .62, .48, .10), (SILVER, SILVER, PALE, PALE), [(.20, .38, VIOLET), (.46, .62, VIOLET), (.72, 1.0, NIGHT)], None, m=13))
+    line = [(0, 1.90, 3.42), (.06, 2.65, 3.50), (.30, 3.45, 3.30), (.62, 4.22, 3.26), (.90, 4.96, 3.62), (.98, 5.62, 4.30)]
+    import _mold as M
+    m = M.Mold(.10, silver=SILVER, coat=PALE, violet=VIOLET, night=NIGHT * 1.35, heart=VIOLET)
+    m.plume("Tail", line, (.30, .50, .74, .80, .56, .06), ["silver"] * 2 + ["violet"] * 2 + ["coat"] * 2 + ["violet"] * 2 + ["coat"] * 2 + ["night"] * 4, (0, .09, .18, .27, .36, .45, .54, .62, .69, .76, .82, .87, .92, .965, 1), rc=.95, h=.105)
+    for n, s in (("EarL", 1), ("EarR", -1)):
+        m.ear(n, h.at((.44 * s, 1.50, .24)), h.at((.86 * s, 1.92, 1.40)), h.R @ A(.4 * s, -1, .2), .34 * h.k, .12 * h.k, "night", "heart")
+    return M.own(dict(HeadGlow=widened(old["HeadGlow"])), m)
 
 
 HAIR["LunarWolf"] = lunar_wolf
@@ -501,6 +514,7 @@ def lunar_coat(s):
     s.ground("Body|Mane|Leg..|Shin..", lambda q, d: run(q[:, 2], (1.6, 3.2, 4.4), (SILVER, PALE, SILVER)))
     s.ground("Head|Jaw", lambda q, d: run(q[:, 2], (2.4, 4.2, 5.2), (SILVER, PALE, PALE)), only=faced())
     throat(s, SILVER)
+    gum(s, SILVER)
     line = lambda y: np.interp(y, (-3.1, -2.3, -1.4, -.4, .7, 1.6, 2.4), (4.30, 3.96, 3.62, 3.50, 3.62, 3.62, 3.50))            # noqa: E731
     back = lambda w: lambda q: q[:, 2] - line(q[:, 1]) + arcs(q[:, 1], .74, .46, .1) + w                                       # noqa: E731
     s.mark("Body|Mane|Leg..", back(.13), A(176, 164, 250))
@@ -512,6 +526,9 @@ def lunar_coat(s):
     moon = lambda y, z, r, k: lambda q: np.minimum(r - np.hypot(q[:, 1] - y, q[:, 2] - z), np.hypot(q[:, 1] - y - r * k, q[:, 2] - z - r * k * .4) - r * .92)          # noqa: E731
     outer(s, "Leg.L|Leg.R|Body", any_of(moon(1.52, 2.66, .40, .50), moon(-1.34, 2.60, .32, .50)), VIOLET)
     socks(s, dict(FL=1.05, FR=1.05, HL=.84, HR=.84), full((46, 36, 100)), lambda u: arcs(u, .50, .26), A(176, 164, 250), .09)
+    import _mold                                            # its mane: the night of the coat, moonlight only at the tips; high over the shoulders, down to the cloth
+    _mold.wolfmane(s, [("Body", -1.00, 1.22, 1.06, .11, .23, (0, 42, -42, 82, -82)), ("Body", -1.72, 1.40, 1.12, .34, .26, (21, -21, 64, -64)), ("Mane", -2.48, 1.44, 1.04, .16, .24, (0, 42, -42, 80, -80))],
+                   dict(edge=tuple(NIGHT * .82), fire=tuple(NIGHT * 1.45), root=tuple(NIGHT * 1.9)), "238,242,255", "255,240,176", axis=((-2.6, 4.45), (-2.05, 4.05), (-1.35, 3.74), (-.60, 3.50), (.4, 3.46)))
 
 
 PAINT["LunarWolf"] = painted(lunar_coat)
@@ -526,7 +543,7 @@ BLUE, SKY, STORM, DEEP, ICE, GOLD = A(20, 112, 250), A(90, 190, 255), A(16, 44, 
 def _(a):
     C.SparkWolf(a)
     bare_of(a, "ShinHL", "ShinHR")
-    C.NOW["own"].update(wide=1.10)
+    C.NOW["own"].update(wide=1.10, gape=.70)
 
 
 def spark_wolf(done):
@@ -535,14 +552,18 @@ def spark_wolf(done):
     coat_of(done)
     got = {n: old[n] for n in old if n not in ("Mane", "ManeGlow", "Tail", "EarL", "EarR")}
     widened(got["HeadGlow"])
-    line = [(0, 1.80, 2.94), (0, 2.45, 3.00), (0, 3.45, 3.02), (0, 3.02, 3.98), (0, 4.10, 4.24), (0, 4.02, 5.30), (0, 4.62, 6.05)]
-    got["Tail"] = [dict(q, skin=True) for q in pipe(line, (.26, .36, .50, .56, .54, .38, .02), [(DEEP, STORM), (STORM, BLUE), (BLUE, STORM), (STORM, BLUE), (GOLD, GOLD * (1, .80, .5)), (A(255, 246, 150), GOLD)], up=(1, 0, 0))]
+    import _mold as M
+    for n in ("Runes", "RunesGlow"):                        # they circle over the fur that stands up now, not through it
+        got[n] = [dict(q, V=A(q["V"]) + (0, 0, .84)) for q in got[n]]
+    M.SPOTS["Runes"] = A(tuple(C.NOW["air"].b.emit["Runes"])) + (0, 0, .84)
+    m = M.Mold(.10, deep_=DEEP, storm=STORM, blue=BLUE, sky=SKY, gold=GOLD, amber=GOLD * (1, .74, .4), heart=SKY)
+    m.zigzag("Tail", [(1.80, 2.96), (3.50, 2.72), (3.08, 3.80), (4.46, 3.82), (4.20, 4.76), (4.74, 5.76)], (.32, .50, .54, .54, .50, .1), (("storm", "blue"), ("storm", "blue"), ("storm", "sky"), ("storm", "sky"), ("amber", "gold")), (3, 4), tip=.6)
     g = C.Ground("Mane", "Body")
     bolt = [(-.44, .34, .3), (-.10, .10, 1.0), (-.22, -.06, 1.0), (.20, -.20, .9), (.06, -.32, .7), (.36, -.56, .05)]
     got["ManeGlow"] = [q for s in (1, -1) for q in g.crack((0, -2.06, 3.50), (s, 0, 0), (0, 0, 1), [[(a * -s, b, w) for a, b, w in bolt]], .050, (255, 255, 255), .72, .03)] or crumb((0, -2, 3.3))
     for n, s in (("EarL", 1), ("EarR", -1)):
-        got[n] = [C.ear(h.at((.42 * s, 1.50, .30)), h.at((.78 * s, 2.16, 1.20)), h.R @ A(.4 * s, -1, .35), .27 * h.k, STORM, SKY, DEEP, deep=.55)]
-    return got
+        m.ear(n, h.at((.42 * s, 1.50, .26)), h.at((.84 * s, 2.02, 1.40)), h.R @ A(.4 * s, -1, .2), .32 * h.k, .12 * h.k, "storm", "heart", "deep_")
+    return M.own(got, m)
 
 
 HAIR["SparkWolf"] = spark_wolf
@@ -553,6 +574,7 @@ def spark_coat(s):
     s.ground("Body|Mane|Leg..|Shin..", lambda q, d: run(q[:, 2], (1.0, 2.6, 3.4), (BLUE * .86, BLUE, SKY * .92)))
     s.ground("Head|Jaw", lambda q, d: run(q[:, 2], (1.4, 3.2), (ICE * .92, ICE)), only=faced())
     throat(s, ICE * .92)
+    gum(s, ICE * .92)
     zig = lambda y: jag(y, 1.02, (.78, .50, .66), .18)                                                          # noqa: E731
     line = lambda y: np.interp(y, (-3, -2.2, -1.2, -.2, .8, 1.5, 2.2), (3.42, 3.22, 3.02, 3.06, 3.16, 3.08, 3.02))            # noqa: E731
     back = lambda w: lambda q: q[:, 2] - line(q[:, 1]) + zig(q[:, 1]) + w                                       # noqa: E731
@@ -564,6 +586,9 @@ def spark_coat(s):
     bolt = cracks([[(-.40, .52, .02), (-.02, .16, .085), (-.16, .02, .075), (.18, -.22, .07), (.04, -.34, .055), (.30, -.74, .0)], [(.18, -.22, .05), (.46, -.34, .035), (.50, -.52, 0)]])
     outer(s, "LegH.|ShinH.", moved(bolt, 1.42, 2.36, .92), GOLD)
     socks(s, dict(FL=.92, FR=.92, HL=.78, HR=.78), full((32, 46, 116)), lambda u: jag(u, .67, (.34, .22), .18))
+    import _mold                                            # the same mane as the moon's wolf, charged: wedges of light at its tips
+    _mold.wolfmane(s, [("Body", -.92, 1.12, .96, .08, .24, (0, 42, -42, 82, -82)), ("Body", -1.58, 1.28, 1.00, .30, .30, (21, -21, 64, -64)), ("Mane", -2.32, 1.32, .92, .14, .28, (0, 42, -42, 80, -80))],
+                   dict(edge=tuple(DEEP * .85), fire=tuple(STORM * .72), root=tuple(STORM)), "255,226,40", axis=((-2.5, 3.40), (-1.95, 3.22), (-1.30, 3.08), (-.58, 2.98), (.3, 2.98)), long_tip=1.45, broad=.86)
 
 
 PAINT["SparkWolf"] = painted(spark_coat)
@@ -617,7 +642,24 @@ def rime_coat(s):
     socks(s, dict(FL=.80, FR=.80, HL=.74, HR=.74), full((222, 238, 254)), lambda u: jag(u, .40, (.70, .34, .54), .5, 1.5), CYAN, .08)
 
 
-PAINT["RimeWolf"] = painted(rime_coat)
+def rime_ridge(s):
+    """a ridge of great ice crystals over withers and back, two lower rows lean out over the shoulders; the thin splinters in the air are gone"""
+    c = _crest.Crest(s.parts, s.o.PID, fresh="Needles NeedlesGlow", mid=A(64, 160, 246), tip=SNOW, armour=SLATE * 1.5, deep=SLATE)
+    light = "BodyGlow", (150, 242, 255)
+    for x, ys, high, out in ((0, (-1.95, -1.25, -.45, .35, 1.10), (1.35, 1.68, 1.62, 1.38, 1.0), 0), (.62, (-1.50, -.70), (1.45, 1.20), 30), (-.62, (-1.50, -.70), (1.45, 1.20), 30)):
+        for y, z in zip(ys, high):
+            up = V.turn(y=out * np.sign(x)) @ V.turn(x=-14 - 5 * (y + 1.2)) @ A(0, 0, 1)
+            w = unit(A(0, 1, 0) - up * up[1])
+            c.shard("Body", light, c.top(x, y) - up * .10, np.stack([np.cross(w, up), w, up], 1), z, z * .47)
+    c.lay()
+
+
+def rime_paint(s):
+    rime_coat(s)
+    rime_ridge(s)
+
+
+PAINT["RimeWolf"] = painted(rime_paint)
 
 
 # ------------------------------------------------------------------------------------------------ VoidKitsune: white as porcelain, fox fire climbs up from its paws and down from its crown
@@ -655,35 +697,45 @@ def _(a):
     a.lift("Bell", front - top + (0, -.04, -.02), motion="sway", parent="Neck")
 
 
-TAILS = {}
-
-
 def void_kitsune(done):
+    import _mold as M
     old = shorn("VoidKitsune")
-    h = head()
-    coat_of(done)
-    got = {n: old[n] for n in old if n not in ("Neck", "EarL", "EarR")}
+    got = {n: old[n] for n in old if n.startswith(("Shin", "Leg"))}
     got["Neck"] = [q for q in done["Neck"]] + C.NOW["air"].rope
-    got["BodyGlow"] = crumb((0, 0, 3.4))                    # three strokes on the flank: the fire on its back tells it now
-    for n, s in (("EarL", 1), ("EarR", -1)):
-        got[n] = [C.ear(h.at((.46 * s, 1.52, .28)), h.at((.98 * s, 2.30, 1.62)), h.R @ A(.26 * s, -1, .1), .40 * h.k, PORCELAIN, FLAME, VOID, bow=(.02 * s, .05, 0), t=(-.12, .08, .28, .52, .78, 1), w=(.80, .96, 1.0, .82, .48, .03), deep=.5)]
+    got["BodyGlow"], got["JawGlow"] = crumb((0, 0, 3.4)), crumb((0, -2.6, 5.9))
+    m = M.Mold(.095, coat=PORCELAIN, white=PORCELAIN, nose=VOID, brow=FLAME, heart=FLAME, tip=VOID, lip=DARK, flame=FLAME, pale=(196, 150, 255), dark_=DARK, lilac=LILAC, gold=(255, 190, 52), brass=(214, 132, 34), mouth=(120, 40, 170))
+    f = M.Frame((0, -2.52, 6.42), 20, 1.10)
+    M.SPOTS["Mouth"] = f.at((0, -1.95, -.22))
+    b, c, j, cheeks = M.fox(m, f, 1.22, (150, 84, 255), M.SLY, .72, ("flame", 13, .60, .10, .33), stripe=None, at=(.56, -.62, .12), look=(.62, -1, .05), ear_at=((.54, .30, .48), (1.06, .50, 2.05)), ear_wide=.46, lid=None)
+    e = m.h / f.k
+    for s in (1, -1):                                       # two strokes of paint on the nose, two on each cheek and one of gold
+        c.paint(sorted((.09 * s, .20 * s)), (-1.02, -.66), (.05, 9), "flame")
+        for q, tone in ((0, "flame"), (1, "gold"), (2, "flame")):
+            cheeks[(1 - s) // 2].paint((-9, 9), (.28 + .12 * q, .72 + .08 * q), (-.12 - 2 * e * q, -.12 + 1.05 * e - 2 * e * q), tone)
+    # the diadem: a band over the brow, a plate with a stone
+    m.boxes("Head", f, [(.84, (-.16, .02), (-.04, .66)), (.70, (-.16, .02), (0, .78))], "gold*.92")
+    m.boxes("Head", f, [(.17, (-.72, -.40), (.36, .84)), (.10, (-.72, -.40), (.24, 1.0))], "gold")
+    m.light("HeadGlow", (132, 72, 255), f.o, f.R, k=f.k).box((-.085, .085), (-.78, -.60), (.44, .74))
     root = A(0, 1.95, 3.62)
-    for i in range(9):                                      # nine tails in a wheel: clean, full, each with two rings and a flame at its end
+    for i in range(9):                                      # nine tails in one even fan, all in one bow: a slim foot, a full plume, a violet end with a light in it
         q = i - 4
         name = "Tail" if q == 0 else "Tail%d%s" % (abs(q), "L" if q > 0 else "R")
-        a = np.radians(q * 20.5)
-        d, side = A(np.sin(a), 0, np.cos(a)), A(np.cos(a), 0, -np.sin(a)) * (1 if q >= 0 else -1)
-        long, back = (6.3, 6.0, 5.9, 5.5, 5.0)[abs(q)], .35 * (i % 2)
-        o = root + (.13 * q, -.05 * abs(q), -.12 * abs(q))
-        line = V.curve(A([o, o + d * long * .20 + (0, .55 + back, -.15), o + d * long * .45 + side * .32 + (0, .95 + back * 1.6, 0), o + d * long * .72 - side * .10 + (0, .85 + back * 1.6, 0), o + d * long * .90 - side * .25 + (0, .45 + back * 1.4, 0)]), 13)
-        k = 1 - .04 * abs(q)
-        got[name] = B.tail(line, A(.14, .36, .56, .68, .66, .50, .30) * k, (LILAC, PORCELAIN, PORCELAIN, PORCELAIN), [(.46, .56, LILAC), (.64, .74, FLAME), (.80, 1.0, FLAME)], None, n=8, m=10, flat=.86, up=(0, -1, 0), soft=.5)
-        e, w = line[-1], unit(line[-1] - line[-2])
-        at = lambda t, x=0.0: e + w * t + side * x                                                              # noqa: E731, B023
-        got[name] += [dict(p, skin=True) for p in pipe([at(-.30), at(.05, .05), at(.55, .02), at(1.05, -.06), at(1.46, .05)], [(r * k, r * k * .8) for r in (.24, .47, .43, .21, .02)], [(DARK, DARK), (DARK, FLAME), (FLAME, FLAME), (FLAME, A(214, 176, 255))], up=(0, -1, 0))]
-        for p in got[name]:                                 # all nine are clean rings
-            p["skin"] = False
-    return got
+        a = np.radians(q * 21.5)
+        d = A(np.sin(a), 0, np.cos(a))
+        long = (7.2, 7.0, 6.65, 6.2, 5.7)[abs(q)]
+        o = root + (.13 * q, 0, -.10 * abs(q))
+        line = [o + d * long * t + (0, y, 0) for t, y in ((0, 0), (.14, .55), (.34, 1.02), (.56, 1.20), (.78, 1.02), (1.0, .50))]
+        w = 1.66 * (1 - .05 * abs(q))
+        b = m.leaf("plume", name, line, (0, -1, 0), w, ("lilac", "coat"), thick=(1.5, 3), h=.115)
+        L = np.linalg.norm(np.diff(V.curve(A(line), 41), axis=0), axis=1).sum()
+        for a0, tone in ((.68, "flame"), (.88, "dark_")):   # both begin in a point
+            b.stripe((-9, 9), [(a0 * L, 0), ((a0 + .09) * L, w * .55), (9, w * .55), (9, -w * .55), ((a0 + .09) * L, -w * .55)], tone)
+        ln = V.curve(A(line), 41)
+        M.SPOTS["Tip%d" % (i + 1)] = ln[-1]
+        c_, d_ = ln[33], unit(ln[35] - ln[31])
+        n = unit(A(0, -1, 0) - d_ * -d_[1])
+        m.light(name + "Glow", (132, 72, 255), c_, np.stack([np.cross(d_, n), d_, n], 1), .115).box((-w * .055, w * .055), (-.42, .52), (-.40, .40))
+    return M.own(got, m)
 
 
 HAIR["VoidKitsune"] = void_kitsune
@@ -698,8 +750,6 @@ def void_coat(s):
     h, sp = head(), spine("VoidKitsune")
     s.ground("Body|Neck|Leg..|Shin..", lambda q, d: run(q[:, 2], (1.2, 2.6, 3.6), (LILAC, A(232, 224, 255), PORCELAIN)))
 
-    s.ground("Head|Jaw", lambda q, d: run(q[:, 2], (4.0, 5.4), (A(232, 224, 255), PORCELAIN)), only=faced())
-    throat(s, LILAC)
 
     def mantle(w):
         def f(q):
@@ -708,8 +758,9 @@ def void_coat(s):
         return f
     s.mark("Body|Neck", mantle(.09), A(190, 130, 255))
     s.mark("Body|Neck", mantle(0), lambda q: run(sp(q)[0], (0, 2.4, 6), (DARK, FLAME, DARK)))
-    s.mark("Head", cap(h, ((.9, .44), (1.1, .33), (1.5, .16), (1.95, -.05)), 1.30, .30, lambda y: fire(y, .30, (.26, .14, .20))), lambda q: run(q[:, 2], (6.2, 7.2), (FLAME, DARK)), only=like(PORCELAIN, tol=.14))
     socks(s, dict(FL=1.05, FR=.95, HL=.95, HR=.95), full((38, 24, 80)), lambda u: jag(u, .50, (.66, .34, .52), .70, 1.15), FLAME, .11)
+    import _mold
+    _mold.worn_off(s)
 
 
 PAINT["VoidKitsune"] = painted(void_coat)
@@ -717,8 +768,7 @@ PAINT["VoidKitsune"] = painted(void_coat)
 
 # ------------------------------------------------------------------------------------------------ PrismFox: a fox whose tail breaks the light
 
-ORANGE, RUST, WHITE, PLUM, AQUA = A(255, 112, 22), A(206, 56, 18), A(255, 250, 246), A(58, 10, 66), A(130, 246, 255)
-SPLIT = (A(255, 52, 116), A(150, 60, 244), A(28, 112, 250), A(50, 214, 252))
+ORANGE, RUST, WHITE, PLUM = A(255, 112, 22), A(206, 56, 18), A(255, 250, 246), A(58, 10, 66)
 
 
 @things("PrismFox")
@@ -730,46 +780,21 @@ def _(a):
     a.lift("Prism", (0, .30, 1.34), size=.92, motion="reign")
 
 
-def _facets(tris, tone):
-    """loose flat faces of one colour, looking away from the tail"""
-    F = [tuple(range(3 * i, 3 * i + 3)) for i in range(len(tris))]
-    P = A(tris)
-    n = unit(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]))
-    mid = A(0, 4.45, 4.7)
-    P = A([q if (q.mean(0) - mid) @ k > 0 else q[::-1] for q, k in zip(P, n)])
-    n = unit(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]))
-    return dict(V=P.reshape(-1, 3), F=F, C=np.clip(np.repeat(A(tone) * B.light_of(n), 3, 0), 0, 255), U=np.zeros((3 * len(F), 2)), smooth=False)
-
-
 def prism_fox(done):
+    import _mold as M
     old = shorn("PrismFox")
-    h = head()
-    coat_of(done)
-    got = {n: old[n] for n in old if n not in ("Mane", "ManeGlow", "BodyGlow", "LegHL", "LegHR", "Body")}
+    got = {n: old[n] for n in old if n.startswith(("Leg", "Shin")) and n not in ("LegHL", "LegHR")}
     girth, _ = C.cuff("Body", (0, .43, 2.58), (0, 1, 0), .26, (A(150, 160, 200), A(204, 214, 240), A(250, 252, 255)), A(112, 60, 40), (), .035, 18, (0, 0, 1), .20, .012, 1.3)
     got["Body"] = done["Body"] + girth
     got["ManeGlow"], got["BodyGlow"] = crumb((0, -1.6, 3.2)), crumb((0, 0, 2.6))
-    for n, s in (("EarL", 1), ("EarR", -1)):                # large ears: that is a fox
-        root, tip, look = h.at((.44 * s, 1.50, .28)), h.at((.98 * s, 1.98, 1.66)), h.R @ A(.30 * s, -1, .15)
-        got[n] = [C.ear(root, tip, look, .42 * h.k, ORANGE, PLUM * 1.5, PLUM, deep=.5)]
-        o = unit(look - unit(tip - root) * (look @ unit(tip - root)))
-        got[n + "Glow"] = [V.blade([root + (tip - root) * t - o * .03 for t in (.10, .32, .54, .74)], .17 * h.k, np.tile(o, (4, 1)), (255, 255, 255), .03, .5, .10, 0)]
-    line = [(0, 1.60, 2.52), (0, 2.25, 2.40), (0, 3.05, 2.42), (0, 3.80, 2.80), (0, 4.34, 3.50), (0, 4.52, 4.26)]
-    rows = [(.66, .745, SPLIT[0]), (.745, .83, SPLIT[1]), (.83, .915, SPLIT[2]), (.915, 1.0, SPLIT[3])]
-    got["Tail"] = B.tail(line, (.20, .44, .70, .80, .72, .56), (RUST, ORANGE, ORANGE), rows, None, m=7, soft=0)
-    for q in got["Tail"][-4:]:                              # the four bands of the split light are too narrow for the painter
-        q["skin"] = False
-    L = V.curve(A(line), 121)
-    c, d = L[-1], unit(L[-1] - L[-6])
-    x, y = A(1, 0, 0), np.cross(d, (1, 0, 0))
-    ring = lambda r, t, off=0.0: c + d * t + y * off + r * A([x * np.cos(g) + y * np.sin(g) for g in 2 * np.pi * (np.arange(8) + .5) / 8])       # noqa: E731
-    ice = A(250, 254, 255), A(132, 226, 250)                 # the white tip of a fox is a cut crystal here, its sides light and dark in turns
-    p, q, e = ring(.565, 0), ring(.61, .34), c + d * 1.70 - y * .12
-    for j in range(8):
-        k = (j + 1) % 8
-        got["Tail"] += [_facets([(p[j], p[k], q[k]), (p[j], q[k], q[j])], ice[1 - j % 2] * .97), _facets([(q[j], q[k], e)], ice[j % 2])]
-    got["TailGlow"] = [V.sheet([ring(.54, -.045), ring(.592, -.03), ring(.588, .03), ring(.53, .045)], np.full((4, 8, 3), 255.0), False, True, (False, False))]          # a line of light where the crystal begins
-    return got
+    m = M.Mold(.085, coat=ORANGE, white=WHITE, nose=PLUM * .8, brow=PLUM, heart=PLUM * 1.5, tip=PLUM, lip=PLUM * .7, ice=(236, 254, 255))
+    f = M.Frame((0, -2.62, 4.02), 14, 1.04)
+    M.fox(m, f, 1.0, (47, 224, 239), M.CAT, .56, None, glow=(120, 244, 255), at=(.50, -.60, .16), look=(.50, -1, .04))
+    m.speck("JawGlow") if "JawGlow" in done else None
+    line = [(0, 1.60, 2.52), (0, 2.20, 2.40), (0, 2.95, 2.40), (0, 3.65, 2.72), (0, 4.10, 3.36), (0, 4.24, 4.06), (0, 4.16, 4.76), (0, 3.98, 5.42)]
+    m.plume("Tail", line, (.24, .44, .70, .86, .88, .74, .48, .14), ["206,56,18"] + ["coat"] * 4 + ["255,52,116", "150,60,244", "28,112,250", "50,214,252", "ice"], (0, .10, .22, .35, .48, .60, .69, .78, .86, .93, 1), rc=.45)
+    got["TailGlow"] = crumb((0, 3.6, 2.8))
+    return M.own(got, m)
 
 
 HAIR["PrismFox"] = prism_fox
@@ -780,21 +805,15 @@ def prism_coat(s):
     fur = lambda q, d: run(q[:, 2], (1.2, 2.5, 3.3), (ORANGE, ORANGE, RUST))                                      # noqa: E731
     s.ground("Body|Leg..|Shin..", fur)
     s.ground("Mane", lambda q, d: run(sp(q)[1], (-.2, .5), (ORANGE, RUST)))
-    s.ground("Head|Jaw", lambda q, d: run(((q - h.o) @ h.R / h.k)[:, 2], (-.2, .40), (ORANGE, A(236, 84, 16))), only=faced())
-    throat(s, WHITE * .94)
 
     def bib(q):                                             # throat, breast and belly are white, the border runs back in long points
         u, up = sp(q)
         return np.interp(u, (0, .8, 1.8, 2.8, 4.2, 5.6), (.10, -.02, -.16, -.40, -.30, -.26)) - up + jag(u, .52, (.34, .16, .24), .78)
     s.mark("Mane|Body", bib, lambda q: run(q[:, 2], (1.8, 2.8), (A(238, 228, 240), WHITE)))
 
-    def cheek(v):                                           # white from the lip to the cheeks; the bridge of the nose stays orange up to its end
-        x, y, z = np.abs(v[:, 0]), v[:, 1], v[:, 2]
-        low = np.interp(y, (0, .5, .75, .9, 1.25, 1.5, 1.95), (.02, .02, .02, -.08, -.14, -.10, .06)) - z + jag(y, .36, (.20, .10), .8) * (y > .8)
-        return np.minimum(low, np.maximum(x - np.interp(y, (0, .4, .8, 1.0), (.06, .13, .22, .30)), -.10 - z))
-    s.mark("Head", local(h, cheek), WHITE, only=like(ORANGE, A(236, 84, 16), WHITE))
-    s.mark("Jaw", lambda q: q[:, 0] * 0 + 1, WHITE, only=like(ORANGE, A(236, 84, 16), WHITE))
     socks(s, dict(FL=1.42, FR=1.42, HL=.96, HR=.96), full((66, 24, 62)), lambda u: jag(u, .40, (.52, .26, .40), .5))
+    import _mold
+    _mold.worn_off(s)
 
 
 PAINT["PrismFox"] = painted(prism_coat)
@@ -834,28 +853,14 @@ def magma_hound(done):
     g = C.Ground("Body")
     top = lambda x, y: g.hit((x, y, 3), (0, 0, 1))                                                             # noqa: E731
     skull = lambda x, y, z: h.at((x, y, z))                                                                    # noqa: E731
-    mid = [skull(0, 1.42, .30), skull(0, 1.98, .26), *[top(0, y) - (0, 0, .10) for y in (-1.95, -1.35, -.70, -.05)]]
-    fire_ = (HOT, A(255, 170, 36), LAVA, EMBER)
     widened(got["HeadGlow"])
     for n in ("LegFL", "LegFR", "LegHL", "LegHR"):          # the cracks, and their burnt edges
         raised(got["Fire" + n[-2:]], n)
         raised(got[n][len(done[n]):], n, .054)
-    comb = [B.crest(mid, [(0, -.2, 1), (0, .1, 1), (0, .3, 1), (0, .2, 1), (0, .1, 1), (0, 0, 1)], (.70, 1.15, 1.30, 1.20, .95, .45), fire_, .30, .80, .58, .84)]
-    for s in (1, -1):                                       # a lower one on each side leans out
-        side = [skull(.40 * s, 1.92, .16), *[A(x * s, y, 0) + (0, 0, (top(x * s, y))[2] - .14) for x, y in ((.60, -1.95), (.72, -1.35), (.70, -.72))]]
-        comb.append(B.crest(side, [(.55 * s, 0, 1), (.7 * s, .2, 1), (.8 * s, .2, 1), (.8 * s, .1, 1)], (.60, .95, .90, .45), fire_, .24, .80, .58, .84))
-    got["ManeFace"] = comb
-    got["ManeGlow"] = [B.crest(inner(mid), [(0, -.2, 1), (0, .1, 1), (0, .3, 1), (0, .2, 1), (0, .1, 1), (0, 0, 1)], (.30, .52, .60, .55, .42, .20), (A(255, 255, 255),) * 2, .335, .80, .58, .84)]
-    e = A(0, 3.20, 4.05)
-    tip = flame([e, e + (0, .02, .22), e + (0, .02, .62), e + (0, .16, 1.10), e + (0, .10, 1.55), e + (0, .30, 2.05)], (.16, .40, .46, .34, .18, .01))
-    for x, y, k in ((.30, .05, .74), (-.30, .05, .74), (0, .34, .62), (0, -.28, .56)):
-        tip += flame([e + (x * .3, y * .3, .06), e + (x * 1.1, y * 1.1, .42), e + (x * 1.35, y * 1.35 + .04, .82 * k + .20), e + (x * 1.2, y * 1.3 + .16, 1.45 * k + .24)], (.18, .25, .18, .01), tones=(A(255, 160, 30), LAVA, EMBER))
-    got["TailFace"] = tip
+    for n in ("ManeFace", "ManeGlow", "TailFace"):          # its fires and horns are laid on the finished blocks: magma_crest()
+        got[n] = crumb((0, 0, 3))
     got["TailGlow"] = old["TailGlow"]
     body = list(done["Body"])
-    for y, k in ((.28, 1.0), (.88, .86), (1.44, .70), (1.92, .54)):               # thorns of obsidian go on behind the fire
-        p = top(0, y) - (0, 0, .10)
-        body += pipe([p, p + A(0, .10, .30) * k, p + A(0, .32, .66) * k, p + A(0, .64, .92) * k], [(.17 * k, .30 * k), (.13 * k, .22 * k), (.07 * k, .12 * k), .008], [(ASH, COAL), (COAL, COAL), (COAL, EMBER)], 6, up=(1, 0, 0))
     for b in old.get("Body", [])[len(done["Body"]):]:
         body.append(b)
     iron = A(62, 70, 100), A(128, 142, 176), A(214, 226, 244)
@@ -902,32 +907,31 @@ def magma_coat(s):
     socks(s, .80, full((28, 18, 32)), lambda u: jag(u, .44, (.34, .14, .26), .34), LAVA, .06)
 
 
-PAINT["MagmaHound"] = painted(magma_coat)
+def magma_crest(s):
+    """one row of fire from the horns over the shoulders in a crack of lava, then plate horns down to the hips; a torch at the tail's end"""
+    c = _crest.Crest(s.parts, s.o.PID, fresh="ManeFace ManeGlow TailFace", edge=(176, 26, 14), fire=(255, 104, 14), root=(255, 184, 40), armour=COAL * 1.5, foot=COAL * 1.25, mid=ASH, tip=(255, 150, 60))
+    skull = lambda x, y, z: head().at((x, y, z))                                                                # noqa: E731
+    row = [skull(0, 1.70, .20), *[c.top(0, y) for y in (-1.90, -1.25, -.62, -.05)]]
+    c.fires("ManeFace", "ManeGlow", row, (1.00, 1.50, 1.62, 1.40, 1.05), .62, .62)
+    for x in (1, -1):                                       # lower ones on both sides lean out
+        c.fires("ManeFace", "ManeGlow", [(.64 * x, -1.55), (.74 * x, -.72)], (1.20, 1.10), .66, .60, 38, lick=0)
+    c.seam("Body", "BodyGlow", [c.top(0, y) for y in (-1.95, -1.30, -.65, 0, .42)], .44, high=1.5)
+    c.horns("Body", [(0, y) for y in (.58, 1.24, 1.82)], (1.30, 1.08, .82), .50, 40, lean=14)
+    c.torch("TailFace", ("TailGlow", (255, 206, 80)), (0, 3.20, 4.08), (0, .06, 1), 1.90, 1.30)
+    c.lay()
+
+
+def magma_paint(s):
+    magma_coat(s)
+    magma_crest(s)
+
+
+PAINT["MagmaHound"] = painted(magma_paint)
 
 
 # ------------------------------------------------------------------------------------------------ CloudPuppy: a few clean clouds, rain on its flanks
 
-SKYB, STORMB, LIGHTB, CLOUD, FOOT, RAIN = A(26, 124, 250), A(14, 62, 196), A(120, 206, 255), A(255, 255, 255), A(116, 142, 244), A(214, 242, 255)
-
-
-def cloud(c, r, seed=0):
-    """one block of a cloud with broad soft edges, white above and blue below, as the clouds of the game are"""
-    a = np.random.default_rng(int(abs(A(c) @ (7, 13, 29)) * 100) + seed).uniform(-1, 1, 3) * (5, 5, 16)
-    return _puff(c, 2 * (A(r) if np.ndim(r) else A(r, r, r)), V.turn(*a), CLOUD, FOOT, .24)
-
-
-_puff = C.puff
-
-
-def bolt(p, q, look, w):
-    """a flash of lightning in its plain form: two blades that meet in a step. From p to q, looking to `look`, w = how broad against its length"""
-    p, d, o = A(p), A(q) - A(p), unit(A(look))
-    x = np.cross(unit(d), o) * np.linalg.norm(d) * w
-    out = []
-    for blade in (((-.30, 0), (.55, 0), (.20, .46), (-.62, .60)), ((-.26, .40), (.62, .40), (.02, 1.0), (-.10, .98))):
-        r = A([p + d * t + x * a for a, t in blade])
-        out.append(B.loft([r - o * .035, r + o * .035], [A(255, 255, 255)] * 2))
-    return out
+SKYB, STORMB, LIGHTB, CLOUD = A(26, 124, 250), A(14, 62, 196), A(206, 230, 255), A(255, 255, 255)
 
 
 @things("CloudPuppy")
@@ -937,36 +941,27 @@ def _(a):
 
 
 def cloud_puppy(done):
-    C.puff = lambda c, size, *k: cloud(c, A(size) * .60)
+    import _mold as M
     old = shorn("CloudPuppy")
-    C.puff = _puff
-    coat_of(done)
-    got = {n: old[n] for n in old if n not in ("Mane", "Tail", "ManeGlow", "TailGlow")}
-    widened(got["HeadGlow"])
-    ball = []
-    for x, y, z, r in ((0, -1.62, 4.92, (.84, .72, .62)), (0, -.62, 4.40, (.92, .78, .60)), (0, .30, 3.84, (.66, .58, .42)), (0, -2.44, 3.02, (.62, .44, .44))):
-        ball.append(cloud((x, y, z), r))
-    for s in (1, -1):
-        for x, y, z, r in ((.92, -1.80, 4.34, (.62, .64, .66)), (1.08, -.84, 3.86, (.68, .76, .68)), (.84, .10, 3.66, (.50, .52, .42)), (.98, -2.06, 3.34, (.60, .58, .72))):
-            ball.append(cloud((x * s, y, z), r))
-    got["Mane"] = ball
-    tail = [((0, 2.20, 3.04), .44), ((0, 2.82, 3.44), (.62, .58, .54)), ((0, 3.30, 4.22), (.84, .74, .76)), ((0, 3.22, 5.10), (.62, .56, .58)), ((0, 3.00, 5.68), (.36, .34, .36))]
-    got["Tail"] = [cloud(c, r) for c, r in tail]
-    g = C.Ground("LegFL")
-    out = max(q[0] for q in (g.hit((0, y, z), (1, 0, 0)) for y in (-1.35, -1.1, -.85) for z in (1.7, 2.1, 2.5, 2.9)) if q is not None) + .10
-    got["ManeGlow"] = [b for s in (1, -1) for b in bolt((out * s, -1.16, 3.00), (out * s, -1.02, 1.62), (s, 0, 0), .20) + bolt((.90 * s, -2.42, 2.72), (.98 * s, -2.50, 1.78), (.4 * s, -1, 0), .20)]
-    got["TailGlow"] = bolt((.30, 3.50, 3.52), (.34, 3.66, 2.44), (1, .4, 0), .20) + bolt((-.30, 3.50, 3.52), (-.34, 3.66, 2.44), (-1, .4, 0), .20)
-    h, plum, pink = head(), A(60, 28, 70), A(240, 120, 168)
-    line = A([(0, .52), (.13, .18), (.21, -.06), (.14, -.27), (-.14, -.27), (-.21, -.06), (-.13, .18)])
-    for s, n in ((1, "LegHL"), (-1, "LegHR")):              # drops of rain on its haunches, each whole on the skin
-        g, got[n] = C.Ground(n), list(done[n])
-        for y, z, k in ((1.02, 2.62, .72), (1.46, 2.86, .95), (1.86, 2.58, .72)):
-            q = g.hit((0, y, z), (s, 0, 0))
-            if q is not None:
-                got[n].append(C.plate(q + A(.050 * s, 0, 0), (s, 0, .10), (0, -.22, 1), line * k, [(1.0, -.10), (1.0, .020), (.80, .050)], [RAIN * .80, RAIN], RAIN))
-    for n, s in (("EarL", 1), ("EarR", -1)):
-        got[n] = [C.ear(h.at((.44 * s, 1.50, .28)), h.at((1.00 * s, 1.98, 1.02)), h.R @ A(.35 * s, -1, .1), .34 * h.k, plum, pink, bow=(.05 * s, 0, .06))]
-    return got
+    got = {n: old[n] for n in old if n.startswith(("Shin", "LegF", "Bell"))}
+    m = M.Mold(.097, coat=SKYB, white=(226, 240, 255), nose=(40, 26, 58), dark_=STORMB, brow=STORMB, ear=STORMB, heart=(240, 120, 168), cloud=CLOUD, mist=(168, 190, 246), lip=(40, 26, 58))
+    f = M.Frame((0, -2.86, 4.20), 12, 1.193)
+    M.dog(m, f, (47, 201, 239))
+    m.cloud("Mane", [((0, -1.36, 4.72), (1.0, .82, .78)), ((0, -.20, 4.08), (.92, .80, .66)), *[((x * s, y, z), r) for s in (1, -1) for x, y, z, r in ((1.06, -1.62, 3.92, (.66, .70, .80)), (1.10, -.42, 3.70, (.60, .72, .62)))], ((0, -2.20, 2.86), (.74, .50, .56))], .2)
+    m.cloud("Tail", [((0, 2.34, 3.12), (.46, .50, .44)), ((0, 3.02, 3.62), (.66, .62, .56)), ((0, 3.36, 4.56), (.92, .84, .80)), ((0, 3.24, 5.50), (.60, .56, .54))], .2)
+    for s in (1, -1):                                       # one flash of lightning under each side of the cloud and under the tail, in three thick steps
+        zap(m, "ManeGlow", (1.24 * s, -.24, 2.96), (s, 0, 0), .42, (110, 226, 255))
+    zap(m, "TailGlow", (0, 3.62, 3.76), (0, 1, 0), .55, (110, 226, 255))
+    m.speck("HeadGlow", (0, -2.8, 4.2))
+    return M.own(got, m)
+
+
+def zap(m, part, o, look, k, colour):
+    """a flash of lightning in steps, hanging down from o"""
+    import _mold as M
+    n = unit(A(look))
+    x = np.cross((0, 0, 1.0), n)
+    m.light(part, colour, o, np.stack([n, x, A(0, 0, 1)], 1), .10).outline((-.10, .10), A([(-.10, .3), (.75, .3), (.35, -.75), (.95, -.75), (-.25, -2.7), (.10, -1.35), (-.55, -1.35)]) * k)
 
 
 HAIR["CloudPuppy"] = cloud_puppy
@@ -975,11 +970,11 @@ HAIR["CloudPuppy"] = cloud_puppy
 def cloud_coat(s):
     sp = spine("CloudPuppy")
     s.ground("Body|Leg..|Shin..", lambda q, d: run(q[:, 2], (.8, 2.2, 3.6), (SKYB, SKYB, STORMB)))
-    s.ground("Head|Jaw", lambda q, d: run(q[:, 2], (2.4, 4.0, 4.9), (SKYB, SKYB, A(48, 146, 255))), only=faced("coat"))
-    throat(s, SKYB)
     belly = lambda q: np.interp(sp(q)[0], (0, 2, 4, 6), (-.50, -.62, -.42, -.30)) - sp(q)[1] + arcs(sp(q)[0], .62, .20)           # noqa: E731
     s.mark("Body", belly, LIGHTB)
     socks(s, .72, full((58, 42, 60)), lambda u: arcs(u, .46, .13))
+    import _mold
+    _mold.worn_off(s)
 
 
 PAINT["CloudPuppy"] = painted(cloud_coat)
@@ -999,22 +994,13 @@ def marble_cerberus(done):
     old = shorn("MarbleCerberus")
     coat_of(done, "Head", "Jaw", "HeadL", "JawL", "HeadR", "JawR")
     got = dict(old)
-    blue, g = (A(214, 250, 255), AZURE, ROYAL, NAVY), C.Ground("Body")
     got["Chain"] = crumb((0, 0, 3.2))                        # its torn end hung in the air beside its breast
     for i, m in enumerate(("", "L", "R")):
         h = head(i)
-        x = (0, 1, -1)[i]
-        neck = [(1.14 * x, -1.38, 3.82), (.80 * x, -1.0, 3.55)] if i else [(0, -1.60, 4.30), (0, -1.05, 3.70)]
-        ups = [h.R @ A(0, -.1, 1), h.R @ A(0, .1, 1), unit(A(.25 * x, .35, 1)), unit(A(.15 * x, .4, 1))]
-        line = [h.at((0, 1.42, .32)), h.at((0, 1.92, .30)), *[g.hit(p, u) - u * .10 for p, u in zip(neck, ups[2:])]]
-        high = A(.66, 1.08, 1.05, .50) * h.k * (1 if i else .92)
-        got["Mane" + m] = [B.crest(line, ups, high, blue, .27 * h.k, .72 * h.k, .58, .84)]
-        got["Mane" + m + "Glow"] = [B.crest(inner(line), ups, high * .24, (A(255, 255, 255),) * 2, .295 * h.k, .72 * h.k, .58, .84)]
+        got["Mane" + m] = got["Mane" + m + "Glow"] = crumb((0, 0, 3.2))                                         # the fires stand on the finished blocks: marble_fire()
         for e, s in (("L", 1), ("R", -1)):
             got["Ear" + m + e] = [C.ear(h.at((.42 * s, 1.52, .30)), h.at((.82 * s, 2.04, 1.12)), h.R @ A(.35 * s, -1, .2), .27 * h.k, MARBLE, ROYAL, deep=.55)]
-    back = [g.hit((0, y, 3.4), (0, 0, 1)) - (0, 0, .08) for y in (-.55, .10, .80, 1.50, 2.25)]
-    got["Fire"] = [B.crest(back, (0, .1, 1), (.40, .62, .66, .56, .30), blue, .20, .62, .60, .84)]
-    got["FireGlow"] = [B.crest(inner(back), (0, .1, 1), A(.40, .62, .66, .56, .30) * .24, (A(255, 255, 255),) * 2, .215, .62, .60, .84)]
+    got["Fire"] = got["FireGlow"] = crumb((0, 0, 3.2))
     return got
 
 
@@ -1053,4 +1039,29 @@ def marble_coat(s):
     s.mark("Body|Leg..|Shin..", gold, GILT, near=.12, only=stone, tol=.045)
 
 
-PAINT["MarbleCerberus"] = painted(marble_coat)
+def marble_fire(s):
+    """blue-white fire: three tall tongues on each neck, and one row that comes out of a gilded crack along the whole back"""
+    c = _crest.Crest(s.parts, s.o.PID, h=.108, fresh="Mane ManeL ManeR ManeGlow ManeLGlow ManeRGlow Fire FireGlow Chain", edge=(20, 70, 226), fire=(44, 148, 255), root=(140, 230, 255), armour=GILT)
+    ice = 226, 250, 255
+    for i, m in enumerate(("", "L", "R")):                  # a crumb that kept the place for hair inside of each head
+        for q in s.parts["Head" + m]:
+            q["F"] = [f for f in q["F"] if np.abs(A(q["V"])[list(f)] - head(i).at((0, 1.4, -.1))).max() > .08] or q["F"]
+    for i, m in enumerate(("", "L", "R")):
+        h, x = head(i), (0, 1, -1)[i]
+        for (y, z, up, y2), high in zip(((1.66, .18, 0, 1), (2.10, .0, .25, 1), (2.66, -.38, .5, 1)), (.95, 1.35, 1.40)):
+            u = h.R @ unit(A(0, up, 1))
+            w = unit(h.R @ A(0, 1, 0) - u * (h.R @ A(0, 1, 0) @ u))
+            c.tongue("Mane" + m, ("Mane%sGlow" % m, ice), h.at((0, y, z)), np.stack([np.cross(w, u), w, u], 1), high * (1 if i else .76), high * .70, .66)
+    row = [(0, y) for y in (-.45, .38, 1.16, 1.90)]
+    c.fires("Fire", ("FireGlow", ice), row, (1.25, 1.50, 1.30, 1.0), .62, .66)
+    c.seam("Body", None, [c.top(*p) for p in [(0, -.95), *row, (0, 2.40)]], .52, high=1.1)
+    c.crumb("Chain", c.top(*row[1]) + (0, 0, .10))          # inside of a tongue
+    c.lay()
+
+
+def marble_paint(s):
+    marble_coat(s)
+    marble_fire(s)
+
+
+PAINT["MarbleCerberus"] = painted(marble_paint)

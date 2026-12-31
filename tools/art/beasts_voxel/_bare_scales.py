@@ -7,10 +7,13 @@ import sys
 import numpy as np
 
 import _bare as B
+import _crest
 import _fix_scales as X
 import _hover
 import _voxel as V
 from _bare import mix, teeth, unit
+from _crest import frame
+from _voxel import turn
 
 A = np.array
 BARE, PAINT, HAIR, ALL = {}, {}, {}, {}
@@ -240,7 +243,8 @@ def kaleido_parts(done):
     for n in ("EyeLFace", "EyeRFace"):
         c = [A(q["C"]) @ (.3, .59, .11) for q in done[n]]
         ring[n] = [{**q, "C": np.where((k > 60)[:, None], A((78, 236, 200)), np.where((k > 36)[:, None], A((22, 150, 140)), q["C"]))} for q, k in zip(done[n], c)]
-    return {**gone, **ring, "BodyGlow": crumb((0, 0, 3.2), (255, 236, 96)), "HeadGlow": crumb((0, -2.2, 4.0), (255, 236, 96))}
+    old = _crest.bald(done, "Tail", Head=lambda a, z, c: c[0] > 150 and c[2] < 60 and c[1] > 100, Body=lambda a, z, c: (z - a)[0] < .35)
+    return {**old, **gone, **ring, "BodyGlow": crumb((0, 0, 3.2), (255, 236, 96)), "HeadGlow": crumb((0, -2.2, 4.0), (255, 236, 96))}
 
 
 HAIR["KaleidoChameleon"] = kaleido_parts
@@ -255,31 +259,36 @@ def kaleido(s):
     s.mark("Body", belly, (255, 240, 186), near=.4)
     bars = [([(y, z), (y + .12, z - .75), (y + .02, z - 1.35)], .19) for y, z in ((-1.15, 4.25), (-.45, 4.5), (.25, 4.5), (.95, 4.15))]
     s.mark("Body", s.strokes(bars), lambda q: HUES(q[:, 1] + .9) * .62)
-    # the sail: from pane to pane the colour runs ahead of the body's, paler to the edge; its rays are dark
-    foot, tip = A(R.FEET, float)[:, 1:], A(R.TIPS, float)[:, 1:]
-
-    def sail(q):
-        """how far up in the sail (0 .. 1), how far from the nearest ray"""
-        p, high, far = q[:, 1:], np.zeros(len(q)), np.full(len(q), 9.0)
-        for a, z in zip(foot, tip):
-            m = (a + z) / 2 + (.10, 0)
-            for i, (o, d) in enumerate(((a, m - a), (m, z - m))):
-                t = np.clip((p - o) @ d / (d @ d), 0, 1.1)
-                f = np.linalg.norm(p - o - t[:, None] * d, axis=1)
-                high, far = np.where(f < far, (i + t) / 2, high), np.minimum(f, far)
-        return high, far
-    over = lambda q: np.minimum(q[:, 2] - np.interp(q[:, 1], (-1.3, -.88, -.4, .18, .8, 1.38, 1.9, 2.4), (4.4, 4.36, 4.62, 4.62, 4.34, 3.90, 3.42, 2.9)), .24 - np.abs(q[:, 0]))      # noqa: E731
-    s.mark("Body", over, lambda q: mix(HUES(q[:, 1] * 1.1 + .5), (214, 255, 250), np.clip(sail(q)[0] - .25, 0, 1)[:, None] * .75), near=.5)
-    s.mark("Body", lambda q: np.minimum(over(q), .17 * (1 - .8 * sail(q)[0]) + .02 - sail(q)[1]), lambda q: HUES(q[:, 1] + 1.4) * .55, near=.3)
-    C = Coil(R.TAIL, [(1.0, 0, 0)] * len(R.TAIL), R.THICK, 3)
-    end = ramp((0, .35, 1), [(58, 96, 242), (104, 66, 234), (226, 62, 222)])
-    s.ground("Tail", lambda q, d: end(C(q)[0]), size=.6)
-    s.mark("Tail", lambda q: (lambda t, u, g, w: np.minimum(.62 - np.abs((u + .3) % 2.6 - 1.3), u - 2.0) * w)(*C(q)), lambda q: end(C(q)[0]) * .62, near=.4)       # the bars of the body go on as rings
     up = lambda q: q[:, 2] + .35 * q[:, 1]                                                                       # noqa: E731
     s.ground("Head|Jaw", lambda q, d: HUES(q[:, 1] - .3 + 1.9 * np.clip(up(q) - 3.7, 0, 1.2)), size=.5, only=green)
 
 
-PAINT["KaleidoChameleon"] = kaleido
+def chameleon_crest(s):
+    """horns, sail and tail of plates; the colour runs on through all of them"""
+    c = _crest.Crest(s.parts, s.o.PID, fresh="Tail", h=.11, ember=(196, 84, 20), honey=(255, 176, 44), pale=(255, 236, 170), armour=(20, 110, 84), dark=(24, 40, 110), front=(70, 240, 210), rear=(140, 110, 255), ink=(22, 34, 120), edge=(34, 74, 214))
+    tones = lambda i, n: "ember" if i < n * .36 else "honey*.9" if i < n * .72 else "honey*1.1"                    # noqa: E731
+    for x in (1, -1):
+        L = _crest.Line([(.52 * x, -2.75, 4.66, .34), (.62 * x, -3.50, 4.98, .30), (.72 * x, -4.25, 5.22, .23), (.74 * x, -4.92, 5.62, .15)], (0, .3, 1))
+        c.horn("Head", L, 6, lambda i: tones(i, 6), .42, core=None)
+    c.horn("Head", _crest.Line([(0, -3.62, 4.02, .28), (0, -4.35, 4.14, .24), (0, -5.05, 4.36, .15)], (0, .3, 1)), 5, lambda i: tones(i, 5), .42, core=None)
+    c.fade["front"] = "rear", (0, -.8, 5.4), (0, 2.3, 4.4)
+    F, T = V.curve(V.A(s.o.FEET), 21), V.curve(V.A(s.o.TIPS), 21)                      # the sail: five broad blades, each in the colour that comes next
+    for i, (k, w, edge, heart, mid) in enumerate(((1, .74, (12, 108, 150), (30, 214, 200), (170, 255, 236)), (6, .84, (18, 84, 176), (36, 176, 236), (160, 240, 255)), (11, .86, (26, 60, 190), (56, 134, 250), (170, 220, 255)),
+                                                   (16, .78, (44, 40, 180), (92, 104, 250), (190, 200, 255)), (20, .62, (66, 34, 170), (130, 88, 246), (216, 196, 255)))):
+        d = unit(T[k] - F[k])
+        x = .05 * (-1) ** i
+        c.quill("Body", [F[k] - d * .42 + (x, 0, 0), (F[k] + T[k]) / 2 + (x, .10, 0), T[k] + d * .02 + (x, .06, 0)], (1, 0, 0), w, [",".join(map(str, q)) for q in (edge, heart, mid)], h=.12)
+    end = lambda u: ",".join("%d" % np.interp(u, (0, .35, 1), q) for q in ((58, 104, 226), (96, 66, 62), (242, 234, 222)))      # noqa: E731
+    L = _crest.Line(np.c_[s.o.TAIL, s.o.THICK, s.o.THICK], (1, 0, 0))
+    at = np.linspace(0, 1, 18) ** .92
+    for i, (a, z) in enumerate(zip(at, at[1:])):
+        c.rings("Tail", L, (a, z), end(a) + ("*.70" if i % 3 == 2 else ""), core="dark", edge=None, dull=.86, shine=.10)
+    q, R, w, t = L.at(1)
+    c.fang("Tail", q, np.stack([R[:, 0], R[:, 2], -R[:, 1]], 1), .3, (2 * w, 2 * t), lean=0, bend=0, tones=(end(1),))
+    c.lay()
+
+
+PAINT["KaleidoChameleon"] = lambda s: (kaleido(s), chameleon_crest(s))
 
 
 # ------------------------------------------------------------------------------------------------ AuroraWyrm: "fur"
@@ -487,42 +496,18 @@ def rex_ridge(R):
     return A(line), A(high)
 
 
+MAW = {}
+
+
 def rex_fire(done):
     R = recipe()
     line, high = rex_ridge(R)
-    C = spine(line, high)
-    s_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C.p, axis=0), axis=1))]
-    out = {n + "Sail" + g: [] for n in ("Neck", "Body", "Tail", "Tail2") for g in ("", "Glow")}
-    at, i = .25, 0
-    while at < s_[-1] - .25:
-        k = int(np.argmin(np.abs(s_ - at)))
-        share = at / s_[-1]
-        h = float(np.interp(share, (0, .16, .30, .46, .62, .85, 1), (1.1, 1.85, 2.45, 1.95, 1.50, 1.10, .90))) * (1.0, .64)[i % 2]
-        w = .35 * h ** .5 + .05
-        p, u, d = C.p[k] + C.up[k] * C.w[k] * .86, C.up[k], C.d[k]
-        y = p[1]
-        part = "Neck" if y < -1.70 else "Body" if y < 1.95 else "Tail" if y < R.TAIL[6][1] else "Tail2"
-        flat = .15 if i % 2 else .125                       # neighbours that cover each other must not share a plane
-        out[part + "Sail"].append(flame(p, u, d, h + .12, w, flat, FIRE))
-        out[part + "SailGlow"].append(flame(p + d * .02, u, d, h * .72, w * .52, flat + .055, ((255, 240, 120),) * 2))
-        at += (w * 1.18 if i % 2 else w * 1.02)
-        i += 1
-    e, way = A(R.TAIL[-1], float), unit(A(R.TAIL[-1], float) - A(R.TAIL[-2], float))
-    up = np.cross((1.0, 0, 0), way)
-    for v, b, h in ((way, up, 1.65), (way + up * .75, -way, 1.0), (way - up * .75, -way, .9)):      # the end of the tail burns
-        out["Tail2Sail"].append(flame(e - way * .1, v, b, h, .30 * h ** .5, .17, FIRE, .22))
-        out["Tail2SailGlow"].append(flame(e - way * .1, v, b, h * .62, .17 * h ** .5, .22, ((255, 240, 120),) * 2, .22))
+    out = {n + "Sail" + g: crumb((0, 0, 4.2)) for n in ("Neck", "Body", "Tail", "Tail2") for g in ("", "Glow")}         # rex_ridge_fire() lays them on the finished blocks
     k, F, J = R.HEAD_K, R.K.turn((R.TILT, 0, 0)), R.K.turn((R.TILT + R.GAPE, 0, 0))
     hinge = A(R.P, float) + F @ A(R.HINGE, float) * k
     on = lambda *p: hinge + J @ (A(p, float) - A(R.HINGE, float)) * k                                            # noqa: E731      a place in its jaw
     up, front = R.K.turn((R.TILT + R.GAPE * .45, 0, 0)) @ A((0, 0, 1.0)), J @ A((0, -1.0, 0))
-    fire = []                                               # the fire burns on its tongue: tongues of flame that lean out between the teeth, with an orange edge and a yellow heart
-    heart = []
-    for i, (y, h, w) in enumerate(((-.56, .80, .36), (-.88, 1.10, .38), (-1.18, 1.25, .34))):
-        fire.append(flame(on(0, y, -.17), up, front, h - .08, w, .18 - .02 * i, ((255, 200, 60), (255, 160, 34), (255, 100, 20)), .40))
-        heart.append(flame(on(0, y, -.13), up, front, h * .70, w * .66, .27 - .03 * i, ((255, 240, 120),) * 2, .40))
-    out["JawGlow"] = done["JawGlow"] + heart
-    out["JawFace"] = done["JawFace"] + fire
+    MAW.update(on=on, up=up, front=front)                   # the fire on its tongue: rex_ridge_fire()
     out["Plasma"] = [V.ball(on(0, -.40, -.16), .24, (255, 240, 120), n=8, m=5)]
     return out
 
@@ -534,6 +519,36 @@ def rex(s):
     C = spine(*rex_ridge(s.o))
     red = lambda c: (c[:, 0] > 60) & (c[:, 1] < c[:, 0] * .42)                                                   # noqa: E731
     s.mark("Neck|Body", tooth(C, 44, .52, .46, .3), lambda q: mix((96, 8, 34), (150, 16, 34), np.clip(C(q)[2] / 60, 0, 1)[:, None]), near=.3, only=red)
+    rex_ridge_fire(s, C)
+
+
+def rex_ridge_fire(s, C):
+    """one row of ten tongues out of a burning crack from the skull to the tail, the largest over the shoulders; the end of the tail is a torch"""
+    R, names = s.o, ("Neck", "Body", "Tail", "Tail2")
+    c = _crest.Crest(s.parts, R.PID, fresh=" ".join(n + "Sail" + g for n in names for g in ("", "Glow")), edge=(150, 14, 30), fire=(255, 84, 16), root=(255, 190, 44), armour=(96, 8, 34))
+    s_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C.p, axis=0), axis=1))]
+    at = lambda v: int(np.argmin(np.abs(s_ - v)))                                                                # noqa: E731
+    part = lambda y: names[0] if y < -1.70 else names[1] if y < 1.95 else names[2] if y < R.TAIL[6][1] else names[3]          # noqa: E731
+    hot, v, i, was = (255, 244, 170), .55, 0, None
+    while v < s_[-1] - .5:
+        k, h = at(v), float(np.interp(v / s_[-1], (0, .14, .30, .50, .75, 1), (1.2, 2.0, 2.75, 2.25, 1.65, 1.15)))
+        up, n = unit(C.up[k] + (0, 0, .8)), part(C.p[k][1])                                                    # along the hollow of the neck they would lean into one another
+        p = c.hit(C.p[k], C.up[k], "Neck|Body|Tail|Tail2")
+        p = C.p[k] + C.up[k] * C.w[k] if p is None else p
+        e = 9 if i % 2 else -9
+        y = turn(z=e) @ C.d[k]
+        y = unit(y - up * (y @ up))
+        c.tongue(n + "Sail", (n + "SailGlow", hot), p - up * c.h, np.stack([np.cross(y, up), y, up], 1), h, h * .54, .62, lick=0)
+        if was is not None:
+            c.seam(n + "Sail", (n + "SailGlow", hot), [was, p], .22 * h ** .5 + .16, high=.9)
+        v, i, was = v + h * .56, i + 1, p
+    e = A(R.TAIL[-1], float)
+    way = unit(e - A(R.TAIL[-2], float))
+    c.torch("Tail2Sail", ("Tail2SailGlow", hot), e - way * .22, way + (0, 0, 1.9), 2.0, 1.25)
+    y = unit(MAW["front"] - MAW["up"] * (MAW["front"] @ MAW["up"]))                         # tongues of flame that lean out between its teeth
+    for v, h in ((-.62, .95), (-1.10, 1.30)):
+        c.tongue("JawFace", "JawGlow", MAW["on"](0, v, -.20), np.stack([np.cross(y, MAW["up"]), y, MAW["up"]], 1), h, .72, .5, lick=0, h=c.h * .85, tones=("255,96,16", "255,150,30", "root"))
+    c.lay()
 
 
 PAINT["PlasmaRex"] = rex
@@ -552,22 +567,6 @@ def axolotl_things(a):
 ALL["NeonAxolotl"] = axolotl_things
 
 
-def axolotl_gills(done):
-    out = []
-    for c, way, size in recipe().LINES:
-        c = V.curve(A(c), 13)
-        stem = lambda v, c=c: np.sqrt(((v[:, None] - c[None]) ** 2).sum(2)).min(1)                                # noqa: E731
-        for sd in (1, -1):
-            high = A((.10, .34, .52, .62, .60, .46, .16)) * 1.28 * size + .16
-            out.append(fin(c[2:], way * sd, high, lambda v, st=stem, size=size: ramp((.15, .45, .80), [(92, 26, 170), (240, 44, 190), (255, 176, 232)])(st(v) / size), thick=.085, step=.42 * size, deep=.38, lean=.72))
-    out = [dict(q, skin=False) for q in out]
-    keep = lambda n: done[n]                                                                                    # noqa: E731
-    return {"EarL": keep("EarL") + out, "EarR": keep("EarR") + [B.flip(q) for q in out]}
-
-
-HAIR["NeonAxolotl"] = axolotl_gills
-
-
 def axolotl(s):
     R = s.o
     line = [*A(R.NECK, float)[::-1][:-1], *A(R.LINE, float)[1:], *A(R.TAIL, float)[1:]]
@@ -578,7 +577,51 @@ def axolotl(s):
     s.mark("Neck|Body", C.scales(34, 1.05, .62, .25), lambda q: mix((86, 24, 176), (128, 30, 196), np.clip(C(q)[2] / 60, 0, 1)[:, None]), near=.35, only=any_)
 
 
-PAINT["NeonAxolotl"] = axolotl
+HAIR["NeonAxolotl"] = lambda done: _crest.bald(done, "EarL EarLGlow EarR EarRGlow Tail TailGlow Tail2 Tail2Glow")
+
+
+def axolotl_crest(s):
+    """six thick gills in steps with a core of light, a tail of plates with a stepped fin"""
+    c = _crest.Crest(s.parts, s.o.PID, fresh="EarL EarLGlow EarR EarRGlow Tail TailGlow Tail2 Tail2Glow", h=.10, hide=(255, 84, 200), pale=(255, 176, 230), plum=(98, 28, 184), night=(62, 18, 130), rose=(255, 60, 176))
+    neon = (120, 255, 170)
+    P = [(0, .16), (.18, .24), (.30, .52), (.36, .52), (.36, .34), (.52, .64), (.58, .64), (.58, .40), (.72, .60), (.78, .60), (.78, .34), (.90, .34), (.94, .16), (1.0, .16)]
+    for line, way, size in s.o.LINES:
+        q, k = V.A(line), 1.04 * size
+        q = q + (q - q[0]) * .07
+        both = lambda P, w=1.0, less=0.0: [(u, y * w - less) for u, y in P] + [(u, -(y * w - less)) for u, y in P[::-1]]                # noqa: E731
+        core = [(.10, .11), (.78, .11), (.78, .06), (.86, .06)]
+        c.drape("EarL", q[::2], (0, -1, .15), [(1.1, both(P, k), "rose"), (2.1, both([(u * .94, y) for u, y in P], k, .13), "plum"), (3.0, both(core, 1.0), ("EarLGlow", neon))], h=.105)
+    T, r = V.A(s.o.TAIL), V.A(s.o.R)
+    L = _crest.Line(np.c_[T, r * 1.04, r * 1.18])
+    at = (0, 2, 4, 6, 8, 10, 12)
+    for a, z in zip(at, at[1:]):
+        n = "Tail" if z <= 6 else "Tail2"
+        c.rings(n, L, (a / 12, z / 12), "hide", core=(n + "Glow", neon), edge=None, dull=.86, shine=.08, band=dict(on="above", wide=.8, tone="plum", border="plum", long=1.2))
+    q, R, w, t = L.at(1)
+    c.fang("Tail2", q, np.stack([R[:, 0], R[:, 2], -R[:, 1]], 1), .45, (2 * w, 2 * t), lean=0, bend=0, tones=("plum",))
+    d = unit(np.gradient(T, axis=0))
+    side = unit(V.A(1, 0, 0) - d * d[:, :1])
+    up = np.cross(side, d)
+
+    def fin(part, a, z, e, high, n):
+        """a fin along the tail between two of its places, in n broad steps"""
+        i = np.arange(a, z + 1)
+        g = np.linspace(0, 1, n + 1)
+        P = [(0, -.1)]
+        for u0, u1 in zip(g, g[1:]):
+            y = np.interp(u1, np.linspace(0, 1, len(high)), high)
+            P += [(u0 + .02, y * .72), (u1 - .03, y), (u1, y * .74)]
+        P += [(1, -.1)]
+        P, inner_ = V.A(P), V.A([(.04 + u * .92, y * .78 if y > 0 else y) for u, y in P])
+        c.drape(part, T[i] + up[i] * (r[i] * .95 * e)[:, None], side[i], [(1.1, P * (1, e), "plum"), (1.9, inner_ * (1, e), "pale")], h=.105)
+    fin("Tail", 1, 6, 1, (.55, 1.20, 1.55), 3)
+    fin("Tail2", 6, 12, 1, (1.55, 1.60, .95), 4)
+    fin("Tail2", 7, 12, -1, (.45, .95, .70), 3)
+    c.lay()
+    c.twins("EarL", "EarLGlow")
+
+
+PAINT["NeonAxolotl"] = lambda s: (axolotl(s), axolotl_crest(s))
 
 
 # ------------------------------------------------------------------------------------------------ ParadoxPtero: a calm body under its six wings
@@ -592,9 +635,6 @@ def ptero_things(a):
 
 
 ALL["ParadoxPtero"] = ptero_things
-HAIR["ParadoxPtero"] = lambda done: {n: crumb((0, .2, 4.6), (150, 255, 96)) for n in done if n.startswith("Planet")}
-
-
 def ptero(s):
     R = s.o
     line = [*A(R.NECK, float)[::-1], *[(0, y, z) for y, z, *_ in R.TRUNK[2:]], *A(R.TAIL, float)[1:]]
@@ -609,7 +649,68 @@ def ptero(s):
     s.mark("Body", s.strokes(dial), plum, near=.22, only=hide)                                                 # the strokes of a dial over its flanks, a long one and a short one by turns
 
 
-PAINT["ParadoxPtero"] = ptero
+WINGS = "WingL WingLGlow EchoL EchoLGlow Echo2L Echo2LGlow WingR WingRGlow EchoR EchoRGlow Echo2R Echo2RGlow"
+HAIR["ParadoxPtero"] = lambda done: {**{n: crumb((0, .2, 4.6), (150, 255, 96)) for n in done if n.startswith("Planet")}, **_crest.bald(done, WINGS + " HeadGlow Tail",
+                                                             Head=lambda a, z, c: z[2] > 8.5 and (z - a)[0] < .5, Neck=lambda a, z, c: (z - a)[0] < .3, Body=lambda a, z, c: (z - a)[0] < .5 and a[2] > 4 and a[1] > -1)}
+
+
+def ptero_crest(s):
+    """wings of thick stepped sheets with one zigzag of light, their echoes paler and smaller, a crest and a tail of plates"""
+    c = _crest.Crest(s.parts, s.o.PID, fresh=WINGS + " HeadGlow Tail", h=.13, amber=(250, 132, 32), rust=(206, 66, 26), skin=(240, 92, 34), sun=(255, 184, 60), plum=(110, 20, 70), bone=(255, 240, 214), bed=(70, 14, 52), mint=(168, 250, 130), leaf=(70, 196, 74), deepleaf=(26, 120, 60), armour=(110, 20, 70))
+    lime = (150, 255, 96)
+    root, elbow, wrist = V.A(.45, -.55, 5.05), V.A(2.05, .10, 5.55), V.A(3.0, -.75, 7.05)
+    tips = [V.A(6.95, 1.05, 8.60), V.A(6.15, 2.15, 6.65), V.A(4.90, 2.75, 4.95), V.A(2.50, 2.65, 3.70)]
+    n = -unit(V.A(-.45, .59, .67))
+    y = unit(V.A(1, 0, 0) - n * n[0])
+    R = np.stack([n, y, np.cross(n, y)], 1)
+
+    def wing(o, R, k):
+        """-> its outline, its heart, places on its rays: in the plane of the wing"""
+        q = lambda p: ((V.A(p) - root) @ R0[:, 1:]) * k                                                            # noqa: E731
+        w, r, e = q(wrist), q(root), q(elbow)
+        t = [q(p) for p in tips]
+        knots = [w + ((a + z) / 2 - w) * f for (a, z), f in zip(zip(t, t[1:]), (.78, .78, .72))]
+        rear = q((.75, 1.55, 4.1))
+        P = [r, w + (-.12, .10), t[0], knots[0], t[1], knots[1], t[2], knots[2], t[3], (t[3] + rear) / 2 + (0, .28), rear]
+        m = np.mean(P, 0)
+        return V.A(P), [m + (p - m) * .86 for p in V.A(P)], w, r, e, t, knots
+    R0 = R
+    P, H, w, r, e, t, kn = wing(root, R, 1.0)
+    zig = [w + (t[0] - w) * .84 + (-.04, -.36), w + (kn[0] - w) * .56, w + (t[1] - w) * .80, w + (kn[1] - w) * .56, w + (t[2] - w) * .80, w + (kn[2] - w) * .62, w + (t[3] - w) * .84]
+    c.fin("WingL", root, R, P, H, [(a, z, .10, .10, "skin") for a, z in zip(zig, zig[1:])], "sun", "skin", (1.1, 1.6), .12,
+          [(r, e, .15, .13, "amber"), (e, w, .13, .13, "amber")])
+    g = c.light("WingLGlow", lime, root, R, .12)            # all of the zigzag in one block, through the sheet
+    for a, z in zip(zig, zig[1:]):
+        d = unit(z - a) * .10
+        k = V.A(-d[1], d[0])
+        g.outline((-.35, .35), [a - d + k, z + d + k, z + d - k, a - d - k])
+    W = root + R @ V.A(0, *w)
+    c.spike("WingL", W - R[:, 0] * .1, frame((-.1, -.6, 1), (0, 1, 0)), .85, .34, -20, ("amber", "sun", "bone", "bone"), None, .9)
+    for q in t[:3]:
+        c.fang("WingL", root + R @ V.A(0, *(q * .985)), np.stack([R[:, 0], np.cross(-unit(R[:, 1:] @ (q - w)), R[:, 0]), -unit(R[:, 1:] @ (q - w))], 1), .36, (.30, .30), lean=0, bend=0, tones=("bone",))
+    for k, (name, g, size) in enumerate((("EchoL", 25, .96), ("Echo2L", 46, .84))):
+        T = turn(y=-g) @ R
+        P, H, w, r, e, t, kn = wing(root, R, size)
+        o = root + (0, .60 + .55 * k, .12)
+        c.fin(name, o, T, P, H, [(w + (t[0] - w) * .12, w + (t[0] - w) * .86, .14, .07, (name + "Glow", lime)), (r + (w - r) * .15, r + (w - r) * .92, .12, .14, (name + "Glow", lime))], "mint", "leaf" if not k else "mint*.86", (1.0, 1.6), .12)
+    for g, l_, w in ((30, 2.2, .86), (54, 2.9, 1.0), (77, 3.54, 1.06), (102, 1.7, .80)):               # the crest: four blades from one root, a core of light in each
+        d, x = V.A(0, np.cos(np.radians(g)), np.sin(np.radians(g))), .06 * (1 if g in (30, 77) else -1)
+        q = V.A(x, -2.55, 8.10)
+        c.quill("Head", [q - d * .25, q + d * l_ * .5 + (0, .06, 0), q + d * l_ + (0, .22, 0)], (1, 0, 0), w, ("rust", "amber"), glow=("HeadGlow", lime), bands=((0, .16, "plum"), (.80, 1.1, "sun")), h=.115, ridge=.58)
+    c.horns("Body", [(0, y) for y in (-.62, .02, .66, 1.30, 1.88)], (1.05, 1.15, .98, .80, .60), .46, 34, lean=20, tones=("plum", "plum*1.2", "rust", "amber", "sun"))
+    for z, hi in ((6.05, .80), (6.85, .70)):
+        p = c.hit((0, -3, z), (0, 1, .25), "Neck")
+        c.spike("Neck", p - V.A(0, .06, 0), frame((0, .85, .75), (0, .6, -1)), hi, hi * .46, 20, ("plum", "plum*1.2", "rust", "amber", "sun"))
+    B = V.A(s.o.TAIL)
+    L = _crest.Line(np.c_[B, np.linspace(.44, .17, len(B))])
+    c.rings("Tail", L, np.linspace(0, 1, 7), lambda i: "amber" if i % 2 else "plum", core="bed", edge=None, dull=.84, shine=.1)
+    d = unit(B[-1] - B[-2])
+    c.quill("Tail", [B[-1] - d * .2, B[-1] + d * .7, B[-1] + d * 1.55], (1, 0, 0), .95, ("sun", "rust", "amber"), h=.12)
+    c.lay()
+    c.twins("WingL", "WingLGlow", "EchoL", "EchoLGlow", "Echo2L", "Echo2LGlow")
+
+
+PAINT["ParadoxPtero"] = lambda s: (ptero(s), ptero_crest(s))
 
 
 # ------------------------------------------------------------------------------------------------ the nines: what lay on them in plates and boxes is painted now
@@ -669,8 +770,40 @@ def salamander(s):
     s.mark("Body", coal(30), lambda q: mix((38, 26, 44), (70, 44, 58), np.clip(C(q)[2] / 60, 0, 1)[:, None]), near=.3, only=lambda c: c[:, 0] > 70)
 
 
+    salamander_crest(s, C)
+
+
+def salamander_crest(s, C):
+    """plates of coal with a glowing heart along its back, a frill of five great tongues between six horns of coal, a torch at the tail's end"""
+    R = s.o
+    c = _crest.Crest(s.parts, R.PID, fresh="Frill FrillGlow TailFace TailGlow BodyGlow", edge=(168, 26, 18), fire=(255, 104, 16), root=(255, 188, 44), coal=(44, 30, 50), ash=(98, 66, 82), armour=(58, 40, 60),
+                     foot=(44, 30, 50), mid=(84, 56, 72), tip=(255, 150, 54))
+    ember = 255, 160, 60
+    for y, q in zip((-1.62, -.98, -.30, .40, 1.08, 1.72), (.95, 1.25, 1.35, 1.20, .98, .74)):
+        p = c.top(0, y)
+        c.fires("Body", ("BodyGlow", ember), [p], q * 1.12, .74, .72, lick=0, tones=("coal", "ash", "ash*.8"), shine=False)
+    F, o, k = R.K.turn((R.TILT, 0, 0)), A(R.P, float), R.HEAD_K
+    at = lambda v: o + F @ A(v, float) * k                                                                       # noqa: E731
+    way = lambda g: A((math.sin(math.radians(g)), 0, math.cos(math.radians(g))))                                # noqa: E731
+    for g, long, wide in ((0, 1.85, 1.45), (46, 1.75, 1.35), (-46, 1.75, 1.35), (92, 1.45, 1.20), (-92, 1.45, 1.20)):          # the tongues look to the front
+        d = way(g)
+        a, up = at(A((0, .36, .06)) + d * (.50, 1, .34)), F @ unit(d + (0, .42, 0))
+        x = F @ A((0, -1.0, 0))
+        x = unit(x - up * (x @ up))
+        c.tongue("Frill", ("FrillGlow", ember), a, np.stack([x, np.cross(up, x), up], 1), long * 1.18, wide * 1.12, .10 * np.sign(g), lick=0, shape="bud")
+    for g, long in ((23, 2.15), (-23, 2.15), (69, 1.95), (-69, 1.95), (114, 1.5), (-114, 1.5)):
+        d = way(g)
+        up = F @ unit(d + (0, .22, 0))
+        y = F @ A((0, 1.0, 0))
+        y = unit(y - up * (y @ up))
+        c.spike("Frill", at(A((0, .30, .06)) + d * (.52, 1, .36)), np.stack([np.cross(y, up), y, up], 1), long * 1.12, .46, 34, collar=None)
+    e, d = A(R.TAIL[13], float), unit(A(R.TAIL[13], float) - A(R.TAIL[12], float))
+    c.torch("TailFace", ("TailGlow", (255, 214, 96)), e + d * .16, d, 1.85, 1.30)
+    c.lay()
+
+
 PAINT["CinderSalamander"] = salamander
-HAIR["CinderSalamander"] = lambda done: {"BodyGlow": crumb((0, 0, 1.6), (255, 170, 60))} if "BodyGlow" in done else {}
+HAIR["CinderSalamander"] = lambda done: {n: crumb((0, 0, 1.6), (255, 170, 60)) for n in ("BodyGlow", "Frill", "FrillGlow", "TailFace", "TailGlow")}
 
 
 def eel_things(a):

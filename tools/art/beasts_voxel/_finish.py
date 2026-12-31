@@ -82,9 +82,11 @@ def save(pid, parts, off, folder=OUT, whole=True, on=None, new=None, free=False,
         twin["emit"] = {n: rbx((places[1][n] - off) * k) for n in twin["emit"]}
     for name, at in (spots or {}).items():
         twin["emit"][name] = rbx((at - off) * k)
+    made = []
     for name in parts:                                      # drawn eyes have parts of their own, which the carved twin lacks
         if name not in info:
             glow = name.endswith("Glow")
+            made += [name] * (glow and not name.startswith("Eye"))                                              # a light that _crest.py gave to a body without one
             info[name] = dict(name=name, parent=(on or {}).get(name, name[:-4] if glow else "Head"), kind="glow" if glow else "lid" if name.startswith("Lid") else "face", motion="glow" if glow else "follow")
     missing = [n for n in info if not parts.get(n)]
     missing_ = [n for n in missing if not (new and info[n]["kind"] == "glow")]                                  # a light may go over to a new part
@@ -149,7 +151,7 @@ def save(pid, parts, off, folder=OUT, whole=True, on=None, new=None, free=False,
             x = np.clip(.34 + .44 * np.clip((C @ (.3, .59, .11) - dark) / (pale - dark), 0, 1) + .60 * how, 0, 1)
             grey.append(("Grey_" + name, {**columns, "COLOR_0": np.stack([np.interp(x, GREY[:, 0], GREY[:, i]) for i in (1, 2, 3)], 1)}, index, pivot))
         p.update(pivot_roblox=rbx(pivot), bbox_center_roblox=rbx((a + b) / 2), bbox_size_roblox=[round(float(v), 4) for v in (b - a)[[0, 2, 1]]], tris=len(index) // 3)
-        if kind == "glow" and "glow_color" not in p:
+        if kind == "glow" and ("glow_color" not in p or parts[name][0].get("light")):     # light = _crest.py gave it a colour of its own
             p["glow_color"] = [int(v) for v in parts[name][0]["C"][0]]
         out.append(p)
     for g in grey:
@@ -168,6 +170,8 @@ def save(pid, parts, off, folder=OUT, whole=True, on=None, new=None, free=False,
         d.update(game_height=round(twin["game_height"] * high / twin["height"] * (places[2] if places else 1), 2), own=[*(d["own"] if places else ("height", "game_height")), *new, *missing])
         if spots is not None or bare:
             d["own"] += [n for n in ("length", "emit") if n not in d["own"]]
+    if made:
+        d["own"] = [*d.get("own", ()), *made]
     os.makedirs(folder, exist_ok=True)
     B.write(pathlib.Path(folder, pid + ".glb"), j, blob)
     json.dump(d, open(os.path.join(folder, pid + ".json"), "w"), indent=1)

@@ -11,8 +11,10 @@ import sys
 import numpy as np
 
 import _bare as B
+import _birdkit as K
 import _voxel as V
 from _bare import A, mix, teeth, unit
+from _voxel import turn
 
 BARE, PAINT, HAIR, ALL = {}, {}, {}, {}
 run = lambda a, b, lo, hi, ax=2: lambda q, d=None: mix(a, b, np.clip((q[:, ax] - lo) / (hi - lo), 0, 1)[:, None])      # noqa: E731    a run of colour from lo to hi
@@ -338,9 +340,9 @@ BARE["SkyChick"] = {}
 
 
 def chick_things(a):
-    """the cord lies on the skin of the breast"""
-    girdle(a, "Body", ["Body"], .11)
-    press(a, "Body", (-.7, -9, 3.0), (.7, -1.5, 4.2), (0, 1, .15), sink=.30)
+    """the cord with its claws and the leather ring with a feather are gone: the wings are what one looks at"""
+    a.drop("Body")
+    a.drop("LegR")
 
 
 ALL["SkyChick"] = chick_things
@@ -364,12 +366,45 @@ def sky_chick(s):
         leg(s, n, bone, run(orange, gold, 1.6, 2.5), A(250, 146, 40), (.36, .40, .785, sky), (.18, .40, .785, blue))      # noqa: B023
 
 
-PAINT["SkyChick"] = sky_chick
+def chick_parts(done):
+    """what is built anew of blocks: wings, tail, crest, beak"""
+    return K.bald(done, "WingL WingR Tail Jaw", (0, 0, 3), dict(Head=lambda skin, n, lo, hi, c: lo[1] < -2.4 or n in (102, 78, 54)))
+
+
+def chick_plumes(s):
+    import _raptors
+    b = K.Bird(s, "WingL WingR Tail Jaw", rim=(255, 176, 34), gold=(250, 146, 20), deep=(196, 84, 12), dark=(150, 58, 12), sky=(84, 200, 255), blue=(24, 104, 238), beak=(255, 150, 34), iron=(74, 34, 34), mouth=(150, 30, 36), tongue=(250, 104, 112))
+    f, j = K.heads(s.o, (0, -.36, -.16), 24, 0)
+    w, q = K.places(lambda H: H.wing((.62, -.45, 3.45), 4.4, K.ONE, K.ONE, under=K.ONE, fold=.30, lift=30, pitch=48, size=0))
+    b.wing("WingL", q, (6, 5), (.98, 1.04, 1.0, .92), .50, tones=("rim", "deep"), over=("rim", "gold"), bands=((.66, 1.1, "sky"),), inner=((.76, 1.1, "blue"),))
+    b.arm("WingL", [(.42, -.45, 3.45), w["elbow"], w["wrist"], w["wrist"] * .5 + w["tip"] * .5], (.30, .26, .22, .14), ("gold", "rim"), q[4][2])
+    _, t = K.places(lambda H: H.fan((0, 1.40, 2.66), (0, 1, .26), 1.9, 5, K.ONE, 74))
+    b.blades("Tail", t, .74, ("rim", "deep"), bands=((.62, 1.1, "sky"),), inner=((.72, 1.1, "blue"),))
+    b.tuft("Head", f, [((0, .06, .46), (0, 1, .56), 1.50), ((.26, .10, .38), (.36, 1, .28), 1.40), ((-.26, .10, .38), (-.36, 1, .28), 1.40)], .62, ("rim", "deep"), bands=((.60, 1.1, "sky"),), inner=((.72, 1.1, "blue"),))
+    b.beak("Head", f, [(-.36, .10, .33, .32), (-.78, .15, .31, .29), (-1.12, .10, .27, .245), (-1.38, -.05, .205, .18), (-1.51, -.28, .135, .12), (-1.49, -.58, .045, .045)], ((.64, "beak"), (1.1, "iron")), h=b.h * .86)
+    b.mouth(j, [(-.10, -.27, .11, .27), (-.72, -.25, .10, .22), (-1.06, -.23, .08, .15), (-1.28, -.23, .05, .08)], "beak")
+    b.lay("WingL WingR")
+
+
+def chick_paint(s):
+    sky_chick(s)
+    chick_plumes(s)
+
+
+HAIR["SkyChick"], PAINT["SkyChick"] = chick_parts, chick_paint
 
 
 # ---------------------------------------------------------------- GoldenRobin
 BARE["GoldenRobin"] = {}
-ALL["GoldenRobin"] = lambda a: None                       # the older repair laid feathers
+
+
+def robin_things(a):
+    """the shackles and what was left of the chain are gone"""
+    a.drop("LegL")
+    a.drop("LegR")
+
+
+ALL["GoldenRobin"] = robin_things
 
 
 def golden_robin(s):
@@ -396,14 +431,38 @@ def golden_robin(s):
 PAINT["GoldenRobin"] = golden_robin
 
 
-def robin_light(done):
-    """the crumbs of light on its breast are gone; the part needs a surface, so one stays inside the body"""
-    v = np.vstack([q["V"] for q in done["Body"]])
-    c = (v.min(0) + v.max(0)) / 2
-    return dict(BodyGlow=[dict(V=A([c + A(q) * .02 for q in ((1, 1, 1), (1, -1, -1), (-1, 1, -1), (-1, -1, 1))]), F=[(0, 1, 2), (0, 3, 1), (0, 2, 3), (1, 3, 2)], C=np.full((4, 3), 255.0), U=np.zeros((4, 2)), smooth=False)])
+def robin_parts(done):
+    return K.bald(done, "WingL WingR BladesL BladesR BladesLGlow BladesRGlow Tail Jaw HeadGlow BodyGlow", (0, .2, 3.6), dict(Head=lambda skin, n, lo, hi, c: n in (101, 102, 78, 54)))
 
 
-HAIR["GoldenRobin"] = robin_light
+def robin_plumes(s):
+    """wings and tail of fire: gold edges round a heart of ember; the three long blades before the tip of the wing carry light, so does the crest"""
+    b = K.Bird(s, "WingL WingR BladesL BladesR BladesLGlow BladesRGlow Tail Jaw HeadGlow BodyGlow", rim=(255, 180, 36), gold=(250, 156, 22), ember=(226, 62, 18), wine=(140, 18, 26), flame=(250, 104, 20), iron=(62, 24, 34), mouth=(120, 20, 34), tongue=(246, 100, 96))
+    f, j = K.heads(s.o)
+    w, q = K.places(lambda H: H.wing((.66, .02, 4.45), 4.7, K.ONE, K.ONE, fold=.30, lift=44, pitch=62, sweep_=8, size=1, under=K.ONE))
+    b.wing("WingL", q, (6, 5), (.96, 1.04, 1.0, .92), .50, tones=("rim", "ember"), over=("rim", "flame"), h=b.h * 1.1)
+    b.arm("WingL", [(.46, .02, 4.45), w["elbow"], w["wrist"], w["wrist"] * .55 + w["tip"] * .45], (.32, .28, .24, .16), ("gold", "rim"), q[len(q) // 2][2])
+    elbow, wrist, tip = (A(w[k]) for k in ("elbow", "wrist", "tip"))
+    out = tip - wrist
+    n = unit(np.cross(out, elbow - wrist))
+    n = n if n[1] < 0 else -n
+    for i, (g, long) in enumerate(((-4, 1.0), (-19, .92), (-34, .84))):
+        g = np.radians(g)
+        d = unit(out * np.cos(g) + np.cross(n, out) * np.sin(g)) * np.linalg.norm(out)
+        o = wrist + n * (.24 + .05 * (i % 2))
+        b.leaf("wing", "BladesL", [o + d * .40, o + d * 1.0, o + d * (1.0 + .50 * long)], n, .86, ("rim", "ember", "wine"), thick=(.6, 1.6, 2.6), glow="BladesLGlow", ridge=.80)
+    _, t = K.places(lambda H: H.fan((0, 1.10, 2.55), (0, 1, -.80), 3.3, 7, K.ONE, 84, bend=.14))
+    b.blades("Tail", t, 1.06, ("rim", "ember"), inner=((.62, .74, "gold"),), h=b.h * 1.2)
+    b.tuft("Head", f, [((0, .10, .46), (0, 1, .74), 1.62), *[((x * m, .16 + .2 * x, .44 - .25 * x), (x * 1.1 * m, 1, .60 - .55 * x), long) for x, long in ((.26, 1.50), (.46, 1.24)) for m in (1, -1)]], .60, ("rim", "ember"))
+    for m in (1, -1):                                       # the edge of a helmet over each eye
+        b.bars("Head", [f.at(A(x * m, y, z)) for x, y, z in ((.05, -.94, .33), (.44, -.56, .50), (.72, -.04, .68), (.92, .44, .86))], (.19, .17, .13), ("gold", "rim", "rim"), .075, f.R @ A(.10 * m, -.45, 1))
+    b.beak("Head", f, [(-.36, .13, .31, .31), (-.80, .15, .28, .265), (-1.12, .10, .235, .215), (-1.38, -.02, .19, .175), (-1.53, -.25, .145, .135), (-1.51, -.48, .10, .09), (-1.42, -.70, .045, .04)], ((.54, "rim"), (1.1, "iron")), h=b.h * .86)
+    b.mouth(j, [(-.10, -.29, .11, .27), (-.60, -.27, .10, .21), (-.96, -.24, .08, .14), (-1.18, -.23, .05, .07)], "rim", (-.30, -.90, .14, -.17))
+    b.lay("WingL WingR BladesL BladesR")
+
+
+HAIR["GoldenRobin"] = robin_parts
+PAINT["GoldenRobin"] = lambda s: (golden_robin(s), robin_plumes(s))
 
 
 # ---------------------------------------------------------------- SnowPenguin
@@ -416,7 +475,7 @@ def penguin_things(a):
         box = lambda lo, hi: ((lo, -9, 0), (hi, 9, 4.40)) if s > 0 else ((-hi, -9, 0), (-lo, 9, 4.40))         # noqa: E731, B023
         a.drop(n, *box(1.5, 9))
         a.drop(n, (1.9 if s > 0 else -2.4, -.5, 3.8), (2.4 if s > 0 else -1.9, .0, 5.0))
-        a.new["Banner"].setdefault("spots", {})["Blade" + n[-1]] = A(3.2 * s, -.36, 1.05)                       # the place of the effect goes with the tip of the fin
+        a.new["Banner"].setdefault("spots", {})["Blade" + n[-1]] = A(1.98 * s, .04, 1.60)                       # the place of the effect goes with the tip of the fin
     a.drop("Body", (-.1, -.5, 4.6), (.1, .1, 5.1))          # a gorget that the neck had swallowed
     for x in (1, -1):
         a.drop("Body", (min(1.1 * x, 1.4 * x), -1.1, 1.3), (max(1.1 * x, 1.4 * x), -.7, 1.7))                      # studs that the belt had swallowed
@@ -427,6 +486,19 @@ def penguin_things(a):
 
 
 ALL["SnowPenguin"] = penguin_things
+
+
+def penguin_flippers(done):
+    """narrow flippers that begin at the sloping shoulder and lie close at the body; the crystals that made its shoulders broad are gone (the owner: "make the arms tight / normal positioning for a penguin")"""
+    import _mold as M
+    m = M.Mold(.11, night=(22, 44, 150), royal=(36, 84, 226), sky=(70, 170, 250), ice=(196, 240, 255))
+    for s, n in ((1, "WingL"), (-1, "WingR")):
+        line = [(1.02 * s, -.12, 4.78), (1.44 * s, -.10, 4.26), (1.74 * s, -.06, 3.40), (1.90 * s, -.02, 2.50), (1.96 * s, .04, 1.66)]
+        m.leaf("flipper", n, line, (s, 0, .25), .98, ("sky", "night"), thick=(1, 2), bands=((.88, 1, "ice"),))
+    return M.own({}, m)
+
+
+HAIR["SnowPenguin"] = penguin_flippers
 
 
 def snow_penguin(s):
@@ -462,11 +534,9 @@ BARE["ClockworkCuckoo"] = {}
 
 
 def cuckoo_things(a):
-    """plates that the thighs and the wings had half swallowed go"""
-    for s, tag in ((1, "L"), (-1, "R")):
-        a.drop("Leg" + tag)
-        a.drop("Wing" + tag, (.8 if s > 0 else -1.8, -.6, 4.9), (1.8 if s > 0 else -.8, .6, 5.45))
-    press(a, "Body", (-1.2, -2, 3.4), (1.2, -.9, 5.7), (0, 1, 0), least=60, most=60)
+    """its smooth plates, rivets, hooks and small wheels go: dial, wheels, key and roof are built anew of blocks"""
+    for n in ("Body", "BodyGlow", "Head", "LegL", "LegR", "ShinL", "ShinR"):
+        a.drop(n)
 
 
 ALL["ClockworkCuckoo"] = cuckoo_things
@@ -491,7 +561,92 @@ def clockwork_cuckoo(s):
         mark(s, n, lambda q: np.minimum(.12 - np.abs(bone[1](q) % .46 - .23), bone[0](q)), ivory)                           # noqa: B023
 
 
-PAINT["ClockworkCuckoo"] = clockwork_cuckoo
+THINGS = "WheelL WheelR Wheel2L Wheel2R Gable GableGlow Pendulum PendulumGlow Weights"
+
+
+def cuckoo_parts(done):
+    return K.bald(done, "WingL WingR WingLGlow WingRGlow Tail Jaw JawGlow HeadGlow BodyGlow", (0, .2, 4.2), dict(Head=lambda skin, n, lo, hi, c: skin and (n == 84 or n == 66)))
+
+
+def cuckoo_plumes(s):
+    """a clock that is a bird: a dial with four strokes and wheels behind it, a roof of broad shingles, wings of teal with ivory ends and a hand of brass in each"""
+    o = s.o
+    b = K.Bird(s, "WingL WingR WingLGlow WingRGlow Tail Jaw JawGlow HeadGlow BodyGlow " + THINGS, rim=(70, 214, 220), teal=(18, 160, 180), deep=(0, 104, 124), ivory=(255, 248, 226), brass=(196, 118, 30), gold=(250, 182, 52), edge=(180, 104, 26), heart=(250, 182, 52),
+               dark=(16, 40, 60), wood=(120, 66, 34), bark=(82, 42, 26), mouth=(90, 30, 30), tongue=(255, 236, 170))
+    f, j = K.heads(o)
+    face = np.array([(0, 1, 0), (-1, 0, 0), (0, 0, 1)], float)                                                  # looks to the front, across, up
+    # the wings
+    at, arm, R = o.spread()
+    fore = R @ A(0, -1.0, 0)
+    quills = [(p + fore * .02, p + d * long, fore) for p, d, side, long in at]
+    b.wing("WingL", quills, (6, 5), (1.10, 1.16, 1.12, 1.0), .50, tones=("rim", "deep"), over=("rim", "teal"), bands=((.70, 1.1, "ivory"),), inner=((.70, .84, "deep"),), h=b.h * 1.15)
+    b.arm("WingL", [arm[0] - (arm[1] - arm[0]) * .1, arm[1], arm[2], arm[3]], (.36, .32, .26, .16), ("teal", "gold"), fore)
+    for i, r in ((1, .50), (2, .42)):
+        b.cog("WingL", arm[i] + fore * .36, fore, r, ("brass", "gold"), "WingLGlow")
+    # the tail: five broad cards
+    n = unit(A(0, .34, 1))
+    way = unit(A(0, 1, -.34))
+    b.blades("Tail", K.spray((0, .86, 3.45), way, (1, 0, 0), (-46, -23, 0, 23, 46), (2.55, 2.85, 3.0, 2.85, 2.55)), .98, ("rim", "deep"), bands=((.70, 1.1, "ivory"),), inner=((.70, .84, "deep"),), h=b.h * 1.15)
+    # the head
+    b.tuft("Head", f, [((0, .10, .46), (0, 1, .95), 1.12), ((.26, .14, .38), (.55, 1, .55), 1.0), ((-.26, .14, .38), (-.55, 1, .55), 1.0)], (.50, .46), ("brass", "gold"), bands=((.70, 1.1, "ivory"),))
+    b.beak("Head", f, [(-.36, .13, .36, .33), (-.78, .15, .33, .29), (-1.12, .11, .275, .235), (-1.42, .0, .205, .18), (-1.59, -.22, .14, .13), (-1.58, -.56, .05, .05)], ((.60, "gold"), (1.1, "ivory")), h=b.h * .86)
+    b.beak("Jaw", j, [(-.10, -.32, .13, .29), (-.62, -.30, .11, .23), (-1.02, -.26, .09, .15), (-1.28, -.24, .05, .07)], ((1.1, "gold"),))
+    b.cuboid("Jaw", j.o, j.R, A(-.18, -1.02, -.24) * j.k, A(.18, -.30, -.16) * j.k, "mouth")
+    b.cuboid("JawGlow", j.o, j.R, A(-.11, -.94, -.17) * j.k, A(.11, -.34, -.11) * j.k, "tongue", b.lit("JawGlow")[1])
+    for m in (1, -1):
+        b.cog("Head", f.at((.60 * m, .16, .0)), (m, -.1, .1), .36, ("brass", "gold"), "HeadGlow")
+    # the clock: a stepped dial round a light, four strokes, the wheels before it
+    c = A(0, min(b.hit((x, 0, z), (0, -1, 0))[1] for x, z in ((-1.0, 4.55), (1.0, 4.55), (0, 3.55), (-.7, 3.85), (.7, 3.85))), 4.55)
+    h = b.h * 1.1
+    b.hoop("Body", c - (0, .12, 0), face, 1.24, .84, 2, "brass", h)
+    b.hoop("Body", c - (0, .16, 0), face, 1.13, .95, 3, "gold", h)
+    b.sheet("BodyGlow", c - (0, .02, 0), face, [((-1, 1), K.circle(.88), "light")], h, "BodyGlow")
+    for g in range(4):
+        d = A(np.sin(g * np.pi / 2), 0, np.cos(g * np.pi / 2))
+        b.cuboid("Body", c + d * 1.04 - (0, .16, 0), np.stack([np.cross(d, (0, -1.0, 0)), (0, -1.0, 0), d], 1), (-.10, .10, -.17), (.10, .22 + 3 * h - .10, .17), "dark")
+    for n_, k in (("WheelL", 1), ("WheelR", 1), ("Wheel2L", 1), ("Wheel2R", 1)):
+        lo, hi = b.was[n_]
+        b.cog(n_, (*((lo + hi) / 2)[[0]], c[1] - (.16 if n_[5] != "2" else .30), ((lo + hi) / 2)[2]), (0, -1, 0), (hi - lo)[2] / 2, ("brass", "gold") if n_[5] != "2" else ("bark", "brass"), None, 8 if n_[5] != "2" else 6, h=b.h * .8)
+    # the key in its back
+    p = b.hit((0, 0, 5.0), (0, 1, 0))
+    b.cuboid("Body", p, np.eye(3), (-.13, -.1, -.13), (.13, .62, .13), "brass")
+    b.sheet("Body", p + (0, .80, 0), np.array([(0, 1, 0), (-1, 0, 0), (0, 0, 1)], float), [((-1, 1), [(-.74, -.30), (-.60, -.42), (-.34, -.42), (-.12, -.16), (.12, -.16), (.34, -.42), (.60, -.42), (.74, -.30), (.74, .30), (.60, .42), (.34, .42), (.12, .16), (-.12, .16), (-.34, .42), (-.60, .42), (-.74, .30)], "brass"),
+                                          ((-2, 2), [(-.62, -.20), (-.34, -.28), (-.10, -.08), (.10, -.08), (.34, -.28), (.62, -.20), (.62, .20), (.34, .28), (.10, .08), (-.10, .08), (-.34, .28), (-.62, .20)], "gold")])
+    # the roof: on each side three broad shingles, one over the other, on a board of wood; a wheel in the gable
+    lo, hi = b.was["Gable"]
+    y0, y1, top, foot, half = lo[1] - .06, hi[1] + .06, hi[2] - .52, lo[2] + .30, (hi[0] - lo[0]) / 2
+    for m in (1, -1):
+        d = unit(A(half * m, 0, foot - top))
+        u = unit(np.cross(d, (0, m, 0)))
+        u = u if u[2] > 0 else -u
+        T = np.stack([d, (0, 1.0, 0), u], 1)
+        if np.linalg.det(T) < 0:
+            T[:, 1] *= -1
+        L = np.linalg.norm(A(half * m, 0, foot - top))
+        a = A(0, (y0 + y1) / 2, top)
+        w = (y1 - y0) / 2
+        b.cuboid("Gable", a, T, (-.05, -w * .84, -.24), (L * .97, w * .84, -.02), "wood")
+        for i in range(4):                                  # from the eaves up: each lies a step higher
+            x1 = L * (1.02 - .25 * i)
+            b.cuboid("Gable", a, T @ turn(y=4), (x1 - L * .30, -w, -.04 + .035 * i), (x1, w, .15 + .040 * i), ("teal", "rim")[i % 2])
+            b.cuboid("Gable", a, T @ turn(y=4), (x1 - .13, -w * (1.02 + .01 * i), -.06 + .037 * i), (x1 + .03, w * (1.02 + .01 * i), .19 + .043 * i), "ivory" if i == 0 else ("deep", "teal")[i % 2])
+        b.cuboid("Gable", a + d * L * .97, T, (-.10, -w * .9, -.36), (.16, w * .9, -.06), "bark")
+    b.cuboid("Gable", (0, (y0 + y1) / 2, top), np.eye(3), (-.24, -(y1 - y0) / 2 * 1.06, -.02), (.24, (y1 - y0) / 2 * 1.06, .30), "gold")
+    b.cuboid("Gable", (0, (y0 + y1) / 2, top), np.eye(3), (-.13, -.13, .2), (.13, .13, .46), "brass")
+    b.cuboid("Gable", (0, (y0 + y1) / 2, top), np.eye(3), (-.20, -.20, .40), (.20, .20, .62), "gold")
+    b.cog("Gable", (0, y0 - .02, top - .62), (0, -1, 0), .46, ("brass", "gold"), "GableGlow")
+    # the pendulum
+    lo, hi = b.was["Pendulum"]
+    m = (lo + hi) / 2
+    r = (hi[0] - lo[0]) / 2
+    b.cuboid("Pendulum", m, np.eye(3), (-.08, -.07, r - (hi - lo)[2] / 2), (.08, .07, (hi - lo)[2] / 2), "brass")
+    b.sheet("Pendulum", (m[0], m[1], lo[2] + r), face, [((-1, 1), K.circle(r), "brass"), ((-2, 2), K.circle(r * .76), "gold")])
+    b.sheet("PendulumGlow", (m[0], m[1], lo[2] + r), face, [((-2.7, 2.7), K.circle(r * .36, 12), "light")], None, "PendulumGlow")
+    b.lay("WingL WingR")
+
+
+HAIR["ClockworkCuckoo"] = cuckoo_parts
+PAINT["ClockworkCuckoo"] = lambda s: (clockwork_cuckoo(s), cuckoo_plumes(s))
 
 
 # ---------------------------------------------------------------- NectarHummingbird
@@ -541,13 +696,11 @@ BARE["SunrisePeacock"] = {}
 
 
 def peacock_things(a):
-    """the golden feathers of its pectoral lie on the breast"""
-    import _fit
+    """the pectoral that hung before its breast, the small suns and the old lights of the hood are gone"""
     for n in ("Body", "BodyGlow"):
-        a.move(n, (-1, -3, 1.9), (1, -1, 3.4), by=(0, 0, .34), about=(0, 0, 0))
-    _fit.wrap(a, "Body", (-1, -3, 2.2), (1, -1, 3.8), out=(0, -1, -.25), on=["Body", "Neck"], gap=.0, bend=.6)
-    a.lift("Crown", (0, .02, .26))                          # its little suns had touched it
-    if "NeckGlow" in a.parts:                               # the plates of light on its hood: eyes are painted there now, each with a drop of light (peacock_light)
+        a.drop(n)
+    a.lift("Crown", (0, .02, .26))
+    if "NeckGlow" in a.parts:
         a.out("NeckGlow", range(len(a.parts["NeckGlow"].faces)))
 
 
@@ -581,15 +734,93 @@ def sunrise_peacock(s):
         leg(s, n, bone, run(lilac, snow, 1.7, 2.8), A(32, 152, 180), (.22, .44, .785, gold))                                               # noqa: B023
 
 
-PAINT["SunrisePeacock"] = sunrise_peacock
+def peacock_parts(done):
+    return K.bald(done, "WingL WingR FinL FinR FinLGlow FinRGlow Tail TailGlow Jaw NeckGlow BodyGlow", (0, .2, 2.8), dict(Head=lambda skin, n, lo, hi, c: n in (84, 66), Neck=lambda skin, n, lo, hi, c: n in (28, 18)))
 
 
-def peacock_light(done):
-    out = [q for x, z, r in OCELLI for m in (1, -1) for q in spark(done, "Neck", (m * x, -1.2, z), (0, 1, 0), r * .52, 1.5, .10)]
-    return dict(NeckGlow=out)
+def peacock_plumes(s):
+    """nine broad cards with an eye each before the sky, a short row of teal before them; the hood of a cobra is a stepped shield with two eyes on each side"""
+    o = s.o
+    b = K.Bird(s, "WingL WingR FinL FinR FinLGlow FinRGlow Tail TailGlow Jaw NeckGlow BodyGlow Crown CrownGlow Suns SunsGlow", gold=(255, 176, 30), rim=(255, 176, 30), teal=(18, 160, 196), deep=(0, 96, 146), sky=(80, 226, 238), ember=(255, 84, 44), rose=(176, 14, 58), white=(255, 252, 242), pearl=(206, 196, 232),
+               iron=(66, 38, 74), mouth=(140, 26, 70), tongue=(255, 84, 120))
+    f, j = K.heads(o, (0, -.34, -.16), 24)
+    root, front = A(o.ROOT), A(0, -1, .30)
+    h = b.h * 1.25
+    for a in (0, 19, 38, 57, 76):
+        part, g = "Tail" if a == 0 else "FinL", np.radians(a)
+        d = unit(A(np.sin(g), o.BACK, np.cos(g)))
+        n = unit(front - d * (front @ d))
+        long = 6.15 - .22 * (a / 38) ** 2
+        p = root + n * (.075 * ((a // 19) % 2))
+        b.plume("spear", part, [p + d * .1, p + d * long * .5, p + d * long], n, 2.0, ("gold", "teal"), inner=((.52, .82, "ember"), (.82, 1.1, "gold")), h=h)
+        R, m = np.stack([n, np.cross(d, n), d], 1), p + d * (.1 + (long - .1) * .655)                           # the eye: a dark round, a drop of light in it
+        b.sheet(part, m, R, [((-2.6, 2.6), K.circle(.46, 20, 1.22), "rose")], h)
+        b.sheet(part + "Glow", m, R, [((-3.6, 3.6), K.circle(.24, 16, 1.35), "light")], h, part + "Glow")
+    for a, long in ((14, 2.95), (43, 2.85), (72, 2.65)):
+        g = np.radians(a)
+        d = unit(A(np.sin(g), o.BACK * .8, np.cos(g)))
+        n = unit(front - d * (front @ d))
+        p = root + n * (.24 + .06 * (a == 43))
+        b.plume("card", "FinL", [p + d * .1, p + d * long * .5, p + d * long], n, 1.56, ("sky", "deep"), h=h)
+    b.cuboid("Tail", root, np.eye(3), (-.36, -.26, -.20), (.36, .30, .44), "teal")
+    # short wings, folded over the flank
+    for i, (z, long, wide, tones) in enumerate(((2.62, 2.0, .80, ("sky", "deep")), (2.98, 1.75, .84, ("sky", "teal")), (3.32, 1.45, .80, ("gold", "white")))):
+        p = A(1.02 + .05 * i, -.42 + .06 * i, z)
+        b.plume("wing", "WingL", [p, p + A(.10, .5 * long, -.10), p + A(.06, long, -.34 + .10 * i)], (1, 0, .25), wide, tones)
+    # the hood
+    lo, hi = A(0, -1.42, 4.10), A(0, -1.02, 6.36)
+    u = unit(hi - lo)
+    R = np.stack([-np.cross(u, (1.0, 0, 0)) * (1 if np.cross(u, (1.0, 0, 0))[1] > 0 else -1), (1.0, 0, 0), u], 1)
+    R[:, 0] = np.cross(R[:, 1], R[:, 2])
+    L = np.linalg.norm(hi - lo)
+    edge = lambda k: [(m * w * k, L * t) for m, q in ((1, HOODY), (-1, HOODY[::-1])) for t, w in q]             # noqa: E731
+    c = lo + A(0, .20, 0)
+    b.sheet("Neck", c, R, [((-1, 1), edge(1.0), "gold"), ((-2, 2), [(x * .89, L * .5 + (z - L * .5) * .93) for x, z in edge(1.0)], "teal"), ((-2.4, 2.4), [(x * .52, z) for x, z in edge(1.0)], "deep")], h)
+    for m in (1, -1):
+        for t, x, r in ((.70, .86, .27), (.40, .84, .24)):
+            q = c + R @ A(0, x * m, L * t)
+            b.sheet("Neck", q, R, [((-3.2, 3.2), K.circle(r, 16, 1.12), "ember")], b.h)
+            b.sheet("NeckGlow", q, R, [((-3.9, 3.9), K.circle(r * .50, 12, 1.2), "light")], b.h, "NeckGlow")
+    for i, (t, high) in enumerate(((2, .58), (3, .66), (4, .66), (5, .60), (6, .50))):                            # a ridge of gold down its nape
+        d = unit(o.NECK[t + 1] - o.NECK[t - 1])
+        n = np.cross((1.0, 0, 0), d)
+        n = n if n[1] > 0 else -n
+        b.spike("Neck", o.NECK[t] + n * .36, np.stack([(1.0, 0, 0), np.cross(n, (1.0, 0, 0)), n], 1), high, .30, 24, ("gold*.8", "gold", "gold*1.1"), None)
+    # the head
+    b.beak("Head", f, [(-.36, .11, .31, .31), (-.84, .16, .275, .27), (-1.20, .11, .225, .215), (-1.48, -.03, .17, .155), (-1.63, -.28, .115, .105), (-1.58, -.60, .045, .04)], ((.64, "gold"), (1.1, "iron")), h=b.h * .86)
+    b.mouth(j, [(-.10, -.28, .11, .27), (-.72, -.26, .10, .21), (-1.10, -.23, .08, .14), (-1.34, -.23, .05, .07)], "gold")
+    b.bars("Jaw", [j.at(q) for q in ((0, -.80, -.09), (0, -1.40, -.02))], .055, "tongue", .035)
+    for m in (1, -1):
+        b.bars("Jaw", [j.at(q) for q in ((.02 * m, -1.38, -.02), (.13 * m, -1.72, .02))], .035, "tongue", .03)
+    # the crown hovers: a band, five points, a stone of light in each second one
+    lo, hi = b.was["Crown"]
+    c, r = A(0, (lo[1] + hi[1]) / 2, lo[2]), (hi[0] - lo[0]) / 2 * .80
+    flat = np.array([(0, 1, 0), (0, 0, 1), (1, 0, 0)], float)
+    b.hoop("Crown", c + (0, 0, .17), flat, r, r - .20, 2, "gold*.86")
+    b.hoop("Crown", c + (0, 0, .17), flat, r + .06, r - .14, 1, "gold*1.08")
+    for i, g in enumerate(np.radians((0, 72, 144, 216, 288))):
+        d = A(np.sin(g), -np.cos(g), 0)
+        T = np.stack([np.cross(d, (0, 0, 1.0)), d, (0, 0, 1.0)], 1) @ turn(x=-10)
+        T = T if np.linalg.det(T) > 0 else T * (-1, 1, 1)
+        q, z = c + d * (r - .06), (hi - lo)[2] * (1.0 if i == 0 else .86)
+        for k, a, e in ((.29, .10, .40), (.20, .34, .60), (.12, .54, .80), (.055, .74, 1.0)):
+            b.cuboid("Crown", q, T, (-k, -.07 - .14 * k, z * a), (k, .07 + .14 * k, z * e), "gold" if k > .13 else "gold*1.15")
+        if i in (0, 1, 4):
+            b.cuboid("CrownGlow", q, T, (-.09, -.17, z * .22), (.09, .17, z * .46), "gold", b.lit("CrownGlow")[1])
+    b.lay("WingL WingR FinL FinR")
 
 
-HAIR["SunrisePeacock"] = peacock_light
+HOODY = ((.0, .30), (.10, .62), (.26, 1.08), (.54, 1.30), (.80, 1.12), (.93, .72), (1.0, .36))                      # how broad the hood is on its way up
+HAIR["SunrisePeacock"] = peacock_parts
+
+
+def peacock_paint(s):
+    sunrise_peacock(s)
+    s.mark("Body", lambda q: np.minimum(np.minimum(.62 - np.abs(q[:, 0]), -.55 - q[:, 1]), 3.05 - q[:, 2]), run(A(0, 92, 138), A(14, 150, 184), 2.0, 3.2), near=.3)               # where the pectoral hung the rays had left two loose squares
+    peacock_plumes(s)
+
+
+PAINT["SunrisePeacock"] = peacock_paint
 
 
 # ---------------------------------------------------------------- DipperPelican
@@ -727,9 +958,11 @@ BARE["ThunderOwl"] = {}
 
 
 def owl_things(a):
-    """its leg bands were one broad box round both legs"""
-    import _fix_birds
-    _fix_birds.ThunderOwl(a)
+    """the chain of office, the stone before its brow and the bands on its legs are gone"""
+    a.drop("Body")
+    a.drop("LegL")
+    a.drop("LegR")
+    a.drop("Head", (-.3, -9, 5.6), (.3, -2.1, 6.5))
 
 
 ALL["ThunderOwl"] = owl_things
@@ -762,7 +995,51 @@ def thunder_owl(s):
         mark(s, n, b, volt, coarse=.14, eps=.015, least=.045)
 
 
-PAINT["ThunderOwl"] = thunder_owl
+def owl_parts(done):
+    return K.bald(done, "WingL WingR Tail HeadGlow BodyGlow", (0, .3, 3.2), dict(Head=lambda skin, n, lo, hi, c: skin and (n in (92, 44, 42, 66) or n == 76 and hi[0] < .4)))
+
+
+def owl_plumes(s):
+    """two horns like bolts of lightning, a gold plate with a core of light; wings of night with a golden bar over them and ends of ice"""
+    b = K.Bird(s, "WingL WingR Tail HeadGlow BodyGlow Orb OrbGlow OrbRing", rim=(40, 122, 246), ice=(88, 208, 255), heart=(24, 52, 206), deep=(16, 30, 132), foam=(150, 236, 255), gold=(246, 156, 20), brass=(178, 94, 14), iron=(40, 40, 96), night=(20, 38, 160))
+    f, _ = K.heads(s.o)
+    w, q = K.places(lambda H: H.wing((.98, .05, 4.65), 7.0, K.ONE, K.ONE, under=K.ONE, fold=.64, lift=34, pitch=80, size=1, seed=3, lead=K.ONE))
+    b.wing("WingL", q, (6, 5), (1.12, 1.24, 1.20, 1.04), .52, tones=("rim", "deep"), over=("rim", "heart"), bands=((.76, 1.1, "ice"),), over_bands=((.62, .78, "gold"),), h=b.h * 1.3)
+    b.arm("WingL", [(.80, .05, 4.65), w["elbow"], w["wrist"], w["wrist"] * .5 + w["tip"] * .5], (.36, .32, .26, .16), ("heart", "gold"), q[len(q) // 2][2])
+    _, t = K.places(lambda H: H.fan((0, 1.04, 2.02), (0, .52, -.86), 1.86, 5, K.ONE, 66, up=(0, 1, .6)))
+    b.blades("Tail", t, .82, ("rim", "deep"), bands=((.74, 1.1, "ice"),), h=b.h * 1.3)
+    # the horns
+    lines = [[(.0, -.30, .44), (.50, .56, .42), (.20, .96, .38), (.92, 1.86, .30), (.70, 2.08, .26), (1.08, 2.70, .04)], [(.44, .46, .36), (1.34, .82, .28), (1.66, 1.70, .04)]]
+    for m in (1, -1):
+        n = unit(f.R @ A(.15 * m, -1, .1))
+        u = f.R @ A(0, .12, 1)
+        u = unit(u - n * (u @ n))
+        R, L, h = np.stack([n, np.cross(u, n), u], 1), [A(q) * (m, 1, 1) for q in lines], b.h * 1.45
+        o = f.at((.50 * m, -.40, .50))
+        p = b.strokes(b.block("Head", o, R, h), L, 1, 0, "brass")
+        b.strokes(p, L, 2, .10, "gold")
+        b.strokes(b.light(*b.lit("HeadGlow"), o, R, h), L, 2.6, .24, "light")
+        b.bars("Head", [f.at(A(x * m, y, z)) for x, y, z in ((.04, -1.05, .15), (.30, -.96, .33), (.58, -.60, .53))], (.24, .27), ("gold", "gold*1.06"), (.20, .22), f.R @ A(0, -1, .5))
+    b.cuboid("Head", f.at((0, -1.02, .17)), f.R @ turn(x=30), (-.22, -.26, -.36), (.22, .26, .30), "gold*1.1")
+    b.beak("Head", f, [(-.60, .05, .17, .17), (-.92, .05, .18, .165), (-1.09, -.05, .15, .13), (-1.15, -.20, .10, .09), (-1.08, -.37, .04, .035)], ((.62, "brass*1.2"), (1.1, "iron")), h=b.h * .8)
+    # the charge between them: a ball in a flat ring
+    c = b.middle("OrbGlow")
+    b.light(*b.lit("OrbGlow"), c, None, b.h).egg((0, 0, 0), .36, "light")
+    for z in (1, -1):
+        b.cuboid("Orb", c, turn(z=45), (-.11, -.11, .28 * z), (.11, .11, .52 * z), "gold")
+        b.cuboid("Orb", c, turn(z=45), (-.06, -.06, .50 * z), (.06, .06, .74 * z), "gold*1.1")
+    b.hoop("OrbRing", c, np.array([(0, 1, 0), (0, 0, 1), (1, 0, 0)], float), .98, .74, 1, "gold")
+    b.lay("WingL WingR")
+
+
+def owl_paint(s):
+    thunder_owl(s)
+    for n in ("LegL", "LegR"):
+        s.mark(n, lambda q: .11 - np.abs(q[:, 2] - .92), A(255, 186, 34), near=.3)
+    owl_plumes(s)
+
+
+HAIR["ThunderOwl"], PAINT["ThunderOwl"] = owl_parts, owl_paint
 
 
 # ---------------------------------------------------------------- LightningGriffin, VoyagerAlbatross, StarlightPhoenix
