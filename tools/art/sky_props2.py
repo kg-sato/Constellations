@@ -63,6 +63,17 @@ def StarRing():
     return p
 
 
+@prop(1, None)
+def WayArrow():
+    """an arrow of the golden way (Flight/FlightWay): a stepped chevron that lies flat, its tip to the front, bright on top and deep gold at its edge"""
+    p = P.P({"Gold": [(214, 132, 24), (226, 146, 32), (246, 178, 48), (255, 214, 92)], "In": [(232, 160, 44), (240, 176, 60), (255, 214, 110), (255, 250, 206)]})
+    g = p.grid(0.75)
+    lies = lambda x, y: abs(y + 3 - 0.8 * abs(x)) < 1.95 and abs(x) < 5.6
+    g._fill("Gold", (-6, -6, -0.75), (6, 6, 0.75), lambda x, y, z: lies(x, y) and abs(z) < 0.75, None)
+    g.paint("In", lambda x, y, z: z > 0 and abs(y + 3 - 0.8 * abs(x)) < 1.15 and abs(x) < 4.8)
+    return p
+
+
 ICE = {"Ice": (120, 214, 252), "IceD": (84, 164, 236), "Glow": [(150, 224, 255), (190, 240, 255), (226, 250, 255), (255, 255, 255)]}
 
 

@@ -49,6 +49,7 @@ local WorldConfig = require(Config:WaitForChild("WorldConfig", 10) :: ModuleScri
 local FlightFolder = (script.Parent :: Instance):WaitForChild("Flight", 10) :: Instance
 local LightingFx = require(FlightFolder:WaitForChild("LightingFx", 10) :: ModuleScript) :: any
 local FXKit = require(FlightFolder:WaitForChild("FXKit", 10) :: ModuleScript) :: any
+local FlightWay = require(FlightFolder:WaitForChild("FlightWay", 10) :: ModuleScript) :: any -- the golden way and the red lights (2026-12-31)
 local CutsceneArt = require((script.Parent :: Instance):WaitForChild("Pets", 10):WaitForChild("CutsceneArt", 10) :: ModuleScript) :: any
 local T = FXKit.T -- Day 8 texture ids (nil until uploaded)
 
@@ -937,6 +938,7 @@ local function onRunStarted(run: any)
 	end)
 	nextIdx = 1
 	runOn = true
+	FlightWay.Begin(runItems)
 	stopSputter()
 	setAmbience(1)
 end
@@ -954,6 +956,7 @@ local function onRunEnded(_finalS: number?, reason: string?)
 	end
 	runOn = false
 	releaseAll()
+	FlightWay.Clear()
 	stepBow(nil, nil, 0, 1)
 	setSpeedRate(0)
 	setAmbience(0)
@@ -1133,6 +1136,30 @@ local function swingRing(v: Visual, run: any, ahead: number, swing: number, dt: 
 	v.Model:PivotTo(CorridorMath.frameAt(v.Item.S, v.Item.Ox + v.Off.X, v.Item.Oy + v.Off.Y))
 end
 
+-- the ring he flies to burns brighter than those behind it (2026-12-31, FlightWay)
+local function lightRing(v: any, near: boolean, now: number)
+	local beat = if near and not reduced() then 1.12 + 0.08 * math.sin(now * 7) else 1
+	if near == v.Near and (not near or reduced()) then
+		return
+	end
+	if not v.Halo then
+		v.Halo = {}
+		for _, d in v.Model:GetDescendants() do
+			if d:IsA("ImageLabel") then
+				d.AnchorPoint, d.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+				table.insert(v.Halo, d)
+			end
+		end
+	end
+	for _, d in v.Halo do
+		if near ~= v.Near then
+			d.ImageColor3, d.ImageTransparency = if near then PALE_GOLD else GOLD, if near then 0 else 0.35
+		end
+		d.Size = UDim2.fromScale(beat, beat)
+	end
+	v.Near = near
+end
+
 local function step(dt: number)
 	local run = State.Run
 	local now = os.clock()
@@ -1143,6 +1170,12 @@ local function step(dt: number)
 			releaseAll()
 			nextIdx = 1
 		end
+		if State.FilmAlone then
+			FlightWay.Clear()
+		else
+			FlightWay.Step(run, now, dt, stormGone, reduced())
+		end
+		local goal = FlightWay.Next()
 		local view = math.max(AHEAD, VIEW_SECONDS * run.MaxSpeed)
 		local swing = SpawnPlan.Swing(run.MaxSpeed) + (Players.LocalPlayer:GetAttribute("CatchReach") or 0) -- the Sky Magnet pass
 		local new = 3 -- a frame: at top speed forty of them come into view with the first
@@ -1167,6 +1200,7 @@ local function step(dt: number)
 					v.Model:ScaleTo(v.Size * far)
 				end
 				if not v.Spin then
+					lightRing(v, v.Item == goal, now)
 					if swing > 0 then
 						swingRing(v, run, ahead, swing, dt)
 					end
@@ -1393,6 +1427,7 @@ function M.Init(c: any)
 		nf.Parent = workspace
 		folder = nf
 	end
+	FlightWay.Start(folder :: Folder)
 	hubLighting = LightingFx.Capture()
 
 	-- speed lines: 4 point emitters around the view edge, streaks stretched along their velocity

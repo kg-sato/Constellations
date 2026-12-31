@@ -6,8 +6,10 @@
 --     Arrival pill (top centre): "BREEZE VALLEY  ->  RAINBOW CLOUDLANDS" in the zone accents for 2.6 s after
 --       Signals.ZoneEntered (down from the top edge once no film or black bar is up, gold NEW! sticker on a first
 --       visit), then only the current section.
---     Altitude bar (right edge, REF-177): 0..4050 studs, zone-accent capsule, 6 section ticks (gold once passed), gold
---       BestDistance line, wing marker at ClientState.Run.S; the part above the marker is dimmed.
+--     Altitude bar (right edge, REF-177): the map of the flight (2026-12-31, owner: "improve the visibilty of the minigame map a bit more so users
+--       intuitively know whwre to go"): the section he is in takes the middle of it, the ones behind him and those to come are pressed together
+--       below and above. The next section's picture waits at its gate, his wings climb to it. A line for every gate (gold once passed), a gold line at
+--       BestDistance; the part above the marker is dimmed.
 --     Stamina bar (Day 10, owner): vertical, beside the character at the right wing tip, following it on screen every
 --       frame. Run.Stamina / Run.StaminaMax: lime, gold under 50 %, red with a gentle shake under 20 %, its outline
 --       pulsing red under 10 %.
@@ -60,8 +62,10 @@ local STAMINA_W, STAMINA_H = 0.046, 0.205 -- layout units (x flight scale)
 local FOLLOW_RATE = 18 -- 1/s: how quickly the bar catches up with the character on screen
 local STAMINA_STEP = "ConstellationStaminaBar"
 
-local N_ALT, N_FILL = 540, 200 -- 5-stud marker steps, 0.5 % stamina steps
-local ALT_POS, ALT_COVER, ST_FILL = {}, {}, {}
+local N_ALT, N_FILL = 540, 200 -- steps of the marker, 0.5 % stamina steps
+local ST_FILL = {}
+local MAP_PAST, MAP_COMING, MAP_EACH = 0.17, 0.2, 0.05 -- shares of the bar: all sections behind him, all to come, and one of them if they are few
+local MAP_TURN = 0.6 -- seconds the map takes to turn to the next section
 
 local State = nil
 local hud = nil -- HUDController
@@ -273,52 +277,135 @@ local function onZoneEntered(zoneId, firstTime)
 end
 
 ---------------------------------------------------------------------------------------------------------- altitude bar
+-- where every gate lies on the bar while he is in section c: edges[i] = the end of section i, edges[0] = 0
+local edges, wantEdges, fromEdges, turnAt, mapAt = {}, {}, {}, -10, 0
+local function mapFor(c)
+	local n = #ZonesConfig.List
+	local lo = if c <= 1 then 0 else math.min(MAP_EACH * (c - 1), MAP_PAST)
+	local hi = if c >= n then 1 else 1 - math.min(MAP_EACH * (n - c), MAP_COMING)
+	local out = { [0] = 0 }
+	for i = 1, n do
+		out[i] = if i < c then lo * i / (c - 1) elseif i == c then hi else hi + (1 - hi) * (i - c) / (n - c)
+	end
+	return out
+end
+local function onMap(s)
+	for i, z in ZonesConfig.List do
+		if s < z.EndS or i == #ZonesConfig.List then
+			return edges[i - 1] + (edges[i] - edges[i - 1]) * math.clamp((s - z.StartS) / (z.EndS - z.StartS), 0, 1)
+		end
+	end
+	return 1
+end
+
+local updateBest
+
+local function drawMap()
+	local list = ZonesConfig.List
+	local kps = { ColorSequenceKeypoint.new(0, list[#list].Colors.Accent) } -- rotation 90: top (time 0) to bottom (time 1)
+	for i = #list, 1, -1 do
+		table.insert(kps, ColorSequenceKeypoint.new(math.clamp(1 - (edges[i - 1] + edges[i]) / 2, 0.004 * (#list - i + 1), 1 - 0.004 * i), list[i].Colors.Accent))
+	end
+	table.insert(kps, ColorSequenceKeypoint.new(1, list[1].Colors.Accent))
+	el.MapGradient.Color = ColorSequence.new(kps)
+	for i, t in ticks do
+		t.Frame.Position = UDim2.fromScale(0.5, 1 - edges[i])
+	end
+	if mapAt > 0 and mapAt < #list then
+		el.Next.Position = UDim2.new(el.Next.Position.X, UDim.new(el.TrackTop + (1 - edges[mapAt]) * el.TrackHigh, 0))
+	end
+	updateBest()
+end
+
+local function turnMap(c, now)
+	if c ~= mapAt then
+		local first = mapAt == 0
+		mapAt = c
+		fromEdges = if first then mapFor(c) else table.clone(edges)
+		wantEdges = mapFor(c)
+		turnAt = now
+		el.Next.Visible = c < #ZonesConfig.List
+		if el.Next.Visible then
+			el.NextPicture.Image = UITheme.asset(string.format("zone_%02d", c + 1)) or ""
+			el.NextRim.Color = ZonesConfig.List[c + 1].Colors.Accent
+			if not first then
+				UITheme.pop(el.Next, 0.5, 0.5)
+			end
+			for i = c + 1, math.min(c + 3, #ZonesConfig.List) do -- the next three are here before their window opens (a picture that is shown nowhere is not fetched)
+				if not el.Dots[i] then
+					local dot = Instance.new("ImageLabel")
+					dot.Name, dot.Image = "Dot" .. i, UITheme.asset(string.format("zone_%02d", i)) or ""
+					dot.Size, dot.ImageTransparency, dot.BackgroundTransparency = UDim2.fromScale(0.004, 0.004), 0.98, 1
+					dot.Position, dot.Parent = UDim2.fromScale(0.5, 0.5), el.Next
+					el.Dots[i] = dot
+				end
+			end
+		end
+	end
+	local u = math.clamp((now - turnAt) / MAP_TURN, 0, 1)
+	if u < 1 or edges[0] == nil or el.Turned ~= c then
+		local k = if UITheme.Motion and UITheme.Motion.reduced then 1 else u * u * (3 - 2 * u)
+		for i = 0, #ZonesConfig.List do
+			edges[i] = fromEdges[i] + (wantEdges[i] - fromEdges[i]) * k
+		end
+		el.Turned = if u >= 1 then c else nil
+		drawMap()
+	end
+end
+
 local function buildAltitude(parent)
 	local g = UITheme.cluster(parent, "Altitude", Vector2.new(1, 0.5), "pinned to the right safe edge", 4, "fade")
 	local track = UITheme.frame(g, { Name = "Track", Color = C.White, ZIndex = 4 })
-	-- zone accents bottom -> top; a rotation-90 UIGradient runs top (time 0) -> bottom (time 1)
 	local list = ZonesConfig.List
-	local kps = { ColorSequenceKeypoint.new(0, list[#list].Colors.Accent) }
-	for i = #list, 1, -1 do
-		local z = list[i]
-		table.insert(kps, ColorSequenceKeypoint.new(math.clamp(1 - (z.StartS + z.EndS) / 2 / length, 0.01, 0.99), z.Colors.Accent))
-	end
-	table.insert(kps, ColorSequenceKeypoint.new(1, list[1].Colors.Accent))
-	local grad = Instance.new("UIGradient")
+	local grad = Instance.new("UIGradient") -- the sections' accents, bottom to top (drawMap)
 	grad.Rotation = 90
-	grad.Color = ColorSequence.new(kps)
 	grad.Parent = track
 	UITheme.corner(track, 0.5)
 	-- 2026-12-22 (owner: the HUD "looks a little cheaper" than the game): it had black lines and a grey veil that made mud of
 	-- the sections' colours; now the edge and the night violet of every other HUD piece
-	local rim = UITheme.frame(track, { Name = "Edge", Transparency = 1, ZIndex = 6 })
+	local rim = UITheme.frame(track, { Name = "Edge", Transparency = 1, ZIndex = 8 })
 	UITheme.corner(rim, 0.5)
 	UITheme.outline(rim, { Dark = UITheme.Look.Edge, LightAlpha = 0.3, Bevel = false })
 	local cover = UITheme.frame(track, { Name = "Unreached", Color = Color3.fromRGB(26, 12, 66), Transparency = 0.38, Anchor = Vector2.new(0.5, 0), AnchorReason = "dims the bar from the top down to the marker", Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(1, 1), ZIndex = 5 })
 	UITheme.corner(cover, 0.5)
 	for i, z in list do
-		local t = UITheme.frame(track, { Name = "Tick" .. i, Color = C.White, Size = UDim2.fromScale(0.58, 0.58), Position = UDim2.fromScale(0.5, 1 - z.EndS / length), ZIndex = 7 })
-		UITheme.aspect(t, 1)
-		UITheme.corner(t, 0.5)
-		UITheme.stroke(t, 0.2, UITheme.Look.Edge, Enum.ApplyStrokeMode.Border)
+		local t = UITheme.frame(track, { Name = "Tick" .. i, Color = C.White, Size = UDim2.fromScale(0.92, 0.007), ZIndex = 7, Visible = i < #list })
 		ticks[i] = { Frame = t, EndS = z.EndS, Reached = false }
 	end
-	local best = UITheme.frame(track, { Name = "Best", Color = C.Gold, Size = UDim2.fromScale(1.8, 0.012), ZIndex = 8, Visible = false })
+	local best = UITheme.frame(track, { Name = "Best", Color = C.Gold, Size = UDim2.fromScale(1.5, 0.014), ZIndex = 8, Visible = false })
 	UITheme.stroke(best, 0.4, UITheme.Look.Edge, Enum.ApplyStrokeMode.Border)
-	local marker = UITheme.icon(track, "icon_wings", { Name = "Marker", Size = UDim2.fromScale(2.4, 2.4), Position = UDim2.fromScale(0.5, 1), ZIndex = 10 })
+	local marker = UITheme.icon(track, "icon_wings", { Name = "Marker", Size = UDim2.fromScale(2.1, 2.1), Position = UDim2.fromScale(0.5, 1), ZIndex = 12 })
+	-- the next section at its gate: its picture in a round window
+	local nxt = UITheme.frame(g, { Name = "Next", Color = UITheme.Look.Edge, ZIndex = 9 })
+	UITheme.aspect(nxt, 1)
+	UITheme.corner(nxt, 0.5)
+	local pic = Instance.new("ImageLabel")
+	pic.Name, pic.BackgroundTransparency, pic.ScaleType, pic.ZIndex = "Picture", 1, Enum.ScaleType.Fit, 10
+	pic.AnchorPoint, pic.Position, pic.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.96, 0.96)
+	pic.Parent = nxt
+	local ring = Instance.new("UIStroke")
+	ring.ApplyStrokeMode, ring.Thickness, ring.Color = Enum.ApplyStrokeMode.Border, 2, C.White
+	ring.Parent = nxt
 	el.Altitude, el.Track, el.Cover, el.Best, el.Marker = g, track, cover, best, marker
+	el.MapGradient, el.Next, el.NextPicture, el.NextRim, el.Dots = grad, nxt, pic, ring, {}
 	table.insert(flightGroups, g)
 end
 
 local function layoutAltitude(mt)
-	local cw = 0.06 * fk
-	local ch = if mt.Touch then 0.46 else 0.52 -- touch ends above the jump button
-	local pad = 0.032 * fk -- room for the marker at both ends (the group it fades in clips)
+	local w, disc = 0.03 * fk, 0.088 * fk
+	local side = 0.017 * fk -- his wings are wider than the bar
+	local cw = disc + 0.006 * fk + w + side
+	local ch = if mt.Touch then 0.5 else 0.56 -- touch ends above the jump button
+	local pad = 0.036 * fk -- room for the marker and the picture at both ends (the group it fades in clips)
 	el.Altitude.Size = UDim2.fromScale(cw, ch)
-	el.Altitude.Position = UDim2.fromScale(1 - UITheme.ux(mt, if mt.Touch then 0.006 else 0.032), if mt.Touch then 0.44 else 0.47)
-	local w, h = 0.022 * fk, ch - 2 * pad
-	UITheme.placeU(el.Track, cw, ch, cw / 2, ch / 2, w, h)
-	ticks[#ticks].Frame.Position = UDim2.fromScale(0.5, w / h / 2) -- the last dot sits in the tube's round end, not half over it
+	el.Altitude.Position = UDim2.fromScale(1 - UITheme.ux(mt, if mt.Touch then 0.006 else 0.028), if mt.Touch then 0.43 else 0.47)
+	local h = ch - 2 * pad
+	UITheme.placeU(el.Track, cw, ch, cw - side - w / 2, ch / 2, w, h)
+	UITheme.placeU(el.Next, cw, ch, disc / 2, ch / 2, disc * 0.94, disc * 0.94)
+	el.TrackTop, el.TrackHigh, el.MapWide = pad / ch, h / ch, w + 2 * side
+	el.NextRim.Thickness = math.max(2, 0.0035 * (if workspace.CurrentCamera then workspace.CurrentCamera.ViewportSize.Y else 720))
+	el.Turned = nil
+	posIdx = -1
 end
 
 local function updateAltitude(s)
@@ -327,11 +414,12 @@ local function updateAltitude(s)
 		s = 0
 	end
 	slideSkies(s)
-	local i = math.clamp(math.floor(s / length * N_ALT + 0.5), 0, N_ALT)
+	turnMap(ZonesConfig.ZoneAt(s), os.clock())
+	local i = math.clamp(math.floor(onMap(s) * N_ALT + 0.5), 0, N_ALT)
 	if i ~= posIdx then
 		posIdx = i
-		el.Marker.Position = ALT_POS[i]
-		el.Cover.Size = ALT_COVER[i]
+		el.Marker.Position = UDim2.fromScale(0.5, 1 - i / N_ALT)
+		el.Cover.Size = UDim2.fromScale(1, 1 - i / N_ALT)
 		el.Cover.Visible = i < N_ALT
 	end
 	for _, t in ticks do
@@ -343,7 +431,7 @@ local function updateAltitude(s)
 	end
 end
 
-local function updateBest()
+function updateBest()
 	if not el.Best or not State then
 		return
 	end
@@ -354,7 +442,7 @@ local function updateBest()
 	best = math.clamp(best, 0, length)
 	el.Best.Visible = best > 1
 	if best > 1 then
-		el.Best.Position = UDim2.fromScale(0.5, 1 - best / length)
+		el.Best.Position = UDim2.fromScale(0.5, 1 - (if edges[0] then onMap(best) else best / length))
 	end
 end
 
@@ -411,7 +499,7 @@ local function followCharacter(dt)
 	end
 	-- guards for the launch blend and the dive: inside the screen, left of the altitude bar, off the jump button
 	local half = UITheme.ux(mt, STAMINA_W * fk) / 2
-	x = math.clamp(x, UITheme.ux(mt, 0.03) + half, el.Altitude.Position.X.Scale - UITheme.ux(mt, 0.02 + 0.06 * fk) - half)
+	x = math.clamp(x, UITheme.ux(mt, 0.03) + half, el.Altitude.Position.X.Scale - UITheme.ux(mt, 0.02 + (el.MapWide or 0.06 * fk)) - half)
 	local yMax = if mt.Touch then (if x > 0.78 then 0.58 else 0.7) else 0.84
 	y = math.clamp(y, 0.16, math.max(0.16, yMax))
 	if barX then
@@ -503,7 +591,7 @@ local function measureArea()
 	if total <= 0 then
 		return
 	end
-	local sum = absArea(el.ArrivalHolder) + absArea(el.Track) + absArea(el.Marker) + absArea(el.Stamina)
+	local sum = absArea(el.ArrivalHolder) + absArea(el.Track) + absArea(el.Marker) + absArea(el.Next) + absArea(el.Stamina)
 	if el.NewHolder.Visible then
 		sum += absArea(el.NewHolder)
 	end
@@ -661,11 +749,7 @@ function DynamicHUD.Init(ctx)
 	if length <= 0 then
 		length = 4050
 	end
-	-- precomputed values: the 30 Hz tick only indexes these tables
-	for i = 0, N_ALT do
-		ALT_POS[i] = UDim2.fromScale(0.5, 1 - i / N_ALT)
-		ALT_COVER[i] = UDim2.fromScale(1, 1 - i / N_ALT)
-	end
+	-- precomputed values: the 30 Hz tick only indexes these
 	for i = 0, N_FILL do
 		ST_FILL[i] = UDim2.fromScale(1, i / N_FILL)
 	end

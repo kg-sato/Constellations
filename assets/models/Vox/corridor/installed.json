@@ -210,5 +210,9 @@
  "ArchGate_16": {
   "sha": "7732e9670cd14b7417d6e7c2b6c4da439a376bf2",
   "assetId": "112836190165939"
+ },
+ "WayArrow": {
+  "sha": "54e8a51583aba972cd0f996472c02ec990b32f79",
+  "assetId": "101599830993237"
  }
 }

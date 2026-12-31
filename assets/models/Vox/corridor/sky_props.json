@@ -1,84 +1,4 @@
 {
- "FlatCumulus": {
-  "tris": 1136,
-  "size": [
-   21.6,
-   8.4,
-   10.8
-  ],
-  "objects": [
-   "FlatCumulus"
-  ],
-  "centres": {
-   "FlatCumulus": [
-    0.0,
-    0.0,
-    0.0
-   ]
-  },
-  "glow_color": null,
-  "section": 1
- },
- "LayeredDeck": {
-  "tris": 902,
-  "size": [
-   35.2,
-   8.0,
-   16.0
-  ],
-  "objects": [
-   "LayeredDeck"
-  ],
-  "centres": {
-   "LayeredDeck": [
-    0.0,
-    0.0,
-    0.0
-   ]
-  },
-  "glow_color": null,
-  "section": 1
- },
- "WispyRibbon": {
-  "tris": 522,
-  "size": [
-   33.0,
-   4.4,
-   7.7
-  ],
-  "objects": [
-   "WispyRibbon"
-  ],
-  "centres": {
-   "WispyRibbon": [
-    0.0,
-    0.0,
-    0.0
-   ]
-  },
-  "glow_color": null,
-  "section": 1
- },
- "StormAnvil": {
-  "tris": 1718,
-  "size": [
-   25.6,
-   17.6,
-   16.0
-  ],
-  "objects": [
-   "StormAnvil"
-  ],
-  "centres": {
-   "StormAnvil": [
-    0.0,
-    0.0,
-    0.0
-   ]
-  },
-  "glow_color": null,
-  "section": 3
- },
  "RainbowArch": {
   "tris": 1258,
   "size": [
@@ -111,6 +31,26 @@
   ],
   "centres": {
    "StarRing": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 1
+ },
+ "WayArrow": {
+  "tris": 182,
+  "size": [
+   10.5,
+   1.5,
+   7.5
+  ],
+  "objects": [
+   "WayArrow"
+  ],
+  "centres": {
+   "WayArrow": [
     0.0,
     0.0,
     0.0
@@ -1038,6 +978,86 @@
   },
   "glow_color": null,
   "section": "primitive"
+ },
+ "FlatCumulus": {
+  "tris": 1136,
+  "size": [
+   21.6,
+   8.4,
+   10.8
+  ],
+  "objects": [
+   "FlatCumulus"
+  ],
+  "centres": {
+   "FlatCumulus": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 1
+ },
+ "LayeredDeck": {
+  "tris": 902,
+  "size": [
+   35.2,
+   8.0,
+   16.0
+  ],
+  "objects": [
+   "LayeredDeck"
+  ],
+  "centres": {
+   "LayeredDeck": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 1
+ },
+ "WispyRibbon": {
+  "tris": 522,
+  "size": [
+   33.0,
+   4.4,
+   7.7
+  ],
+  "objects": [
+   "WispyRibbon"
+  ],
+  "centres": {
+   "WispyRibbon": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 1
+ },
+ "StormAnvil": {
+  "tris": 1718,
+  "size": [
+   25.6,
+   17.6,
+   16.0
+  ],
+  "objects": [
+   "StormAnvil"
+  ],
+  "centres": {
+   "StormAnvil": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "glow_color": null,
+  "section": 3
  },
  "LaurelCloud": {
   "tris": 2604,

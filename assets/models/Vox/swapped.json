@@ -363,5 +363,10 @@
   "assetId": "86932658173072",
   "kind": "CorridorProp",
   "time": "2026-12-25 18:31"
+ },
+ "WayArrow": {
+  "assetId": "101599830993237",
+  "kind": "CorridorProp",
+  "time": "2026-12-31 08:49"
  }
 }
