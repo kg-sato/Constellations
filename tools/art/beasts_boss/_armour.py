@@ -192,7 +192,7 @@ def far(got, part, way):
     return V[np.argmax(V @ A(way))]
 
 
-def save(w, pid, studs, hidden, new, spots, on=None):
+def save(w, pid, studs, hidden, new, spots, on=None, middle=None):
     """as AuroraWyrm.save: today's parts, hinges and places by name; what is gone keeps a speck at `hidden`. new = {part: (parent, kind, motion)}, spots = {effect place: where}, on = {eye or lid: its head} of the heads at the side"""
     got = dict(sorted(w.meshes().items(), key=lambda q: q[0].endswith("Glow")))                                 # a light takes its place from the part that comes before it
     twin = json.load(open(os.path.join(_finish.CARVED, pid + ".json"), encoding="utf-8"))
@@ -216,7 +216,7 @@ def save(w, pid, studs, hidden, new, spots, on=None):
     more = {**{n: dict(parent=q[0], kind=q[1], motion=q[2], pivot=joint(n)) for n, q in new.items()}, **spare}
     V = np.concatenate([p["V"] for n, q in got.items() if not n.startswith("Lid") for p in q])
     lo, hi = V.min(0), V.max(0)
-    k, off = twin["height"] / (hi[2] - lo[2]) / twin["scale_from_design"], A(0, (lo[1] + hi[1]) / 2, lo[2])
+    k, off = twin["height"] / (hi[2] - lo[2]) / twin["scale_from_design"], A(0, (lo[1] + hi[1]) / 2 if middle is None else middle, lo[2])      # middle = a fixed place along y, for a body whose hinges must not move when it gets longer
     fit = lambda v: (A(v) - off) * k                                                                            # noqa: E731
     for q in got.values():
         for p in q:

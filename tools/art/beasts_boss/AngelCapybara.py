@@ -1,7 +1,8 @@
-"""AngelCapybara as a boss (docs/BOSS_REVEALS.md): a colossal calm guardian. It sits upright as capybaras do, still as a statue: white marble and gold, forelegs like pillars, a mane like a cloud, six great
-wings behind it and over its head a halo as wide as its shoulders, the shape of its sign. Its face is kind: a long blunt muzzle, high nostrils, small round ears, eyes high on the head.
+"""AngelCapybara as a boss (docs/BOSS_REVEALS.md): a colossal calm guardian. It sits upright as capybaras do, still as a statue: white marble and gold, forelegs like pillars, a collar of cloud round its shoulders, six great
+wings behind it and over its head a halo as wide as its shoulders, the shape of its sign. Its head is brown and kind: a long deep box, blunt in front, nostrils at the upper corners, small round
+ears far back, eyes high at the sides. Nothing frames it: a capybara has no mane.
     python tools/art/beasts_boss/AngelCapybara.py [out=<folder>]        writes AngelCapybara.glb, .json to assets/models/BeastsBoss; _shot.py draws it, _check.py checks it
-Part names, hinges and effect places are those of the pet; Wing2L, Wing3L (and R) are its new wings, Mane its cloud. x = its left, -y = its front, z = up; one unit is about a 78th of its height."""
+Part names, hinges and effect places are those of the pet; Wing2L, Wing3L (and R) are its new wings, Mane its collar. x = its left, -y = its front, z = up; one unit is about a 78th of its height."""
 import os
 import sys
 
@@ -15,12 +16,12 @@ from _voxel import CALM, along, eye, turn  # noqa: E402
 
 PID, STUDS, H = "AngelCapybara", 24.0, .5
 LIGHT = sign.LIGHT
-TONES = dict(sign.TONES, skin=(232, 228, 232), clear=(254, 251, 246), low=(200, 194, 206), high=(252, 249, 246), vein=(206, 202, 218), cloud=(252, 252, 255), cloudlow=(180, 196, 240), nose=(126, 66, 46), noselow=(82, 42, 36),
-             facelow=(158, 90, 44), face=(222, 150, 80), brow=(242, 190, 122), lip=(248, 214, 160), liplow=(214, 156, 98), dark=(52, 30, 30), ear=(236, 170, 120), nail=(255, 238, 196))
+TONES = dict(sign.TONES, skin=(232, 228, 232), clear=(254, 251, 246), low=(200, 194, 206), high=(252, 249, 246), vein=(206, 202, 218), cloud=(252, 252, 255), cloudlow=(180, 196, 240), nose=(108, 62, 44), noselow=(74, 40, 32),
+             facelow=(118, 68, 38), face=(192, 122, 66), brow=(212, 144, 84), muzzle=(150, 92, 54), lip=(236, 200, 150), liplow=(206, 160, 112), dark=(44, 26, 26), ear=(214, 140, 104), nail=(255, 238, 196))
 # its middle line from the rump to the neck: x, y, z, half width, half depth, and where its belly looks
 LINE = Line([(0, 7.0, 1.5, 8.0, 8.6), (0, 7.0, 7, 8.6, 9.2), (0, 5.4, 14, 8.2, 8.8), (0, 3.0, 21, 7.8, 8.4), (0, .4, 28, 7.4, 8.0), (0, -2.0, 34, 6.4, 6.8), (0, -3.6, 38, 5.6, 6.0)],
             [(0, -1, .1), (0, -1, .1), (0, -1, 0), (0, -1, -.1), (0, -1, -.2), (0, -1, -.3), (0, -1, -.3)])
-HEAD, NOD, K = A(0, -5.4, 38.2), 22, 1.42                  # the hinge of its head, how far it looks down, how large it is
+HEAD, JAW, NOD, K = A(0, -5.4, 38.2), A(-.0426, -7.10434, 31.61505), 14, 1.42                                       # the hinges of its head and its jaw, how far it looks down, how large it is
 HALO = A(0, -8.0, 58.5)
 # a wing: root, the way it reaches out, where its tip points (degrees above the horizon), how long its blades are, how broad each is and how far they bend upwards (degrees)
 WINGS = {"Wing": ((4.6, 6.6, 32), (1, .34, 0), 58, (55, 46, 37, 28), 10.5, 26), "Wing2": ((5.0, 8.6, 27), (1, .26, 0), 17, (55, 46, 37, 28), 9.5, 24), "Wing3": ((4.6, 10.4, 21), (1, .20, 0), -17, (42, 34, 26), 10.5, 20)}
@@ -39,7 +40,8 @@ def body(w):
     cuts = np.linspace(LINE.mark[0], LINE.mark[-1], len(glows) + 1)
     w.h = .7
     for i, (g, c) in enumerate(glows):
-        hoop(w, "Body", LINE, cuts[i], cuts[i + 1], (g, c) if g else None, wide=.62 if g else 0, bow=-1, band=.42, groove=.30, rc=.5, edge="rim", spill=.22)
+        hoop(w, "Body", LINE, cuts[i], cuts[i + 1], (g, c) if g else None, wide=.62 if g else 0, bow=-1, band=.42, groove=.30, rc=.5, edge="rim", spill=.22,
+             **({} if g else dict(shell="facelow", pale="face", core="noselow")))                               # its neck is brown as its head
     w.h = H
     for s in (1, -1):                                       # its shoulders are plates of their own
         b = w.stone("Body", (s * 6.4, -1.6, 26), turn(z=s * 8) @ turn(x=10), (-3.0, 3.0), (-5.4, 5.0), (-6.4, 6.4), "low", "high", 1.8, 2)
@@ -95,9 +97,9 @@ def cloud(w, part, o, r, turned=0):
 
 
 def mane(w):
-    for x, y, z, r, a in ((0, -6.0, 22.4, 4.6, 8), (3.8, -8.0, 18.8, 2.4, -16), (7.8, -7.0, 27.0, 4.4, 20), (10.8, -4.6, 33.4, 4.6, -12), (14.4, -5.4, 30.4, 2.3, 24), (12.2, -1.4, 40.6, 4.8, 14),
-                          (15.8, -1.8, 43.6, 2.5, -20), (14.8, -2.4, 37.0, 2.6, 10), (10.2, 1.6, 47.2, 4.2, -18), (4.4, 3.4, 49.0, 4.0, 12), (7.4, 2.0, 51.4, 2.2, -10), (0, 4.4, 50.4, 3.2, 20),
-                          (7.0, 6.0, 39.6, 5.8, 24), (0, 7.6, 44.6, 5.4, -8), (5.0, 6.8, 31.4, 5.0, 14), (0, 9.6, 36.6, 4.6, 18)):
+    """a scarf of cloud, low over shoulders and breast"""
+    for x, y, z, r, a in ((0, -7.6, 20.8, 4.4, 8), (5.2, -8.2, 22.4, 3.9, -14), (9.2, -5.8, 25.0, 4.0, 18), (11.4, -1.8, 27.2, 4.2, -12), (10.4, 3.2, 29.2, 3.9, 20), (5.6, 6.6, 30.4, 3.9, -16), (0, 7.8, 31.0, 4.2, 10),
+                          (2.8, -11.2, 18.0, 2.2, -20), (8.6, -9.6, 20.6, 2.3, 24), (13.6, -5.0, 23.8, 2.4, -10), (14.6, 1.2, 30.4, 2.4, 14)):
         for s in (1, -1) if x else (1,):
             cloud(w, "Mane", (s * x, y, z), r, s * a)
     w.pivot["Mane"] = A(0, 0, 34)
@@ -107,46 +109,48 @@ def head(w):
     R, h = turn(x=NOD), .4
     O, w.k = HEAD, K
     at = lambda *p: O + R @ A(*p) * K                                                                        # noqa: E731
-    skin = w.shade(O, R[:, 2], -5 * K, 6.4 * K, "facelow", "face", ("ice",))
+    skin = w.shade(O, R[:, 2], -6 * K, 6.4 * K, "facelow", "face", ("ice",))
     b = w.block("Head", O, R, h, skin)
-    b.box((-5.2, 5.2), (-5.2, 4.4), (-4.0, 6.0), 1.2, "ice").box((-4.4, 4.4), (-3.6, 4.0), (5.6, 7.2), .8, "ice")            # the skull: high, its crown a calm step
-    b.box((-4.4, 4.4), (-7.6, -4.0), (-3.6, 3.6), .8, "ice")                                                    # the muzzle: long, deep, blunt
-    b.box((-4.0, 4.0), (-11.6, -7.2), (-3.6, 2.4), .8, "ice")
-    b.box((-1.2, 1.2), (-9.6, -4.0), (2.4, 4.0), 0, "ice")                                                     # its bridge runs straight up to the brow
+    b.box((-5.6, 5.6), (-5.2, 4.8), (-5.2, 6.4), 1.2, "ice")                                                    # the skull
+    b.box((-4.8, 4.8), (-9.2, -4.0), (-4.0, 5.6), .8, "ice")                                                    # the muzzle: long, almost as deep as the skull, its upper line falls by one step at a time
+    m = w.block("Head", O + R @ A(0, 0, -.03), R, h, w.shade(O, -R[:, 1], 5 * K, 13 * K, "face", "muzzle"))
+    m.box((-4.4, 4.4), (-13.6, -7.6), (-4.0, 4.8), .8, "ice")
     for s in (1, -1):
-        b.box(sorted((s * 3.6, s * 5.8)), (-6.4, 2.8), (-4.0, 1.6), .8, "ice")                                   # the strong cheek
-        b.box(sorted((s * 5.6, s * 6.4)), (-4.4, 2.0), (-3.2, .8), 0, "ice")
-    m = w.block("Head", O + R @ A(0, 0, -.03), R, h, w.shade(O, R[:, 2], -3.8 * K, 1.6 * K, "liplow", "lip"))
-    m.box((-4.4, 4.4), (-12.0, -9.0), (-3.6, 1.2), 1.2, "ice").box((-4.8, 4.8), (-10.8, -5.2), (-3.6, .4), .8, "ice")                                                             # its upper lip, one broad soft pad, parted under the nose
-    m.box((-.2, .2), (-13, -11.6), (-9, 9), 0, cut=True)
-    n = w.block("Head", O + R @ A(0, 0, .03), R, h, w.shade(O, R[:, 2], .4 * K, 3.4 * K, "noselow", "nose"))
-    n.box((-3.6, 3.6), (-12.4, -8.4), (.8, 3.2), .8, "ice").box((-.8, .8), (-12.4, -11.2), (-.4, 1.2), 0, "ice")                                                     # its nose, high on the muzzle
-    for s in (1, -1):
-        n.box(sorted((s * 1.6, s * 2.8)), (-14, -11.6), (1.6, 2.4), 0, cut=True)
+        b.box(sorted((s * 3.6, s * 6.4)), (-6.8, 3.2), (-5.6, 1.2), 1.2, "ice")                                  # full cheeks
+    p = w.block("Head", O + R @ A(0, .03, .03), R, h, w.shade(O, R[:, 2], -4 * K, -1 * K, "liplow", "lip"))
+    p.box((-4.8, 4.8), (-14.0, -6.0), (-4.0, -1.6), 0, "ice")                                                  # the edge of its upper lip is pale
+    n = w.block("Head", O + R @ A(0, 0, .06), R, h, w.shade(O, R[:, 2], 1.6 * K, 4.4 * K, "noselow", "nose"))
+    for s in (1, -1):                                       # two nostrils at the upper corners, no nose between them but a thin line
+        n.box(sorted((s * 1.2, s * 4.0)), (-14.0, -12.4), (1.6, 4.4), .4, "ice").box(sorted((s * 2.0, s * 3.2)), (-15, -13.2), (2.4, 3.6), 0, cut=True)
+        m.box(sorted((s * 2.0, s * 3.2)), (-15, -13.2), (2.4, 3.6), 0, cut=True)
     f = w.block("HeadFace", O + R @ A(.07, .08, .09), R, h)
-    f.box((-3.2, 3.2), (-11.8, -11.2), (1.2, 2.8), 0, "dark").box((-.4, .4), (-11.8, -11.2), (-3.2, .8), 0, "dark")                                                   # nostrils, the parting of its lip
-    f.box((-3.6, 3.6), (-11.6, -4.0), (-4.2, -3.2), 0, "dark").box((-4.4, 4.4), (-10.0, -4.0), (-4.0, -3.6), 0, "dark").box((-5.2, 5.2), (-5.4, -3.6), (-3.6, -2.8), 0, "dark").box((-5.4, 5.4), (-6.6, -4.0), (-3.2, -2.4), 0, "dark")   # the line of its mouth rises to a small smile
-    # the lower jaw
-    J = at(-.03, -2.85, -3.85)
-    j = w.block("Jaw", J, R, h, w.shade(J, R[:, 2], -3 * K, 0, "facelow", "lip"))
-    j.box((-3.6, 3.6), (-8.4, 1.0), (-2.4, 0), .8, "ice").box((-2.8, 2.8), (-7.6, .6), (-1.6, 1), 0, cut=True).box((-2.8, 2.8), (-7.6, .6), (-2.0, -1.6), 0, "dark")
-    j.box((2.8, 3.6), (-2.4, 1.0), (-1.2, 2.4), 0, "ice", both=True)                                            # it hangs on two arms inside of the cheeks
-    w.light("JawGlow", LIGHT, J + R @ A(.05, .06, -.05), R, h).box((-2.0, 2.0), (-6.4, -2.8), (-1.6, -1.2))        # light in its mouth, when it calls
-    f.box((-2.4, 2.4), (-6.4, -1.2), (-5.2, -3.2), 0, "dark")                                                   # its throat: hidden in the jaw while that is shut
+    f.box((-3.6, 3.6), (-13.6, -13.2), (2.0, 4.0), 0, "dark").box((-1.6, 1.6), (-13.9, -13.2), (1.6, 2.0), 0, "dark").box((-.2, .2), (-14.1, -13.2), (-2.0, 1.6), 0, "dark")
+    for x, y0, y1, z in ((4.0, -13.2, -4.0, -4.4), (5.0, -9.6, -6.4, -4.0), (6.56, -7.0, -6.0, -4.0), (6.56, -6.4, -4.8, -3.6), (6.56, -5.2, -3.6, -3.2), (6.56, -4.0, -2.8, -2.8)):                 # the line of its mouth ends in a faint smile
+        f.box((-x, x), (y0, y1), (z, z + .4), 0, "dark")
+    f.box((-2.4, 2.4), (-9.6, -1.6), (-5.6, -3.6), 0, "dark")                                                   # its throat: hidden in the jaw while that is shut
+    # the lower jaw, written in the places of the head: its hinge stays where it is
+    J = JAW
+    y, z = (R.T @ (J - O) / K)[1:]
+    j = w.block("Jaw", J, R, h, w.shade(J, R[:, 2], -3 * K, 0, "facelow", "liplow"))
+    q = lambda x, a, c, *how, **more: j.box(x, (a[0] - y, a[1] - y), (c[0] - z, c[1] - z), *how, **more)         # noqa: E731
+    q((-4.0, 4.0), (-13.2, -1.6), (-6.8, -4.2), .8, "ice")
+    q((-3.2, 3.2), (-12.4, -1.8), (-5.8, 0), 0, cut=True)
+    q((-3.2, 3.2), (-12.4, -1.8), (-6.2, -5.8), 0, "dark")
+    q((3.2, 4.0), (-5.2, -1.6), (-5.4, -1.6), 0, "ice", both=True)                                              # it hangs on two arms inside of the cheeks
+    w.light("JawGlow", LIGHT, J + R @ A(.05, .06, -.05), R, h).box((-2.4, 2.4), (-11.2 - y, -6.8 - y), (-5.8 - z, -5.4 - z))                                                  # light in its mouth, when it calls
     for s, tag in ((1, "L"), (-1, "R")):
-        # the eye: high on the head, under a calm brow; it lies in a plate that looks to the front and to the side
-        T = R @ turn(z=s * 38)                              # -y of this frame is where it looks
-        q = at(s * 4.8, -3.6, 4.2)
-        w.block("Head", q, T, h, skin).box((-2.4, 2.4), (-1.6, 2.4), (-2.4, 2.4), .4, "ice")
-        for name, got in eye(q + T @ A(-.1 * s, -1.63, 0) * K, -T[:, 1], s, (255, 190, 84), (222, 150, 80), 3.3 * K, CALM, R[:, 2]).items():
+        # the eye: high at the side of the head and far back; it lies in a plate that looks to the side and to the front
+        T = R @ turn(z=s * 46)                              # -y of this frame is where it looks
+        c = at(s * 5.0, -3.4, 3.7)
+        w.block("Head", c, T, h, skin).box((-2.0, 2.0), (-1.6, 2.4), (-2.0, 2.0), .4, "ice")
+        for name, got in eye(c + T @ A(0, -1.63, 0) * K, -T[:, 1], s, (255, 190, 84), (192, 122, 66), 3.1 * K, CALM, R[:, 2]).items():
             w.parts.setdefault("HeadFace" if name == "Head" else name, []).extend(got)
-        w.stone("Head", at(s * 4.8, -3.6, 6.6), T @ turn(y=s * 6), (-2.6, 2.6), (-2.3, 1.6), (-.4, .6), "face", "brow", .4, 2, None, None, h)                                  # a soft brow, a little higher at the nose
-        # small round ears, set far back
-        E, U = at(s * 4.7, 1.4, 6.4), R @ turn(z=s * 14) @ turn(y=s * 24)
+        w.stone("Head", at(s * 5.0, -3.4, 5.5), T @ turn(y=s * 3), (-1.8, 1.8), (-2.0, 1.6), (-.4, .4), "face", "brow", .4, 2, None, None, h)                                    # a soft brow, a little higher at the nose
+        # small round ears, far back
+        E, U = at(s * 4.7, 2.2, 6.0), R @ turn(z=s * 16) @ turn(y=s * 20)
         e = w.block("Ear" + tag, E, U, h, w.shade(E, U[:, 2], -1 * K, 2 * K, "facelow", "brow"))
-        e.box((-1.6, 1.6), (-.4, .8), (-.8, 2.4), 0, "ice").box((-1.2, 1.2), (-.4, .8), (2.4, 2.8), 0, "ice").box((-.8, .8), (-.4, .8), (2.8, 3.2), 0, "ice")
-        e.box((-.8, .8), (-9, 0), (-.4, 2.0), 0, cut=True).box((-.8, .8), (0, .4), (-.4, 2.0), 0, "ear")
-        w.pivot["Ear" + tag] = E
+        e.box((-1.2, 1.2), (-.4, .8), (-.8, 2.4), 0, "ice").box((-1.6, 1.6), (-.4, .8), (0, 2.0), 0, "ice").box((-.8, .8), (-9, 0), (0, 1.6), 0, cut=True).box((-.8, .8), (0, .4), (0, 1.6), 0, "ear")
+        w.pivot["Ear" + tag] = A(s * 6.674, -6.96118, 47.37096)
     w.k = 1.0
     w.pivot.update(Head=O, Jaw=J)
     w.spot = at(0, -4, 7)
@@ -225,4 +229,4 @@ if __name__ == "__main__":
     new = {n + t: ("Body", "part", "flap") for n in ("Wing2", "Wing3") for t in "LR"}
     new.update({n + t + "Glow": (n + t, "glow", "glow") for n in ("Wing2", "Wing3", "ShinF") for t in "LR"})
     new.update(Mane=("Body", "part", "follow"), Jaw=("Head", "part", "snap"), JawGlow=("Jaw", "glow", "glow"), BodyMidGlow=("Body", "glow", "glow"), BodyHighGlow=("Body", "glow", "glow"))
-    save(w, PID, STUDS, (0, 5, 20), new, dict(WingL=w.tips["WingL"], WingR=w.tips["WingR"], Halo=HALO, Heart=A(0, -9, 25), Head=w.spot), on={"EyeL": "Head", "EyeR": "Head"})
+    save(w, PID, STUDS, (0, 5, 20), new, dict(WingL=w.tips["WingL"], WingR=w.tips["WingR"], Halo=HALO, Heart=A(0, -9, 25), Head=w.spot), on={"EyeL": "Head", "EyeR": "Head"}, middle=1.01275)                                                     # the middle of the body before its head grew: the film turns these hinges
