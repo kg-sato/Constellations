@@ -227,7 +227,7 @@ local C: { [string]: any } = {
 	SnowOwlKnight = { "bird", "ground", "gallop", W = 0.65, T = 0.8, Proud = 6, Look = 60 }, -- armour clinks, the head turns
 	KrampusRam = { "brute", "ground", "gallop", W = 0.75, T = 0.9, Swag = 1.3, Arm = { down = 0.7 } }, -- chains drag, hooves strike
 	FrozenHydra = { "saur", "ground", "gallop", W = 0.9, T = 0.8, Look = 40 }, -- many heads argue, one body walks
-	BlizzardTitan = { "brute", "hover", "swim", W = 1, Swim = { hz = 0.3, body = 3 } }, -- a storm with fists
+	BlizzardTitan = { "brute", "hover", "float", W = 1, Swim = { hz = 0.3, body = 3 } }, -- a storm with fists
 	AuroraWyrm = { "serpent", "hover", "swim", W = 0.6, Swim = { hz = 0.36, tail = 20 } }, -- light that flows
 }
 
