@@ -24,7 +24,7 @@ CELL = 0.1                                          # studs, in the film
 VOID = -99.0                                       # nothing there
 STANDS_ON = re.compile(r"(Body|Chest|Shell|Roof|Neck|Head|Crown|Arm|Fore|Case)\d?[LR]?$")
 COST = {"Head": 0.35, "Crown": 0.35, "Neck": 0.15, "Arm": 0.5, "Fore": 0.8}      # against the back
-PART = {"RelicPlesio": "Roof", "AuroraWyrm": "Mane", "HollyCardinal": "Head", "RunetailSquirrel": "Head", "ScorpioScorpion": "Tail", "HerculesBeetle": "Wing", "CoralFlamingo": "Wing", "SunfurMonkey": "Mane", "DawnFalcon": "Wing"}      # chosen by eye
+PART = {"RelicPlesio": "Roof", "HollyCardinal": "Head", "RunetailSquirrel": "Head", "ScorpioScorpion": "Tail", "HerculesBeetle": "Wing", "CoralFlamingo": "Wing", "SunfurMonkey": "Mane", "DawnFalcon": "Wing"}      # chosen by eye
 LENS = np.array([-0.68, 0.12, -0.72])               # from the creature to the last lens
 FEET = {4: 0.64, 14: 1}                             # degrees his legs are apart: how far each foot, a stud wide, is from the middle then
 # he: the boxes of a man with his arms held out (centre, half size), his feet at 0, his front -Z; the first two are his legs

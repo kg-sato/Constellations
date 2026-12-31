@@ -8,7 +8,7 @@ One line a creature. The Id, the rarity, the section, the colours (PetsConfig) a
 
 **Starborn, the rarity of event and limited pets (the owner, 29 December: "Make a seperate rating for event / limiteds thst dont have the same rarity as other pets", then "just have 1, and have like a higher tier like timeless and eternal but something more creative"):** all pets that are only sold are Starborn, above every other rarity. It has a name, colours, a halo, a way its letters move and a moving background of its own (the hall of the stars: `PetsConfig.EventRarities`, `WORLDS.Starborn` in `TierScene`); its lawn mark, its show in the pen and its sounds are those of Ascended (`Like`). How strong each one is stands in its own row of `PetsConfig.Exclusives`: `Earn`, `Friend`, `Party`, `Snow`, and `Step` = the rung it has in a flight and on the airship. A reveal in the world of another rarity: `World` (Mammoth Divine, Leopard Sacred); the egg's six have theirs in `Cine/SetsEgg.luau`. `PetsConfig.Rarities` finds Starborn by name, loops do not see it, so nothing rolls one; a table keyed by rarity needs `PetsConfig.Likened(t)`. No card shows odds for a pet that is only sold. The Angel Capybara is the highest pet of the game: 400 percent of the best other pet, three times that in events, more than the Aurora Wyrm even beside it (300 x 1.25); gate0 checks that nothing passes it.
 
-**Friendly by nature (the owner, 29 December):** both capybaras, otter, koala, red panda, sloth, manatee, dolphin, penguin, beaver, platypus, kangaroo, squirrel, hedgehog, llama, axolotl, seal and giraffe have kind faces: round eyes, no fangs, no tusks, a small smile. They stay large and strong. Where a row below gives one of them tusks or fangs, this line wins.
+**Friendly by nature (the owner, 29 December; manatee and llama left the list on 30 December, they are bosses now: docs/BOSS_REVEALS.md):** both capybaras, otter, koala, red panda, sloth, dolphin, penguin, beaver, platypus, kangaroo, squirrel, hedgehog, axolotl, seal and giraffe have kind faces: round eyes, no fangs, no tusks, a small smile. They stay large and strong. Where a row below gives one of them tusks or fangs, this line wins.
 
 ## 1 Breeze Valley
 | Id | Rarity | Plan | Creature | Move / effect |
@@ -191,7 +191,7 @@ One line a creature. The Id, the rarity, the section, the colours (PetsConfig) a
 | WishingStarfish | Cosmic | crab | star colossus: five armoured arms standing like a giant, one great eye and a mouth in its breast | spins like a wheel / a wish star rises |
 | HarlequinShrimp | Supreme | crab | mantis-shrimp champion: hammer fists, plated in bright colours | punches / a bubble flash |
 | SunrayLionfish | Secret | fish | sun lionfish: a crown of long rays, veil fins, striped face | spreads its rays / a sun behind it |
-| SirenManatee | Ascended | whale | siren leviathan: a sea queen with flowing fins, crown of shells, wings of water | sings / waves of light in rings |
+| SirenManatee | Ascended | whale | the mother of the tides, a boss: shoulders of old reef, crown of a conch, eyes of plain light, flippers like gates | sings / waves of light in rings |
 
 ## 16 First Light
 | Id | Rarity | Plan | Creature | Move / effect |
@@ -203,13 +203,13 @@ One line a creature. The Id, the rarity, the section, the colours (PetsConfig) a
 | DawnFalcon | Supreme | bird | dawn falcon: gold mask, striped hood, sun disc, enamel feathers that fan out from a golden beam | folds and opens its wings / sunrise beam |
 | StarhopKangaroo | Supreme | brute | star boxer: titan kangaroo with comet gloves, armoured tail | three punches / stars burst |
 | SunbaskIguana | Secret | lizard | sun iguana dragon: sail of solar spines, crown, heavy tail | its spines charge one after another / solar flare |
-| RadiantLlama | Ascended | hoof | radiant qilin: mane of light, jewelled armour, cloud hooves | steps onto the air / paths of light |
-| SunScarab | Primordial | insect | giant scarab with spread wings lifting a sun, midnight armour, golden face | lifts the sun over its head / the first dawn |
+| RadiantLlama | Ascended | hoof | a colossus of rose-red temple stone, a boss: neck like a tower of steps, mane of rays, the golden gate between its ears | steps onto the air / paths of light |
+| SunScarab | Primordial | insect | a beetle as a walking fortress, a boss: black glass plates over fire, the half black sun on its head, two horns hold the burning ball | lifts the sun over its head / the first dawn |
 
 ## Sold and event creatures
 | Id | Rarity | Plan | Creature | Move / effect |
 |---|---|---|---|---|
-| AngelCapybara | Starborn | heavy | guardian capybara: broad and calm like a mountain, gold laurel and halo, great armoured angel wings (it stays the friendly face of the loading screen) | opens its wings / halo light and feathers |
+| AngelCapybara | Starborn | heavy | a colossal calm guardian, a boss with a kind face: white marble and gold, six wings, mane of cloud, a wide halo | opens its wings / halo light and feathers |
 | FrostMammoth | Starborn | heavy | frost mammoth: ice tusks, fur of icicles, wings of frost | trumpets / snow storm |
 | SnowLeopard | Starborn | cat | snow leopard spirit: long tail, frost armour, wings of ice | prowls and leaps / paw prints of frost |
 
@@ -221,4 +221,4 @@ One line a creature. The Id, the rarity, the section, the colours (PetsConfig) a
 | KrampusRam | Starborn | brute | horned winter ram on two legs, chains of ice, a bell on its belt | swings its chain / bells of blue fire |
 | FrozenHydra | Starborn | saur | three-headed ice hydra, cracked panes from deep blue to white | the heads breathe one after another / three frost beams |
 | BlizzardTitan | Starborn | brute | giant of glacier blocks floating round a storm heart | lifts both arms, a storm turns round it / blizzard |
-| AuroraWyrm | Starborn | serpent | long dragon of clear ice with the northern lights burning inside, antlers, wing veils | spirals up / the aurora fills the sky |
+| AuroraWyrm | Starborn | serpent | a serpent of dark clear ice, a boss: a tower of plates with the northern light down its belly, crown of five blades of ice | spirals up / the aurora fills the sky |

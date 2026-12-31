@@ -295,33 +295,33 @@ PetsConfig.Footprint = {
 	CrystalWhale = 16.90, AuroraStag = 10.16, HoverBot = 7.88, CyberAlien = 9.41, LaserPanther = 11.30, SaucerSquid = 9.48,
 	-- Day 17 wave 1
 	CloverLadybug = 5.00, BalloonPiglet = 9.32, ZephyrDragonfly = 11.44, SunrisePeacock = 8.07, GumdropFrog = 6.04, SherbetMacaw = 11.77,
-	KaleidoChameleon = 11.49, SpectrumGlider = 11.98, StaticHedgehog = 8.93, CoilSnail = 8.31, TempestRhino = 12.59, TeslaEel = 5.92,
+	KaleidoChameleon = 11.49, SpectrumGlider = 11.98, StaticHedgehog = 8.93, CoilSnail = 8.31, TempestRhino = 12.59, TeslaEel = 6.50,
 	RadarBat = 8.97, CometTadpole = 11.03, PlanetOtter = 10.06, VoyagerAlbatross = 14.74, DustArmadillo = 9.95, SlumberKoala = 4.89,
-	LunaMoth = 8.26, SeleneSwan = 10.75, TwinkleSeahorse = 6.37, DipperPelican = 9.14, NovaCaterpillar = 7.65, MeteorManta = 12.76,
+	LunaMoth = 8.24, SeleneSwan = 10.75, TwinkleSeahorse = 6.37, DipperPelican = 9.14, NovaCaterpillar = 7.65, MeteorManta = 12.76,
 	CinderSalamander = 10.36, AshVulture = 11.53, BlazePanda = 10.99, DuneCamel = 11.47, RingletSeal = 8.96, HollyCardinal = 8.79,
 	GlacierOx = 10.45, IcefallKoi = 13.62, NeonAxolotl = 12.96, CircuitCobra = 9.56, PhotonMantis = 10.53, BeamCow = 14.40,
 	-- Day 17 wave 2
 	LureAngler = 12.65, GravitonHippo = 11.84, VortexOctopus = 8.23, SingularitySerpent = 7.99, UmbraRaven = 9.05, QuasarPangolin = 16.63,
-	SpiralNautilus = 13.67, VoidKitsune = 13.43, AmbrosiaBee = 8.62, HeraldRooster = 11.25, HalcyonKingfisher = 12.67, HerculesBeetle = 11.72,
+	SpiralNautilus = 13.67, VoidKitsune = 13.43, AmbrosiaBee = 8.60, HeraldRooster = 11.25, HalcyonKingfisher = 12.67, HerculesBeetle = 12.20,
 	HopliteBoar = 12.47, ZeusEagle = 17.41, OracleDolphin = 12.95, MarbleCerberus = 15.13, PiscesTwins = 14.50, StarclawCrab = 10.23,
 	ScorpioScorpion = 12.93, TaurusBull = 11.54, PolarisBear = 8.65, CapricornSeagoat = 7.51, AriesRam = 10.28, ZenithGiraffe = 9.25,
 	-- Day 18 wave 3
 	ClockworkCuckoo = 9.62, BygoneDodo = 9.96, PendulumAnkylo = 11.98, DialTriceratops = 14.19, SabreCub = 14.49, MillenniumCrane = 13.63,
 	ParadoxPtero = 14.74, EpochMammoth = 12.93, RelicPlesio = 15.08, SapdropGecko = 10.64, DewdropCapybara = 9.56, FruitbeakToucan = 13.94,
-	BlossomSloth = 12.35, SunfurMonkey = 10.18, LanternFirefly = 10.37, LeafsailAnt = 13.85, CrownQuetzal = 11.31, RunetailSquirrel = 13.18,
+	BlossomSloth = 12.35, SunfurMonkey = 10.18, LanternFirefly = 10.57, LeafsailAnt = 13.85, CrownQuetzal = 11.31, RunetailSquirrel = 13.18,
 	BubblePuffer = 8.51, TidepoolPlatypus = 12.89, DeepjawCroc = 17.61, LanceSwordfish = 18.39, CoralFlamingo = 9.61, WishingStarfish = 9.80,
-	HarlequinShrimp = 12.72, SunrayLionfish = 14.74, SirenManatee = 14.83, DaybreakSunfish = 7.37, EarthdiverBeaver = 11.70, LoomSpider = 12.35,
-	NectarHummingbird = 10.63, DawnFalcon = 15.84, StarhopKangaroo = 13.34, SunbaskIguana = 17.16, RadiantLlama = 10.56, SunScarab = 21.24,
+	HarlequinShrimp = 12.72, SunrayLionfish = 14.74, SirenManatee = 29.62, DaybreakSunfish = 7.99, EarthdiverBeaver = 11.70, LoomSpider = 12.35,
+	NectarHummingbird = 10.63, DawnFalcon = 15.84, StarhopKangaroo = 13.34, SunbaskIguana = 17.16, RadiantLlama = 17.51, SunScarab = 37.38,
 	-- the Release Bundle's pet (Exclusives): its spread wings
-	AngelCapybara = 15.98,
+	AngelCapybara = 34.16,
 	-- the pets of Frostfall (Exclusives), their spread wings too
 	FrostMammoth = 13.53, SnowLeopard = 15.10,
 	RimeWolf = 12.06,
 	SnowOwlKnight = 10.25,
 	KrampusRam = 7.31,
-	FrozenHydra = 10.03,
-	BlizzardTitan = 10.19,
-	AuroraWyrm = 12.80,
+	FrozenHydra = 19.42,
+	BlizzardTitan = 25.14,
+	AuroraWyrm = 20.86,
 	WinterEgg = 6.01,
 	WinterEggSmall = 4.11,
 } :: { [string]: number }
@@ -617,7 +617,7 @@ PetsConfig.List = {
 	{ Id = "WishingStarfish", Name = "Wishing Starfish", Rarity = "Cosmic", Section = 15, Role = "Luck", Refs = {}, Colors = { Primary = c(255, 236, 170), Secondary = c(255, 255, 245), Accent = c(90, 240, 255) }, Flying = false },
 	{ Id = "HarlequinShrimp", Name = "Harlequin Shrimp", Rarity = "Supreme", Section = 15, Role = "Speed", Refs = {}, Colors = { Primary = c(150, 240, 96), Secondary = c(255, 140, 50), Accent = c(255, 255, 255) }, Flying = false },
 	{ Id = "SunrayLionfish", Name = "Sunray Lionfish", Rarity = "Secret", Section = 15, Role = "Stardust", Refs = {}, Colors = { Primary = c(250, 246, 238), Secondary = c(255, 206, 90), Accent = c(255, 120, 110) }, Flying = true },
-	{ Id = "SirenManatee", Name = "Siren Manatee", Rarity = "Ascended", Section = 15, Role = "Luck", Refs = {}, Colors = { Primary = c(190, 240, 255), Secondary = c(255, 170, 200), Accent = c(255, 236, 150) }, Flying = true },
+	{ Id = "SirenManatee", Name = "Siren Manatee", Rarity = "Ascended", Section = 15, Role = "Luck", Refs = {}, Colors = { Primary = c(22, 122, 126), Secondary = c(204, 62, 92), Accent = c(134, 255, 226) }, Flying = true },
 	-- Section 16: First Light (rarest last)
 	{ Id = "DaybreakSunfish", Name = "Daybreak Sunfish", Rarity = "Eternal", Section = 16, Role = "Stardust", Refs = {}, Colors = { Primary = c(190, 214, 244), Secondary = c(250, 250, 255), Accent = c(120, 160, 255) }, Flying = true },
 	{ Id = "EarthdiverBeaver", Name = "Earthdiver Beaver", Rarity = "Eternal", Section = 16, Role = "Stardust", Refs = {}, Colors = { Primary = c(186, 128, 82), Secondary = c(250, 224, 180), Accent = c(130, 230, 110) }, Flying = false },
@@ -626,8 +626,8 @@ PetsConfig.List = {
 	{ Id = "DawnFalcon", Name = "Dawn Falcon", Rarity = "Supreme", Section = 16, Role = "WingPower", Refs = {}, Colors = { Primary = c(255, 150, 110), Secondary = c(250, 246, 236), Accent = c(255, 226, 120) }, Flying = true },
 	{ Id = "StarhopKangaroo", Name = "Starhop Kangaroo", Rarity = "Supreme", Section = 16, Role = "Speed", Refs = {}, Colors = { Primary = c(160, 240, 225), Secondary = c(255, 246, 226), Accent = c(255, 214, 110) }, Flying = false },
 	{ Id = "SunbaskIguana", Name = "Sunbask Iguana", Rarity = "Secret", Section = 16, Role = "WingPower", Refs = {}, Colors = { Primary = c(170, 250, 90), Secondary = c(255, 170, 50), Accent = c(255, 246, 190) }, Flying = false },
-	{ Id = "RadiantLlama", Name = "Radiant Llama", Rarity = "Ascended", Section = 16, Role = "Luck", Refs = {}, Colors = { Primary = c(252, 250, 246), Secondary = c(255, 206, 90), Accent = c(255, 120, 200) }, Flying = false },
-	{ Id = "SunScarab", Name = "Sun Scarab", Rarity = "Primordial", Section = 16, Role = "WingPower", Refs = {}, Colors = { Primary = c(255, 196, 50), Secondary = c(40, 30, 60), Accent = c(255, 250, 200) }, Flying = false },
+	{ Id = "RadiantLlama", Name = "Radiant Llama", Rarity = "Ascended", Section = 16, Role = "Luck", Refs = {}, Colors = { Primary = c(178, 54, 68), Secondary = c(238, 182, 72), Accent = c(255, 142, 112) }, Flying = false },
+	{ Id = "SunScarab", Name = "Sun Scarab", Rarity = "Primordial", Section = 16, Role = "WingPower", Refs = {}, Colors = { Primary = c(58, 46, 62), Secondary = c(236, 160, 50), Accent = c(255, 112, 28) }, Flying = false },
 } :: { PetDef }
 
 -- Pets that are only sold (owner, 2026-12-23: "make a exclusive bundle on release that only has a limited amount of a certain
@@ -645,9 +645,9 @@ PetsConfig.Exclusives = {
 	{ Id = "RimeWolf", Name = "Rime Wolf", Rarity = "Starborn", Section = 1, Role = "Speed", Refs = {}, Colors = { Primary = c(46, 56, 86), Secondary = c(238, 248, 255), Accent = c(110, 236, 255) }, Flying = false, Exclusive = true, Step = 4, Earn = 1, Party = 2 },
 	{ Id = "SnowOwlKnight", Name = "Frost Owl", Rarity = "Starborn", Section = 1, Role = "WingPower", Refs = {}, Colors = { Primary = c(246, 250, 255), Secondary = c(58, 82, 138), Accent = c(214, 44, 52) }, Flying = true, Exclusive = true, Step = 5, Earn = 1.25, Party = 2 },
 	{ Id = "KrampusRam", Name = "Krampus Ram", Rarity = "Starborn", Section = 1, Role = "Stardust", Refs = {}, Colors = { Primary = c(54, 44, 62), Secondary = c(206, 32, 44), Accent = c(62, 132, 255) }, Flying = false, Exclusive = true, Step = 6, Earn = 1.5, Party = 2 },
-	{ Id = "FrozenHydra", Name = "Frozen Hydra", Rarity = "Starborn", Section = 1, Role = "Stardust", Refs = {}, Colors = { Primary = c(46, 104, 206), Secondary = c(198, 234, 255), Accent = c(150, 255, 226) }, Flying = false, Exclusive = true, Step = 8, Earn = 2, Party = 2 },
+	{ Id = "FrozenHydra", Name = "Frozen Hydra", Rarity = "Starborn", Section = 1, Role = "Stardust", Refs = {}, Colors = { Primary = c(34, 66, 150), Secondary = c(226, 240, 252), Accent = c(150, 255, 240) }, Flying = false, Exclusive = true, Step = 8, Earn = 2, Party = 2 },
 	{ Id = "BlizzardTitan", Name = "Blizzard Titan", Rarity = "Starborn", Section = 1, Role = "WingPower", Refs = {}, Colors = { Primary = c(92, 148, 214), Secondary = c(252, 254, 255), Accent = c(118, 66, 255) }, Flying = true, Exclusive = true, Step = 9, Earn = 2.5, Party = 2, Snow = 0.25 },
-	{ Id = "AuroraWyrm", Name = "Aurora Wyrm", Rarity = "Starborn", Section = 1, Role = "Luck", Refs = {}, Colors = { Primary = c(150, 214, 238), Secondary = c(110, 255, 150), Accent = c(255, 92, 212) }, Flying = true, Exclusive = true, Step = 13, Earn = 3, Party = 3, Snow = 0.5 },
+	{ Id = "AuroraWyrm", Name = "Aurora Wyrm", Rarity = "Starborn", Section = 1, Role = "Luck", Refs = {}, Colors = { Primary = c(38, 90, 132), Secondary = c(64, 255, 160), Accent = c(158, 100, 255) }, Flying = true, Exclusive = true, Step = 13, Earn = 3, Party = 3, Snow = 0.5 },
 } :: { PetDef }
 
 PetsConfig.ById = {} :: { [string]: PetDef }

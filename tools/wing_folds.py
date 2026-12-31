@@ -21,6 +21,7 @@ WING = re.compile(r"^(Wing|Under|Echo)\d?[LR]$|^(Wing|Echo)\d[LR]$")
 SOLID = re.compile(r"^(Body|Neck\d?|Chest|Head|Leg|Shin|Mane|Shell|Coil|Tail|Belly|Cloak|Ruff)")
 CLEAR = {"AngelCapybara"}                                                               # corners of its blocks looked through the feathers: its wing lies a little farther out, clear of all of them
 CLOSED = {"HerculesBeetle"}                                                             # drawn with its wing cases shut
+HAND = {"SunScarab": {"WingL": [.547, .699, -.460, 2.226], "WingR": [.547, -.699, .460, 2.226]}}   # laid by hand: hidden under the cases of its dome
 FLAT_BACK = {"CloverLadybug", "AmbrosiaBee", "ZephyrDragonfly", "LeafsailAnt", "LanternFirefly", "SunScarab", "PhotonMantis", "NovaCaterpillar"}  # an insect lays them on its back
 
 
@@ -145,6 +146,8 @@ def bat_fold(pid, name, side, P, hinge, scale, h, grid, cell, y0, z0, body, rng)
 
 
 def fold(pid):
+    if pid in HAND:
+        return pid, HAND[pid]
     rng = np.random.default_rng(1)
     at = LOOK if (LOOK / f"{pid}.glb").exists() else BEASTS
     d = json.loads((at / f"{pid}.json").read_text(encoding="utf-8"))

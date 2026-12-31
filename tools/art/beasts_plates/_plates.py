@@ -161,7 +161,7 @@ class Pet:
 
     def light(self, part, colour, o, R=None, h=None, k=1.0):
         """a block that glows; its part has one colour"""
-        assert part.endswith("Glow") and self.glow.setdefault(part, tuple(colour)) == tuple(colour), part + " glows in two colours"
+        assert (part.endswith("Glow") or self.info[part]["kind"] == "glow") and self.glow.setdefault(part, tuple(colour)) == tuple(colour), part + " glows in two colours"
         return self.block(part, o, R, h, lambda t, V, N: np.tile(A(colour), (len(V), 1)), k)
 
     def cuboid(self, part, o, R, a, z, tone, colour=None):
@@ -416,7 +416,11 @@ class Pet:
         for q in {id(q): q for v in got.values() for q in v}.values():
             q["V"] = A(q["V"]) / k
         got = dict(sorted(got.items(), key=lambda q: q[0].endswith("Glow")))                                    # a light takes its place from the part that comes before it
-        d = _finish.save(self.id, got, np.zeros(3), OUT, True, None, None, places=({}, {n: v / k for n, v in spot.items()}, 1))
+        carved = {q["name"]: q for q in json.load(open(os.path.join(_finish.CARVED, self.id + ".json"), encoding="utf-8"))["parts"]}     # _finish starts from the first form of the pet: what is otherwise today (its hinges, what hangs on what) is told to it
+        told, ours = ("parent", "kind", "motion"), {n: q for n, q in self.info.items() if q["kind"] in ("part", "glow") and not n.startswith("Eye")}
+        new = {n: {**{w: q.get(w) for w in told}, "pivot": self.hinge[n] / k} for n, q in ours.items() if n not in carved or any(q.get(w) != carved[n].get(w) for w in told)}
+        moved = {n: self.hinge[n] / k for n, q in ours.items() if n not in new and np.abs(A(q["pivot_roblox"]) - carved[n]["pivot_roblox"]).max() > .02}
+        d = _finish.save(self.id, got, np.zeros(3), OUT, True, {n: q["parent"] for n, q in self.info.items()}, new or None, places=(moved, {n: v / k for n, v in spot.items()}, 1))
         d.update(game_height=self.old["game_height"], seat_y=self.old["seat_y"])
         for q in d["parts"]:
             if q["name"] in self.glow:
