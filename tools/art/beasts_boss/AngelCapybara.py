@@ -144,6 +144,8 @@ def head(w):
         c = at(s * 5.0, -3.4, 3.7)
         w.block("Head", c, T, h, skin).box((-2.0, 2.0), (-1.6, 2.4), (-2.0, 2.0), .4, "ice")
         for name, got in eye(c + T @ A(0, -1.63, 0) * K, -T[:, 1], s, (255, 190, 84), (192, 122, 66), 3.1 * K, CALM, R[:, 2]).items():
+            if name.endswith("Glow"):                       # the glint a hair in front of the face behind it: no two faces in one plane
+                got = [dict(q, V=q["V"] - T[:, 1] * .04) for q in got]
             w.parts.setdefault("HeadFace" if name == "Head" else name, []).extend(got)
         w.stone("Head", at(s * 5.0, -3.4, 5.5), T @ turn(y=s * 3), (-1.8, 1.8), (-2.0, 1.6), (-.4, .4), "face", "brow", .4, 2, None, None, h)                                    # a soft brow, a little higher at the nose
         # small round ears, far back
