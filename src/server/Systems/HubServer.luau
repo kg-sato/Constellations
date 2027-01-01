@@ -9,7 +9,6 @@
 -- its mutation: pass lookups run before the checks, badge awards and pet grants after the mutation.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local BadgeService = game:GetService("BadgeService")
 local GroupService = game:GetService("GroupService")
 
 local Config = ReplicatedStorage:WaitForChild("Config", 10) :: Instance
@@ -644,8 +643,8 @@ local function addPotion(data: any, minutes: number)
 	data.PotionLuckExpiresUnix = math.max(os.time(), data.PotionLuckExpiresUnix) + minutes * 60
 end
 
--- Claims every unclaimed ClaimedMilestones zone <= reachedZoneId, applies ZonesConfig.Breakthrough, awards badges
--- (BadgeId ~= 0), notifies, and returns the highest new zone's reward (with ZoneId, Name) or nil.
+-- Claims every unclaimed ClaimedMilestones zone <= reachedZoneId, applies ZonesConfig.Breakthrough, notifies,
+-- and returns the highest new zone's reward (with ZoneId, Name) or nil.
 function HubServer.AwardBreakthroughs(player: Player, reachedZoneId: number): Info?
 	local data = pm and pm.GetData(player)
 	if not data or type(reachedZoneId) ~= "number" or reachedZoneId ~= reachedZoneId then
@@ -696,17 +695,6 @@ function HubServer.AwardBreakthroughs(player: Player, reachedZoneId: number): In
 				data.Trails[b.Trail] = true
 			end
 			sectionStep(player, z, zone.Name)
-			local badgeId = zone.BadgeId
-			if badgeId ~= 0 then
-				task.spawn(function()
-					local ok, err = pcall(function()
-						BadgeService:AwardBadge(player.UserId, badgeId)
-					end)
-					if not ok then
-						warn("[HubServer] badge " .. badgeId .. " failed: " .. tostring(err))
-					end
-				end)
-			end
 			best = reward
 		end
 	end
