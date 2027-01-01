@@ -33,6 +33,10 @@ ShopConfig.Passes = {
 	{ Key = "SkyMagnet", Id = 2134535717, On = true, Name = "Sky Magnet", PriceRobux = 59, Desc = "Catch rings and pickups from farther away, forever.", RandomLuck = false },
 } :: { PassDef }
 
+-- Roblox counts every pass as bought by the one who made it: with all of them on, his own playtest of 1 January 2027 was far too easy ("i got golden
+-- tesla eel in my first ever run", "I literally skipped the first 2"). false = he plays as everybody does; true = he has them all
+ShopConfig.MakerHasPasses = false
+
 ShopConfig.Products = {
 	{ Key = "LuckPotion15", Id = 3755204195, On = true, Name = "15-Min 2x Luck", PriceRobux = 19, Desc = "2x Luck for 15 minutes.", RandomLuck = true },
 	{ Key = "StarterBundle", Id = 3755204227, On = true, Name = "Starter Bundle", PriceRobux = 49, Desc = "A Mythic pet, your next wings and a Cash Pack. One per player.", RandomLuck = false },

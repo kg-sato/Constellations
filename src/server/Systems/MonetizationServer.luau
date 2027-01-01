@@ -219,8 +219,10 @@ local function onJoin(player: Player)
 		local unknown = false
 		for _, def in ShopConfig.Passes do
 			if def.Id ~= 0 and cache[def.Key] == nil then
-				-- whoever made the passes owns them all: in Studio he plays without, so a test shows the game as a new player has it
-				local res = if IS_STUDIO and typeof(MarketplaceService) == "Instance" then false else queryPass(player, def.Id) -- the receipts test puts a table in its place and is asked
+				-- whoever made the passes owns them all: he plays without (in the live game until ShopConfig.MakerHasPasses), so a test shows the game as a
+				-- new player has it. (The receipts test puts a table in Roblox's place and is asked)
+				local maker = if IS_STUDIO then typeof(MarketplaceService) == "Instance" else player.UserId == game.CreatorId and not ShopConfig.MakerHasPasses
+				local res = if maker then false else queryPass(player, def.Id)
 				if owned[player] ~= cache then
 					return -- left while querying
 				end
