@@ -2,34 +2,27 @@
 while Studio is in Play. The Wing Workshop's end-to-end Play paths and its sounds (plan
 docs/superpowers/plans/2026-12-19-wing-workshop.md, Task 8).
   solo  one Play from an old save (ProfileManager's Studio seam TestOldSave: 100K Wing Power, tier 3, Tailwind 6, no
-        Workshop fields): the migration, a launch first thing after joining, training, the levels that come by themselves up to the
-        cap of his wings, a full bar that waits there, a wing tier that lets the next one come, an effect switched off and on, a glide-out flight the server pays, then tier 12 with all 36
+        Workshop fields): the migration, a launch first thing after joining, training, the levels that come by themselves, whatever
+        his wings are, new wings, an effect switched off and on, the locks of the others in the Settings, a flight the server pays, then tier 12 with all 36
         levels (the five effects and their sounds, the Workshop in front of the pen at its Maxed look, the effects'
-        switches in the Settings by real clicks, their locks with tier 4 worn) and a second flight (Halo Wake, a 3 s glide)
+        switches in the Settings by real clicks, also with tier 4 worn) and a second flight (Halo Wake)
   duo   two clients (StudioTestService): the first gets all 36 levels; the second sees the five effects on the first's
         wings, one switched off and on, sees the first float on the wind over their Workshop while training, and hears
         the first's effects in 3D on take-off
     python tools/workshop_e2e.py [solo] [duo]          (both by default)
 Every check prints PASS / FAIL with its evidence; everything goes to qa/workshop_e2e_<parts>.json (player names scrubbed)."""
-import json, math, os, pathlib, re, subprocess, sys, tempfile, threading, time
+import json, os, pathlib, re, subprocess, sys, tempfile, threading, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio  # noqa: E402
+ARGS = sys.argv
 from first_run_shots import ERRORS  # noqa: E402
+sys.argv = ARGS  # it takes them for itself
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 LOCK = ROOT / "qa" / ".play_lock"
 LP = "local p = game:GetService('Players').LocalPlayer local RS = game:GetService('ReplicatedStorage') local Http = game:GetService('HttpService') local RunService = game:GetService('RunService') "
 CONFIG = pathlib.Path(__file__).resolve().parents[1] / "src" / "shared" / "Config"
-MULTS = [float(x) for x in re.findall(r"\{ Tier = \d+, .*?WingPowerMult = ([\d.e+]+)", (CONFIG / "WingsConfig.luau").read_text(encoding="utf-8"))]
-
-
-def cost(n):  # WorkshopConfig.Cost
-    raw = min(0.5 * n, 0.75 + 0.25 * n) * 60 * 3 * MULTS[n - 1]
-    step = 10 ** math.floor(math.log10(raw) - 1)
-    return math.floor(raw / step + 0.5) * step
-
-
-COSTS = [cost(n) for n in range(1, len(MULTS) + 1)]
+COSTS = []  # WorkshopConfig.Cost of level 1 to 16, out of the running game
 WING4 = float(re.search(r"Tier = 4, .*? Cost = ([\d.e+]+)", (CONFIG / "WingsConfig.luau").read_text(encoding="utf-8"))[1])
 # an old save: Wing Power and Tailwind (the Training ladder) levels from before the Workshop, none of its fields
 OLD = {"WingPower": 100000, "WingTier": 3, "EquippedWingTier": 3, "Stardust": round(1.5 * WING4), "TotalFlights": 12,
@@ -222,8 +215,7 @@ end
 return 'STAND ' .. Http:JSONEncode({ shown = shown })
 """
 
-# a flight from the pad (AutoTest Perfect) followed to the server's landing: the glide-out (GlideShimmer emitters on the
-# wings), the distance the client glided to, what the server paid, its refusals and ShadowScore, the sounds throughout
+# a flight from the pad (AutoTest Perfect) followed to the server's landing: what the server paid, its refusals and ShadowScore, the sounds throughout
 FLY = LP + SFX + """
 local CM = require(RS.Shared.CorridorMath)
 local pad = require(RS.Config.WorldConfig).Hub.LaunchPad
@@ -236,46 +228,13 @@ task.wait(1.5)
 p:SetAttribute('AutoTest', nil)
 task.wait(0.1)
 p:SetAttribute('AutoTest', '1:Perfect')
-local hrp = char:FindFirstChild('HumanoidRootPart')
-local function shimmer()
-	local n, wings = 0, char:FindFirstChild('ConstellationWings')
-	for _, d in (if wings then wings:GetDescendants() else {}) do if d.Name == 'GlideShimmer' then n += 1 end end
-	return n
-end
 local r = {}
-local t0 = os.clock()
-if not __GLIDE__ then -- a flight that reaches the corridor's end before its stamina runs out: no glide-out
-	watch(90, function() return (p:GetAttribute('RunsCompleted') or 0) > runs0 end)
-	watch(1)
-	c1:Disconnect()
-	r.conf = conf and { maxSpeed = conf[3], baseMaxS = conf[4], hardMaxS = conf[5], stamina = conf[6], glide = conf[8] }
-	r.finalS, r.shadow, r.reject = p:GetAttribute('LastRunFinalS'), (p:GetAttribute('ShadowScore') or 0) - shadow0, p:GetAttribute('LastLaunchReject')
-	r.pickups, r.runs, r.sfx = p:GetAttribute('AutoTestPickups'), (p:GetAttribute('RunsCompleted') or 0) - runs0, SFX.out
-	return 'FLY ' .. Http:JSONEncode(r)
-end
-watch(80, function() return shimmer() > 0 end)
-r.glideAt = os.clock() - t0
-r.conf = conf and { maxSpeed = conf[3], baseMaxS = conf[4], hardMaxS = conf[5], stamina = conf[6], glide = conf[8] }
-if shimmer() == 0 or not conf then
-	c1:Disconnect()
-	r.err, r.auto, r.sfx = 'no glide', p:GetAttribute('AutoTestState'), SFX.out
-	return 'FLY ' .. Http:JSONEncode(r)
-end
-r.s0 = (CM.toCorridor(hrp.Position))
-local windOn, windSeen = SFX.playing('GlideWind'), false
-local tg = os.clock()
-watch(10, function() windSeen = windSeen or SFX.playing('GlideWind') return shimmer() == 0 end)
-r.glideSeconds = os.clock() - tg
-r.claim = (CM.toCorridor(hrp.Position))
-r.windAtStart, r.windDuringGlide = windOn, windSeen
+watch(90, function() return (p:GetAttribute('RunsCompleted') or 0) > runs0 end)
+watch(1)
 c1:Disconnect()
-watch(20, function() return (p:GetAttribute('RunsCompleted') or 0) > runs0 end)
-watch(4) -- RemoteValidator writes ShadowScore 0.5 s after a reject; the landing's or the fall's film has begun by now
-watch(20, function() return not SFX.playing('GlideWind') end) -- the fall's film (Pets/FallFilm) has a wind of its own: it has to end with its shot
-r.windAfterLanding = SFX.playing('GlideWind')
+r.conf = conf and { maxSpeed = conf[3], baseMaxS = conf[4], hardMaxS = conf[5], stamina = conf[6] }
 r.finalS, r.shadow, r.reject = p:GetAttribute('LastRunFinalS'), (p:GetAttribute('ShadowScore') or 0) - shadow0, p:GetAttribute('LastLaunchReject')
-r.pickups = p:GetAttribute('AutoTestPickups')
-r.sfx = SFX.out
+r.pickups, r.runs, r.sfx = p:GetAttribute('AutoTestPickups'), (p:GetAttribute('RunsCompleted') or 0) - runs0, SFX.out
 return 'FLY ' .. Http:JSONEncode(r)
 """
 
@@ -445,31 +404,21 @@ def errors():
     return out
 
 
-def glide_of(f, level):  # LuckMath.FlightBudget: at most 30 % of the way
-    c = f.get("conf") or {}
-    return min(level * 0.25, 0.3 * (c.get("baseMaxS") or 0) / max(1, c.get("maxSpeed") or 1))
-
-
-def fly_checks(tag, f, glide_level):
-    c = f.get("conf") or {}
-    want = glide_of(f, glide_level)
-    g = c.get("glide")
-    check(f"{tag}: the server's budget carries the glide (LaunchConfirmed 8th arg = Glide {glide_level} x 0.25 s)",
-          g is not None and abs(g - want) < 1e-6, f"glide {g} s, baseMaxS {(f.get('conf') or {}).get('baseMaxS')}")
-    ok = f.get("finalS") is not None and f.get("claim") is not None and abs(f["finalS"] - f["claim"]) <= max(2.0, 0.005 * f["claim"])
-    check(f"{tag}: glide-out landing accepted (paid = flown, no reject, ShadowScore +0)",
-          ok and not f.get("reject") and f.get("shadow") == 0 and f["claim"] > f.get("s0", 1e9),
-          f"stamina ran out at s={f.get('s0')}, glided {f.get('glideSeconds', 0):.2f} s to {f.get('claim')}, server paid "
-          f"{f.get('finalS')}, reject {f.get('reject')}, shadow +{f.get('shadow')}")
-    check(f"{tag}: glide sound (GlideWind during the glide, over with the fall's film; the soft GlideShimmer gives way when louder ones play, docs/SOUND_MIX.md)",
-          has(f, "GlideWind") and f.get("windDuringGlide") and not f.get("windAfterLanding"),
-          f"wind at start {f.get('windAtStart')}, during {f.get('windDuringGlide')}, any after the landing {f.get('windAfterLanding')}; "
-          + "; ".join(x for x in f.get("sfx", []) if "Glide" in x))
+def fly_checks(tag, f):
+    """he falls the moment his stamina is out (2027-01-01: no glide-out), all of the way the server gave him, and is paid for it"""
+    far = (f.get("conf") or {}).get("baseMaxS") or 1e9
+    check(f"{tag}: flown to the end of the server's budget, the landing paid with no reject", f.get("runs") == 1 and f.get("finalS") and abs(f["finalS"] - far) <= max(2, 0.005 * far) and not f.get("reject") and f.get("shadow") == 0,
+          f"conf {json.dumps(f.get('conf'))}, paid {f.get('finalS')}, reject {f.get('reject')}, shadow +{f.get('shadow')}, server lag probes before it {f.get('lag')} s")
 
 
 def solo():
     if studio.playing():
         raise SystemExit("Studio is already in Play: stop it first (someone may be playtesting)")
+    def rows():
+        run(LP + "p:SetAttribute('QAOpenScreen', 'Settings') return 1")
+        time.sleep(2.5)
+        return grab("ROWS", run(ROWS))
+
     try:
         run(f"game:GetService('ServerStorage'):SetAttribute('TestOldSave', {studio.lstr(json.dumps(OLD))}) return 1", "Edit")
         print("play", studio.call("start_stop_play", {"is_start": True})[-30:], flush=True)
@@ -478,6 +427,7 @@ def solo():
                 break
             time.sleep(1)
         loaded = time.time()
+        COSTS[:] = grab("COSTS", run(LP + "local W, out = require(RS.Config.WorkshopConfig), {} for n = 1, W.MaxLevel do out[n] = W.Cost(n) end return 'COSTS ' .. Http:JSONEncode(out)"))
 
         # --- the old save through the real load path
         s0 = grab("SNAP", run(SNAP))
@@ -506,24 +456,24 @@ def solo():
               f"Training seen {tr.get('training')}, Wing Power {s0.get('WingPower')} -> {s1.get('WingPower')} (+{earned}), lifetime "
               f"{s0.get('WingPowerLifetime')} -> {s1.get('WingPowerLifetime')}")
 
-        # --- the levels come by themselves up to the tier 3 cap, and the full bar waits there
+        # --- the levels he can pay have come, also those ahead of his wings (2027-01-01: no lock)
         r = act("None", [], 4.0)
-        rep["cap"] = r
-        check("every level up to the cap of his wings has come (3,3,3), and what he has above its price stays his",
-              r.get("after", {}).get("ws") == "3,3,3" and r["before"]["wp"] == r["after"]["wp"], f"{r.get('before')} -> {r.get('after')}")
+        rep["ahead"] = r
+        top = next(n for n in range(17) if n == 16 or sum(COSTS[:n + 1]) > s1["WingPowerLifetime"])
+        check(f"every level he can pay has come, also those past his wings (level {top} with wings 3), and the rest stays his",
+              top > 3 and r.get("after", {}).get("ws") == f"{top},{top},{top}" and r["before"]["wp"] == r["after"]["wp"] < COSTS[top], f"{r.get('before')} -> {r.get('after')}")
 
-        # --- a wing tier raises the cap
+        # --- new wings change nothing about it
         rep["teleport"] = act("TeleportTo", [{"Station": "WingShop"}], 1.5)
         w = act("BuyWing", [{"Tier": 4}], 3.0)
         cine = run(LP + "local t = os.clock() while (p:GetAttribute('CineState') or '') ~= '' and os.clock() - t < 20 do task.wait(0.25) end return 'ok'")
-        r = act("None", [], 4.0)
-        rep["tier4"] = {"buy": w, "after": r, "cine": cine[-10:]}
-        check("buy wing tier 4, and level 4 (cap 3 -> 4) comes by itself",
-              (w.get("res") or [{}])[0].get("ok") and w["after"]["tier"] == 4 and r["after"]["ws"] == "4,4,4",
+        rep["tier4"] = {"buy": w, "cine": cine[-10:]}
+        check("buy wing tier 4: the levels stay",
+              (w.get("res") or [{}])[0].get("ok") and w["after"]["tier"] == 4 and w["after"]["ws"] == r["after"]["ws"],
               f"BuyWing {json.dumps((w.get('res') or [{}])[0])}, tier {w.get('before', {}).get('tier')} -> {w.get('after', {}).get('tier')}, "
-              f"Stardust {w.get('before', {}).get('dust')} -> {w.get('after', {}).get('dust')}; then {r.get('before', {}).get('ws')} -> {r.get('after', {}).get('ws')}")
+              f"Stardust {w.get('before', {}).get('dust')} -> {w.get('after', {}).get('dust')}; {w.get('after', {}).get('ws')}")
 
-        # --- an effect switched off and on (total 10: Feather Trail and Flap Burst are unlocked)
+        # --- an effect switched off and on (level 3 to 5: Feather Trail and Flap Burst are unlocked)
         off = act("WorkshopFx", [{"Id": "FeatherTrail", "On": False}], 1.5)
         on = act("WorkshopFx", [{"Id": "FeatherTrail", "On": True}], 1.5)
         rep["toggle"] = {"off": off, "on": on}
@@ -532,22 +482,29 @@ def solo():
               and on.get("after", {}).get("off") == "" and (on.get("fx", {}).get("WsTrail") or 0) > 0 and (on.get("fx", {}).get("WsBurst") or 0) > 0,
               f"off: attr '{off.get('after', {}).get('off')}' wing {json.dumps(off.get('fx'))}; on: attr '{on.get('after', {}).get('off')}' wing {json.dumps(on.get('fx'))}")
 
-        # --- Flap Burst's sound on training feathers, then a flight with level 4 (glide 1 s)
+        lk = rows().get("rows") or {}
+        run(LP + "p:SetAttribute('QAOpenScreen', '') return 1")
+        rep["locks"] = lk
+        check(f"level {top}: two effects can be switched, the three others are locked and say how to get them",
+              all(lk.get(k, {}).get("switch") and not lk[k].get("lock") for k in ("FeatherTrail", "FlapBurst"))
+              and all(lk.get(k, {}).get("lock") and not lk[k].get("switch") and lk[k].get("hint") == "Train more to get it" for k in ("WingAura", "HaloWake", "MythicPlumage")), json.dumps(lk))
+
+        # --- Flap Burst's sound on training feathers, then a flight with level 4
         tr2 = grab("TRAIN", run(TRAIN.replace("__SECS__", "6")))
         rep["train_fx"] = tr2
         check("Flap Burst sound on the own training feathers (2D, quiet)", has(tr2, "FxFlapBurst"),
               "; ".join(x for x in tr2.get("sfx", []) if "Fx" in x)[:400] or "none")
         lagged = settle()
-        f = grab("FLY", run(FLY.replace("__GLIDE__", "true")))
+        f = grab("FLY", run(FLY))
         f["lag"] = lagged
         rep["fly_t4"] = f
         print("home", home(), flush=True)
-        fly_checks("flight tier 4, Glide 4", f, 4)
+        fly_checks("flight tier 4", f)
         check("take-off sounds: Flap Burst puff (2D; the swish may give way to the whoosh)", has(f, "FxFlapBurst") or has(f, "HitBoom"),  # (it gives way to the film's own blow)
               "; ".join(x for x in f.get("sfx", []) if " Fx" in x)[:400] or "none")
 
         # --- tier 12, all 36 levels: Wing Aura (18) and Mythic Plumage (36) sound as they come on
-        run("game:GetService('ServerStorage'):SetAttribute('TestWing', '12:2000000000') return 1", "Server")
+        run("game:GetService('ServerStorage'):SetAttribute('TestWing', '12:4000000000') return 1", "Server")
         time.sleep(3)
         if not [idle() for _ in range(3)][-1]:  # the pet that came with the way home has its reveal some 5 s after it
             print("a scene still played after 135 s: the effect checks below may miss", flush=True)
@@ -568,11 +525,6 @@ def solo():
         rep["stand"] = sd
         check("the own Workshop shows its Maxed look (36 levels)", sd.get("shown") == ["WorkshopMaxed"], json.dumps(sd))
         # --- the effects' switches in the Settings: real clicks
-        def rows():
-            run(LP + "p:SetAttribute('QAOpenScreen', 'Settings') return 1")
-            time.sleep(2.5)
-            return grab("ROWS", run(ROWS))
-
         rw, name, was = rows(), run(LP + "return p.Name").strip().splitlines()[-1], []
         for _ in range(2):
             studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [
@@ -583,28 +535,23 @@ def solo():
         rep["switches"] = {"rows": rw, "clicks": was}
         check("the Settings have a switch for each of the five wing effects; a real click switches one off, the next one on again",
               len(rw.get("rows") or {}) == 5 and all(x.get("switch") and not x.get("lock") for x in rw["rows"].values()) and was == ["OFF FeatherTrail", "OFF"], json.dumps(rep["switches"]))
-        # --- tier 4 worn with all 36 levels: they count up to the tier of the wings he wears
+        # --- tier 4 worn with all 36 levels: they all count
         e4 = act("EquipWing", [{"Tier": 4}], 1.5)
         lk = rows().get("rows") or {}
         run(LP + "p:SetAttribute('QAOpenScreen', '') return 1")
         e12 = act("EquipWing", [{"Tier": 12}], 1.5)
         rep["equip_low"] = {"rows": lk, "tier4": e4.get("after", {}).get("tier"), "tier12": e12.get("after", {}).get("tier")}
-        check("tier 4 worn with 36 levels: two effects can be switched, three are locked and ask for the best wings (tier 12 worn again after)",
-              all(lk.get(k, {}).get("switch") and not lk[k].get("lock") for k in ("FeatherTrail", "FlapBurst"))
-              and all(lk.get(k, {}).get("lock") and not lk[k].get("switch") and lk[k].get("hint") == "Wear your best wings" for k in ("WingAura", "HaloWake", "MythicPlumage"))
+        check("tier 4 worn with 36 levels: all five effects can be switched (tier 12 worn again after)",
+              len(lk) == 5 and all(x.get("switch") and not x.get("lock") for x in lk.values())
               and e4.get("after", {}).get("tier") == 4 and e12.get("after", {}).get("tier") == 12, json.dumps(rep["equip_low"]))
 
-        # --- a tier 12 flight (it reaches the corridor's end before its stamina runs out, so no glide): Halo Wake at the
-        # Star Rings, and the server's budget carries Glide 12 (3 s)
+        # --- a tier 12 flight: Halo Wake at the Star Rings
         lagged = settle()
-        f = grab("FLY", run(FLY.replace("__GLIDE__", "false")))
+        f = grab("FLY", run(FLY))
         f["lag"] = lagged
         rep["fly_t12"] = f
         print("home", home(), flush=True)
-        check("flight tier 12: the budget carries its glide, the landing is paid with no reject",
-              abs((f.get("conf") or {}).get("glide", 0) - glide_of(f, 12)) < 1e-6 and f.get("runs") == 1 and f.get("finalS") and not f.get("reject") and f.get("shadow") == 0,
-              f"conf {json.dumps(f.get('conf'))}, paid {f.get('finalS')}, reject {f.get('reject')}, shadow +{f.get('shadow')}, "
-              f"server lag probes before it {f.get('lag')} s")
+        fly_checks("flight tier 12", f)
         check("Halo Wake shimmer tail at the Star Rings (2D)", has(f, "FxHaloWake"),
               f"pickups {f.get('pickups')}; " + "; ".join(x for x in f.get("sfx", []) if "HaloWake" in x or "RingChime" in x)[:400])
         rep["errors"] = errors()
@@ -660,7 +607,7 @@ def duo():
         first = re.search(r"FIRST (\S+)", run("return 'FIRST ' .. game:GetService('Players'):GetPlayers()[1].Name", "Server", server))
         a = clients[first.group(1)]  # TestWing gives the first player
         b = [sid for n, sid in clients.items() if sid != a][0]
-        run("game:GetService('ServerStorage'):SetAttribute('TestWing', '12:2000000000') return 1", "Server", server)
+        run("game:GetService('ServerStorage'):SetAttribute('TestWing', '12:4000000000') return 1", "Server", server)
         time.sleep(4)
         r = act("None", [], 15.0, a)
         rep["duo_buy"] = {k: r.get(k) for k in ("before", "after", "fx")}

@@ -2593,5 +2593,75 @@
   "file": "load_wheaps.png",
   "name": "load_wheaps",
   "use": "Loading screen clouds as snow while Frostfall runs: load_heaps in the colours of its night."
+ },
+ {
+  "file": "train_coin_1.png",
+  "name": "train_coin_1",
+  "use": "Training: the coin of two winds, as the model wears it (tools/art/train_coins.py)."
+ },
+ {
+  "file": "icon_train_coin_1.png",
+  "name": "icon_train_coin_1",
+  "use": "Training: the coin of two winds, as a picture (tools/art/train_coins.py)."
+ },
+ {
+  "file": "train_coin_2.png",
+  "name": "train_coin_2",
+  "use": "Training: the coin of two winds, as the model wears it (tools/art/train_coins.py)."
+ },
+ {
+  "file": "icon_train_coin_2.png",
+  "name": "icon_train_coin_2",
+  "use": "Training: the coin of two winds, as a picture (tools/art/train_coins.py)."
+ },
+ {
+  "file": "train_coin_4.png",
+  "name": "train_coin_4",
+  "use": "Training: the coin of two winds, as the model wears it (tools/art/train_coins.py)."
+ },
+ {
+  "file": "icon_train_coin_4.png",
+  "name": "icon_train_coin_4",
+  "use": "Training: the coin of two winds, as a picture (tools/art/train_coins.py)."
+ },
+ {
+  "file": "train_coin_5.png",
+  "name": "train_coin_5",
+  "use": "Training: the coin of two winds, as the model wears it (tools/art/train_coins.py)."
+ },
+ {
+  "file": "icon_train_coin_5.png",
+  "name": "icon_train_coin_5",
+  "use": "Training: the coin of two winds, as a picture (tools/art/train_coins.py)."
+ },
+ {
+  "file": "train_coin_6.png",
+  "name": "train_coin_6",
+  "use": "Training: the coin of two winds, as the model wears it (tools/art/train_coins.py)."
+ },
+ {
+  "file": "icon_train_coin_6.png",
+  "name": "icon_train_coin_6",
+  "use": "Training: the coin of two winds, as a picture (tools/art/train_coins.py)."
+ },
+ {
+  "file": "train_coin_7.png",
+  "name": "train_coin_7",
+  "use": "Training: the coin of two winds, as the model wears it (tools/art/train_coins.py)."
+ },
+ {
+  "file": "icon_train_coin_7.png",
+  "name": "icon_train_coin_7",
+  "use": "Training: the coin of two winds, as a picture (tools/art/train_coins.py)."
+ },
+ {
+  "file": "train_coin_8.png",
+  "name": "train_coin_8",
+  "use": "Training: the coin of two winds, as the model wears it (tools/art/train_coins.py)."
+ },
+ {
+  "file": "icon_train_coin_8.png",
+  "name": "icon_train_coin_8",
+  "use": "Training: the coin of two winds, as a picture (tools/art/train_coins.py)."
  }
 ]

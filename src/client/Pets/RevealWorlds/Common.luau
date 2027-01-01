@@ -147,7 +147,6 @@ function World.Film(env: any, short: boolean)
 			end },
 			{ "gust", 0.32, Sfx = "BedSky" },
 			{ "gust", 0.36, Sfx = "ClothRush" },
-			{ "gust", 0.4, Only = "Whole", Sfx = "CueCalm" },
 			{ "gust", 0.5, Sfx = "HarpGliss", Loose = true, Do = function()
 				S.Wave(SUN, 0.7, 110)
 			end },

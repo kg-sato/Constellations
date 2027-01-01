@@ -962,6 +962,11 @@ function M.BuildPetModel(speciesId: string, scale: number?, mutMod: string?, noA
 	if s <= 0 then
 		s = 1
 	end
+	for _, d in m:GetChildren() do -- a face and a light lie on the block they belong to, here and there in one plane with it: on a giant that flickered (2027-01-01)
+		if d:IsA("MeshPart") and string.find(d.Name, "%a+Face$") or d:IsA("MeshPart") and string.find(d.Name, "Glow%d?$") then
+			d.Size = d.Size * 1.005 + 0.012 * Vector3.one
+		end
+	end
 	scaleModel(m, s)
 	applyMutation(m, if type(mutMod) == "string" then mutMod else "None", isAsset, s, not noAura)
 	m:SetAttribute("SpeciesId", speciesId)
@@ -1643,7 +1648,7 @@ local function stepGround(p: Pop, rig: Rig, dt: number, now: number, reduced: bo
 	end
 	a.ds, a.dyaw, a.calm = math.max(0, p.dist - p.was), dy, reduced
 	p.was = p.dist
-	a.look = p.look ~= nil
+	a.look, a.film = p.look ~= nil, true
 	if p.look then
 		local to = p.base:PointToObjectSpace(p.look) - Vector3.new(0, 0.8 * rig.h + (if a.air > 0.5 then 1.2 else 0), 0)
 		a.lookY = math.atan2(-to.X, -to.Z)

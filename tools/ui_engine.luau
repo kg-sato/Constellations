@@ -238,7 +238,7 @@ inst.__index = function(o, k)
 	if v ~= nil then return v end
 	if k == "AbsoluteSize" or k == "AbsoluteWindowSize" then local r = rect(o) return V2(r[3], r[4]) end
 	if k == "AbsolutePosition" then local r = rect(o) return V2(r[1], r[2] - TOP) end
-	if k == "AbsoluteCanvasSize" then local r = rect(o) return V2(r[3], math.max(r[4], r.content or 0)) end
+	if k == "AbsoluteCanvasSize" then local r = rect(o) return V2(r[3], math.max(r[4], r.content or 0, o.CanvasSize.Y.Offset)) end
 	if k == "AbsoluteContentSize" then return V2(0, 0) end
 	if k == "AbsoluteRotation" then return 0 end
 	if k == "TextBounds" then local r = rect(o) local s = if o.TextScaled then math.min(r[4], r[3] / math.max(0.1, WIDTH(o.Text))) else o.TextSize return V2(WIDTH(o.Text) * s, s) end
@@ -401,8 +401,9 @@ function rect(o)
 			pw, ph = pw - l - pad.PaddingRight.Scale * pw - pad.PaddingRight.Offset, ph - t - pad.PaddingBottom.Scale * ph - pad.PaddingBottom.Offset
 		end
 		if P[up].class == "ScrollingFrame" then px, py = px - up.CanvasPosition.X, py - up.CanvasPosition.Y end
-		local w, h = sized(o, pw, ph)
 		local list = kidOf(up, "UIListLayout")
+		if P[up].class == "ScrollingFrame" and not list then pw, ph = math.max(pw, up.CanvasSize.X.Offset), math.max(ph, up.CanvasSize.Y.Offset) end -- a share is one of the canvas
+		local w, h = sized(o, pw, ph)
 		if list then
 			local flat = list.FillDirection.Name == "Horizontal"
 			local kids = {}

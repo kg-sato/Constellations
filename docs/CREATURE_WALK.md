@@ -40,7 +40,6 @@ Read off the code and the files on 28 December with 116 creatures of the FORM lo
 | Hall (`film_lab.py <worker> index index6`) | A sleeping statue: its lids are shut to 78 %, faces and eyes are dark, no eye shines. | A dark line under each lid, no bright disc; the close shot aims between LidL and LidR. |
 | Day 7 (`tools/daily_shots.py`) | The window builds the creature from the installed model and fits it by its box: turning on a PC, a still on a phone. | Its place in the card, wings inside the frame. |
 | Merge film | `tools/art/raise_seats.py` finds the seats by itself. | qa/beasts/raise_1.jpg to _4.jpg: HollyCardinal, CoralFlamingo, ParadoxPtero, StarclawCrab, AuroraWyrm. |
-| Last picture of a reveal | He sits on the head at a place chosen by eye (`SEAT` in RevealWorlds/LastPictures.luau). | More than .35 studs higher or lower now: PiscesTwins, StarclawCrab, MeteorManta, WindBunny, DialTriceratops, EpochMammoth, SnowOwlKnight, HerculesBeetle, AuroraWyrm, CosmicLion, SapdropGecko, ScorpioScorpion. |
 
 ## What the films of before showed (qa/beasts/game/gait_before_1.jpg to _4.jpg)
 | Plan | Stiff, cheap or wrong |

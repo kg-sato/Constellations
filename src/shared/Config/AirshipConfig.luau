@@ -3,16 +3,17 @@
 -- the pet airship of section 10. Spare pets are its crew; its owner picks where it sails, and every trip brings one crate, online and
 -- offline, until its hold is full (AirshipServer).
 -- 2026-12-28 (owner: "Rework the airship to boost the minigame and how it makes money instead of making a seperate money source. So maybe
--- add something there similar to the olympus potion"): a crate holds no money any more but a boost for one flight: its landing pays xM
--- (Boost), and with Luck in it the rescue is luckier. The boosts wait in line, a flight that counts uses one (FlightServer). xM is as big
--- as the crate's money was for a flight that lands as far as his best; a short flight gets less, a perfect start and rings in a row more.
--- The prices of sections 10 to 16 count on it (tools/pace.py).
-export type Trip = { Key: string, Zone: number, Name: string, Words: string, Icon: string, Money: number, Gold: number?, Rainbow: number?, Treasure: number?, Prize: { [string]: any }? }
+-- add something there similar to the olympus potion"): a crate holds no money any more but a boost for one flight.
+-- 2027-01-01 (owner: "Instead of the airship giving 10x money on the next run which is effectively useless ... have it give the equivalent luck
+-- instead"): xM is luck now, times all his other luck for that flight's rescue (FlightServer, part of RunLuckX from the launch on). The boosts
+-- wait in line, a flight that counts uses one. Nothing of the ship pays money.
+-- A trip's Share = how big its boosts are against the first one's.
+export type Trip = { Key: string, Zone: number, Name: string, Words: string, Icon: string, Share: number, Gold: number?, Rainbow: number?, Treasure: number?, Prize: { [string]: any }? }
 
 local AirshipConfig = {}
 
 AirshipConfig.UnlockZone = 10
-AirshipConfig.CrateSeconds = 300 -- a boost adds this much of the pen to a flight, however fast the ship is
+AirshipConfig.BoostX = 5 -- a full crew's plain crate on a new ship adds this times Cargo's Share to the x1 of a flight's luck
 AirshipConfig.BoostsMost = 24 -- so many may wait in line; then the crates stay shut until he has flown
 
 -- what the ship can be made better at, each bought on its own (Stardust). [level] = its value; Cost[level] = the price of that level
@@ -40,16 +41,17 @@ AirshipConfig.Looks = { 8, 13 } -- its three levels together from which it looks
 -- where it can sail: a new trip with every section from 10 on. Prize is in every crate of that trip; Gold and Rainbow = how many times as
 -- often those crates come; Treasure = the chance of one, and there it may be from any trip he knows
 AirshipConfig.Trips = {
-	{ Key = "Money", Zone = 10, Name = "Money Run", Words = "Big money for your flights", Icon = "icon_cash", Money = 1 },
-	{ Key = "Luck", Zone = 11, Name = "Lucky Cruise", Words = "Money and luck for your flights", Icon = "icon_luck", Money = 0.6, Prize = { Kind = "Luck", Times = 2 } },
-	{ Key = "Power", Zone = 12, Name = "Wing Camp", Words = "Wing Power in every crate", Icon = "icon_wingpower", Money = 0.6, Prize = { Kind = "WingPower", Seconds = 120 } },
-	{ Key = "Pet", Zone = 13, Name = "Pet Rescue", Words = "A pet in every crate", Icon = "icon_pets", Money = 0.5, Prize = { Kind = "Pet" } },
-	{ Key = "Treasure", Zone = 14, Name = "Treasure Hunt", Words = "Many more treasures", Icon = "icon_tre_compass", Money = 0.6, Treasure = 40 },
-	{ Key = "Gold", Zone = 15, Name = "Golden Tide", Words = "3x more golden crates", Icon = "icon_crate_gold", Money = 1, Gold = 3 },
-	{ Key = "Rainbow", Zone = 16, Name = "Rainbow Voyage", Words = "4x rainbow crates", Icon = "icon_crate_rainbow", Money = 1, Rainbow = 4 },
+	{ Key = "Money", Zone = 10, Name = "Lucky Run", Words = "Big luck for your flights", Icon = "icon_luck", Share = 1 }, -- (its Key is in the saves)
+	{ Key = "Luck", Zone = 11, Name = "Lucky Cruise", Words = "Even more luck for your flights", Icon = "icon_luck", Share = 0.6, Prize = { Kind = "Luck", Times = 2 } },
+	{ Key = "Power", Zone = 12, Name = "Wing Camp", Words = "Wing Power in every crate", Icon = "icon_wingpower", Share = 0.6, Prize = { Kind = "WingPower", Seconds = 120 } },
+	{ Key = "Pet", Zone = 13, Name = "Pet Rescue", Words = "A pet in every crate", Icon = "icon_pets", Share = 0.5, Prize = { Kind = "Pet" } },
+	{ Key = "Treasure", Zone = 14, Name = "Treasure Hunt", Words = "Many more treasures", Icon = "icon_tre_compass", Share = 0.6, Treasure = 40 },
+	{ Key = "Gold", Zone = 15, Name = "Golden Tide", Words = "3x more golden crates", Icon = "icon_crate_gold", Share = 1, Gold = 3 },
+	{ Key = "Rainbow", Zone = 16, Name = "Rainbow Voyage", Words = "4x rainbow crates", Icon = "icon_crate_rainbow", Share = 1, Rainbow = 4 },
 } :: { Trip }
 
--- a crate shows what it is when it is opened: Chance in percent, Mult = times the boost and the prize, Luck = so much more luck than Times
+-- a crate shows what it is when it is opened: Chance in percent, Mult = times the boost and the prize, Luck = so much more than the Times of a
+-- Luck prize
 AirshipConfig.Crates = {
 	{ Key = "Wood", Name = "Crate", Icon = "icon_crate", Mult = 1, Luck = 0, Chance = 0 },
 	{ Key = "Gold", Name = "Golden Crate", Icon = "icon_crate_gold", Mult = 2, Luck = 1, Chance = 15 },
@@ -61,23 +63,21 @@ AirshipConfig.Crates = {
 AirshipConfig.Carry = { 0.5, 0.6, 0.7, 0.8, 0.9, 1 }
 AirshipConfig.Home = 0.25
 
--- the perks of one flight that a crate can bring beside its money (2026-12-29, owner: "Rework the ship to give other perks too"). They
--- wait with the money boost in the same line and are used by the same flight. A better crate has a better perk:
---   Perfect = that launch is a perfect start, wherever he stops the bar          Rings = its rings pay Times the money
+-- the perks of one flight that a crate can bring beside its luck (2026-12-29, owner: "Rework the ship to give other perks too"). They
+-- wait with the boost in the same line and are used by the same flight. A better crate has a better perk:
+--   Perfect = that launch is a perfect start, wherever he stops the bar
 --   Size = every pet of its rescue is at least that big                          Shiny = every pet of its rescue wears a rare colour
 AirshipConfig.Perks = {
 	Perfect = { Name = "PERFECT START", Icon = "icon_bolt", Row = { "Perfect", "start, next launch" } },
-	Rings = { Name = "x%s RINGS", Icon = "icon_magnet", Row = { "x%s", "ring money, next flight" }, Times = { 3, 4, 6 } },
 	Size = { Name = "%s PETS", Icon = "icon_train_size", Row = { "%s", "pets, next rescue" }, Sizes = { "Big", "Large", "Huge" } },
 	Shiny = { Name = "SHINY PETS", Icon = "icon_star", Row = { "Shiny", "pets, next rescue" } },
 } :: { [string]: any }
-AirshipConfig.PerkOrder = { "Perfect", "Rings", "Size", "Shiny" }
+AirshipConfig.PerkOrder = { "Perfect", "Size", "Shiny" }
 
--- what else is in a crate of a trip without a Prize (weights; the rest of 100 = only the money boost). Luck = times the luck of that
--- flight's rescue, WingPower = seconds of his own training rate; Pet = one roll in a section he knows; the others = Perks
+-- what else is in a crate of a trip without a Prize (weights; the rest of 100 = only the boost). Luck = the boost is so
+-- many times as big, WingPower = seconds of standing in his training; Pet = one roll in a section he knows; the others = Perks
 AirshipConfig.Extras = {
 	{ Kind = "Perfect", Weight = 18 },
-	{ Kind = "Rings", Weight = 18 },
 	{ Kind = "Luck", Weight = 14, Times = 2 },
 	{ Kind = "Size", Weight = 12 },
 	{ Kind = "WingPower", Weight = 10, Seconds = 120 },
@@ -149,13 +149,13 @@ function AirshipConfig.CrateAt(trip: any, x: number): any
 	return AirshipConfig.Crates[1]
 end
 
--- the perk `kind` as a crate of this place in Crates (1 = Wood) has it: true, a number or a size; nil = no perk of a flight
+-- the perk `kind` as a crate of this place in Crates (1 = Wood) has it: true or a size; nil = no perk of a flight
 function AirshipConfig.PerkOf(kind: string, crate: number): any
 	local perk = AirshipConfig.Perks[kind]
 	if not perk then
 		return nil
 	end
-	local list = perk.Times or perk.Sizes
+	local list = perk.Sizes
 	return if list then list[math.clamp(crate, 1, #list)] else true
 end
 
@@ -175,21 +175,21 @@ function AirshipConfig.PerksIn(boost: any): { any }
 	return out
 end
 
--- what a crate's boost multiplies a landing's money by. carry = what its crew carried, found = how many treasures he has, flightSeconds =
--- the seconds of his pen a full flight pays (ZonesConfig.LANDING_PEN_SECONDS)
-function AirshipConfig.Boost(ship: any, carry: number, trip: any, mult: number, found: number, flightSeconds: number): number
-	return 1 + math.max(1, math.floor(AirshipConfig.CrateSeconds / flightSeconds * AirshipConfig.At(ship, "Cargo", "Share") * math.max(0, carry)
-		* trip.Money * mult * (1 + AirshipConfig.TreasureBonus * found) + 0.5))
+-- what a crate's boost multiplies a flight's luck by. carry = what its crew carried, mult = the crate's Mult times a Luck prize, found = how many
+-- treasures he has
+function AirshipConfig.Boost(ship: any, carry: number, trip: any, mult: number, found: number): number
+	return 1 + math.max(1, math.floor(AirshipConfig.BoostX * AirshipConfig.At(ship, "Cargo", "Share") * math.max(0, carry)
+		* trip.Share * mult * (1 + AirshipConfig.TreasureBonus * found) + 0.5))
 end
 
--- a trip's money on average: its Money times what its better crates add
+-- a trip's luck on average: its Share times its Luck prize and what its better crates add
 function AirshipConfig.Worth(trip: any): number
 	local mult = 1
 	for i = 2, #AirshipConfig.Crates do
 		local c = AirshipConfig.Crates[i]
 		mult += c.Chance / 100 * (trip[c.Key] or 1) * (c.Mult - 1)
 	end
-	return trip.Money * mult
+	return trip.Share * mult * (if trip.Prize and trip.Prize.Kind == "Luck" then trip.Prize.Times else 1)
 end
 
 return AirshipConfig

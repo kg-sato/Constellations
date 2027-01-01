@@ -138,7 +138,7 @@ local function Build(w)
 	S.sky.Material, S.sky.Color = Enum.Material.SmoothPlastic, WHITE
 	w.Prop("RavensGround", CF())
 	for i, t in TREES do
-		local at = CF(t[1], if i > 4 then -1 else 0, t[2]) * ANG(0, rad(t[5]), 0)
+		local at = CF(t[1], (if i > 4 then -1.2 else -0.2) - 0.03 * (i % 4), t[2]) * ANG(0, rad(t[5]), 0)
 		local m = w.Prop("RavensTree" .. t[3], at, t[4])
 		Sets.Paint(Sets.Parts(m, "Tint"), rgb(112, 88, 158):Lerp(MIST, 0.8 * (1 - math.exp(-(V(t[1], 0, t[2]).Magnitude / 78) ^ 1.4)))) -- the farther away, the paler
 		if i > 8 then
@@ -228,7 +228,7 @@ end
 return WingStage.New({
 	Slot = "Ravens", Tier = 10, Build = Build,
 	Light = AIR.Light, Haze = MIST, Cloud = MIST:Lerp(WHITE, 0.3), Grade = AIR.Grade,
-	Bed = "BedRavens", Cue = "CueRavens", Dust = MIST,
+	Bed = "BedRavens", Dust = MIST,
 	Arrive = function(u)
 		return CF(0, 0, 54 - 26 * (1 - (1 - u) ^ 1.6))
 	end,
@@ -299,10 +299,10 @@ return WingStage.New({
 		local on = smooth(span(T, K.answer, K.answer + 1.1))
 		local turned = w.Space * CF(SUN) * ANG(0, 0, 0.12 * T)
 		S.sun.GlowRing.p.Color = EMBER:Lerp(RING, on)
-		WingStage.Put(S.sun.GlowRing, turned, BIG)
+		WingStage.Put(S.sun.GlowRing, turned * CF(0, 0, 0.08), BIG)
 		for key, s in { GlowFlameA = 1, GlowFlameB = -1 } do -- they shoot out from behind it, then one half breathes in while the other breathes out
 			S.sun[key].p.Transparency = if on > 0 then 0 else 1
-			WingStage.Put(S.sun[key], turned * CF(0, 0, -0.1 - 9 * (1 - on)), BIG * (0.66 + 0.34 * on + on * s * (0.022 * sin(T * 5.3) + 0.014 * sin(T * 11))))
+			WingStage.Put(S.sun[key], turned * CF(0, 0, -0.1 - 0.3 * (1 - s) - 9 * (1 - on)), BIG * (0.66 + 0.34 * on + on * s * (0.022 * sin(T * 5.3) + 0.014 * sin(T * 11))))
 		end
 		WingStage.Settle()
 		S.halo.Transparency = NumberSequence.new(1 - 0.62 * on)

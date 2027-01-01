@@ -8,6 +8,10 @@ Tick what you want to keep. Everything below already works in the game, but noth
 
 "Pass" = bought once, kept for ever. "Product" = can be bought again, except the bundles, which are one per player.
 
+## New (1 January 2027): the Olympus Potion
+
+- [ ] **Olympus Potion, 99 Robux, product** (`OlympusPotion`). One of the three clouds of the next rescue is golden and holds a pet rolled with 1,000 times the luck; the same potion Frostfall sells for Snowflakes, but all year. Bought twice, it works for two rescues. It stands on the Shop's first page where the Giant Cash Pack stood (the owner: "Let users buy an olympus potion too instead of having the cash bundle there"); the cash packs keep their own page. It is a random item by Roblox's rules, so nobody is sold one where those are not allowed. Until it is made on the site (`Id = 0`) its button is grey. Click: Monetization > Developer Products > Create.
+
 ## New (27 December 2026): the Winter Egg
 
 Three products, for sale only while Frostfall runs, on their own card. They are paid random items by Roblox's rules, and the game does what those rules ask: the true chances stand on the card and behind the ODDS button before the purchase, 100 percent together, and nothing about luck changes them. So they may be made now, and the game's questionnaire on the site must say that it has paid random items.

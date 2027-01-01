@@ -13,6 +13,8 @@ local function cfg(n)
 end
 local World, Wings, Shop = cfg("WorldConfig"), cfg("WingsConfig"), cfg("ShopConfig")
 local Events = cfg("EventsConfig")
+local FrostTrade = require(RS.Shared.FrostTrade)
+local Luck = require(RS.Shared.LuckMath)
 local rng = Random.new(OPT.seed)
 
 local old = RS:FindFirstChild("BotLog")
@@ -415,12 +417,25 @@ local function extras()
 		act("FrostGift")
 		close()
 	end
-	local good = if claimed.frozen then "Olympus" else "Frozen"
-	if (tonumber(prof.Snowflakes) or 0) >= (if claimed.frozen then 300 else 100) then
+	local cold = {}
+	for uid in if state.Live then prof.OwnedPets or {} else {} do
+		if #cold < FrostTrade.MOST and FrostTrade.Can(prof, uid) then
+			table.insert(cold, uid)
+		end
+	end
+	if #cold > 0 then
 		local close = window("Frost", true)
-		if act("FrostBuy", { Id = good }) then
+		if act("FrostTrade", { Uids = cold }) then
+			say("free", "traded " .. #cold .. " frosty pets")
+		end
+		close()
+	end
+	local good = if claimed.frozen then Events.Frost.Rewards[1] else Events.Frost.Rewards[4] -- the potion; a frozen pet first
+	if (tonumber(prof.Snowflakes) or 0) >= good.Price then
+		local close = window("Frost", true)
+		if act("FrostBuy", { Id = good.Id }) then
 			claimed.frozen = true
-			say("buy", "Frostfall: " .. good)
+			say("buy", "Frostfall: " .. good.Id)
 		end
 		close()
 	end
@@ -607,6 +622,12 @@ local function hub()
 	mode = "other"
 end
 
+-- his next flight does not reach a new section yet (the bar at the foot of the training)
+local function short(): boolean
+	local level = Workshop.Levels(p:GetAttribute("Workshop")).Wings
+	return level < Workshop.MaxLevel and Luck.Place(num("EquippedWingTier"), Luck.Trained(level, num("WingPower")), num("SpeedPctBonus")) < math.max(num("BestZone"), 1)
+end
+
 local function train()
 	local spot = World.TrainSpot(num("AssignedPlotIndex")).Position
 	if not walk(spot, 5, "the training") then
@@ -617,7 +638,7 @@ local function train()
 	if act("Train", { On = true }) then
 		mode = "train"
 		local s = os.clock()
-		while os.clock() - s < OPT.train and Workshop.Levels(p:GetAttribute("Workshop")).Wings < Workshop.Cap(num("WingTier")) do
+		while os.clock() - s < OPT.train and short() do
 			mode = if p:GetAttribute("FilmName") then "reveal" else "train"
 			task.wait(0.1)
 		end
@@ -656,7 +677,7 @@ task.spawn(function()
 				task.wait(0.8)
 				free(100)
 			end
-			if OPT.train and num("RunsCompleted") >= 1 and Workshop.Levels(p:GetAttribute("Workshop")).Wings < Workshop.Cap(num("WingTier")) then
+			if OPT.train and num("RunsCompleted") >= 1 and short() then
 				train()
 			end
 			if not flight() then

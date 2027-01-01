@@ -65,10 +65,11 @@ end
 local function build(w, S, home)
 	local few = S.few
 	table.insert(S.out, w.Prop("SunScarabDunes", CF()))
-	table.insert(S.out, w.Prop("SunScarabFloor", CF(0, -0.6, 0)))
-	table.insert(S.out, w.Prop("SunScarabFront", CF()))
-	for _, q in { { -330, -560, 14, 1.5 }, { 420, -620, -16, 1.8 }, { 40, -860, 4, 2.2 }, { -760, -300, 62, 1.7 }, { 800, -240, -62, 1.7 } } do
-		table.insert(S.out, w.Prop("SunScarabFar", CF(q[1], -4, q[2]) * ANG(0, rad(q[3]), 0), q[4]))
+	table.insert(S.out, w.Prop("SunScarabFloor", CF(0, -0.6, 0.02)))
+	table.insert(S.out, w.Prop("SunScarabFront", CF(0, 0, 0.06)))
+	for i, q in { { -330, -560, 14, 1.5 }, { 420, -620, -16, 1.8 }, { 40, -860, 4, 2.2 }, { -760, -300, 62, 1.7 }, { 800, -240, -62, 1.7 } } do
+		-- (none at the height of another: where they lie over each other their tops flickered)
+		table.insert(S.out, w.Prop("SunScarabFar", CF(q[1], -4 - 0.35 * i, q[2]) * ANG(0, rad(q[3]), 0), q[4]))
 	end
 	for _, q in { { -168, -190, 9, 1.05, 20 }, { 196, -236, -7, 1.3, -24 }, { 262, -130, 13, 0.9, -50 } } do -- needles of an old temple, half gone in the sand
 		local m = w.Prop("SunScarabObelisk", CF(q[1], -8, q[2]) * ANG(0, rad(q[5]), rad(q[3])), q[4])
@@ -80,7 +81,7 @@ local function build(w, S, home)
 	plain.Anchored, plain.CanCollide, plain.CanQuery, plain.CanTouch, plain.CastShadow, plain.Parent = true, false, false, false, false, w.Folder
 	table.insert(S.out, plain)
 	-- the ring of fire in the sign, piece by piece
-	S.rim = w.Prop("SunScarabRim", CF(SIGN + V(0, 0, 0.35)))
+	S.rim = w.Prop("SunScarabRim", CF(SIGN + V(0, 0, 0.35)), 1.012) -- round the sign, not in its faces
 	S.ring = {}
 	for i = 1, 15 do
 		S.ring[i] = Sets.Parts(S.rim, string.format("GlowR%02d", i))
@@ -97,7 +98,8 @@ local function build(w, S, home)
 		p.Size *= V(wide, 1, wide)
 		p.Color = c
 		S.stones[i + 1] = p
-		S.cells[i + 1] = { x = (i % S.nx - (S.nx - 1) / 2) * S.cell, z = -19 + (i // S.nx - (S.nz - 1) / 2) * S.cell, c = c, r = rng:NextNumber(), hot = 0 }
+		-- (0.04 and -18.6: no two neighbours in one plane, and none in the floor's)
+		S.cells[i + 1] = { x = (i % S.nx - (S.nx - 1) / 2) * S.cell + 0.04 * (i * 3 % 7), z = -18.6 + (i // S.nx - (S.nz - 1) / 2) * S.cell + 0.04 * (i % 7), c = c, r = rng:NextNumber(), hot = 0 }
 	end
 	S.heart = w.Prop("SunScarabHeart", CF()) -- what burns under them as it crosses
 	Sets.Paint(Sets.Parts(S.heart, "GlowHeart"), RGB(190, 62, 14))
@@ -255,6 +257,7 @@ local function desert(w, T, shot, K)
 				y += 8 * math.exp(-((r - 40 - 190 * wave) / 20) ^ 2) * math.clamp((20 - z) / 40, 0, 1)
 			end
 		end
+		y = if math.abs(y + 0.6) < 0.04 then -0.56 else y -- (the floor under them ends at -0.6: a slow wave left a stone lying in its plane)
 		cfs[i] = space * (if turn then CF(x, y, z) * turn * CF(0, -23, 0) else CF(x, y - 23, z)) -- (a stone's own middle lies 23 under its top)
 		hot = math.floor(hot * 6 + 0.5) / 6
 		if hot ~= c.hot then
@@ -302,7 +305,7 @@ return Stage.New({
 		return { tex = TX.glow, Box = V(150, 90, 130), rate = 30, life = NumberRange.new(3, 5), size = FXKit.seq({ 0.4, 0.6, 0.4 }, 0.3), alpha = FXKit.fade(0.15, 0.2, 0.6), speed = NumberRange.new(0.5, 2), accel = V(0.4, 1, 0), light = 0.9, color = ColorSequence.new(RGB(255, 214, 140)) }
 	end,
 	Build = build,
-	Sounds = { bed = "BedTemple", cue = "CueTomb", wake = "ForgeWhoomph", light = "SandPour", voice = "VoiceBull", home = "BedTemple" },
+	Sounds = { bed = "BedTemple", wake = "ForgeWhoomph", light = "SandPour", voice = "VoiceBull", home = "BedTemple" },
 	VoicePitch = 0.45,
 
 	Rim = "Body", RimWide = 1.7, Head = "Head",

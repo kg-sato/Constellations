@@ -1088,7 +1088,7 @@ local function cap(on: boolean, seconds: number, wait: number)
 					local of = d :: MeshPart
 					local k = of.Size / of.MeshSize
 					local p = s:Clone()
-					p.Size, p.CFrame, p.Color, p.Transparency = s.Size * k, of.CFrame * CFrame.new(s.Position * k), CAP, 1
+					p.Size, p.CFrame, p.Color, p.Transparency = s.Size * k, of.CFrame * CFrame.new(s.Position * k + Vector3.new(0.05 * (n % 3 - 1), 0.03 * (n % 7), 0.05 * (n * 2 % 5 - 2))), CAP, 1 -- (no two caps in one plane: where they meet they flickered)
 					p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 					p.Parent = f
 					TweenService:Create(p, TweenInfo.new(seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.Out, 0, false, math.max(wait - os.clock() + start, 0)), { Transparency = 0 }):Play()

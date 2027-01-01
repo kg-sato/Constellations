@@ -19,6 +19,7 @@ import numpy as np  # noqa: E402
 
 import artlib as A  # noqa: E402
 import filmkit as K  # noqa: E402
+import relight  # noqa: E402
 from hub_sets import folds  # noqa: E402
 
 REG = {}
@@ -898,6 +899,8 @@ def main():
                 obs += o
                 infos[n] = info
             K.export("Set" + pack, obs, infos)
+            glb = os.path.join(K.OUT, "Set" + pack + ".glb")
+            relight.relight(glb, glb, 1.28, 0, True)  # (1 January 2027: a step of its own was forgotten at the next build, and these sets stood flat beside the others)
 
 
 if __name__ == "__main__":

@@ -98,7 +98,7 @@ end
 return WingStage.New({
 	Slot = "Dawn", Tier = 16, Build = build,
 	Haze = rgb(70, 60, 140), Cloud = PLAIN[1], Dust = rgb(170, 146, 200), Light = NIGHT, Grade = AIR.Grade,
-	Bed = "BedDawn", Cue = "CueDawn", Sound = { land = "MoonStep", grab = "FireBowl", answer = "FireWings", grow = "SparkleRise" },
+	Bed = "BedDawn", Sound = { land = "MoonStep", grab = "FireBowl", answer = "FireWings", grow = "SparkleRise" },
 	Pose = { arrive = "dwnSink", land = "dwnDown", walkA = "dwnFlameA", walkB = "dwnFlameB", reach = "dwnSet", mine = "dwnWonder", leap = "dwnHang", grow = "dwnFilled", hang = "dwnHang" },
 	WalkStep = 0.26,
 	Arrive = function(u)

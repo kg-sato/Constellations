@@ -1050,3 +1050,16 @@ The owner: "check our game audio compared to other games. whys ours so different
 | EggPick | 9112752910 | ProSoundEffects | Bubble Wobble Comic Bloops Slight Rhythm 4 (SFX) | 0.7 |
 | RevealLegendary | 9045119921 | APMOfficial | Mascot Party - Mnemonic1 | 3.9 |
 | MusicHub | 108473305806813 | DistrokidOfficial | Suncatcher in the Window | 72.8 |
+
+## The tunes since 1 January 2027
+
+Seven keys, six recordings, all of them from the lists above: every other Music and Cue row there is history. Why these, and what was measured: docs/SOUND_MIX.md.
+
+| Key | Asset id | Creator | Name | Was |
+|---|---|---|---|---|
+| MusicHub | 108473305806813 | DistrokidOfficial | Suncatcher in the Window | MusicHub |
+| MusicSky | 1837824805 | APMOfficial | Adventure of the Skies (A) | MusicFlight |
+| MusicStars | 1842186397 | APMOfficial | Magical Tale | MusicStars2, CueMagic |
+| MusicSpace | 9042798478 | APMOfficial | Defender Of Men | MusicMyth1 |
+| MusicMyth | 9042798921 | APMOfficial | Keys To Freedom | MusicDawn1 |
+| MusicReveal, MusicRise | 1840017377 | APMOfficial | The Secret Miracle | CueStars |

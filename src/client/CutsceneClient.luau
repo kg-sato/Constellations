@@ -961,7 +961,7 @@ local function finish(e: Ending)
 end
 
 -- Day 10: the wake-up landing (Pets/WakeReveal has the scene). box.payload may still be nil: the fall starts without it.
-local function playWake(token: number, box: { payload: Payload? }, landingCF: CFrame, direct: boolean?)
+local function playWake(token: number, box: { payload: Payload? }, landingCF: CFrame, direct: boolean?, vel: Vector3?)
 	local Signals = State.Signals
 	State.SetFlightState("Revealing")
 	local mark = marker()
@@ -1002,7 +1002,7 @@ local function playWake(token: number, box: { payload: Payload? }, landingCF: CF
 	end
 	local W = WakeReveal.New({
 		state = State, pvc = pvc, stage = RevealStage, camera = cam, fc = flightModule(), ui = uiCall, direct = direct == true,
-		from = landingCF.Position, spot = WakeSets.Spot(tonumber(localPlayer():GetAttribute("AssignedPlotIndex")) or 1), band = cardBand, mark = mark,
+		from = landingCF.Position, vel = vel, spot = WakeSets.Spot(tonumber(localPlayer():GetAttribute("AssignedPlotIndex")) or 1), band = cardBand, mark = mark,
 		hold = if RunService:IsStudio() then tonumber(localPlayer():GetAttribute("QA_RevealHold")) or 0 else 0, -- for captures
 		wait = function(seconds: number, stop: any?): boolean
 			return sleep(token, seconds, stop)
@@ -2119,18 +2119,18 @@ end
 local open: { payload: Payload? }? = nil
 local openToken = 0
 
-local function wake(payload: Payload?, landingCF: CFrame, direct: boolean?)
+local function wake(payload: Payload?, landingCF: CFrame, direct: boolean?, vel: Vector3?)
 	local box: { payload: Payload? } = { payload = payload }
 	open = box
 	openToken = start(landingCF, function(token: number)
-		playWake(token, box, landingCF, direct)
+		playWake(token, box, landingCF, direct, vel)
 	end)
 end
 
--- stamina 0: the fall starts at once, whether the run's pets are known yet or not (only the wake-up reveal can do that)
-function M.BeginFall(landingCF: CFrame)
+-- stamina 0: the fall starts at once, whether the run's pets are known yet or not (only the wake-up reveal can do that). vel = how he flew
+function M.BeginFall(landingCF: CFrame, vel: Vector3)
 	if styleOf() == "Wake" then
-		wake(nil, landingCF, false)
+		wake(nil, landingCF, false, vel)
 	end
 end
 
@@ -2221,12 +2221,17 @@ function M.Start(_c: any)
 	State.Signals.RunStarted:Connect(function()
 		table.clear(rescueResults)
 	end)
-	-- the fall film's set: its skies load during the flight, the section's crash plain is built while the player stalls
+	-- the fall film's set: its skies load during the flight, the section's crash plain is built while his stamina runs low
 	local zone = 1
 	State.Signals.ZoneEntered:Connect(function(id: number)
 		zone = id
 	end)
-	-- Beat 0 (stamina 0): the letterbox bars slide in with the stall, before the reveal payload arrives; a run that ends
+	State.Signals.StaminaLow:Connect(function()
+		if styleOf() == "Wake" then
+			WakeSets.Prepare(zone)
+		end
+	end)
+	-- Beat 0 (stamina 0): the letterbox bars slide in with the fall, before the reveal payload arrives; a run that ends
 	-- without a reveal takes them back out (DynamicHUD fades the flight gauges on the same change)
 	State.Signals.FlightStateChanged:Connect(function(new: string)
 		if new == "Flying" then

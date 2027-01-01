@@ -8,7 +8,8 @@
 --              comes from the section of this trip and carries more (AirshipConfig.CarryOf)
 --   UPGRADE    three things to make better, each with its own price
 --   TREASURES  what the crates brought, and which trip the missing ones are on
--- 2026-12-28: a crate holds a boost for one of the next flights (own.Boost = { M, L?, a perk? }), no money; what waits stands in the pill (HUDController).
+-- A crate holds a boost for one of the next flights (own.Boost = { M, a perk? }): xM luck since 2027-01-01 (owner: "Instead of the airship giving 10x
+-- money on the next run ... have it give the equivalent luck instead"), money until then; what waits stands in the top bar (HUDController).
 -- OPEN opens every crate there is: they burst one after another, a golden or rainbow one after a moment; a tap hurries, DONE ends it.
 -- Before section AirshipConfig.UnlockZone the ship stands dark. The server decides, this only shows it (snapshot key Airship).
 -- Studio: the LocalPlayer's QAAirship = '{"Zone":13,"Trip":"Luck","Speed":3,"Cargo":2,"Cabin":2,"Crew":2,"Crates":4,"NextIn":95,
@@ -29,6 +30,7 @@ local AirshipDock = require(script.Parent.Parent:WaitForChild("Flight"):WaitForC
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 local Fx = require(script.Parent:WaitForChild("RewardFx"))
 local PopScene = require(script.Parent:WaitForChild("PopScene"))
+local PenOffer = require(script.Parent:WaitForChild("PenOffer"))
 local TierScene = require(script.Parent:WaitForChild("TierScene"))
 local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
 local UIText = require(script.Parent:WaitForChild("UIText"))
@@ -45,7 +47,7 @@ local WAIT = 4 -- seconds until a button works again when no answer comes
 local WELL = Color3.fromRGB(8, 10, 18) -- an empty place, as in the pen row
 local WHITE = Color3.new(1, 1, 1)
 local FACE = { -- the Shop's faces: a trip's, an upgrade's, a crate's, one that is not open yet
-	Money = { hex("#A4FF6E"), hex("#10AE5A") }, Luck = { hex("#E6FF66"), hex("#5BB512") }, Power = { hex("#8AE8FF"), hex("#2C68F5") },
+	Money = { hex("#7CF7D2"), hex("#0C9C86") }, Luck = { hex("#E6FF66"), hex("#5BB512") }, Power = { hex("#8AE8FF"), hex("#2C68F5") },
 	Pet = { hex("#FFA6D8"), hex("#E0439B") }, Treasure = { hex("#C3A8FF"), hex("#5B36E6") }, Gold = { hex("#FFE55C"), hex("#FF8F1F") },
 	Rainbow = { hex("#FF9AD5"), hex("#6A5BFF") }, Speed = { hex("#8AE8FF"), hex("#2C68F5") }, Cargo = { hex("#FFE55C"), hex("#FF8F1F") },
 	Cabin = { hex("#C3A8FF"), hex("#5B36E6") }, Wood = { hex("#8AE8FF"), hex("#2C68F5") }, Dark = { hex("#4A5A92"), hex("#1A2247") },
@@ -117,7 +119,7 @@ local function madeUp()
 			local got = {}
 			for i = 1, f.Crates do
 				local extra = ({ false, { Kind = "Pet", Pet = f.Pets[i + 7].Pet }, { Kind = "WingPower", Amount = 48200 }, false })[(i - 1) % 4 + 1]
-				got[i] = { Tier = AirshipConfig.Crates[({ 1, 1, 2, 3, 1 })[(i - 1) % 5 + 1]].Key, Boost = { M = 9 + 4 * i, L = if i % 8 == 1 then 2 else nil, Rings = if i % 8 == 4 then 3 else nil, Perfect = i % 8 == 5 or nil, Size = if i % 8 == 0 then "Large" else nil, Shiny = i % 8 == 6 or nil }, Extra = extra or nil, Treasure = if i % 5 == 4 or i % 8 == 5 then "crown" else nil }
+				got[i] = { Tier = AirshipConfig.Crates[({ 1, 1, 2, 3, 1 })[(i - 1) % 5 + 1]].Key, Boost = { M = 9 + 4 * i, Perfect = i % 8 == 5 or nil, Size = if i % 8 == 0 then "Large" else nil, Shiny = i % 8 == 6 or nil }, Extra = extra or nil, Treasure = if i % 5 == 4 or i % 8 == 5 then "crown" else nil }
 			end
 			f.Crates = 0
 			f.Treasures.crown = f.Treasures.crown or #got >= 4 or nil
@@ -766,7 +768,7 @@ function AirshipScreen.Build(body, _args, api)
 				end
 			end
 			bar2.Set(found / #TREASURES)
-			headText.Text = string.format("%d / %d   +%d%% boost", found, #TREASURES, math.floor(found * AirshipConfig.TreasureBonus * 100 + 0.5))
+			headText.Text = string.format("%d / %d   +%d%% luck", found, #TREASURES, math.floor(found * AirshipConfig.TreasureBonus * 100 + 0.5))
 		end
 	end
 
@@ -871,12 +873,9 @@ function AirshipScreen.Build(body, _args, api)
 			b.Box.Rotation = 0
 			PopScene.Light(1)
 			sfx("RevealPop", { Volume = 0.6, Pitch = 0.94 + 0.12 * math.random() })
-			spray({ X = b.X, Y = b.Y, Size = (if tier.Key == "Wood" then 1.1 else 1.7) * side, Bits = { "rew_bill", "rew_coin", "vfx_star4" }, Color = LIGHT[tier.Key], N = if tier.Key == "Wood" then 10 else 22 })
+			spray({ X = b.X, Y = b.Y, Size = (if tier.Key == "Wood" then 1.1 else 1.7) * side, Bits = { "icon_luck", "vfx_feather", "vfx_star4" }, Color = LIGHT[tier.Key], N = if tier.Key == "Wood" then 10 else 22 })
 			local f = Kit.face(b.Box, { 0.5, 0.5, 0.93, 0.93 }, FACE[tier.Key], 0.93 * side, 0.93 * side, { 0.5, 0.42, 1 }, nil, 0.12)
 			local items, extra, boost = {}, own.Extra, if type(own.Boost) == "table" then own.Boost else {}
-			if tonumber(boost.L) then
-				table.insert(items, { Kind = "Luck", Times = boost.L })
-			end
 			for _, perk in AirshipConfig.PerksIn(boost) do
 				table.insert(items, perk)
 			end
@@ -887,7 +886,7 @@ function AirshipScreen.Build(body, _args, api)
 				table.insert(items, { Kind = "Treasure", Id = own.Treasure })
 			end
 			if #items == 0 then
-				icon(f, "icon_cash_fan", { 0.5, 0.42, 0.72, 0.72 })
+				icon(f, "icon_luck", { 0.5, 0.42, 0.66, 0.66 })
 			end
 			for i, it in items do
 				local s = if #items == 1 then 0.7 elseif #items == 2 then 0.48 else 0.32
@@ -903,15 +902,14 @@ function AirshipScreen.Build(body, _args, api)
 					end
 				else
 					local t = treasureOf(it.Id)
-					icon(holder, if it.Icon then it.Icon elseif t then "icon_tre_" .. t.Id elseif it.Kind == "Luck" then "icon_luck" else "icon_wingpower", { 0.5, 0.42, 0.86, 0.86 }, holder.ZIndex)
-					local name = if it.Name then it.Name elseif t then t.Name elseif it.Kind == "Luck" then string.format("x%d LUCK", tonumber(it.Times) or 1) else "+" .. UITheme.fmtShort(tonumber(it.Amount) or 0)
+					icon(holder, if it.Icon then it.Icon elseif t then "icon_tre_" .. t.Id else "icon_wingpower", { 0.5, 0.42, 0.86, 0.86 }, holder.ZIndex)
+					local name = if it.Name then it.Name elseif t then t.Name else "+" .. UITheme.fmtShort(tonumber(it.Amount) or 0)
 					-- beside another thing its name has two lines: "PERFECT START" ran into "Black Pearl"
 					words(holder, "Text", if #items == 1 then { 0.5, 0.9, 1.3, 0.24 } else { 0.5, 1.02, 0.98, 0.44 }).Text = if #items == 1 then name else (string.gsub(name, " ", "\n"))
 					sfx(if t then "SparkleRise" else "PickupChime", { Volume = 0.6 })
 				end
 			end
-			Kit.textStyle(words(f, "Money", { 0.5, 0.87, 0.92, 0.2 }), "Cash")
-			f.Money.Text = "x" .. (tonumber(boost.M) or 1) .. " MONEY"
+			words(f, "Boost", { 0.5, 0.86, 0.92, 0.22 }, true).Text = "x" .. (tonumber(boost.M) or 1) .. " LUCK"
 			if not Fx.reduced() then
 				f.Position = UDim2.fromScale(0.5, 0.62)
 				TweenService:Create(f, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0.5, 0.5) }):Play()
@@ -953,14 +951,14 @@ function AirshipScreen.Build(body, _args, api)
 			local new = {}
 			for i, own in got do
 				reveal(boxes[i], own)
-				total.Text = if i == 1 then "1 BOOSTED FLIGHT" else i .. " BOOSTED FLIGHTS"
+				total.Text = if #got == 1 then "NEXT FLIGHT!" elseif i == 1 then "1 LUCKY FLIGHT" else i .. " LUCKY FLIGHTS"
 				UITheme.pop(total, 0.9, 0.25)
 				if own.Treasure then
 					table.insert(new, own.Treasure)
 				end
 				beat(if #got <= 4 then 0.55 else 0.32)
 			end
-			sfx("CoinGain")
+			sfx("PickupChime")
 			local first = treasureOf(new[1])
 			if first then
 				beat(0.4)
@@ -969,7 +967,14 @@ function AirshipScreen.Build(body, _args, api)
 				local l = words(front, "New", { 0.5, headY + headH * 0.4, 0.7, 0.062 })
 				l.Text = if #new > 1 then #new .. " new treasures!" else "New treasure: " .. first.Name .. "!"
 			end
-			local _, holder = Kit.button(front, { Name = "Go", Text = "DONE", Kind = BUY, TSR = true, Corner = 0.3, Rect = { 0.5, 0.97 - footH / 2, 0.3, footH }, ZIndex = 8, OnActivated = function()
+			local pets = {} -- the ones that came out of them: PUT IN PEN beside DONE, as at the end of every film with a pet
+			for _, own in got do
+				if type(own.Extra) == "table" and type(own.Extra.Pet) == "table" then
+					table.insert(pets, own.Extra.Pet)
+				end
+			end
+			local pen = PenOffer.Button(front, pets, { Rect = { 0.33, 0.97 - footH / 2, 0.32, footH }, ZIndex = 8 })
+			local _, holder = Kit.button(front, { Name = "Go", Text = "DONE", Kind = if pen then "Sky" else BUY, TSR = true, Corner = 0.3, Rect = { if pen then 0.67 else 0.5, 0.97 - footH / 2, 0.3, footH }, ZIndex = 8, OnActivated = function()
 				st.Tapped = true
 			end })
 			if not Fx.reduced() then

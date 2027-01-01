@@ -2,7 +2,8 @@
 -- PickStage (31 December 2026; owner: "have the picking section be higher quality and more cinematic. Remove the users character from the frame and have the 3 pets
 -- as the main attraction"): the pick after a landing. He is not in it. Over the plain he fell on, in the eye of the storm, the three pets stand as giants on banks of
 -- cloud and look down at the lens: dark shapes with the light behind them and eyes that burn in the colour of their rarity.
--- Colours and shapes go slowly from throne to throne (owner, 27 December: "so all of them have the color at a certain point"); which one he gets is the server's draw.
+-- Colours and shapes go slowly from throne to throne (owner, 27 December: "so all of them have the color at a certain point") until he has chosen one; which one he gets
+-- is the server's draw.
 -- The rarer ones wear a light of their own (AURA), which goes with them. The pick's timer is the wind: it hisses (15 s), the thrones shake (25 s).
 -- Stage space: origin = under the middle throne's front, the lens at +Z looking toward -Z, y 0 = where the outer two stand.
 --   New(o) -> P       o = { Set, Zone, Slots, Landmark = a copy of the section's, Calm, Sfx, Pvc, Open = every throne shows its own pet (the Olympus Potion) }
@@ -10,8 +11,10 @@
 --   P.Sky()           its sky, a third of a second before On: so long the engine takes to show it
 --   P.On(long)        behind closed clouds: it stands there with its own sky and light, and the lens begins its way in; long = with a look at each of them
 --   P.View() -> CFrame, fov      P.Focus() -> distance, radius, how strong (for the picture's depth of field)      P.Step(dt)
---   P.Awake(on)       input: P.OnHover(i?), P.OnTap(i), P.OnDouble(i) (a second tap on the same one within DOUBLE seconds); a gamepad: left, right, A
---   P.ForceHover(i?)  (QA)      P.Pressure(0..1) over the pick's fuse      P.SetPicked(i, on)
+--   P.Awake(on)       input: P.OnHover(i?), P.OnTap(i) = that one is chosen; P.OnTake() = so be it (Enter, Space or A on the chosen one; the button for it is
+--                     UI/RescueUI's); arrows or a gamepad: left, right, A
+--   P.ForceHover(i?)  (QA)      P.Pressure(0..1) over the pick's fuse      P.SetPicked(i, on)   chosen: it comes forward in a
+--                     brighter light, the others step back; another one can still be tapped
 --   P.Answer(i)       the pick is made: it rears and its storm flares, the wind takes the others, the lens rushes in; ANSWER seconds
 --   P.Destroy()       everything goes, the game's own sky and light come back
 -- Its storm is the fall's too (Pets/FallStage, FallAir; 31 December: one weather from the sky down to the pick):
@@ -42,7 +45,6 @@ local T = math.tan(rad(FOV / 2))
 local GAP, TALL = 0.31, 0.48 -- of the picture: from throne to throne, how much of its height a pet fills
 local LEAST, BODY, WINGS = 0.2, 0.28, 0.38 -- of its width: the least and the most a pet takes, and the most with its wings spread (they come over the front of its arch)
 local STEP, FADE, STEP_CALM, FADE_CALM = 2.9, 0.64, 3.8, 1.4 -- a pet stays on a throne, then the colours and shapes are over at the next one
-local DOUBLE = 0.38
 local INK, LIT = RGB(104, 102, 128), RGB(214, 216, 236) -- a pet's own light and shade under these: in the dark, and while a bolt lights it
 M.ANSWER = 0.68
 -- the storm with an eye that the Aurora Wyrm comes out of (tools/boss_skies/AuroraWyrm.py, grey): the grade gives it the section's colour. The eye is painted at the zenith
@@ -236,7 +238,7 @@ function M.New(o)
 		local c = i - (n + 1) / 2
 		local mid = n == 3 and i == 2
 		local at = if mid then V(0, 1.6, -5) else V(c * gap, 0, 0)
-		local e = { at = at, k = if mid then (FAR + 5) / FAR else 1, hover = 0, flare = 0, back = 0, picked = false, ring = {} }
+		local e = { at = at, k = if mid then (FAR + 5) / FAR else 1, hover = 0, flare = 0, back = 0, near = 0, picked = false, ring = {} }
 		do -- tools/art/storm_blocks.py PickThrone: a bank, and two torn strips of cloud round the light
 			local src = art and art:FindFirstChild("PickThrone")
 			local k = 0.9 * gap / 16.3 * e.k
@@ -414,7 +416,7 @@ function M.New(o)
 	end
 
 	------------------------------------------------------------------------------------------------ input
-	local awake, hovered, forced, tapAt, tapped = false, nil, nil, -10, nil
+	local awake, hovered, forced = false, nil, nil
 	local function slotAt(ray)
 		local params = RaycastParams.new()
 		params.FilterType, params.FilterDescendantsInstances = Enum.RaycastFilterType.Include, { folder }
@@ -422,16 +424,7 @@ function M.New(o)
 		return if r then r.Instance:GetAttribute("Slot") else nil
 	end
 	local function tap(i)
-		if not i or not awake then
-			return
-		end
-		if os.clock() - tapAt < DOUBLE and tapped == i and P.OnDouble then
-			tapAt = -10
-			P.OnDouble(i)
-			return
-		end
-		tapAt, tapped = os.clock(), i
-		if P.OnTap then
+		if i and awake and P.OnTap then
 			P.OnTap(i)
 		end
 	end
@@ -459,8 +452,12 @@ function M.New(o)
 			return
 		end
 		if kind == Enum.UserInputType.Gamepad1 or kind == Enum.UserInputType.Keyboard and not processed then -- (a gamepad: other parts of the game listen to these buttons too)
-			if TAKE[input.KeyCode] and forced then
-				tap(forced)
+			if TAKE[input.KeyCode] then
+				if forced and not thrones[forced].picked then
+					tap(forced)
+				elseif P.OnTake then
+					P.OnTake()
+				end
 			elseif PAD[input.KeyCode] then
 				forced = clamp((forced or (n + 1) // 2) + (if forced then PAD[input.KeyCode] else 0), 1, n)
 			end
@@ -598,9 +595,15 @@ function M.New(o)
 			end
 			setHover(now)
 		end
-		lean += ((if hovered and not calm and not answer then 1 else 0) - lean) * math.min(1, 6 * dt)
-		if hovered then
-			leanX += (thrones[hovered].at.X - leanX) * math.min(1, 6 * dt)
+		local chosen, both = nil, false
+		for i, c in thrones do
+			both = both or c.picked and chosen ~= nil
+			chosen = if c.picked then i else chosen
+		end
+		local to = if both then nil else hovered or chosen -- (two chosen: it leans to neither, or the other one goes out of the picture)
+		lean += ((if to and not calm and not answer then 1 else 0) - lean) * math.min(1, 6 * dt)
+		if to then
+			leanX += (thrones[to].at.X - leanX) * math.min(1, 6 * dt)
 		end
 		-- the wind: from half the fuse on
 		local h = if awake then smooth((pressure - 0.5) / 0.5) else 0
@@ -615,10 +618,11 @@ function M.New(o)
 			crackleAt = clock + 2.8 - 1.8 * pressure
 			sfx("CloudCrackle", { Volume = 0.14 + 0.2 * pressure, Pitch = 1 + 0.2 * sin(7 * clock) })
 		end
-		-- colours and shapes go from throne to throne
+		-- colours and shapes go from throne to throne, as long as he has chosen none (2027-01-01: then all stay where they are, and a change under way ends)
 		if not o.Open and n > 1 and not answer then
 			local step, fade = if calm then STEP_CALM else STEP, if calm then FADE_CALM else FADE
-			wander += dt
+			local left = fade - (wander % step - (step - fade)) -- seconds of the running change still to come; more than all of them = none runs
+			wander += if not chosen then dt elseif left < fade then math.min(3 * dt, left) else 0
 			local at = wander / step
 			over = smooth((at % 1 * step - (step - fade)) / fade)
 			turned = math.floor(at) + (if over >= 0.5 then 1 else 0)
@@ -639,11 +643,12 @@ function M.New(o)
 		table.clear(movedTo)
 		for i, c in thrones do
 			c.hover += ((if hovered == i or c.picked or answer == i then 1 else 0) - c.hover) * math.min(1, 7 * dt)
-			local other = (hovered ~= nil or answer ~= nil) and hovered ~= i and not c.picked and answer ~= i
+			local other = (hovered ~= nil or chosen ~= nil or answer ~= nil) and (hovered ~= i or chosen ~= nil) and not c.picked and answer ~= i
+			c.near += ((if c.picked and not answer then 1 else 0) - c.near) * math.min(1, 8 * dt)
 			c.back += ((if other then 1 else 0) - c.back) * math.min(1, 5 * dt)
 			c.gone = if answer and answer ~= i then clamp((clock - answerAt) / 0.5, 0, 1) else 0
-			c.flare = if answer == i then smooth((clock - answerAt) / 0.3) else 0
-			c.off = if calm then Vector3.zero else V((if c.at.X < (if answer then thrones[answer].at.X else 0) then -16 else 16) * c.gone ^ 2, 5 * c.gone ^ 2, -7 * c.back - 26 * c.gone ^ 2)
+			c.flare = if answer == i then smooth((clock - answerAt) / 0.3) else c.near * (0.5 + 0.1 * sin(4 * clock))
+			c.off = if calm then Vector3.zero else V((if c.at.X < (if answer then thrones[answer].at.X else 0) then -16 else 16) * c.gone ^ 2, 5 * c.gone ^ 2, 5 * c.near - 7 * c.back - 26 * c.gone ^ 2)
 			local shake = if calm then 0 else 0.25 * smooth((pressure - 0.5) * 2)
 			local key = string.format("%.2f %.2f %.2f", c.off.X, c.off.Z, shake)
 			if key ~= c.key or shake > 0 then

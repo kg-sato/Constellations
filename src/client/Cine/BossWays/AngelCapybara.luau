@@ -147,7 +147,7 @@ return Stage.New({
 			orient = Enum.ParticleOrientation.VelocityParallel, light = 0.3, color = ColorSequence.new(RGB(214, 222, 255)) }
 	end,
 	Build = build,
-	Sounds = { cue = "CueWonder", wake = "HarpGliss", light = "WhooshLow", home = "BedOlympus" },
+	Sounds = { wake = "HarpGliss", light = "WhooshLow", home = "BedOlympus" },
 
 	Rim = "Mane", RimWide = 0.9, EyeSize = 7,
 	Lens = { From = V(-6, 34, 40), To = V(-2, 34, 26), Mm = { 24, 21 }, Sky = 2 },

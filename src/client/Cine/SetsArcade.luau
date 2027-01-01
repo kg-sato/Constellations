@@ -124,7 +124,7 @@ return WingStage.New({
 	Slot = "Arcade", Tier = 9, Build = Build,
 	SkyTurn = 90, -- its great ship stands beside the town, not behind the gate
 	Light = NIGHT, Haze = AIR.Haze, Cloud = rgb(206, 176, 255), Grade = AIR.Grade,
-	Bed = "BedArcade", Cue = "CueArcade", Dust = LILAC,
+	Bed = "BedArcade", Dust = LILAC,
 	Arrive = function(u) -- he waits in the pipe until the clouds of the door are open, then up and out
 		local v = span(u, 0.42, 1)
 		return CF(PIPE:Lerp(STEPS[1], v) + UP * (4 * (1 - v) * smooth(u / 0.42) + 20 * v * (1 - v)))

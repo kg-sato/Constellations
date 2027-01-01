@@ -4,7 +4,7 @@ puts it into the colours of the world's own models, where it costs the game noth
 go darker and a little violet, every big face runs from light to shade instead of being one flat colour.
     blender -b --factory-startup -t 4 -P tools/art/relight.py -- <model.glb ...> [out=<folder>] [grow=2.5] [least=1800] [apart=1] [keep=<part,part>] [look=<png>]
 Rewrites each .glb in place (or into out): same parts, names, places and sizes, up to `grow` times the triangles, since light needs
-corners to lie on. Parts called ...Glow shine by themselves and stay as they are; apart = the parts are models of their own, which
+corners to lie on. Parts called ...Glow and ..._Glow... shine by themselves and stay as they are; apart = the parts are models of their own, which
 do not shade each other (a film's set pieces in one file); keep = parts that have their light already (a figure out of a film). A model that has been through here is marked and
 left alone; the scripts that make the models start again from flat colours, so run it after them. look = before beside after."""
 import json
@@ -18,6 +18,7 @@ from mathutils import Vector  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
 
 import blockkit as K  # noqa: E402
+import unflicker  # noqa: E402
 
 SEAM = np.array((.46, .48, .7))         # what is left of the light at the bottom of a gap
 RAYS = 48
@@ -85,6 +86,7 @@ def pack(j, blob):
 def mark(path):
     """for a model whose own script has baked its light"""
     write(path, *read(path))
+    unflicker.mend(path)
 
 
 def light(meshes, reach):
@@ -121,7 +123,7 @@ def relight(path, out, grow, least=1800, apart=False, keep=()):
             place[j["meshes"][d["mesh"]]["name"]] = np.array(d.get("translation", (0, 0, 0)))
     parts = []
     for name, q in prims:
-        if name.endswith("Glow") or name in keep:
+        if name.endswith("Glow") or "_Glow" in name or name in keep:
             continue
         at = q["attributes"]
         v, n, c, f = (get(j, blob, i) for i in (at["POSITION"], at["NORMAL"], at["COLOR_0"], q["indices"]))
@@ -147,6 +149,7 @@ def relight(path, out, grow, least=1800, apart=False, keep=()):
             q["indices"] = put(j, blob, f.reshape(-1, 1), 5125, "SCALAR", 34963)
         had, now = had + old, now + sum(len(m[1]) for m in fine)
     write(out, j, pack(j, blob))
+    unflicker.mend(out)
     print(f"lit {os.path.basename(path)[:-4]}: {had} -> {now} triangles, edges up to {most:.1f} of {size:.0f}")
 
 

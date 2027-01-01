@@ -224,7 +224,7 @@ return Stage.New({
 		return { tex = TX.glow, Box = V(150, 90, 130), rate = 30, life = NumberRange.new(3, 5), size = FXKit.seq({ 0.4, 0.6, 0.4 }, 0.3), alpha = FXKit.fade(0.15, 0.2, 0.6), speed = NumberRange.new(0.5, 2), accel = V(0.4, 1.1, 0), light = 0.9, color = ColorSequence.new(RGB(255, 232, 190)) }
 	end,
 	Build = build,
-	Sounds = { bed = "BedDawn", cue = "CueWonder", wake = "BellToll", choir = "ChoirSwell", light = "SparkleRise", home = "BedDawn" },
+	Sounds = { bed = "BedDawn", wake = "BellToll", choir = "ChoirSwell", light = "SparkleRise", home = "BedDawn" },
 
 	Rim = "Neck", RimWide = 1.1, Drips = {},
 	FoamColor = RGB(255, 214, 226),
@@ -256,7 +256,7 @@ return Stage.New({
 			local open = if shot == 7 then 1 else smooth(span(T, K.mane + late, K.mane + 0.62 + late))
 			local sway = 1.6 * math.sin(1.1 * T + 0.8 * i)
 			local turn = rad((170 - a) * (1 - open) + sway * open)
-			turns["RayL" .. i], turns["RayR" .. i] = ANG(0, 0, turn), ANG(0, 0, -turn)
+			turns["RayL" .. i], turns["RayR" .. i] = CF(0, 0, 0.19 * i) * ANG(0, 0, turn), CF(0, 0, 0.19 * i) * ANG(0, 0, -turn) -- (0.19: no ray in the plane of the next)
 		end
 	end,
 

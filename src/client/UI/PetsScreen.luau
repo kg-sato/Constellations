@@ -10,8 +10,8 @@
 --   pedestal income (LuckMath.PedestalIncome); buttons Equip / Unequip, Merge x3 (MergePets) and Delete.
 --   Day 17 (owner: "Pets shouldnt automatically go into the pen, players should add it themselves"): the card's pen button
 --   is PLACE IN PEN (SetPedestals { Uid }: the first free space) / REMOVE FROM PEN ({ Slot, Uid = "" }) / FLIES WITH YOU
---   (equipped, off). A full pen makes it SWAP INTO PEN: the grid switches to In Pen and the pen pet tapped next goes back
---   to the bag for it. args.PlaceSlot (WorldBillboards: an empty pen space was tapped) places on that space instead;
+--   (equipped, off). A full pen: a grey PEN IS FULL (owner, 2027-01-01: "when its maxed it just says oen is full instead of swapping the pets"; he
+--   takes one out first, or presses Place Best). args.PlaceSlot (WorldBillboards: an empty pen space was tapped) places on that space instead;
 --   args.Select (a filled one) opens on its pet.
 -- UI LOCK (2026-12-17, References/H_Lobby_UI_Lock/LOCK_GUIDE.md): the LAYOUT is Tap Simulator REBORN's (TSR-05): the
 --   filter pills in the header band, the grid panel on the left 68 % with its bottom row (Equip Best, trash / auto /
@@ -28,7 +28,7 @@
 --   screen (see the note at PetsScreen.Window and docs/PETS_SCREEN_PLAN.md).
 -- 2026-12-25 (owner: "Have a better way of displaying which pets are currently being equipped / placed"): the pen row stands
 --   over the grid: "In Your Pen 3/4", what they earn together, and one place for each pen space he owns, with its pet or a
---   plus. A plus aims Place In Pen at that space; while a pet waits for a swap the row's pets hop on gold plates. In the grid
+--   plus. A plus aims Place In Pen at that space. In the grid
 --   every pet has one cell now, and those in the pen a lime frame and a tick (the 2 x 2 heroes and the P1 pills are gone).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -219,9 +219,8 @@ function PetsScreen.Build(body, args, api)
 	-- the safe area, so there the bar stays inside the panel and the grid ends above it
 	local barBottom = if d.Phone then 1 else 1 + pad / d.H + barH * 0.45
 	local by = barBottom - barH / 2
-	-- Target = pen space a placed pet goes to (nil = the first free); SwapUid = the pet waiting for a pen pet to swap with;
-	-- HopAt = when the pen row's pets last hopped one after another
-	local S = { Alive = true, Filling = false, HopAt = -math.huge, Born = os.clock(), Sort = lastSort, Selected = nil, DeleteMode = false, Marked = {}, Fresh = {}, Target = type(args) == "table" and tonumber(args.PlaceSlot) or nil, SwapUid = nil }
+	-- Target = pen space a placed pet goes to (nil = the first free); HopAt = when the pen row's pets last hopped one after another
+	local S = { Alive = true, Filling = false, HopAt = -math.huge, Born = os.clock(), Sort = lastSort, Selected = nil, DeleteMode = false, Marked = {}, Fresh = {}, Target = type(args) == "table" and tonumber(args.PlaceSlot) or nil }
 
 	---------------------------------------------------------------------------------------------- header band
 	-- Day 21 (owner: "What is the point of the bag feature? just remove it and only have the inventory"): one list, no
@@ -361,7 +360,7 @@ function PetsScreen.Build(body, args, api)
 	end
 	-- the space Place In Pen fills: the chosen one, else the first free one, as the server does; nil = a full pen
 	local function nextPlace()
-		if S.Target then
+		if S.Target and not row[S.Target] then
 			return S.Target
 		end
 		for k = 1, #places do
@@ -744,7 +743,8 @@ function PetsScreen.Build(body, args, api)
 		elseif e.Aboard then
 			Kit.setButton(el.Pen, "ON THE AIRSHIP", "Slate", true)
 		else
-			Kit.setButton(el.Pen, if nextPlace() then "PLACE IN PEN" else "SWAP INTO PEN", "Sky", false)
+			local room = nextPlace() ~= nil
+			Kit.setButton(el.Pen, if room then "PLACE IN PEN" else "PEN IS FULL", if room then "Sky" else "Slate", not room)
 		end
 		local set, n = mergeSet(e, list)
 		if not PetsConfig.MergeSize(pet.SizeTier or "Normal") then
@@ -806,12 +806,12 @@ function PetsScreen.Build(body, args, api)
 			lock.Position = UDim2.fromScale(0.16, 0.16)
 		end
 		part(t, "New", S.Fresh[e.Uid] == true and pet.Locked ~= true and not t.Slot)
-		-- in the grid: a lime frame and a tick = it stands in the pen; in the pen row: a gold frame = tap it to swap
+		-- in the grid: a lime frame and a tick = it stands in the pen
 		part(t, "Tick", e.Slot ~= nil and not t.Slot)
-		local framed = if t.Slot then S.SwapUid ~= nil else e.Slot ~= nil
+		local framed = e.Slot ~= nil and not t.Slot
 		local plate = part(t, "Plate", framed)
 		if plate then
-			plate.BackgroundColor3 = if t.Slot then C.Gold else PLACED
+			plate.BackgroundColor3 = PLACED
 		end
 		t.Button.Size = if framed then UDim2.fromScale(0.88, 0.88) else UDim2.fromScale(0.92, 0.92)
 		t.Inner.Size = t.Button.Size
@@ -834,14 +834,6 @@ function PetsScreen.Build(body, args, api)
 				S.RefreshGrid()
 			end
 			return
-		end
-		if S.SwapUid then -- Day 17: the pen is full; the tapped pen pet goes back to the bag and the waiting pet takes its space
-			local e, pick = byUid[uid], S.SwapUid
-			S.SwapUid = nil
-			if e and e.Slot and byUid[pick] then
-				Kit.HubAction("SetPedestals", { Uid = pick, Slot = e.Slot })
-				uid = pick
-			end
 		end
 		S.Select(uid, t)
 	end
@@ -1059,7 +1051,7 @@ function PetsScreen.Build(body, args, api)
 			modeText.Text = "Pick pets to delete"
 		else
 			Kit.setButton(placeBest, "Place Best", "Lime", false)
-			modeText.Text = if S.SwapUid then "Tap a pen pet to swap" elseif S.Target then "Pick a pet for your pen" else ""
+			modeText.Text = if S.Target then "Pick a pet for your pen" else ""
 		end
 		-- card
 		local sel = S.Selected and byUid[S.Selected]
@@ -1105,7 +1097,7 @@ function PetsScreen.Build(body, args, api)
 		if S.DeleteMode then
 			return
 		end
-		S.Target, S.SwapUid = k, nil
+		S.Target = k
 		local e = S.Entry(S.Selected)
 		if not e or e.Slot or e.Aboard then
 			e = nil
@@ -1126,7 +1118,6 @@ function PetsScreen.Build(body, args, api)
 
 	function S.SetDeleteMode(on)
 		S.DeleteMode = on
-		S.SwapUid = nil
 		table.clear(S.Marked)
 		if on then
 			S.Selected = nil
@@ -1177,11 +1168,7 @@ function PetsScreen.Build(body, args, api)
 				-- a paw flies to its place, or to the pen counter while a phone's grid is scrolled down
 				local to = if d.Phone and scroll.CanvasPosition.Y > rowH / 2 then pills.Pedestals.Parent else places[k].Well
 				petLife("PreviewReact", S.CardEl and S.CardEl.View, "place", S.CardEl and S.CardEl.Pen, to)
-				Kit.HubAction("SetPedestals", { Uid = e.Uid, Slot = S.Target })
-			else
-				S.SwapUid = e.Uid -- the card keeps showing the waiting pet; the next pen pet tapped swaps with it
-				S.RefreshGrid()
-				show(1, true)
+				Kit.HubAction("SetPedestals", { Uid = e.Uid, Slot = if S.Target == k then k else nil })
 			end
 		elseif what == "Delete" then
 			local def = e.Def
@@ -1282,9 +1269,9 @@ function PetsScreen.Build(body, args, api)
 				end
 			end
 		end
-		-- once after Place Best, again and again where a tap is awaited: the pets to swap with, the place a pet is picked for
+		-- once after Place Best, again and again the place a pet is picked for
 		for k, p in places do
-			local awaited = if S.SwapUid then row[k] ~= nil else S.Target == k
+			local awaited = S.Target == k
 			local u = if awaited then ((now - k * 0.12) % 0.9) / 0.32 else (now - S.HopAt - k * 0.07) / 0.3
 			local y = if u > 0 and u < 1 and not reduced then restY - 0.1 * math.sin(u * math.pi) else restY
 			if y ~= p.Y then

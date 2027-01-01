@@ -94,9 +94,9 @@ function World.Prepare(env: any)
 	r.car = set:Piece("Chariot", { Far = "Team", Scale = 1.25, Shadow = true })
 	r.horses = {}
 	for i, x in { -58, -20, 20, 58 } do
-		local h = { x = x, ph = i * 1.7, body = set:Piece("Horse", { Far = "Team", Shadow = true }), fire = set:Piece("HorseFire", { Far = "Team", Color = Color3.fromRGB(150, 126, 106) }), legs = {} }
+		local h = { x = x, ph = i * 1.7, body = set:Piece("Horse", { Far = "Team", Shadow = true }), fire = set:Piece("HorseFire", { Far = "Team", Scale = 1.01, Color = Color3.fromRGB(150, 126, 106) }), legs = {} }
 		for _, side in { -1, 1 } do
-			table.insert(h.legs, { p = set:Piece("LegFront", { Far = "Team" }), at = V(side * 7, -4, 17), ph = side * 0.4, k = -1 })
+			table.insert(h.legs, { p = set:Piece("LegFront", { Far = "Team" }), at = V(side * 7.25, -4, 17), ph = side * 0.4, k = -1 })
 			table.insert(h.legs, { p = set:Piece("LegHind", { Far = "Team" }), at = V(side * 7, -2, -21), ph = 0.6 + side * 0.4, k = 1 })
 		end
 		r.horses[i] = h
@@ -181,7 +181,7 @@ function World.Film(env: any, short: boolean)
 		Cards = "hero",
 		Faces = true,
 		Bed = "BedForge",
-		Music = { "CueEpic", "burn", 1.15 },
+		Music = { "burn", 1.15 },
 		Shots = {
 			fall = { Cam = { V(-96 * x, 7, 170), V(-46 * x, 24, 236) }, Look = { V(20 * x, 300, -700), V(0, 160, -800) }, Mm = { 22, 20 }, Hand = 0.2, Roll = { 3 * x, 0 } },
 			horses = { Cam = { A + V(6, 1.4, 46), A + V(4, 2, 40) }, Look = { V(4, 44, -420), V(2, 30, -260) }, Mm = { 70, 60 }, Hand = 0.35, Soft = 0.25, Focus = V(0, 30, -400) },
@@ -419,7 +419,7 @@ function World.Step(env: any, film: any, dt: number)
 	end
 	if r.own then
 		set:Put(r.plain, CFrame.new())
-		set:Put(r.core, CFrame.new())
+		set:Put(r.core, CFrame.new(0, -1.05, 0)) -- under the glowing sheet of the seams: its plates came up into that plane and flickered
 		set:Put(r.paving, CFrame.new())
 		set:Put(r.crust, CFrame.new())
 		set:Put(r.seams, CFrame.new())

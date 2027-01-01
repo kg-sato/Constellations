@@ -10,15 +10,18 @@
 -- the three together allowed before (0.063 of the screen; they were 0.078, 0.052 and 0.052).
 -- 2026-12-25 (owner: "Put the friend boost on the bottom left similar to the other games"): the last row is the luck of the friends in
 -- this server (FriendServer) with a green plus; a tap on it opens the invite window. It was a button of the top bar row.
+-- 2027-01-01 (owner: "our money is to be incremented per second but it currently isnt"): the money runs (stepMoney), with enough digits to see it.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local Signal = require(Shared:WaitForChild("Signal"))
 
 local Currency = {}
-Currency.Gained = Signal.new() -- (attributeName, amount) every positive change (Dynamic HUD wakes the chrome)
+Currency.Gained = Signal.new() -- (attributeName, amount) every gain, the pen's together every DRIP_EVERY s (Dynamic HUD wakes the chrome)
+Currency.Grew = Signal.new() -- the money has one digit more (UI/TierMoments shows its world behind it then)
 
 -- layout units (desktop); touch multiplies by Soft (12-08: 0.062 tall read heavy). Day 15: Snipe's numbers are 0.043 of the
 -- screen height and ours measured 0.028 in the side by side, so the desktop rows grow 0.05 -> 0.064
@@ -27,6 +30,7 @@ Currency.Gained = Signal.new() -- (attributeName, amount) every positive change 
 local ROW_H, ROW_W, GAP = 0.063, 0.36, 0.0066
 local PILL_W, TRAIL = 0.059, 0.03 -- TRAIL = from a number to the tag after it, a share of the row's width
 local FLOAT_EVERY = 1.5
+local DRIP_EVERY = 5 -- s: what the pen earned floats up together, as often as it was paid before the money ran
 
 local ROWS = {
 	-- Day 16: Pill = the attribute behind the row's tag, PillText(value) = its text, nil while it is off
@@ -38,6 +42,7 @@ local ROWS = {
 
 local cluster = nil
 local rows = {}
+local money = { Has = 0, At = 0, Shown = nil, Falls = false, Digits = 1, Drawn = 0, Drip = 0, DripAt = 0 } -- Has = the server's last word and when it came
 local luck = nil -- Day 16: { Frame, Icon, Label } of the Luck row
 local friends = nil -- the same of the friend boost, the one row that takes taps
 
@@ -86,8 +91,56 @@ local function floatGain(row)
 	task.delay(1, box.Destroy, box)
 end
 
+-- "$945,231", from a million on three places and the unit, "$2.043M": enough digits to see it run; never more than there is
+local function cash(v)
+	v = math.floor(v)
+	if v < 1e6 then
+		return "$" .. (string.gsub(tostring(v), "(%d)(%d%d%d)$", "%1,%2"))
+	end
+	local unit = 1000 ^ math.floor(math.log10(v) / 3 + 1e-12)
+	local n, letters = string.match(UITheme.fmtShort(unit), "^([%d%.]+)(%a*)$")
+	return string.format("$%.3f", math.floor(v / unit * (tonumber(n) or 1) * 1000 + 1e-6) / 1000) .. (letters or "")
+end
+
+-- The server banks what the pen earned once a second (HubServer's tick); in between the number runs on by the attribute PenPerSec, at most one
+-- second ahead of the server, and it goes back only when he spends
+local function stepMoney(row, dt)
+	local m, now = money, os.clock()
+	if m.Shown == nil then
+		return
+	end
+	local lp = Players.LocalPlayer
+	local pen = if lp:GetAttribute("ActiveState") == "Hub" then tonumber(lp:GetAttribute("PenPerSec")) or 0 else 0
+	local to = m.Has + pen * math.min(now - m.At, 1)
+	local at = m.Shown + (to - m.Shown) * math.min(1, dt * 7)
+	at = if math.abs(to - at) < math.max(0.5, 1e-5 * to) then to else at
+	m.Falls = m.Falls and at > to + 1
+	m.Shown = if m.Falls then at else math.max(at, m.Shown)
+	if now < m.Drawn + 0.12 then
+		return
+	end
+	m.Drawn = now
+	local text = cash(m.Shown)
+	if row.Label.Text ~= text then
+		row.Label.Text = text
+	end
+	local digits = math.floor(math.log10(math.max(1, math.floor(m.Shown))) + 1e-9) + 1
+	if digits > m.Digits then
+		Currency.Grew:Fire()
+	end
+	m.Digits = digits
+	if m.Drip > 0 and now - m.DripAt > DRIP_EVERY then
+		UITheme.pop(row.Icon, 0.78, 0.3)
+		row.Pending += m.Drip
+		Currency.Gained:Fire(row.Def.Attr, m.Drip)
+		m.Drip, m.DripAt = 0, now
+		floatGain(row)
+	end
+end
+
 local function bind(row)
 	local lp = Players.LocalPlayer
+	local runs = row.Def.Attr == "Stardust"
 	local function read()
 		local v = tonumber(lp:GetAttribute(row.Def.Attr)) or 0
 		if v ~= v then
@@ -96,6 +149,11 @@ local function bind(row)
 		-- first value, or the profile is still loading: show it plainly (no "+12K" float on join)
 		if row.Value == nil or lp:GetAttribute("DataLoaded") ~= true then
 			row.Value = v
+			if runs then
+				money.Has, money.Shown, money.Digits = v, v, math.huge -- (the first number is no news)
+				row.Label.Text = cash(v)
+				return
+			end
 			UITheme.animate(row.Label, 0, function() end)
 			row.Label.Text = (row.Def.Prefix or "") .. UITheme.fmtShort(v, true)
 			return
@@ -105,9 +163,18 @@ local function bind(row)
 			return
 		end
 		row.Value = v
-		UITheme.countTo(row.Label, old, v, 0.6, { Prefix = row.Def.Prefix, Format = function(n)
-			return UITheme.fmtShort(n, true) -- always "$2.0M": it jumped between "$2M" and "$2.0M" with every gain
-		end })
+		if runs then
+			local pen = tonumber(lp:GetAttribute("PenPerSec")) or 0
+			money.Has, money.At, money.Falls = v, os.clock(), money.Falls or v < old
+			if v > old and v - old <= 3 * pen + 1 then -- the pen's second (a hitch of the server pays up to three)
+				money.Drip += v - old
+				return
+			end
+		else
+			UITheme.countTo(row.Label, old, v, 0.6, { Prefix = row.Def.Prefix, Format = function(n)
+				return UITheme.fmtShort(n, true) -- always "2.0M": it jumped between "2M" and "2.0M" with every gain
+			end })
+		end
 		if v > old then
 			UITheme.pop(row.Icon, 0.78, 0.3) -- Day 5: the icon bounces with every gain
 			row.Pending += v - old
@@ -122,6 +189,11 @@ local function bind(row)
 	end
 	lp:GetAttributeChangedSignal(row.Def.Attr):Connect(read)
 	read()
+	if runs then
+		RunService.Heartbeat:Connect(function(dt)
+			stepMoney(row, dt)
+		end)
+	end
 	-- Day 16: the row's "x2" tag
 	if not row.Pill then
 		return

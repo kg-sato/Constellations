@@ -1,7 +1,7 @@
 --!strict
 -- WorkshopConfig (Wing Workshop, docs/superpowers/specs/2026-12-19-wing-workshop-design.md): training's Wing Power buys
--- three wing stats of 16 levels each and unlocks cosmetic wing effects. A stat's level cap is the equipped wing tier, so
--- buying a wing tier opens the next level of all three. Money buys the Sky Tree; nothing here pays money, luck or pets.
+-- three wing stats of 16 levels each and unlocks cosmetic wing effects, whatever his wings are (no cap since 2027-01-01). Money buys the
+-- Sky Tree; nothing here pays money, luck or pets.
 
 export type StatValue = { Scale: number?, StaminaPct: number?, SpeedPct: number?, GlideSeconds: number? }
 
@@ -10,13 +10,26 @@ local WingsConfig = require(script.Parent:WaitForChild("WingsConfig")) :: any
 local WorkshopConfig = {}
 
 WorkshopConfig.Stats = { "WingSize", "TopSpeed", "Glide" }
-WorkshopConfig.MaxLevel = 16 -- one a wing tier
+WorkshopConfig.MaxLevel = 16
 -- One level is the next level of all three stats, which stay apart in the save and in the flight. Nobody buys it (2027-01-01): the training
 -- gives it as soon as its Wing Power is there (HubServer levelUp).
 
-function WorkshopConfig.Cap(wingTier: number): number
-	return math.clamp(math.floor(wingTier), 1, WorkshopConfig.MaxLevel)
+-- The wind of his training (owner, 2027-01-01: "newer sections / higher levels of the trainer give better rewards like the treadmill and trainers in
+-- other games"): the one of the best section he has landed in, for nothing and at once. It multiplies all the Wing Power the training pays.
+WorkshopConfig.Winds = {
+	{ Name = "Breeze", Mult = 1 }, { Name = "Gust", Mult = 3 }, { Name = "Updraft", Mult = 10 }, { Name = "Thermal", Mult = 30 },
+	{ Name = "Crosswind", Mult = 100 }, { Name = "Gale", Mult = 300 }, { Name = "Squall", Mult = 1e3 }, { Name = "Jet Stream", Mult = 3e3 },
+	{ Name = "Cyclone", Mult = 1e4 }, { Name = "Tempest", Mult = 3e4 }, { Name = "Monsoon", Mult = 1e5 }, { Name = "Typhoon", Mult = 3e5 },
+	{ Name = "Hurricane", Mult = 1e6 }, { Name = "Solar Wind", Mult = 3e6 }, { Name = "Star Wind", Mult = 1e7 }, { Name = "First Wind", Mult = 3e7 },
+}
+-- his wind and its number; bestZone 0 = he has not landed yet
+function WorkshopConfig.WindOf(bestZone: number): ({ Name: string, Mult: number }, number)
+	local n = math.clamp(math.floor(bestZone), 1, #WorkshopConfig.Winds)
+	return WorkshopConfig.Winds[n], n
 end
+
+-- a landing pays so many seconds of standing in the training, without passes: flying does not train for him (ZonesConfig had it per stud)
+WorkshopConfig.LANDING_SECONDS = 20
 
 -- The same step at every level: +2.5 % wing scale and +1.67 % stamina, +1.67 % top speed (added to SpeedPct), +0.25 s
 -- of glide-out.
@@ -32,15 +45,17 @@ function WorkshopConfig.Value(stat: string, level: number): StatValue
 	return {}
 end
 
--- Wing Power of the next level, all three stats together: TrainMinutes(n) of training with wings n, at three times what standing there
--- pays (a player who flaps some of the time; ShopConfig.TrainCeiling is six). 2027-01-01 (owner: "Make the training requirements to reach each
--- section higher too. I literally skipped the first 2 from just trianing for 2 min"): half a minute for the first, one for the second, 4.75 for the last.
+-- Wing Power of the next level, all three stats together: TrainMinutes(n) of training with wings n and the wind of section n - 1, at three times
+-- what standing there pays (a player who flaps some of the time; ShopConfig.TrainCeiling is six). So every level he trains ahead of his wings and
+-- his wind takes about 4.4 times as long: that keeps the sections in their order, no lock does. 2027-01-01 (owner: "Make the training requirements to reach each
+-- section higher too. I literally skipped the first 2 from just trianing for 2 min"): 0.6 minutes for the first, 1.2 for the second, 2.5 for the third (or
+-- the 16x pass leaps over section 2 and 3), 4.8 for the last.
 function WorkshopConfig.TrainMinutes(level: number): number
-	return math.min(0.5 * level, 0.75 + 0.25 * level)
+	return if level < 3 then 0.6 * level else 2 + 0.175 * level
 end
 function WorkshopConfig.Cost(nextLevel: number): number
 	local n = math.clamp(math.floor(nextLevel), 1, WorkshopConfig.MaxLevel)
-	local raw = WorkshopConfig.TrainMinutes(n) * 60 * 3 * WingsConfig.List[n].WingPowerMult
+	local raw = WorkshopConfig.TrainMinutes(n) * 60 * 3 * WingsConfig.List[n].WingPowerMult * WorkshopConfig.WindOf(n - 1).Mult
 	local round = 10 ^ math.floor(math.log10(raw) - 1)
 	return math.floor(raw / round + 0.5) * round
 end
@@ -81,18 +96,18 @@ function WorkshopConfig.Levels(attr: any): { [string]: number }
 	return out
 end
 
--- all three levels together, each counted to the cap of the equipped tier: what opens the effects and the looks
-function WorkshopConfig.Total(levels: { [string]: number }, wingTier: number): number
-	local cap, total = WorkshopConfig.Cap(wingTier), 0
+-- all three levels together: what opens the effects and the looks
+function WorkshopConfig.Total(levels: { [string]: number }): number
+	local total = 0
 	for _, stat in WorkshopConfig.Stats do
-		total += math.min(levels[stat], cap)
+		total += levels[stat]
 	end
 	return total
 end
 
 -- the look of a pen's Workshop: the last of `stages` (WorldConfig.Train.Stages) whose At the owner's levels reach
-function WorkshopConfig.Stage(levels: { [string]: number }, wingTier: number, stages: { any }): number
-	local total, k = WorkshopConfig.Total(levels, wingTier), 1
+function WorkshopConfig.Stage(levels: { [string]: number }, stages: { any }): number
+	local total, k = WorkshopConfig.Total(levels), 1
 	for i, st in stages do
 		if total >= st.At then
 			k = i

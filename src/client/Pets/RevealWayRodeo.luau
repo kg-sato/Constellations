@@ -287,7 +287,6 @@ return function(K: any): any
 
 	function W.Open(): number
 		sfx(0, "BedStorm", 0.7)
-		sfx(0, "CueGift", 0.9, 1, { Land = 5.2, FadeIn = 0.6 }) -- its tune begins as he lands on it
 		cue(0.42, { Do = function() -- the first hops are only heard
 			env.Veil(0)
 		end })

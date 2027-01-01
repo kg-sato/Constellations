@@ -6,9 +6,12 @@
 --                                     push carries him (so at high speed), the more they count against it
 --   a storm cloud dead ahead          round it, on the side nearest to where he is going
 -- That help (Step) comes never without a hand on the stick, never for what the hand leads away from, never the other way than it points.
--- 2026-12-26 (owner: "as you increase in upgrades, it slowly because autonomous"): once he lets go of the stick the wings fly by
--- themselves (Fly), round every storm cloud. Auto says how much of the rest they do: from nothing (0, they go back to the middle) to all
--- of it (1, every ring and the pickups beside them). Steer puts the hand, its help and the wings together: a hand wins at once.
+-- Once he lets go of the stick the wings hold a calm line (Fly): softly back to the middle and round every storm cloud. Better wings drift a little aside for
+-- rings that are nearly on that line, more with every pair from the sixth on (Auto; owner, 2026-12-26: "as you increase in upgrades, it slowly because
+-- autonomous"), but always well under what a child's hand has (2027-01-01: the rings are the run's luck, "encourage players trying to do well and go
+-- through the hoops"): about 30 of 100 rings with the first five pairs, 50 with the last. For the same reason the rings of fast wings swing in all the
+-- way only for a hand (Pull). Only the pilot of the Auto-Launch pass and the films take everything.
+-- Steer puts the hand, its help and the calm line together: a hand wins at once.
 -- No Roblox types in here: `python tools/luau_gate.py flight_aim` flies it without Studio.
 local FlightAim = {}
 
@@ -21,11 +24,11 @@ local SOON, LAST = 0.35, 0.25 -- a stick that has him at an item in SOON s goes 
 local HAND = 0.25 -- what the hand counts against an item that a full stick moves by its own touch
 local ROOM = 4 -- studs beside a storm cloud that he passes it with
 local EDGE_X, EDGE_Y = 84, 33 -- and he stays clear of the push-back at the corridor's edge
-local PAIRS, LEVELS = 16, 48 -- of wings, and of training (three upgrades)
 local CALM, FORESEE = 0.4, 1.3 -- Fly: seconds of his drift it counts in, and that it sees a storm cloud ahead
-local LOOK = { 1, 1.8 } -- seconds ahead that it goes for a ring, at Auto 0 and at 1
-local ROW = 8 -- rings and pickups: of each such row the wings go for the first few
-local WAIT, SOFT = { 0.4, 0.15 }, 0.4 -- seconds without a hand until the wings take over, at Auto 0 and at 1, and how long that takes
+local LOOK = { 1, 1.8 } -- seconds ahead that it goes for a ring: one his hand had him at, and the pilot
+local WAIT, SOFT = 0.4, 0.4 -- seconds without a hand until the wings take over, and how long that takes
+local DRIFT = 14 -- studs that the last pair leaves the middle for a ring
+local CALM_PULL = 0.7 -- the share of a fast ring's swing that is left without a hand
 local KEPT = 1.2 -- seconds after the hand in which a ring it has lined him up with is theirs too
 local BEND = 12 -- 1/s: how fast the help comes and goes
 
@@ -34,11 +37,12 @@ export type Aim = {
 	Item: number, Cloud: number, -- the first of each that may still be ahead
 	S: number, Ox: number, Oy: number, Vx: number, Vy: number, Speed: number, SteerX: number, SteerY: number, -- this frame; studs/s of a full stick
 	HandX: number, HandY: number, BendX: number, BendY: number, Free: number, -- its own; Free = seconds without a hand
+	Auto: number, -- FlightAim.Auto of his wings
 }
 
 function FlightAim.New(items: { any }, clouds: { any }, taken: { [string]: boolean }, reach: (any) -> number, costs: (any) -> boolean): Aim
 	return { Items = items, Clouds = clouds, Taken = taken, Reach = reach, Costs = costs, Item = 1, Cloud = 1,
-		S = 0, Ox = 0, Oy = 0, Vx = 0, Vy = 0, Speed = 1, SteerX = 1, SteerY = 1, HandX = 0, HandY = 0, BendX = 0, BendY = 0, Free = 2 }
+		S = 0, Ox = 0, Oy = 0, Vx = 0, Vy = 0, Speed = 1, SteerX = 1, SteerY = 1, HandX = 0, HandY = 0, BendX = 0, BendY = 0, Free = 2, Auto = 0 }
 end
 
 -- seconds of his speed that still carry him within t, and seconds of the stick's speed that holding it for t gives him
@@ -85,25 +89,23 @@ local function round(a: Aim, ux: number, uy: number, x0: number, x1: number, y0:
 	return ux, uy
 end
 
--- how much the wings do by themselves, 0 .. 1: half of it comes with the wings and half with the training (levels = all three upgrades
--- together), and every pair and every level is the same step
-function FlightAim.Auto(wingTier: number, levels: number): number
-	return (math.clamp((wingTier - 1) / (PAIRS - 1), 0, 1) + math.clamp(levels / LEVELS, 0, 1)) / 2
+-- how much wings nobody steers do by themselves, 0 .. 1: nothing with the first five pairs, the same step more with each one after them
+function FlightAim.Auto(wingTier: number): number
+	return math.clamp((wingTier - 5) / 11, 0, 1)
 end
 
--- whether the wings go for thing j by themselves: for the first few of every ROW, a longer stretch the more they do. At first a little
--- more than `auto` says, so that the first upgrades are felt, then a little less: fast wings have most rings on their way anyhow
-local function wants(j: number, auto: number): boolean
-	local n, row = ROW * auto * (1 + 3 * (1 - auto) * (0.33 - auto)), (j - 1) // ROW
-	return (j - 1) % ROW < math.floor((row + 1) * n + 0.5) - math.floor(row * n + 0.5)
+-- how much of their way the rings swing in to him (SpawnPlan.Swing): all of it while a hand flies him, and for as long after it as a ring is still its
+-- ring; then only CALM_PULL
+function FlightAim.Pull(a: Aim): number
+	return 1 - (1 - CALM_PULL) * math.clamp((a.Free - KEPT) / SOFT, 0, 1)
 end
 
--- the stick nobody holds: to the next ring or pickup of the wings' share and to what the hand has just lined him up with, else softly
--- back to the middle; and round the storm clouds
-function FlightAim.Fly(a: Aim, auto: number): (number, number)
+-- the stick nobody holds: to what the hand has just lined him up with and a little aside for the rings nearly on the calm line (a.Auto), else softly
+-- back to the middle; and round the storm clouds. pilot = the Auto-Launch pass or a film flies: to every ring and the pickups beside them
+function FlightAim.Fly(a: Aim, pilot: boolean): (number, number)
 	local hx = math.clamp(-(a.Ox + a.Vx * CALM) / 60, -0.4, 0.4)
 	local hy = math.clamp(-(a.Oy + a.Vy * CALM) / 40, -0.4, 0.4)
-	local look, s, best = LOOK[1] + (LOOK[2] - LOOK[1]) * auto, math.huge, math.huge
+	local look, s, best = LOOK[if pilot then 2 else 1], math.huge, math.huge
 	for j = a.Item, #a.Items do
 		local it = a.Items[j]
 		local t = (it.S - a.S) / a.Speed
@@ -115,8 +117,17 @@ function FlightAim.Fly(a: Aim, auto: number): (number, number)
 			local nx, ny = (it.Ox - a.Ox - a.Vx * d) / sx, (it.Oy - a.Oy - a.Vy * d) / sy -- the stick that has him there just in time
 			local missX, missY, far = math.max(0, math.abs(nx) - 1) * sx, math.max(0, math.abs(ny) - 1) * sy, math.max(math.abs(nx), math.abs(ny))
 			if far < best and missX * missX + missY * missY < 0.5 * touch * touch -- of two side by side the nearer
-				and (wants(j, auto) or a.Free < KEPT and (nx * sx) ^ 2 + (ny * sy) ^ 2 < touch * touch) then
+				and (pilot or a.Free < KEPT and (nx * sx) ^ 2 + (ny * sy) ^ 2 < touch * touch) then
 				hx, hy, s, best = math.clamp(nx, -1, 1), math.clamp(ny, -1, 1), it.S, far
+			elseif a.Auto > 0 and best == math.huge and it.Kind == "Ring" then -- no farther aside than it must to touch it, or not at all
+				local off = math.sqrt(it.Ox ^ 2 + it.Oy ^ 2)
+				local aside = math.max(0, off - 0.9 * touch)
+				if aside <= DRIFT * a.Auto then
+					local k = aside / math.max(off, 1)
+					hx = math.clamp((it.Ox * k - a.Ox - a.Vx * d) / sx, -1, 1)
+					hy = math.clamp((it.Oy * k - a.Oy - a.Vy * d) / sy, -1, 1)
+					s, best = it.S, far
+				end
 			end
 		end
 	end
@@ -167,10 +178,10 @@ function FlightAim.Step(a: Aim, hx: number, hy: number, dt: number): (number, nu
 end
 
 -- what is flown: the hand's stick (k = the setting Steering, already in hx and hy) with its help, if the setting Aim Assist is on, and
--- the wings' own as soon as nobody holds it. a.SteerX, a.SteerY = without k
-function FlightAim.Steer(a: Aim, hx: number, hy: number, k: number, help: boolean, auto: number, dt: number): (number, number)
+-- the calm line as soon as nobody holds it. a.SteerX, a.SteerY = without k
+function FlightAim.Steer(a: Aim, hx: number, hy: number, k: number, help: boolean, dt: number): (number, number)
 	a.Free = if math.max(math.abs(hx), math.abs(hy)) >= REST * k then 0 else a.Free + dt
-	local own = math.clamp((a.Free - WAIT[1] - (WAIT[2] - WAIT[1]) * auto) / SOFT, 0, 1)
+	local own = math.clamp((a.Free - WAIT) / SOFT, 0, 1)
 	if help and own < 1 then
 		local sx, sy = a.SteerX, a.SteerY
 		a.SteerX, a.SteerY = sx * k, sy * k
@@ -178,7 +189,7 @@ function FlightAim.Steer(a: Aim, hx: number, hy: number, k: number, help: boolea
 		hx, hy, a.SteerX, a.SteerY = hx * k, hy * k, sx, sy
 	end
 	if own > 0 then
-		local x, y = FlightAim.Fly(a, auto)
+		local x, y = FlightAim.Fly(a, false)
 		hx, hy = hx + (x - hx) * own, hy + (y - hy) * own
 	end
 	return hx, hy

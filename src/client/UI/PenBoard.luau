@@ -65,16 +65,12 @@ local function draw(plot, b)
 		b.Price.Label.Text = price
 	end
 	b.Gui.Enabled = (tonumber(plot:GetAttribute("OwnerUserId")) or 0) ~= 0
-	if own then
-		b.Prompt.ActionText, b.Prompt.ObjectText = "BUY " .. price, b.Title.Text
-		b.Prompt.MaxActivationDistance = if cost then WorldConfig.PenSign.Reach else 0.01 -- at the top it asks nobody
-	end
 end
 
 local function make(plot, side)
-	local sign, foot = plot:FindFirstChild("PenSign"), plot:FindFirstChild("PenSignPrompt")
-	local board, prompt = sign and sign:FindFirstChild(side), foot and foot:FindFirstChild("Prompt")
-	if not (board and prompt) then
+	local sign = plot:FindFirstChild("PenSign")
+	local board = sign and sign:FindFirstChild(side)
+	if not board then
 		return nil
 	end
 	local gui = Instance.new("SurfaceGui") -- here and not on the board: a button in the world is pressed only from the PlayerGui
@@ -102,7 +98,7 @@ local function make(plot, side)
 	value.TextColor3 = Color3.fromRGB(125, 255, 60)
 	local price = UITheme.candyButton(face, { Name = "Price", Kind = "Lime", TSR = true, Size = UDim2.fromScale(0.56, 0.25), Position = UDim2.fromScale(0.5, 0.75), OnActivated = press })
 	gui.Parent = lp:WaitForChild("PlayerGui")
-	local b = { Gui = gui, Face = face, Title = title, Value = value, Price = price, Prompt = prompt }
+	local b = { Gui = gui, Face = face, Title = title, Value = value, Price = price }
 	plot:GetAttributeChangedSignal("PenLevel"):Connect(function()
 		draw(plot, b)
 	end)

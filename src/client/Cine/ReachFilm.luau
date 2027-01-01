@@ -42,6 +42,21 @@ local function dress(n)
 	Sets.Look({ Sky = n, Light = light(n, THIN), Haze = ZonesConfig.Get(n).Colors.Fog }, 0)
 end
 
+-- the storm clouds of the road before its gate go while the film runs: one of them stood in the lens's way (section 4, 2027-01-01)
+local function storms(zone, shown)
+	local road = workspace:FindFirstChild("SkyCorridor")
+	local all, gate = road and road:FindFirstChild("StormClouds"), CorridorMath.worldPos(zone.StartS, 0, 0)
+	for _, m in if all then all:GetChildren() else {} do
+		if m:IsA("Model") and (m:GetPivot().Position - gate).Magnitude < 260 then
+			for _, d in m:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.LocalTransparencyModifier = if shown then 0 else 1
+				end
+			end
+		end
+	end
+end
+
 function ReachFilm.Load(zone)
 	if ZonesConfig.Get(zone) then
 		FXKit.load(Sets.Pictures(zone))
@@ -91,6 +106,7 @@ function ReachFilm.Play(o)
 	end
 
 	dress(o.Zone)
+	storms(zone, false)
 	local title = CineUI.ZoneTitle({ Name = zone.ShortName, Say = "You can reach it now!", Paint = land.Paint or zone.Colors.Accent, From = Vector2.new(1.2 * side, 0), In = NAME, Out = OFF })
 	local sparks = FlightFilm.Fx("Reach", FXKit.layers(land.Fx()))
 	sparks.part.Size = Vector3.new(20, 1, 20)
@@ -128,6 +144,7 @@ function ReachFilm.Play(o)
 			title.Destroy()
 			sparks.part:Destroy()
 			Sets.HubLook()
+			storms(zone, true)
 			D.Rim(0)
 			D.Face("calm")
 			if o.Done then
@@ -139,6 +156,7 @@ function ReachFilm.Play(o)
 		title.Destroy()
 		sparks.part:Destroy()
 		Sets.HubLook()
+		storms(zone, true)
 	end
 	return film
 end

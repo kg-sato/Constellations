@@ -520,7 +520,7 @@ function EventWays.Solar(c)
 			p.Name, p.Color, p.Material, p.Transparency, p.LocalTransparencyModifier = "Burnt", if layer == 1 then (if him[big[i]] then RGB(24, 16, 16) else RGB(38, 25, 22)) else COAL, if layer == 1 then Enum.Material.SmoothPlastic else Enum.Material.Neon, 1, 0
 			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 			p.Parent = k.Set
-			table.insert(burnt, { P = p, Of = big[i], Mesh = if mesh and mesh.MeshType == Enum.MeshType.FileMesh then mesh else nil, Was = mesh and mesh.Scale, Wide = (if layer == 1 then 0 else 0.24) + (if him[big[i]] then 0.26 else 0), Up = if layer == 2 then 0.13 + 0.0006 * i else 0.18 + 0.001 * i, Rim = layer == 2 }) -- (his clothes make him a little wider than his bones)
+			table.insert(burnt, { P = p, Of = big[i], Mesh = if mesh and mesh.MeshType == Enum.MeshType.FileMesh then mesh else nil, Was = mesh and mesh.Scale, Wide = (if layer == 1 then 0 else 0.24) + (if him[big[i]] then 0.26 else 0), Up = if layer == 2 then 0.06 + 0.011 * (i % 11) else 0.19 + 0.011 * (i % 11), Rim = layer == 2 }) -- (his clothes make him a little wider than his bones)
 		end
 	end
 	local singed = {
@@ -629,7 +629,6 @@ function EventWays.Solar(c)
 	FlightFilm.GroundRing("StormDust", 3, true)
 	local back = k.light(SUN)
 
-	k.sound(0.02, "CueEpic", { Land = K, FadeIn = 0.4 })
 	k.go(0.05, function() FlightFilm.Light(HOT[1], 0.6) end)
 	k.sound(0.05, "EmbersLoop", { For = THIN, FadeIn = 0.2, FadeOut = 0.4, Volume = 0.5 })
 	local steps = {}
@@ -1058,7 +1057,6 @@ function EventWays.Storm(c)
 	FlightFilm.GroundRing("StormDust", 3, true)
 	FlightFilm.Fx("StormPuff", FXKit.layers(FlightFilm.Drum(T.smoke or T.dust, 5, NumberRange.new(5, 11), { 0.8, 1.9, 2.8 }, NumberRange.new(0.4, 0.7), FXKit.cs(RGB(186, 190, 220)), { book = if T.smoke then "once" else nil, light = 0, influence = 0.8, alpha = FXKit.fade(0.45, 0.05, 0.3) })))
 
-	k.sound(0.02, "CueThunder", { Land = K, FadeIn = 0.4 })
 	k.go(0.2, function() FlightFilm.Light(DUSK, 0.8) end)
 	for i, t in { 0.2, 0.36, 0.52 } do
 		k.sound(t, "CloudCrackle", { Volume = 0.5 + 0.1 * i, Pitch = 1 + 0.16 * i })
@@ -1383,7 +1381,6 @@ function EventWays.Eclipse(c)
 	end
 	local candle, rim, rim2 = k.light(RGB(255, 184, 96)), k.light(RGB(255, 178, 112)), k.light(RGB(255, 196, 150))
 
-	k.sound(0.02, "CueWonder", { Land = K, FadeIn = 0.4 })
 	k.go(0.1, function() FlightFilm.Light(GONE, 0.9) end)
 	k.sound(0.1, "GlideShimmer", { Volume = 0.5 })
 	k.sound(1.2, "Heartbeat", { Volume = 0.7 })

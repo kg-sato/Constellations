@@ -230,7 +230,7 @@ function World.Film(env: any, short: boolean)
 		Cards = if short then "hero" else "roar",
 		Faces = true,
 		Bed = "BedVoid",
-		Music = { "CueMythic", "slam", 1.2 },
+		Music = { "slam", 1.2 },
 		Shots = {
 			tick = { Cam = { A + V(5.4, 3.4, 10), A + V(4.4, 4.2, 9) }, Look = { A + V(1.4, 2.8, 1.2), A + V(1.2, 3.9, 1) }, Mm = { 34, 44 }, Soft = 0.4, Focus = A + V(1.6, 3, 2), Hand = 0.08 },
 			reverse = { Cam = if x > 0 then { V(-26, 6, 84), V(-62, 24, 176) } else { V(10, 5, 66), V(-36, 24, 180) }, Look = { V(0, 14, -20), V(0, 40, -90) }, Mm = { 28, 21 }, Ease = "In", Hand = 0.3 },

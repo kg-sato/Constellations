@@ -244,7 +244,7 @@ function World.Film(env: any, short: boolean)
 		Cards = if short then "hero" else "roar",
 		Faces = true,
 		Bed = "BedVoid",
-		Music = { "CueFusion", "diamond", 1.45 },
+		Music = { "diamond", 1.45 },
 		Shots = {
 			dive = { Cam = { V(6, 84, 26), V(8, 78, 26), V(10, 46, 30), C + V(9, 0.6, 25) }, Look = { V(-2, 300, -14), V(0, 250, -8), V(0, 20, -4), C }, Mm = { 18, 28 }, Ease = "InOut", Roll = { -16, 0 } },
 			split = { Cam = { A + V(-5, 1.3, 20), A + V(9, 15, 28) }, Look = { C + V(-2, 5, 0), C + V(-2, -3, 2) }, Mm = 21, Ease = "In", Hand = 0.2 },

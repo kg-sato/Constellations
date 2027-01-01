@@ -120,7 +120,7 @@ local function build(w)
 	w.Prop("OlympusCarpetEnd", CF(0, 0, -15.6))
 	w.Prop("OlympusCarpetEnd", CF(0, 0, 67.8) * ANG(0, PI, 0))
 	w.Sea(-29, 5, Color3.new(1, 1, 1), 1)
-	w.Prop("OlympusPlinth", CF(0, 3, -44), 1.5)
+	w.Prop("OlympusPlinth", CF(0, 2.9, -44), 1.5)
 	S.king = king(w, GREAT, KING, "King", "", 0.7)
 	for s = -1, 1, 2 do
 		local turn = ANG(0, if s < 0 then 0 else PI, 0)
@@ -148,7 +148,7 @@ local function build(w)
 			w.Flow({ From = V(q[1] * s, q[2], q[3]), To = V(q[4] * s, q[5], q[6]), W0 = 9, W1 = 24, Speed = 0.04, Tile = 120, Alpha = 0.76, Fade = 1, Tex = TX.godray }).Color = ColorSequence.new(rgb(255, 224, 164))
 		end
 		for _, q in ROWS do
-			local at = CF(25 * s, 5, q[1]) * ANG(0, PI / 2 * s, 0)
+			local at = CF(25 * s, 4.9, q[1]) * ANG(0, PI / 2 * s, 0)
 			w.Prop("OlympusPlinth", at)
 			local g = king(w, ROW, at, "", q[2])
 			pose(w, g, 0, 0, 0, at * CF(0, 29.5, -9.5) * ANG(PI, 0, 0))
@@ -176,7 +176,7 @@ end
 return WingStage.New({
 	Slot = "Olympus", Tier = 11, Build = build,
 	Light = AIR.Light, Haze = AIR.Haze, Grade = AIR.Grade, Cloud = rgb(255, 240, 216),
-	Bed = "BedOlympus", Cue = "CueOlympus", Dust = false,
+	Bed = "BedOlympus", Dust = false,
 	Sound = { land = false, grab = "SwordTouch", answer = "StoneTurn" },
 	Arrive = function(u)
 		return CF(V(0, 0.3, 88):Lerp(V(0, 0.3, 58), u))

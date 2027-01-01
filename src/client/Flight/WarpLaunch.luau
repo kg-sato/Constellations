@@ -6,7 +6,8 @@
 -- takeoff film, 6.7 s of clouds here and 4.7 s more of them in Guard came one behind the other). Now it is a dash "like the flash where you speed
 -- through the earlier sections": he streaks through the real sections, each in the same part of LuckMath.WARP_SECONDS, whether it is 2 or 14. What
 -- the map cannot load that fast is not missed: a tunnel of light rides with him, in the colours of the section he is in, which come from ahead; the
--- world takes on each section's light, and every gate booms by. The goal is fetched from the moment he can start (Systems/SectionAhead); if it is not
+-- world takes on each section's light, and at every gate its picture in the row at the top bursts into light (DynamicHUDController's dash: the distance
+-- races up there in the stamina bar's place; the dash costs no stamina). The goal is fetched from the moment he can start (Systems/SectionAhead); if it is not
 -- whole yet, the last part of the dash takes longer, by LuckMath.WARP_WAIT seconds at the very most. He never stops, and nothing covers the screen.
 --   bars     long blocks of light that race past at his sides
 --   walls    a tube of Beams round them, streaks of blocks (vfx_dash_strip); thicker where the section itself is not here
@@ -35,7 +36,7 @@ local SECONDS, MORE = LuckMath.WARP_SECONDS, LuckMath.WARP_WAIT
 local LATE = 0.7 -- the share of the dash after which it slows down for a goal that is not whole yet
 local OPENS, CLEARS = 0.3, 0.5 -- seconds the tunnel takes to close round him, and to open
 local LIGHT = 0.34 -- seconds between two lights of the world: with 14 sections not each has its own, or it would flicker
-local BOOM = 0.15 -- and between two booms
+local BOOM = 0.08 -- and between two ticks
 
 ------------------------------------------------------------------------------------------------ the tunnel
 
@@ -320,7 +321,7 @@ function WarpLaunch.Step(State: any, r: any, s: number, dt: number): (number, bo
 		W.Zone = z
 		if now - W.Boomed > BOOM then
 			W.Boomed = now
-			State.PlaySfx("GateShatter", { Volume = 0.5, Pitch = 0.75 + 0.04 * z })
+			State.PlaySfx("TimingTick", { Volume = 0.6, Pitch = 0.9 + 0.05 * z }) -- as its picture bursts into light (DynamicHUDController), each higher than the last
 			State.Signals.CameraShake:Fire(0.5, 0.25)
 		end
 		if now - W.Lit > LIGHT or z == W.To then

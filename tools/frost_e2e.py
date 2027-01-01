@@ -1,20 +1,31 @@
 """Coordinator only (one Play, about five minutes; starts and stops it). A whole visit of Boreas (docs/FROSTFALL.md) on a returning
-player's save, the way a player meets it: the window while he is away, his arrival with its film, the free gift, every reward
-(Freeze a Pet and the Olympus Potion with REAL clicks in the window), a flight that pays Snowflakes, the golden cloud picked with a REAL click,
-the landing's Snowflakes, and his farewell.
-    python tools/studio_lock.py main -- python tools/frost_e2e.py [phone_20x9]
+player's save, the way a player meets it: the window while he is away, his arrival with its film, the free gift, frosty pets traded in and every
+reward (the trade, Freeze a Pet and the Olympus Potion with REAL clicks in the window), a flight, the golden cloud picked with a REAL click,
+and his farewell.
+    python tools/studio_lock.py main -- python tools/frost_e2e.py [phone_20x9] [window]
+window = only the window and the Shop's potion (a minute and a half): a trade, one thing bought, the potion's receipt and its film, and the purchase
+window that a tap on its card opens. While its product has no number that of 2x Luck is put in its place, in the running game alone.
 Pictures and the report go to qa/frost_e2e/. Every check prints PASS / FAIL with its evidence."""
 import json, os, pathlib, re, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+WINDOW = "window" in sys.argv
+sys.argv = [x for x in sys.argv if x != "window"]  # the tools imported below read their own words from it
 import pick_probe, studio, studio_win, ui_sweep  # noqa: E402
 import workshop_e2e as W  # noqa: E402
 
 DEVICE = next((d for d in ui_sweep.DEVICES if d[0] in sys.argv[1:]), None)
 OUT = studio.ROOT / "qa" / "frost_e2e"
+sys.argv = [sys.argv[0], str(OUT)]  # cine_clip reads its folder from it
+import cine_clip as C  # noqa: E402  real clicks that land where they are aimed, beside a phone's notch too
 SAVE = {"WingPower": 4200, "WingTier": 3, "EquippedWingTier": 3, "Stardust": 88000, "TotalFlights": 12, "Landings": 30, "TutorialDone": True, "IntroDone": True,
         "FtueStep": 6, "BestZone": 3, "ClaimedMilestones": {str(z): True for z in range(1, 13)},
         "OwnedPets": {f"u{i}": {"SpeciesId": s, "Rarity": r, "SizeTier": "Normal", "SizeMult": 1, "MutMod": "None", "Level": 1, "AcquiredUnix": 1, "Locked": False}
                       for i, (s, r) in enumerate((("SkyChick", "Common"), ("WindBunny", "Uncommon"), ("CloudPuppy", "Rare"), ("GoldenRobin", "Epic"), ("BalloonPiglet", "Legendary")))}}
+COLD = {f"f{i}": {"SpeciesId": s, "Rarity": r, "SizeTier": z, "SizeMult": 1, "MutMod": m, "Level": 1, "AcquiredUnix": 1, "Locked": i == 7}
+        for i, (s, r, z, m) in enumerate((("SkyChick", "Common", "Normal", "Flurry"), ("WindBunny", "Uncommon", "Normal", "Flurry"), ("CloudPuppy", "Rare", "Big", "Blizzard"), ("GoldenRobin", "Epic", "Gargantuan", "Flurry"),
+                                          ("BalloonPiglet", "Legendary", "Normal", "Borealis"), ("SkyChick", "Common", "Huge", "Blizzard"), ("WindBunny", "Uncommon", "Normal", "Flurry"), ("CloudPuppy", "Rare", "Normal", "Flurry")))}
+SAVE["OwnedPets"].update(COLD)  # f7 is a favourite: not for trade
+SAVE["PlotSlots"] = [{"PetUid": f"u{i}", "PendingStardust": 0} for i in (4, 3, 2, 1)]  # the pen is full of others
 RARE = ("Mythic", "Sacred", "Divine", "Celestial", "Eternal", "Cosmic", "Supreme", "Secret", "Ascended", "Primordial")
 AWAY = 50  # seconds until he comes, counted from the loaded profile
 LP, check, grab = W.LP, W.check, W.grab
@@ -24,7 +35,7 @@ LISTEN = LP + """
 local function put(k, v) p:SetAttribute(k, v) end
 RS.Remotes.WorldEventUpdate.OnClientEvent:Connect(function(m) put('QAEvent', tostring(m.activeEvent)) put('QAEnds', m.endsAtUnix) end)
 RS.Remotes.HubActionResult.OnClientEvent:Connect(function(a, ok, info)
-	if a == 'FrostBuy' or a == 'FrostGift' or a == 'FrostTrail' then
+	if a == 'FrostBuy' or a == 'FrostGift' or a == 'FrostTrail' or a == 'FrostTrade' then
 		put('QAFrost', a .. ' ' .. tostring(ok) .. ' ' .. Http:JSONEncode(info or {}))
 		put('QAFrostN', (p:GetAttribute('QAFrostN') or 0) + 1)
 	end
@@ -98,7 +109,7 @@ def press(words):
     at = client(FIND.replace(LP, "").replace("__WORDS__", words))
     m = re.search(r"AT (\d+) (\d+) (.+)", at)
     if m:
-        studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [{"action": "mouseButtonClick", "mouse_button": "left", "instance_path": "game." + m[3]}]})
+        C.tap(int(m[1]), int(m[2]))
     return at
 
 
@@ -110,6 +121,34 @@ def screen(name):
 def scroll(card):
     client(SCROLL.replace("__CARD__", card))
     time.sleep(0.5)
+
+
+def page(name):
+    """a tab of the window, clicked"""
+    at = press(f".tab_{name}holder.")
+    time.sleep(1.2)
+    lit = client("local t = {} for _, k in { 'Trade', 'Rewards' } do local f = p.PlayerGui.Screens:FindFirstChild('Body', true):FindFirstChild(k) if f and f.Visible then table.insert(t, k) end end return 'PAGE ' .. table.concat(t, ' ')")
+    check(f"a click on the tab opens the page {name}", lit.lower().endswith(name), f"{at[-70:]} | {lit}")
+
+
+def trade(chosen):
+    """taps these pets and the button, with real clicks; checks what he gets against the game's own rule"""
+    want = client("local T, P = require(RS.Shared.FrostTrade), nil local f, m = 0, 0 for _, v in {" + ",".join(W.lua({k: COLD[c][k] for k in ("SpeciesId", "SizeTier", "MutMod")}) for c in chosen)
+                  + "} do local a, b = T.Worth(v, 1, 1) f += a m += b end return f .. ' ' .. m").split()
+    for c in chosen:
+        press(f".{c}.tile")
+        time.sleep(0.4)
+    shot("t_chosen")
+    had, cash, pets, n = float(attr("QASnow")), float(attr("Stardust")), int(float(attr("PetCount"))), attr("QAFrostN")
+    at = press(".tradeholder.")
+    wait(f"tostring(p:GetAttribute('QAFrostN')) ~= '{n}'", 5)
+    a = attr("QAFrost")
+    time.sleep(0.35)
+    shot("t_traded")
+    time.sleep(0.8)
+    got = float(attr("QASnow")) - had, float(attr("Stardust")) - cash, pets - int(float(attr("PetCount")))
+    check(f"{len(chosen)} frosty pets traded with real clicks: the Snowflakes and the money on their cards", "FrostTrade true" in a and got[0] == float(want[0]) and got[1] >= float(want[1]) and got[2] == len(chosen),
+          f"{at[-60:]} | {a} | {got} for {want}")  # (the pen's own money comes on top)
 
 
 def answer(action, payload):
@@ -126,6 +165,55 @@ def shift(seconds):
                   "workspace:SetAttribute('FrostShift', (tonumber(workspace:GetAttribute('FrostShift')) or 0) + move) return 'moved ' .. move")
 
 
+def window():
+    server("game:GetService('ServerStorage'):SetAttribute('TestFrost', 620) return 1")
+    time.sleep(1)
+    screen("Frost")
+    shot("w_trade")
+    press(".allholder.")
+    time.sleep(0.5)
+    shot("w_all")
+    said = client("local t = {} for _, l in p.PlayerGui.Screens:GetDescendants() do if l:IsA('TextButton') and l.Parent.Name == 'TradeHolder' then table.insert(t, l.Label.Text) end end return table.concat(t)")
+    check("choose all takes the seven that may go, not the favourite", "TRADE 7 PETS" in said.upper(), said)
+    press(".allholder.")
+    time.sleep(0.4)
+    trade(["f2", "f3", "f4"])  # in sight on a phone, too
+    page("rewards")
+    shot("w_rewards")
+    for card in ("Olympus", "SaveAll", "Luck"):
+        scroll(card)
+        shot(f"w_rewards_{card}")
+    had, n = float(attr("QASnow")), attr("QAFrostN")
+    press(".luck.")
+    wait(f"tostring(p:GetAttribute('QAFrostN')) ~= '{n}'", 5)
+    check("2x Luck bought with a real click", '"Id":"Luck"' in attr("QAFrost") and had - float(attr("QASnow")) == 150, attr("QAFrost")[:120])
+    time.sleep(1.5)
+    screen("")
+    W.idle()
+    # the potion's receipt in the Shop, and its film
+    screen("Shop")
+    client("local l = p.PlayerGui.Screens:FindFirstChild('List', true) local c = l:FindFirstChild('OlympusPotion', true) l.CanvasPosition += Vector2.new(0, c.AbsolutePosition.Y - l.AbsolutePosition.Y - 0.3 * l.AbsoluteSize.Y) return 1")
+    time.sleep(0.8)
+    shot("w_shop")
+    server("game:GetService('ServerStorage'):SetAttribute('TestReceipt', 'OlympusPotion:e2e_1') return 1")
+    time.sleep(3.5)
+    shot("w_potion_film")
+    film = attr("CineState") + " " + client("return tostring(p.PlayerGui.Screens:FindFirstChild('Window', true) == nil)")
+    check("its receipt: one potion waits, the Shop closes", attr("GodLuck") == "1" and "true" in film, f"GodLuck {attr('GodLuck')}, {film}, " + server("return tostring(game:GetService('ServerStorage'):GetAttribute('TestReceiptResult'))"))
+    W.idle()
+    shot("w_golden")
+    screen("")
+    screen("Shop")
+    client("local l = p.PlayerGui.Screens:FindFirstChild('List', true) local c = l:FindFirstChild('OlympusPotion', true) l.CanvasPosition += Vector2.new(0, c.AbsolutePosition.Y - l.AbsolutePosition.Y - 0.3 * l.AbsoluteSize.Y) "
+           "RS.Remotes.HubActionResult.OnClientEvent:Connect(function(a, ok, i) if a == 'PromptPurchase' then p:SetAttribute('QASold', tostring(ok) .. ' ' .. tostring(i and (i.Key or i.reason))) end end) return 1")
+    time.sleep(0.8)
+    at = press(".olympuspotion.hit")
+    wait("p:GetAttribute('QASold') ~= nil", 6)
+    time.sleep(2)
+    shot("w_purchase")
+    check("a tap on the Shop's card opens Roblox's purchase window", attr("QASold") == "true OlympusPotion", f"{at[-60:]} | {attr('QASold')}")
+
+
 def play():
     for _ in range(60):
         if "LOADED" in studio.run(LP + "local t0 = os.clock() while p:GetAttribute('DataLoaded') ~= true and os.clock() - t0 < 60 do task.wait(0.1) end return 'LOADED'", "Client"):
@@ -139,17 +227,24 @@ def play():
     studio_win.run("wake")
     client(LISTEN.replace(LP, ""))
     W.idle()
+    C.aim()
+    if WINDOW:
+        return window()
     # --- while he is away
     print(shift(AWAY))
-    server("game:GetService('ServerStorage'):SetAttribute('TestFrost', 5000) return 1")
+    server("game:GetService('ServerStorage'):SetAttribute('TestFrost', 20000) return 1")
     time.sleep(1.5)
-    check("5,000 test Snowflakes arrive", attr("QASnow") == "5000", attr("QASnow"))
+    check("20,000 test Snowflakes arrive", attr("QASnow") == "20000", attr("QASnow"))
     check("the stand is in the world", client("return tostring(workspace:FindFirstChild('FrostStall', true) ~= nil)") == "true", "FrostStall")
     a = answer("FrostGift", None)
     check("no gift while he is away", "false" in a, a)
     screen("Frost")
     shot("1_window_away")
+    trade(["f2", "f4"])
+    page("rewards")
+    shot("1_rewards_away")
     screen("")
+    server("game:GetService('ServerStorage'):SetAttribute('TestFrost', 20000) return 1")
     # --- he comes
     came = wait("p:GetAttribute('QAEvent') == 'Frost'", AWAY + 20)
     check("he comes when his clock says so", came, attr("QAEvent"))
@@ -160,12 +255,13 @@ def play():
     W.idle()
     time.sleep(1)
     shot("4_hub_in_snow")
+    before = float(attr("QASnow"))
     a = answer("FrostGift", None)
-    check("the free gift", "FrostGift true" in a and attr("QASnow") == "5025", f"{a}, {attr('QASnow')} Snowflakes")
+    check("the free gift", "FrostGift true" in a and float(attr("QASnow")) == before + 25, f"{a}, {attr('QASnow')} Snowflakes")
     a = answer("FrostGift", None)
     check("... once a visit", "false" in a, a)
     leopard = "none"
-    for reward, price in (("Mammoth", 1500), ("Leopard", 750), ("Frozen", 100), ("Trail", 200), ("Money", 80), ("Training", 80), ("Luck", 40), ("SaveAll", 50)):
+    for reward, price in (("Mammoth", 7500), ("Leopard", 3750), ("Frozen", 500), ("Trail", 1000), ("Money", 400), ("Training", 400), ("Luck", 150), ("SaveAll", 250)):
         had = int(float(attr("QASnow")))
         a = answer("FrostBuy", {"Id": reward})
         time.sleep(0.4)
@@ -190,6 +286,7 @@ def play():
     time.sleep(0.8)
     screen("Frost")
     shot("5_window_here")
+    page("rewards")
     scroll("SaveAll")
     shot("5_window_end")
     scroll("Freeze")
@@ -210,6 +307,7 @@ def play():
     screen("")
     W.idle()
     screen("Frost")
+    page("rewards")
     n = attr("QAFrostN")
     scroll("Olympus")
     at = press(".olympus.")
@@ -229,7 +327,6 @@ def play():
     shot("9_flight_in_snow")
     client("p:SetAttribute('AutoTest', nil) return 1")  # from here on the player picks
     check("a flight during the visit", flew, attr("ActiveState"))
-    snow = int(float(attr("QASnow")))
     pos = "POS none"
     for _ in range(4):
         pos = client(pick_probe.WAIT.replace(pick_probe.LP, ""))
@@ -244,13 +341,14 @@ def play():
         if wide:  # clicks count from the screen's edge, the camera's view from the notch inset
             x += (wide - int(re.search(r"vp (\d+)", pos)[1])) // 2
         click(x, y)
+        time.sleep(1.2)
+        C.go_on()  # the green button
     done = wait("p:GetAttribute('QAPickPets') ~= nil", 30)
     pets = attr("QAPickPets")
     mine = next((x for x in pets.split(", ") if x.startswith(f"{god} ")), "")
     check("its pet is Mythic or rarer, and it is the one he saved", done and any(r in mine for r in RARE) and "saved" in mine, pets)
     check("the potion is used up", wait("p:GetAttribute('GodLuck') == 0", 5), attr("GodLuck"))
     time.sleep(0.5)
-    check("the flight paid Snowflakes", 10 <= int(float(attr("QASnow"))) - snow <= 20, f"{snow} -> {attr('QASnow')}")
     for i in range(4):  # the summary with the landing's pay
         time.sleep(3.5)
         shot(f"11_landing_{i}")
@@ -285,6 +383,8 @@ def main():
     t0 = time.time()
     try:
         studio.run(f"game:GetService('ServerStorage'):SetAttribute('TestOldSave', {studio.lstr(json.dumps(SAVE))}) return 1", "Edit")
+        if WINDOW:
+            studio.run("local s = game:GetService('ReplicatedStorage').Config.ShopConfig s.Source = string.gsub(s.Source, '(Key = \"OlympusPotion\", Id = )0,', '%13755204195,') return 1", "Edit")
         studio.call("start_stop_play", {"is_start": True})  # a quarter of an hour from both visits (studio.call)
         play()
         err = W.errors()
@@ -295,6 +395,8 @@ def main():
         studio.call("start_stop_play", {"is_start": False})
         time.sleep(2)
         W.clear_seed()
+        if WINDOW:
+            print(studio.sync(["ShopConfig"])[-60:])
         W.LOCK.rmdir()
     bad = [c["check"] for c in W.rep["checks"] if not c["pass"]]
     (OUT / "report.json").write_text(W.scrub(json.dumps(W.rep, indent=1)), encoding="utf-8")

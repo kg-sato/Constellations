@@ -16,7 +16,7 @@
 -- Studio: TestReceipt = "SaveAllThree:<id>" runs it against the first player's offer.
 -- Day 22 one-time boosts (ShopConfig.CashPacks / TrainBoost / MoneyBoost): CashPack and CashPackBig pay money at once,
 -- TrainBoost15 and MoneyBoost15 push a saved expiry time 15 minutes on (a second one adds its time, as the luck potion).
--- HubServer's trainRate reads the first; the second answers here: HasPass("DoubleStardust") is true while it runs.
+-- HubServer's trainX reads the first; the second answers here: HasPass("DoubleStardust") is true while it runs.
 -- 2026-12-23: bundles (ShopConfig.Bundles, one of each per player, kept in the profile's Bundles) and the Release Bundle's
 -- limited stock (the section "limited stock" below).
 -- 2026-12-27: the Winter Egg (EventsConfig.WinterEgg) is rolled inside its grant, in the same step that writes the receipt.
@@ -128,16 +128,6 @@ MonetizationServer.OwnsPass = ownsPass -- without the boost: what OfflineServer 
 function MonetizationServer.PassUnknown(player: Player, key: string): boolean
 	local def, cache = PASS_BY_KEY[key], owned[player]
 	return def ~= nil and def.Id ~= 0 and not ownsPass(player, key) and (cache == nil or cache[key] == nil)
-end
-
--- the same for any of the training passes
-function MonetizationServer.TrainUnknown(player: Player): boolean
-	for _, t in ShopConfig.TrainPasses do
-		if MonetizationServer.PassUnknown(player, t.Key) then
-			return true
-		end
-	end
-	return false
 end
 
 -- Owned, or lent by the timed 2x Money boost (ShopConfig.MoneyBoost): every money rule asks here, so none of them
@@ -474,6 +464,10 @@ local GRANTS: { [string]: Grant } = {
 		end
 		return keys
 	end,
+	OlympusPotion = function(_player: Player, data: any): { string }
+		data.GodLuck += 1 -- on top of one that still waits for its rescue
+		return { "GodLuck" }
+	end,
 	WinterEgg1 = eggs("WinterEgg1"),
 	WinterEgg3 = eggs("WinterEgg3"),
 	WinterEgg10 = eggs("WinterEgg10"),
@@ -659,11 +653,8 @@ local function onPromptPurchase(player: Player, p: any): (boolean, Info?)
 	if b and b.Stock then
 		readStock(key) -- yields: the last look can be STOCK_EVERY seconds old
 	end
-	local data = pm and pm.GetData(player)
-	if key == "LuckPotion15" and data and data.PotionLuckExpiresUnix <= os.time() and (tonumber(player:GetAttribute("EffectiveLuck")) or 1) >= EventsConfig.LuckCap then
-		return false, { reason = "Your luck is already as high as it can go" }
-	end
 	if b then
+		local data = pm and pm.GetData(player)
 		local bar = if data
 			then ShopConfig.BundleBar(key, {
 				Bundles = data.Bundles, WingTier = data.WingTier, Returning = player:GetAttribute("Returning") == true, Left = stockLeft[key],

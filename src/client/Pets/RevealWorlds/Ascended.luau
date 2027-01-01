@@ -167,7 +167,7 @@ function World.Film(env: any, short: boolean)
 		Cards = "hero",
 		Faces = true,
 		Bed = "BedStars",
-		Music = { "CueHero", "open", 1.55 },
+		Music = { "open", 1.55 },
 		Shots = {
 			lift = { Cam = { A + V(6.5, 1.0, 11.5), A + V(5.2, 1.7, 12.5) }, Look = { A + V(2.4, 2.6, 0), A + V(2.2, 5.2, 0) }, Mm = 22, Hand = 0.12, Ease = "InOut" },
 			steps = { Cam = { V(-15, 2.2, 33), V(-7, 8.5, 37) }, Look = { s0 + V(1, 4, 1), s0 + V(9.5, 11, 5) }, Mm = 27, Hand = 0.14, Ease = "Linear" },
@@ -358,7 +358,7 @@ function World.Step(env: any, film: any, dt: number)
 			local flash = math.clamp(Kit.Surge(w, t + 0.25, 0.2, 2.4), 0, 1)
 			local lit = tint:Lerp(PEARL, flash)
 			set:Size(q.arm, k)
-			set:Put(q.arm, wing * CFrame.new(0, 0, s * 9 * k))
+			set:Put(q.arm, wing * CFrame.new(0, 0, (s * 9 + 0.37 * q.pair) * k)) -- (0.37: no arm in the plane of another)
 			if q.arm.Part then
 				q.arm.Part.Color = lit
 			end
@@ -367,7 +367,7 @@ function World.Step(env: any, film: any, dt: number)
 				local u = (i - 1) / (m - 1) -- 0 = next to the body, 1 = the tip of the wing
 				local phi = Kit.lerp(-2 - 3 * (1 - u), Kit.lerp(-88, -7, u ^ 0.8), o) + breath * (0.6 - u)
 				local long = Kit.lerp(0.62, 1, math.sin(math.min(u * 1.25, 1) * math.pi / 2))
-				local cf = wing * CFrame.new(Kit.lerp(6, 130, u * Kit.lerp(0.5, 1, o)) * k, -4 * k, s * (u - 0.5) * 16 * k) * CFrame.Angles(0, 0, math.rad(phi - 90))
+				local cf = wing * CFrame.new(Kit.lerp(6, 130, u * Kit.lerp(0.5, 1, o)) * k, -4 * k, (s * (u - 0.5) * 16 + 0.2 * s + 0.05 * q.pair) * k) * CFrame.Angles(0, 0, math.rad(phi - 90)) -- (0.2: or the plumes of both sides lie in one plane)
 				if q == first and i == r.lost and w < HOME then
 					r.gap = cf -- its place is empty until he gives the feather back
 					r.gapSize = k * long

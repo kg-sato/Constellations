@@ -12,7 +12,7 @@ code = "local LuckMath, ZonesConfig, WingsConfig = require(RS.Shared.LuckMath), 
 local n, longest, late = 0, 0, 0
 for tier, w in WingsConfig.List do
 	for level = 0, 16, 2 do
-		local v, base = LuckMath.FlightBudget(tier, 1, "Good", { WingSize = level, TopSpeed = level, Glide = level }, 0)
+		local v, base = LuckMath.FlightBudget(tier, 1, level, 0)
 		for seen = 1, #ZonesConfig.List do
 			local goal = LuckMath.WarpStart(v, base, seen)
 			for _, s0 in { 180, 490 } do

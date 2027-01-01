@@ -28,6 +28,7 @@ local Client = script.Parent.Parent
 local BodyPose = require(Client:WaitForChild("Flight"):WaitForChild("BodyPose"))
 local FXKit = require(Client:WaitForChild("Flight"):WaitForChild("FXKit"))
 local PetCard = require(Client:WaitForChild("UI"):WaitForChild("PetCard"))
+local PenOffer = require(Client:WaitForChild("UI"):WaitForChild("PenOffer"))
 local RevealPlace = require(Client:WaitForChild("Pets"):WaitForChild("RevealPlace"))
 local Shine = require(Client:WaitForChild("Flight"):WaitForChild("Shine"))
 local Sets = require(script.Parent:WaitForChild("Sets"))
@@ -63,14 +64,14 @@ local TIMES = {
 
 -- what the burst makes of the place, by the rarest creature. From = the rarity whose reveal world it is; Way = the seconds of that world's own film: from this second after the burst on it is
 -- there { second, shot, second in it, times as fast } (Reduced Motion: its last shot, "two", from the change on); Stand = when the creature stands up in it; More = how
--- much longer the film is; Cue = its music, where the world does not begin it by itself; Air = the colour its light leaves on the ice that stays; Grade =
+-- much longer the film is; Air = the colour its light leaves on the ice that stays; Grade =
 -- the colours of the picture, for those of the night on the mountain; Tone = other colours for pieces of that world
 local WORLDS = {
-	RimeWolf = { From = "Epic", Way = { { 0, "tear", 1.1, 1.6 }, { 1.4, "two", 0, 1 } }, Stand = 0, More = 0.4, Cue = "CueEpic", Air = RGB(206, 160, 255), Grade = { Tint = RGB(240, 214, 255), Contrast = 0.12, Saturation = 0.06 } },
-	SnowOwlKnight = { From = "Legendary", Way = { { 0, "stair", 0.1, 1.9 }, { 1.8, "two", 0, 1 } }, Stand = 0.1, More = 0.7, Cue = "CueLegendary", Air = RGB(255, 244, 224), Grade = { Contrast = 0.14, Saturation = 0.12, Brightness = -0.03 } },
+	RimeWolf = { From = "Epic", Way = { { 0, "tear", 1.1, 1.6 }, { 1.4, "two", 0, 1 } }, Stand = 0, More = 0.4, Air = RGB(206, 160, 255), Grade = { Tint = RGB(240, 214, 255), Contrast = 0.12, Saturation = 0.06 } },
+	SnowOwlKnight = { From = "Legendary", Way = { { 0, "stair", 0.1, 1.9 }, { 1.8, "two", 0, 1 } }, Stand = 0.1, More = 0.7, Air = RGB(255, 244, 224), Grade = { Contrast = 0.14, Saturation = 0.12, Brightness = -0.03 } },
 	KrampusRam = { From = "Mythic", Way = { { 0, "eclipse", 1, 1.1 }, { 1.6, "wings", 0.45, 1.3 }, { 2.7, "two", 0, 1 } }, Stand = 0.2, More = 1, Air = RGB(255, 140, 110), Grade = { Contrast = 0.06, Saturation = 0.04 }, Dim = 0.95 }, -- (Dim: its wings of fire swallow a dark creature's outline, so the air behind its head is smoke)
-	FrozenHydra = { From = "Divine", Way = { { 0, "fall", 0.75, 1.7 }, { 1.05, "two", 0, 1 } }, Stand = 0.3, More = 1, Cue = "CueEpic", Air = RGB(255, 226, 196) },
-	BlizzardTitan = { From = "Celestial", Way = { { 0, "moonrise", 0, 1.6 }, { 1.3, "aurora", 0.2, 0.7 } }, Stand = 0.4, More = 1.2, Cue = "CueCalm", Air = RGB(150, 190, 255), Tone = { moon = RGB(92, 102, 144) } }, -- (the Titan is as pale as its moon)
+	FrozenHydra = { From = "Divine", Way = { { 0, "fall", 0.75, 1.7 }, { 1.05, "two", 0, 1 } }, Stand = 0.3, More = 1, Air = RGB(255, 226, 196) },
+	BlizzardTitan = { From = "Celestial", Way = { { 0, "moonrise", 0, 1.6 }, { 1.3, "aurora", 0.2, 0.7 } }, Stand = 0.4, More = 1.2, Air = RGB(150, 190, 255), Tone = { moon = RGB(92, 102, 144) } }, -- (the Titan is as pale as its moon)
 	AuroraWyrm = { From = "Secret", Way = { { -0.9, "crack", 0.2, 1.9 }, { 0, "fall", 0, 2.4 }, { 0.75, "bow", 0.7, 2.1 }, { 1.5, "pour", 0.1, 2.6 }, { 2.4, "two", 0, 1 } }, Stand = 2, More = 1.5, Air = RGB(120, 230, 220) },
 }
 -- the ice that shoots up at the edges of the new world: x, z, turn, size, seconds after the burst
@@ -115,7 +116,7 @@ end
 
 function Egg.Build(w)
 	local S = { near = {}, veins = {}, sink = {}, edges = {}, stay = {} } -- sink = what goes down behind the change, edges = the ice that comes up at its edges, stay = the walls beside it
-	local summit, veins, crown = w.Prop("EggSummit", CF()), w.Prop("EggVeins", CF()), w.Prop("EggCrown", CF(0, 0, -5), 1.14)
+	local summit, veins, crown = w.Prop("EggSummit", CF()), w.Prop("EggVeins", CF(0, 0, 0.09)), w.Prop("EggCrown", CF(0, 0, -5), 1.14)
 	S.ice = {}
 	-- parts that go `deep` studs down between two seconds after the burst, and are taken out then
 	local function sinks(from, to, deep, models)
@@ -311,7 +312,7 @@ function Egg.Film(w)
 	local out = math.clamp(b.half, 2.5, 6.5)
 	local x0 = if size == 3 then 1 else 1.4
 	-- of three it stands in front of the others, largest and free in the middle, he at the side behind it (still on the round stone)
-	star.To = V(x0, TOP - b.low + (if star.Flying then 0.5 else 0), if size == 3 then 8.5 else 3.2)
+	star.To = V(x0, TOP - b.low + (if star.Flying then 0.5 else 0), if size == 3 then 8.5 else 4.8) -- (4.8: its hind paws free of the nest)
 	w.beside = if size == 3 then V(-math.clamp(out + 5, 7.6, 8.9), 0, 3.6) else V(x0 - out - 2.6, 0, 5)
 	if W.Dim then
 		w.smoke = Instance.new("Part")
@@ -351,7 +352,6 @@ function Egg.Film(w)
 	------------------------------------------------------------------------------------------------ what sounds, flies and comes
 
 	sound(0, "BedIce")
-	sound(0, "CueWonder", { Land = K.Answer })
 	for i = 0, 3 do
 		sound(0.25 + 0.34 * i, "SnowStep", { Volume = 0.35, Pitch = 1 + 0.06 * (i % 2) })
 	end
@@ -398,13 +398,13 @@ function Egg.Film(w)
 			end })
 		end
 	end
-	if W.Cue then
-		sound(K.Star, W.Cue)
+	if star.Tier >= 5 then -- a rare one brings the whole orchestra
+		sound(K.Star, "MusicReveal", { Land = 0.3 })
 	end
 	sound(K.Star + 0.35, "CrystalGrow", { Volume = 0.35 }) -- the ice at the edges
 	sound(star.Stand + 0.5, if star.Tier >= 6 then "ChoirHit" else "SparkleRise", { Volume = 0.4 })
 
-	------------------------------------------------------------------------------------------------ the words: name, rarity, chance
+	------------------------------------------------------------------------------------------------ the words: the card of any pet (UI/PetCard), its chance in place of the odds
 
 	local tall = b.tall - b.low
 	local gui = Players.LocalPlayer.PlayerGui:FindFirstChild("CineUI")
@@ -422,22 +422,20 @@ function Egg.Film(w)
 	local view = workspace.CurrentCamera.ViewportSize
 	local across = view.X / math.max(view.Y, 1)
 	local touch = UserInputService.TouchEnabled -- there the skip button stands in the picture, low at the right: no words under it
-	local function card(e, to, high, from)
-		local c = gui and PetCard.Small(gui, { SpeciesId = e.Id, Rarity = e.Rarity, SizeTier = "Normal", MutMod = "None" })
+	local FOOT = PenOffer.Top() -- where the cards end: the two buttons stand under them
+	local function card(e, to, high, from, brief)
+		local c = gui and PetCard.Small(gui, { SpeciesId = e.Id, Rarity = e.Rarity, SizeTier = "Normal", MutMod = "None", Chance = chance[e.Id], Count = count[e.Id], Brief = brief })
 		if not c then
 			return
 		end
 		table.insert(w.cards, c)
-		c.Card.PetName.Text = (if count[e.Id] > 1 then count[e.Id] .. "x " else "") .. c.Card.PetName.Text
-		c.Card.PetName.Position, c.Card.Rarity.Position = UDim2.fromScale(0.5, 0.26), UDim2.fromScale(0.5, 0.52)
-		UITheme.label(c.Card, { Name = "Chance", Text = chance[e.Id], Color = GOLD, Size = UDim2.fromScale(0.9, 0.25), Position = UDim2.fromScale(0.5, 0.76), ZIndex = 7, Stroke = 0.12 })
 		c.Card.Size, c.Card.Position, c.Card.Visible = UDim2.fromScale(1.8 * high / across, high), to, true
 		c.Card.Position = to + from
 		TweenService:Create(c.Card, TweenInfo.new(0.34, Enum.EasingStyle.Back), { Position = to }):Play()
 	end
 	if size ~= 3 then
 		cue(K.Word, { Keep = true, Sfx = "RevealPop", Opts = { Volume = 0.4 }, Do = function()
-			card(star, UDim2.fromScale(0.785, if size == 1 then 0.5 else 0.38), 0.3, UDim2.fromScale(0.42, 0))
+			card(star, UDim2.fromScale(0.785, if size == 1 then 0.4 else 0.38), if size == 1 then 0.36 else 0.3, UDim2.fromScale(0.42, 0))
 		end })
 	end
 	if size > 1 then -- the others' under the picture
@@ -452,7 +450,7 @@ function Egg.Film(w)
 				x = ({ 0.19, if touch then 0.76 else 0.81, 0.5 })[i]
 			end
 			cue(if rare then K.Word else math.min(e.Pop + 0.45, K.Word), { Keep = true, Sfx = "RevealPop", Opts = { Volume = if rare then 0.4 else 0.2 }, Do = function()
-				card(e, UDim2.fromScale(x, 0.9 - high / 2), high, UDim2.fromScale(0, 0.3))
+				card(e, UDim2.fromScale(x, FOOT - high / 2), high, UDim2.fromScale(0, 0.3), true)
 			end })
 		end
 	end

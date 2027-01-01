@@ -6,6 +6,8 @@
 -- one edge of the picture to the other, storm clouds beside them. He follows the lines by himself until somebody steers. Flight/TunnelRules
 -- says what comes, TrainingClient steers, sends the flaps and hears the server, UI/TunnelUI is the screen.
 --   Load()                 in the background: the models and the first skies
+--   Mint(coin)             the coins look so from now on (TunnelCoins), their pictures load in the background: as soon as his wind is known, for a coin
+--                          without its picture is grey
 --   Ready(gear)            yields until the pictures of that gear's sky are there, 0.7 s at the most
 --   Open(o) -> boolean     o = { Run (TunnelRules), Double (a FlightDouble), Hip (his own HipHeight), SizeLevel, Calm (Reduce Shakes), OnCatch(),
 --                          OnHit(), OnWhirl() = a coin of a gust has reached him }
@@ -36,6 +38,7 @@ local Client = script.Parent.Parent
 local BodyPose = require(script.Parent:WaitForChild("BodyPose"))
 local FXKit = require(script.Parent:WaitForChild("FXKit"))
 local Rules = require(script.Parent:WaitForChild("TunnelRules"))
+local TunnelCoins = require(script.Parent:WaitForChild("TunnelCoins"))
 local WingMotion = require(script.Parent:WaitForChild("WingMotion"))
 local WorkshopFx = require(script.Parent:WaitForChild("WorkshopFx"))
 local CameraController = require(Client:WaitForChild("CameraController"))
@@ -88,7 +91,7 @@ local NEAR_TONE, FAR_TONE, TONE_FROM, TONE_TO, TONES = 0.5, 1.12, -10, 330, 7 --
 local FILM_AFTER, FILM_BACK, FILM_UP, FILM_SIDE = 4, 0.74, 0.5, 5 -- seconds without a hand; the lens's distance and height then, and how far it drifts to each side
 
 local open = nil -- the visit that runs
-local place = nil -- everything the place is made of, built once and kept for the next visit
+local place = { Coin = TunnelCoins.Of(1) } -- everything the place is made of, built once and kept for the next visit
 local room = nil -- the folder it hangs in
 local zero = 0 -- how far he had flown when the place was last set back to its origin
 local eye, lens = CFrame.new(), 70
@@ -230,16 +233,27 @@ local function bursts()
 	}
 end
 
+-- how the coins look now (TunnelCoins), on one of them
+local function mint(k)
+	local c = place.Coin
+	for _, p in k.Parts do
+		p.TextureID = c.Skin or k.Skin
+	end
+	k.Unit = COIN * c.Size / k.Box.X
+	k.Halo.Color, k.Halo.Transparency = ColorSequence.new(c.Light), NumberSequence.new(1 - c.Glow)
+end
 -- a coin with the soft light behind it, which still shows where the coin itself is a speck
 local function coin()
 	local k = kit("Coin")
+	k.Skin = k.Parts[1].TextureID
 	local a0, a1, halo = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
 	a0.Position, a1.Position = V(0, -HALO / 2, 0), V(0, HALO / 2, 0)
 	halo.Attachment0, halo.Attachment1, halo.Width0, halo.Width1, halo.FaceCamera, halo.Segments = a0, a1, HALO, HALO, true, 1
 	halo.Texture, halo.TextureMode, halo.TextureLength, halo.TextureSpeed = FXKit.T.glow or "", Enum.TextureMode.Stretch, 1, 0
-	halo.Color, halo.LightEmission, halo.LightInfluence, halo.Transparency, halo.ZOffset = ColorSequence.new(RGB(255, 186, 30)), 0.3, 0, NumberSequence.new(0.52), -3
+	halo.LightEmission, halo.LightInfluence, halo.ZOffset = 0.3, 0, -3
 	a0.Parent, a1.Parent, halo.Parent = k.Parts[1], k.Parts[1], k.Parts[1]
-	k.Halo, k.Unit, k.Shine = halo, COIN / k.Box.X, HALO
+	k.Halo, k.Shine = halo, HALO
+	mint(k)
 	return k
 end
 -- the light of a coin that comes to him shrinks with it: whole ones would drown him in yellow
@@ -279,7 +293,7 @@ local function wings(w, mode)
 end
 
 local function build()
-	if place then
+	if place.Wire then
 		return place
 	end
 	if not art("StormPuff") then
@@ -288,7 +302,7 @@ local function build()
 	room = Instance.new("Folder")
 	room.Name = "WindTunnel"
 	room.Parent = workspace -- for good, far from the hub: shapes and pictures of parts that come into the world again take two seconds to show (filmed 2026-12-23)
-	local p = { Banks = {}, Floor = {}, Isles = {}, Rings = {}, Clouds = {}, Ribbons = {}, Streaks = {}, Ties = {}, Free = { Coin = {}, StormPuff = {} } }
+	local p = { Coin = place.Coin, Banks = {}, Floor = {}, Isles = {}, Rings = {}, Clouds = {}, Ribbons = {}, Streaks = {}, Ties = {}, Free = { Coin = {}, StormPuff = {} } }
 	local step = 56
 	local rows = math.ceil((BACK + FAR + 40) / step)
 	for i = 1, 2 * rows do -- the banks, left and right in turn
@@ -390,7 +404,19 @@ function WindTunnel.Load()
 	for _, list in { models, Sets.Pictures(LOOKS[1].Sky), Sets.Pictures(LOOKS[2].Sky) } do
 		FXKit.load(list)
 	end
-	build()
+	if build() then
+		FXKit.load(place.Free.Coin[1].Parts)
+	end
+end
+
+function WindTunnel.Mint(coin)
+	place.Coin = coin
+	if place.Free then
+		for _, k in place.Free.Coin do -- all of them: nothing flies now
+			mint(k)
+		end
+		FXKit.load(place.Free.Coin[1].Parts)
+	end
 end
 
 function WindTunnel.Ready(gear)
@@ -573,7 +599,7 @@ local function adopt(w, D)
 			d:Destroy()
 		end
 	end
-	local list, def = WorkshopFx.For(lp, w.Tier, false), WingsConfig.List[w.Tier]
+	local list, def = WorkshopFx.For(lp, false), WingsConfig.List[w.Tier]
 	if #list > 0 and def then
 		WorkshopFx.Apply(D.Model, mine, list, WingMotion.Family(w.Tier), def.Colors.Trail) -- it goes with the wings
 		WorkshopFx.Fly(mine, true)
@@ -646,10 +672,11 @@ local function bind(a, b)
 		t = { A = Instance.new("Attachment"), B = Instance.new("Attachment"), Beam = Instance.new("Beam") }
 		local r = t.Beam
 		r.Attachment0, r.Attachment1, r.FaceCamera, r.Segments, r.Width0, r.Width1 = t.A, t.B, true, 1, 0.7, 0.7
-		r.Color, r.LightEmission, r.LightInfluence, r.Transparency, r.ZOffset = ColorSequence.new(RGB(255, 232, 150)), 0.5, 0, NumberSequence.new(0), -1
+		r.LightEmission, r.LightInfluence, r.Transparency, r.ZOffset = 0.5, 0, NumberSequence.new(0), -1
 		t.A.Parent, t.B.Parent, r.Parent = place.Wire, place.Wire, place.Wire
 	end
 	t.From, t.To, b.Tie = a, b, t
+	t.Beam.Color = ColorSequence.new(place.Coin.Light:Lerp(WHITE, 0.45))
 	tie(t)
 	t.Beam.Enabled = true
 end
@@ -729,7 +756,7 @@ end
 local function caught(w, it)
 	it.Got = w.Clock
 	it.DX, it.DY = 0.15 * (it.X - w.X), 0.15 * (it.Y - w.Y) -- it was drawn to him already
-	FXKit.play(place.Fx.Catch, CFrame.new(w.At), RGB(255, 226, 120), 1, nil, FXKit.Global)
+	FXKit.play(place.Fx.Catch, CFrame.new(w.At), place.Coin.Light:Lerp(WHITE, 0.25), 1, nil, FXKit.Global)
 	sfx("TrainNote", { Pitch = 2 ^ (SCALE[math.clamp(it.I, 1, #SCALE)] / 12) })
 	if w.Puffs and w.Mine and w.Clock - w.PuffAt > 0.25 then -- the Workshop's Flap Burst: a coin is a flap
 		w.PuffAt = w.Clock
@@ -890,7 +917,7 @@ local function gust(w, dt)
 		local left = c.At - g.T
 		if left <= 0 then
 			drop(g.Coins, i)
-			FXKit.play(place.Fx.Catch, CFrame.new(w.At), RGB(255, 226, 120), 1, nil, FXKit.Global)
+			FXKit.play(place.Fx.Catch, CFrame.new(w.At), place.Coin.Light:Lerp(WHITE, 0.25), 1, nil, FXKit.Global)
 			sfx("TrainNote", { Pitch = 2 ^ (SCALE[(c.N - 1) % #SCALE + 1] / 12), Volume = 0.3 })
 			w.OnWhirl()
 		else

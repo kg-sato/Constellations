@@ -731,8 +731,10 @@ function M.New(env: any, set: any, PLAN: any, o: any): any
 		local off
 		if N % 3 == 1 then -- in from the side, the other one than its paw
 			off = V(-1.7 * side * dist * (1 - down), 0.16 * dist * (1 - down), -0.2 * dist * (1 - down))
-		else -- from above
+		elseif floats then -- from above
 			off = V(0, 0.95 * dist * (1 - down), -0.45 * dist * (1 - down))
+		else -- from where it stands, feet on the ground, its head comes down to us (owner, 2027-01-01: "pets floating midair": the whole of it came down out of the air, legs and all)
+			off = (NEAR + eye - bends) * (1 - down)
 		end
 		local near, sway = 0, if calm then 0 else sin(2.2 * t)
 		if gentle then -- it comes nearer and rubs its nose on us

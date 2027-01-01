@@ -20,7 +20,7 @@
 -- THE PEN ITSELF (2027-01-01, owner: "is tehre a way to differentiate them so that theyre both unique?"): every level makes another pen of it, for
 -- everybody to see: a new fence at the odd levels, a new ground with what stands on it at the even ones (DRESS). It is built before his eyes in
 -- two seconds: blocks rain down where the fence goes, or tiles for the ground, and then it stands there, the pets jump, the sign hops and
--- coins fly. It reads the plot attributes PlotIndex, OwnerUserId and PenLevel and the owner's Workshop and EquippedWingTier.
+-- coins fly. It reads the plot attributes PlotIndex, OwnerUserId and PenLevel and the owner's Workshop.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -96,7 +96,7 @@ local function stageOf(r)
 	if not owner then
 		return 0
 	end
-	return there(r.Looks, WorkshopConfig.Stage(WorkshopConfig.Levels(owner:GetAttribute("Workshop")), tonumber(owner:GetAttribute("EquippedWingTier")) or 1, TR.Stages))
+	return there(r.Looks, WorkshopConfig.Stage(WorkshopConfig.Levels(owner:GetAttribute("Workshop")), TR.Stages))
 end
 -- the look of its fence at a level
 local function fenceOf(r, level)

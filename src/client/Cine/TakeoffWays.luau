@@ -142,7 +142,7 @@ local function flower(c)
 				local k = if inner then 0.7 else 1
 				p.Size = f.Size * k
 				table.insert(list, { Part = p, Inner = inner, Late = (if inner then 0.1 else 0) + 0.02 * i, Axis = f.Axis,
-					Turn = c.P * CFrame.Angles(0, side * (a - 8) * D, 0) * c.P:Inverse() * CFrame.new(f.Hinge - (if inner then radial * 5.4 - V(0, 0.7) else V(0))),
+					Turn = c.P * CFrame.Angles(0, side * (a - 8) * D, 0) * c.P:Inverse() * CFrame.new(f.Hinge + V(0, (0.07 + 0.04 * side) * (i - 1), 0) - (if inner then radial * 5.4 - V(0, 0.7) else V(0))), -- (raised a hair each: two petals that cross lay in one plane)
 					From = CFrame.new((f.Rest.Position - f.Hinge) * k) * f.Rest.Rotation })
 				if i > 1 then
 					p.Parent = FlightFilm.Room()

@@ -114,7 +114,7 @@ end
 return WingStage.New({
 	Slot = "Moon", Tier = 5, Build = build,
 	Sky = 4, Haze = AIR.Haze, Light = AIR.Light, Grade = AIR.Grade, Cloud = DUST, Dust = DUST, -- the road of violet block stars, which stands over section 5 in the game too
-	Bed = "BedMoon", Cue = "CueMoon", Sound = { land = "MoonStep", grab = "CrystalRing", answer = false },
+	Bed = "BedMoon", Sound = { land = "MoonStep", grab = "CrystalRing", answer = false },
 	Pose = { arrive = "moonFloat", land = "moonLand", walkA = "moonBound", walkB = "moonBoundB", reach = "moonReach", mine = "moonWonder", leap = "moonFloat", hang = "moonHang" },
 	WalkStep = 0.9,
 	Arrive = function(u) -- he turns once as he sinks, and has seen it when he is down

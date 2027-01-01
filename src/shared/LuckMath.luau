@@ -1,5 +1,5 @@
 --!strict
--- LuckMath (FROZEN CONTRACT, Wave 0): single source for odds, additive luck, size/mutation rolls, flight reach and
+-- LuckMath (FROZEN CONTRACT, Wave 0): single source for odds, luck, size/mutation rolls, flight reach and
 -- pedestal income. Server rolls and every client readout use the SAME tables (GDD 6D.2; the "Odds" modal was removed on Day 18).
 local Config = script.Parent.Parent:WaitForChild("Config")
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
@@ -11,51 +11,24 @@ local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig")) -- Wing Wo
 local LuckMath = {}
 
 export type Rate = { speciesId: string, rarity: string, chance: number }
-export type LuckParts = {
-	equippedPetLuck: number?,
-	indexLuck: number?,
-	skyEventLuck: number?,
-	surgeLuck: number?,
-	dailyLuck: number?,
-	passLuck: number?,
-	potionLuck: number?,
-	runPickupLuck: number?,
-	friendLuck: number?, -- EventsConfig.FriendLuckAdd for each friend in the server
-	personalBoostLuck: number?,
-	milestoneLuck: number?,
-	charmLuck: number?, -- ShopConfig.Ladders "Luck"
-	wingPowerLuck: number?,
-}
 
 LuckMath.LUCK_CAP = EventsConfig.LuckCap
 local ORDER = PetsConfig.RarityOrder
-local MAX_TIER = #ORDER
 
--- Additive luck (never multiplicative): 1 + sum of parts, clamped to [1, LUCK_CAP].
-function LuckMath.EffectiveLuck(parts: LuckParts): number
+-- The one luck number (owner, 2026-12-27: "make a system similar to throw food for animals where its like 2x, 4x, 5x"; 2027-01-01: the number
+-- he reads is the number that counts): every boost is a times number and all of them multiply. ProfileManager.RecomputeLuck names them.
+function LuckMath.EffectiveLuck(times: { [string]: number }): number
 	local total = 1
-	for _, v in parts :: any do
-		if type(v) == "number" and v == v and v > 0 and v < math.huge then
-			total += v
+	for _, x in times do
+		if type(x) == "number" and x > 1 and x < math.huge then
+			total *= x
 		end
 	end
-	return math.clamp(total, 1, LuckMath.LUCK_CAP)
+	return math.min(total, LuckMath.LUCK_CAP)
 end
 
--- The luck players see (owner, 2026-12-27: "make a system similar to throw food for animals where its like 2x, 4x, 5x"): the boosts
--- of EffectiveLuck multiplied, each as its own times number, `whole` where it has one, else 1 + its part. Only shown: every roll
--- uses EffectiveLuck. In flight the HUD multiplies it by the section and the luck pickups (HUDController).
-function LuckMath.ShownLuck(parts: LuckParts, whole: { [string]: number }): number
-	local total = 1
-	for k, v in parts :: any do
-		if type(v) == "number" and v > 0 then
-			total *= whole[k] or 1 + v
-		end
-	end
-	return total
-end
-
--- section rewards with luck: each one adds 1 to their times number. sum = the profile's LuckAddBonus
+-- section rewards with luck: each one adds 1 to their times number. sum = the profile's LuckAddBonus; what is more than all of them together
+-- (only AdminServer gives it) counts as it is
 function LuckMath.MilestoneX(sum: number): number
 	local x = 1
 	for _, zone in ZonesConfig.List do
@@ -65,25 +38,7 @@ function LuckMath.MilestoneX(sum: number): number
 			sum -= add
 		end
 	end
-	return x
-end
-
--- Flattening: w'_r = w_r * (1 + (L - 1) * rank_r / (n - 1)), then normalised to sum 1. rank / n: the rarity's place
--- in the section's window (Day 17; 0 = its lowest, Secret last); without them the global tier ladder.
--- L = 1 returns the base weights; higher L shifts weight from Common toward Secret; result always sums to 1.
-function LuckMath.FlattenOdds(baseWeights: { [string]: number }, effectiveLuck: number, ranks: { [string]: number }?, n: number?): { [string]: number }
-	local L = math.clamp(if effectiveLuck == effectiveLuck then effectiveLuck else 1, 1, LuckMath.LUCK_CAP)
-	local out, sum = {}, 0
-	for rarity, w in baseWeights do
-		local f = if ranks and n and n > 1 and ranks[rarity] then ranks[rarity] / (n - 1) else (PetsConfig.Rarities[rarity].Tier - 1) / (MAX_TIER - 1)
-		local v = w * (1 + (L - 1) * f)
-		out[rarity] = v
-		sum += v
-	end
-	for rarity, v in out do
-		out[rarity] = v / sum
-	end
-	return out
+	return if sum > 1e-6 then x + sum else x
 end
 
 -- Zone species: what a section can give, by rarity: its own pets first, then those of the PetsConfig.PoolBack sections before it that are
@@ -116,68 +71,33 @@ function LuckMath.ZonePool(zoneId: number): { [string]: string }
 	return pool
 end
 
--- The true chance of a section's rarities without luck: every one a smaller share of the one below it, so that the rarest comes once in
--- PetsConfig.ChaseOneIn(section) pets (2027-01-01, owner: "the odds are also too high i got golden tesla eel in my first ever run").
-local baseCache: { [number]: { [string]: number } } = {}
-function LuckMath.BaseOdds(zoneId: number): { [string]: number }
-	local out = baseCache[zoneId]
-	if not out then
-		local list = {}
-		for _, rarity in ORDER do
-			if LuckMath.ZoneSpecies(zoneId)[rarity] then
-				table.insert(list, rarity)
-			end
-		end
-		local function weight(q: number, i: number): number
-			return q ^ ((i - 1) ^ 1.35)
-		end
-		local function sum(q: number): number
-			local s = 0
-			for i = 1, #list do
-				s += weight(q, i)
-			end
-			return s
-		end
-		local lo, hi, want = 0, 1, 1 / PetsConfig.ChaseOneIn(zoneId)
-		for _ = 1, 50 do
-			local q = (lo + hi) / 2
-			if weight(q, #list) / sum(q) < want then
-				lo = q
-			else
-				hi = q
-			end
-		end
-		out = {}
-		for i, rarity in list do
-			out[rarity] = weight(lo, i) / sum(lo)
-		end
-		baseCache[zoneId] = out
-	end
-	return out
-end
-
--- Per-species table for a zone at a luck level. minTier (optional) = a guarantee (pity, a section's first landing): the rarities under it
--- are cut out and their chance goes to the lowest one that is left, so a guarantee gives what it says and nothing above it comes
--- oftener; an empty list if nothing qualifies. Sorted by tier. Chances sum to 1. In a rarity the section's own pets come oftener
--- than the older ones (PetsConfig.PoolShare).
-function LuckMath.GetZoneTable(zoneId: number, effectiveLuck: number, minTier: number?): { Rate }
+-- What a pet of section zoneId is at this luck (owner, 2027-01-01: luck out of the hoops "will justify realy obscene rng numbers"): a rarity that
+-- shows "1 in N" comes luck x PetsConfig.SectionLuck to N, from the rarest down, each out of what the rarer ones left; the section's lowest takes
+-- the rest. So while a rarity is rare, twice the luck is twice the chance, and even with much luck no pet of the section is out of reach.
+-- minTier (optional) = a guarantee (pity, a section's first landing): the rarities under it are cut out and their chance goes to the lowest
+-- one that is left, so a guarantee gives what it says and nothing above it comes oftener; an empty list if nothing qualifies. Sorted by tier.
+-- Chances sum to 1. In a rarity the section's own pets come oftener than the older ones (PetsConfig.PoolShare).
+function LuckMath.GetZoneTable(zoneId: number, luck: number, minTier: number?): { Rate }
 	local z = math.clamp(zoneId, 1, #ZonesConfig.List)
 	local species = LuckMath.ZoneSpecies(z)
-	local ranks, n = {}, 0
+	local have: { string } = {}
 	for _, rarity in ORDER do
 		if species[rarity] then
-			ranks[rarity] = n
-			n += 1
+			table.insert(have, rarity)
 		end
 	end
-	local flat = LuckMath.FlattenOdds(LuckMath.BaseOdds(z), effectiveLuck, ranks, n)
+	local all = (if luck == luck then math.clamp(luck, 1, 1e15) else 1) * PetsConfig.SectionLuck[z]
+	local take, left = {} :: { [string]: number }, 1
+	for i = #have, 1, -1 do
+		local odds = all / PetsConfig.Rarities[have[i]].Shown[1]
+		take[have[i]] = if i == 1 then left else left * odds / (1 + odds)
+		left -= take[have[i]]
+	end
 	local rates: { Rate } = {}
 	local cut = 0
-	for _, rarity in ORDER do
-		if not flat[rarity] then
-			continue
-		elseif PetsConfig.Rarities[rarity].Tier < (minTier or 1) then
-			cut += flat[rarity]
+	for _, rarity in have do
+		if PetsConfig.Rarities[rarity].Tier < (minTier or 1) then
+			cut += take[rarity]
 			continue
 		end
 		local list, sum = species[rarity], 0
@@ -188,37 +108,11 @@ function LuckMath.GetZoneTable(zoneId: number, effectiveLuck: number, minTier: n
 			sum += share(id)
 		end
 		for _, id in list do
-			table.insert(rates, { speciesId = id, rarity = rarity, chance = (flat[rarity] + cut) * share(id) / sum })
+			table.insert(rates, { speciesId = id, rarity = rarity, chance = (take[rarity] + cut) * share(id) / sum })
 		end
 		cut = 0
 	end
 	return rates
-end
-
--- The Olympus Potion (EventsConfig.Frost.LuckMult): every rarity of the section gets `mult` times its true chance, the rarest
--- first, each out of what the rarer ones left. x1,000: the section's chase pet for sure where that is no Secret or rarer, and
--- otherwise about every second time or more (gate0 prints it).
-function LuckMath.GodTable(zoneId: number, mult: number): { Rate }
-	local true_: { [string]: number } = {}
-	local rates = LuckMath.GetZoneTable(zoneId, 1)
-	for _, r in rates do
-		true_[r.rarity] = (true_[r.rarity] or 0) + r.chance
-	end
-	local left, take = 1, {} :: { [string]: number }
-	for i = #ORDER, 1, -1 do
-		local rarity = ORDER[i]
-		if true_[rarity] then
-			take[rarity] = math.min(true_[rarity] * mult, left)
-			left -= take[rarity]
-		end
-	end
-	local out: { Rate } = {}
-	for _, r in rates do
-		if take[r.rarity] > 0 then
-			table.insert(out, { speciesId = r.speciesId, rarity = r.rarity, chance = take[r.rarity] * r.chance / true_[r.rarity] })
-		end
-	end
-	return out
 end
 
 -- Eggs roll from the same zone table.
@@ -251,8 +145,10 @@ end
 
 -- what each event's modifier roll can give: its own mutation, or its Mods by their Share (Boreas has three)
 local EVENT_MODS: { [string]: { { Id: string, Share: number } } } = {}
+local EVENT_ROLL: { [string]: number } = {} -- how often a pet of that event has one
 for _, e in EventsConfig.Major do
 	EVENT_MODS[e.Id] = e.Mods or { { Id = e.Id, Share = 1 } }
+	EVENT_ROLL[e.Id] = e.Roll or EventsConfig.ModifierRollChance
 end
 
 -- One of an event's modifiers, by Share.
@@ -290,7 +186,7 @@ function LuckMath.RollVariant(rng: Random): string
 end
 
 function LuckMath.RollMutation(rng: Random, activeEvent: string?, section: number?): string
-	if activeEvent and EVENT_MODS[activeEvent] and rng:NextNumber() < EventsConfig.ModifierRollChance then
+	if activeEvent and EVENT_MODS[activeEvent] and rng:NextNumber() < EVENT_ROLL[activeEvent] then
 		return LuckMath.EventMod(rng, activeEvent)
 	end
 	local x = rng:NextNumber()
@@ -313,7 +209,7 @@ end
 -- The same two steps as RollMutation: the active event's mutation first, then the recolours from what is left.
 function LuckMath.MutationChance(mut: string, activeEvent: string?, section: number?): number
 	local mods = if activeEvent then EVENT_MODS[activeEvent] else nil
-	local q = if mods then EventsConfig.ModifierRollChance else 0
+	local q = if activeEvent and mods then EVENT_ROLL[activeEvent] else 0
 	for _, m in mods or {} do
 		if m.Id == mut then
 			return q * m.Share
@@ -348,16 +244,18 @@ function LuckMath.Outcomes(zoneId: number, effectiveLuck: number, activeEvent: s
 	return LuckMath.GetZoneTable(zoneId, effectiveLuck), sizes, looks
 end
 
--- rates = the zone table the player rolls from, section = that zone. A species outside it (QA lists) uses its rarity's chance at home.
+-- rates = the zone table the player rolls from, section = that zone. A species outside it (QA lists) uses its chance at home without luck.
 function LuckMath.RollChance(rates: { Rate }, speciesId: string, sizeTier: string, mut: string, activeEvent: string?, section: number?): number
 	local def = PetsConfig.ById[speciesId]
-	local p = if def and not def.Exclusive then LuckMath.BaseOdds(def.Section)[def.Rarity] else 0
-	for _, r in rates do
-		if r.speciesId == speciesId then
-			p = r.chance
-			break
+	local function of(list: { Rate }): number?
+		for _, r in list do
+			if r.speciesId == speciesId then
+				return r.chance
+			end
 		end
+		return nil
 	end
+	local p = of(rates) or (if def and not def.Exclusive then of(LuckMath.GetZoneTable(def.Section, 1)) else nil) or 0
 	return p * LuckMath.SizeChance(sizeTier) * LuckMath.MutationChance(mut, activeEvent, section)
 end
 
@@ -365,32 +263,31 @@ end
 -- correct odds"): every "1 in N" the reveal, bag, pen signs, index and banners print is a shown N, not the true one.
 -- Day 17 (owner: "The default for commons should be 1in5 ... Secret should be 1in 5mil", "It should be exponential"):
 -- shown N = the pet's own N, times the size's and the mutation's Shown multipliers (2.1x-19.7x), a whole number.
--- 2027-01-01 (owner: "Have our rarities max out at around 1 in 10 million ... lowest rarity in world tree is like only 1 in 40 instead of
--- whatever it was in the section that was 5 before it"): the N is the section's, not the rarity's: from PetsConfig.ShownLow(section) for its
--- lowest rarity to ShownHigh(section) for its rarest, in even steps; the pets of one rarity lie a little apart (owner, 2026-12-27: "not all
--- rarity pets are the same odds"), the older ones of a pool commoner. Zone = where it was caught, its own section without one.
--- pet = { Rarity or SpeciesId, SizeTier, MutMod, Zone }; without a known rarity, the true n. Rolls, saves and the RareDrop thresholds keep the true
+-- 2026-12-27 (owner: "change it so that not all rarity pets are the same odds"): a rarity's Shown range is shared out among its pets, the later
+-- their section the rarer, in uneven steps, so no two pets read the same. (The night before 2027-01-01 they ended at 1 in 10 million; the owner,
+-- that day, with the luck out of the hoops: "so we can revert the odds / rng numbers".)
+-- pet = { Rarity or SpeciesId, SizeTier, MutMod }; without a known rarity, the true n. Rolls, saves and the RareDrop thresholds keep the true
 -- N, and the Odds screen (FormatChance) keeps the true percentages: Robux luck items (VIP, potions) put pet rolls under
 -- Roblox's paid random items rule. A paid egg must print true odds.
-local function ownN(def: any, zone: number?): number
-	local z = math.clamp(zone or def.Section, 1, #ZonesConfig.List)
-	if not PetsConfig.InWindow(z, def.Rarity) then
-		z = def.Section
-	end
-	local lo, hi = PetsConfig.ShownLow(z), PetsConfig.ShownHigh(z)
-	local place, n = 0, 0 -- its rarity's place in the section's ladder
-	for _, rarity in ORDER do
-		if PetsConfig.InWindow(z, rarity) then
-			place = if rarity == def.Rarity then n else place
-			n += 1
+local ownN: { [string]: number } = {}
+for tier, rarity in ORDER do
+	local own = {}
+	for _, d in PetsConfig.List do
+		if d.Rarity == rarity then
+			table.insert(own, d)
 		end
 	end
-	local list = LuckMath.ZoneSpecies(z)[def.Rarity]
-	local at = table.find(list, def.Id) or 1 -- the section's own come first in it
-	local off = 0.36 * (1 - at) / math.max(#list, 2) -- of a step: the older, the commoner
-	off += 0.05 * ((math.sin(127.1 * at + 311.7 * place + 74.7 * z) * 43758.5453) % 1 - 0.5) -- uneven, but the same every time
-	off *= if place == 0 then 0.4 else 1
-	return math.floor(math.max(lo * (hi / lo) ^ ((place + off) / math.max(n - 1, 1)), 2) + 0.5)
+	table.sort(own, function(a, b)
+		return if a.Section ~= b.Section then a.Section < b.Section else a.Id < b.Id
+	end)
+	local lo, hi = PetsConfig.Rarities[rarity].Shown[1], PetsConfig.Rarities[rarity].Shown[2]
+	for i, d in own do
+		local step = i - 1
+		if i > 1 and i < #own then
+			step += 0.6 * ((math.sin(127.1 * i + 311.7 * tier) * 43758.5453) % 1 - 0.5) -- repeatable, and never past its neighbour
+		end
+		ownN[d.Id] = math.floor(lo * (hi / lo) ^ (step / math.max(#own - 1, 1)) + 0.5)
+	end
 end
 function LuckMath.ShownOneIn(n: number?, pet: any?): number
 	local def = if type(pet) == "table" and pet.SpeciesId then PetsConfig.ById[pet.SpeciesId] else nil
@@ -401,7 +298,7 @@ function LuckMath.ShownOneIn(n: number?, pet: any?): number
 	end
 	local size = PetsConfig.Sizes[if type(pet.SizeTier) == "string" then PetsConfig.SizeAlias[pet.SizeTier] or pet.SizeTier else ""]
 	local mut = PetsConfig.Mutations[if type(pet.MutMod) == "string" then pet.MutMod else ""]
-	local base = if def and not def.Exclusive then ownN(def, pet.Zone) else PetsConfig.ShownHigh(#ZonesConfig.List) -- the pets that are only sold are not in the list
+	local base = def and ownN[def.Id] or rar.Shown[1] -- the pets that are only sold are not in the list
 	return math.floor(base * (if size then size.Shown else 1) * (if mut then mut.Shown or 1 else 1) + 0.5)
 end
 
@@ -445,52 +342,65 @@ function LuckMath.CardOneIn(n: number): string
 	return if n < 1e10 then LuckMath.WholeOneIn(n) else LuckMath.FormatOneIn(n)
 end
 
--- that count: every number it shows and the second it comes at, and how long it all takes (1 in 5 1.5 s, 1 in 1,000 3.6 s,
--- millions 6 s). Number by number at first, then in leaps that grow and shrink again, number by number once more up to a place
--- where it seems to stop; a breath later it races on and lands on n
+-- that count: every number it shows and the second it comes at, and how long it all takes (owner, 2027-01-01: "make the rng reveal number longer to
+-- build suspense"): 1 in 5 2.5 s, thousands 5 s, millions 7 s, billions 9 s, never more than 10. Number by number at first, then in leaps that grow and
+-- shrink again, number by number once more up to a place where it seems to stop. It does that twice (a small number once): the first stop lies far below,
+-- the second one close, and it is the longer one; then it races on and lands on n
+function LuckMath.CountSeconds(n: number): number
+	return math.clamp(1.95 + 0.8 * math.log10(math.max(n, 1)), 2.5, 10)
+end
 function LuckMath.CountSteps(n: number): ({ { At: number, N: number } }, number)
 	n = if n == n then math.clamp(math.floor(n + 0.5), 1, MOST) else 1
 	if n == 1 then
 		return { { At = 0, N = 1 } }, 0
 	end
-	local seconds = math.clamp(1.5 + 0.9 * math.log10(n / 5), 1.5, 6)
-	local rest = if n <= 10 then n - 1 else math.ceil(0.72 * n) -- where it seems to stop
-	local list, o = { 1 }, 1
-	while o <= (rest - 1) / 2 do -- the way down to the rest is the way up from 1, mirrored
-		table.insert(list, 1 + o)
-		if rest - o ~= 1 + o then
-			table.insert(list, rest - o)
-		end
-		o = if o < 6 then o + 1 else math.ceil(o * 1.5)
+	local seconds, size = LuckMath.CountSeconds(n), math.log10(n)
+	local stops: { { N: number, Wait: number } } = {} -- where it seems to stop, and for how long
+	if n >= 100 then
+		table.insert(stops, { N = math.floor(n ^ 0.55), Wait = 0.09 * seconds })
 	end
-	if rest > 1 then
-		table.insert(list, rest)
-	end
-	table.sort(list)
-	local steps: { { At: number, N: number } }, at = {}, 0
-	local function gap(i: number): number -- slow, quicker with every step, never too quick to be seen
-		return math.max(0.3 * 0.85 ^ (i - 1), 0.045)
-	end
-	for i, v in list do
-		if i > 1 then
-			at += math.max(gap(i - 1), gap(#list + 1 - i))
-		end
-		table.insert(steps, { At = at, N = v })
-	end
-	at += 0.45 + 0.06 * math.log10(n) -- the breath
-	if n > 10 then
-		for _, u in { 0.12, 0.3, 0.55, 0.8 } do
-			local v = math.floor(rest + (n - rest) * u)
-			if v > steps[#steps].N and v < n then
-				table.insert(steps, { At = at, N = v })
-				at += 0.05
+	table.insert(stops, { N = if n <= 10 then n - 1 else math.ceil(0.72 * n), Wait = (if n >= 100 then 0.16 elseif n > 10 then 0.24 else 0.36) * seconds })
+	local steps: { { At: number, N: number } } = { { At = 0, N = 1 } }
+	local waits = 0
+	local grow = 1.35 + 0.06 * size -- the leaps: a long number has no more steps than the eye can follow
+	local at, held = 0, { [1] = 0 } -- seconds of the climbing alone; seconds of the stops before each step
+	for k, stop in stops do
+		local from, to, list, o = steps[#steps].N, stop.N, {}, 1
+		while o <= (to - from) / 2 do -- the way into a stop is the way out of the one before, mirrored
+			table.insert(list, from + o)
+			if to - o ~= from + o then
+				table.insert(list, to - o)
 			end
+			o = if o < 6 then o + 1 else math.ceil(o * grow)
+		end
+		if to > from then
+			table.insert(list, to)
+		end
+		table.sort(list)
+		local slow = if k == 1 then 0.3 else 0.16 -- it sets off again faster than it began
+		for i, v in list do
+			at += math.max(slow * 0.85 ^ (i - 1), 0.3 * 0.85 ^ (#list - i), 0.045)
+			table.insert(steps, { At = at, N = v })
+			table.insert(held, waits)
+		end
+		waits += stop.Wait
+	end
+	local last = stops[#stops].N
+	for _, u in if n > 10 then { 0.12, 0.3, 0.55, 0.8 } else {} do
+		local v = math.floor(last + (n - last) * u)
+		if v > steps[#steps].N and v < n then
+			table.insert(steps, { At = at, N = v })
+			table.insert(held, waits)
+			at += 0.05
 		end
 	end
 	table.insert(steps, { At = at, N = n })
-	for _, s in steps do
-		s.At *= seconds / at
+	table.insert(held, waits)
+	local k = (seconds - waits) / math.max(at, 0.01)
+	for i, s in steps do
+		s.At = s.At * k + held[i]
 	end
+	steps[#steps].At = seconds -- (1 in 2 has nothing to climb)
 	return steps, seconds
 end
 
@@ -509,7 +419,7 @@ function LuckMath.FormatChance(p: number): string
 	return string.format("%." .. digits .. "f%%", pct)
 end
 
--- Wing Power pays for ever, in even steps: every 10 times as much gives +0.12 luck (at most +1). Day 11: the old curve
+-- Wing Power pays for ever, in even steps: every 10 times as much gives +0.12 to its times number of luck (x2 at most). Day 11: the old curve
 -- was all but full at 20,000, so training stopped being worth it. Wing Workshop: luck reads the lifetime total, so
 -- spending never lowers it, and the hidden flight-time bonus (+5% a step, at most +25%) is gone: the Workshop's stats
 -- replace it.
@@ -517,7 +427,7 @@ local function powerSteps(wingPower: number): number
 	return math.log10(1 + math.max(0, wingPower) / 100)
 end
 function LuckMath.WingPowerLuck(lifetimeWingPower: number): number
-	return math.min(1, 0.12 * powerSteps(lifetimeWingPower))
+	return 1 + math.min(1, 0.12 * powerSteps(lifetimeWingPower))
 end
 
 -- Day 14 (Training "NEXT" bar): the next Wing Power total that adds a whole percent of flight time (to +25 %), then of
@@ -535,54 +445,62 @@ function LuckMath.NextPowerStep(wingPower: number): (string?, number?, number?, 
 	return nil
 end
 
--- 2026-12-25 (owner: "How do we make it so that the user has to care less about being good at the minigame?"): wings and training
--- alone decide how far a flight goes. The launch's timing only adds to the landing's luck and money, as the ring streak does
-LuckMath.TIMING_BONUS = { Perfect = 0.15, Good = 0.05, Miss = 0 }
+-- The luck a flight starts with (player attribute RunLuckX), by the launch's timing; the hoops add to it (SpawnPlan.RingLuck). The distance
+-- never hangs on the timing (owner, 2026-12-25: "care less about being good at the minigame")
+LuckMath.START_LUCK = { Perfect = 1.5, Good = 1.2, Miss = 1 }
 -- Wing Workshop glide-out: the speed eases from maxSpeed to 40 % of it (smoothstep), so a glide of g seconds flies
 -- g x maxSpeed x GLIDE_PACE studs
 LuckMath.GLIDE_PACE = 0.7
 
--- a Workshop level for the flight: 0 when missing or not a number, never past the wing tier's cap
-local function workshopLevel(workshop: any, stat: string, cap: number): number
-	local v = if type(workshop) == "table" then tonumber(workshop[stat]) else nil
-	return if v and v == v then math.clamp(math.floor(v), 0, cap) else 0
+-- How far he is trained, 0 to 16: his level and the share of the next one's Wing Power he has already, so every bit of training makes the
+-- next flight a little longer. (Wing Power for more than one level can wait while he flies.)
+function LuckMath.Trained(level: number, wingPower: number): number
+	while level < WorkshopConfig.MaxLevel do
+		local cost = WorkshopConfig.Cost(level + 1)
+		if not (wingPower >= cost) then
+			return level + math.max(0, if wingPower == wingPower then wingPower / cost else 0)
+		end
+		wingPower -= cost
+		level += 1
+	end
+	return WorkshopConfig.MaxLevel
 end
 
--- Where a flight ends (owner, 2027-01-01: "make sure that the game is balanced so that the user has to train to get to the next section but
--- cant skip and not play 1 section"). Training level n flies into section n, and level n needs the wings n: so every section asks for its
--- wings and its training, one after the other. best = the last section he has landed in (nil: not looked at): never further than the one
--- after it. New wings that are not trained yet fly to just before the next gate; speedPct (Index rewards, sections) only flies deeper in.
-LuckMath.REACH = { First = 0.6, Trained = 0.55, Most = 0.93 } -- share of the section: before any training, at its level, at most
-local function reach(wingTier: number, level: number, speedPct: number, best: number?): number
-	local ahead = if best then math.max(best, 0) + 1 else #ZonesConfig.List
-	local n = math.clamp(math.min(level, ahead), 1, #ZonesConfig.List)
-	local R = LuckMath.REACH
-	local share = if level < 1 and wingTier < 2 then R.First
-		elseif level == 1 or wingTier > level or level > ahead then R.Most
-		else math.min(R.Trained * (1 + speedPct / 100), R.Most)
+-- Where a flight ends (owner, 2027-01-01: "theres no need for hardcoding like that ... without needing hardlocks"). New wings are half a
+-- section, a training level is half a section, so both together bring him to the next one, and two levels more of one of them do it too. What
+-- keeps him from skipping a section is only that a level ahead of his wings and his wind costs four times the time (WorkshopConfig.Winds).
+-- speedPct (Index rewards, sections): at most half a section. Place = the sections flown through, its fraction the share of the last one: he
+-- reaches section n from Place n - 1 on. The short first one is never flown less than three quarters: the take-off alone is 143 of its 450 studs.
+function LuckMath.Place(wingTier: number, trained: number, speedPct: number): number
+	return (wingTier - 1) / 2 + trained / 2 - 0.2 + 0.2 * math.clamp(speedPct, 0, 250) / 100
+end
+local function reach(wingTier: number, trained: number, speedPct: number): number
+	local x = LuckMath.Place(wingTier, trained, speedPct)
+	local n = math.clamp(math.floor(x) + 1, 1, #ZonesConfig.List)
+	local share = if x >= 1 then 0.03 + 0.94 * (x - (n - 1)) -- (never on the very edge of a gate)
+		elseif x >= 0.3 then 0.8 + 0.17 * (x - 0.3) / 0.7
+		else 0.75 + 0.05 * math.clamp((x - 0.15) / 0.15, 0, 1)
 	local zone = ZonesConfig.List[n]
 	return zone.StartS + share * (zone.EndS - zone.StartS)
 end
 
--- Server launch budget. speedPct = pet + milestone speed bonuses (percent). workshop = the saved training levels { WingSize, TopSpeed,
--- Glide }, which rise together; each counts up to the wing tier's cap. Top Speed adds to speedPct (under the TOP_SPEED cap), Glide is the
--- part of the way that is flown after the stamina. best: see reach.
+-- Server launch budget. trained = LuckMath.Trained, speedPct = pet + milestone speed bonuses (percent); the training's Top Speed adds to it
+-- (under the TOP_SPEED cap), its Glide is the part of the way that is flown after the stamina.
 -- Returns maxSpeed, baseMaxS (stamina and glide studs), staminaSeconds and glideSeconds.
-function LuckMath.FlightBudget(wingTier: number, powerPct: number, _timing: string, workshop: { WingSize: number, TopSpeed: number, Glide: number }?, speedPct: number, best: number?): (number, number, number, number)
+function LuckMath.FlightBudget(wingTier: number, powerPct: number, trained: number, speedPct: number): (number, number, number, number)
 	local wing = WingsConfig.List[math.clamp(wingTier, 1, #WingsConfig.List)]
-	local cap = WorkshopConfig.Cap(wingTier)
-	local size, top, glide = workshopLevel(workshop, "WingSize", cap), workshopLevel(workshop, "TopSpeed", cap), workshopLevel(workshop, "Glide", cap)
+	local level = if trained == trained then math.clamp(trained, 0, WorkshopConfig.MaxLevel) else 0
 	local more = if speedPct == speedPct then math.max(0, speedPct) else 0
-	local maxSpeed = math.min(wing.Speed * (1 + (more + (WorkshopConfig.Value("TopSpeed", top).SpeedPct or 0)) / 100), WingsConfig.TOP_SPEED)
-	local baseMaxS = reach(wing.Tier, math.min(size, top, glide), more, best) * math.clamp(powerPct, 0.10, 1.0)
-	local glideSeconds = math.min(WorkshopConfig.Value("Glide", glide).GlideSeconds or 0, 0.3 * baseMaxS / maxSpeed)
+	local maxSpeed = math.min(wing.Speed * (1 + (more + (WorkshopConfig.Value("TopSpeed", level).SpeedPct or 0)) / 100), WingsConfig.TOP_SPEED)
+	local baseMaxS = reach(wing.Tier, level, more) * math.clamp(powerPct, 0.10, 1.0)
+	local glideSeconds = math.min(WorkshopConfig.Value("Glide", level).GlideSeconds or 0, 0.3 * baseMaxS / maxSpeed)
 	return maxSpeed, baseMaxS, baseMaxS / maxSpeed - glideSeconds * LuckMath.GLIDE_PACE, glideSeconds
 end
 
--- How far a pair of wings flies (studs) with every stat at `level`: the one number a player reads about wings, in the Wing Shop and in the
+-- How far a pair of wings flies (studs) at this training: the one number a player reads about wings, in the Wing Shop and in the
 -- training (2026-12-29). Index rewards come on top of it
-function LuckMath.Flies(wingTier: number, level: number): number
-	return (select(2, LuckMath.FlightBudget(wingTier, 1, "Good", { WingSize = level, TopSpeed = level, Glide = level }, 0)))
+function LuckMath.Flies(wingTier: number, trained: number): number
+	return (select(2, LuckMath.FlightBudget(wingTier, 1, trained, 0)))
 end
 
 -- The warp launch (owner, 2026-12-25: "speed it up so that when users reach like zone 14 they dont spend 1 min getting there"):
@@ -590,7 +508,7 @@ end
 -- first one he has not flown into yet (seenZone), and never with less than WARP_FLIGHT seconds left to fly. 0 = he flies all of
 -- it, also when a warp would save less than WARP_MIN seconds. WARP_SECONDS = how long the client takes over the way there.
 LuckMath.WARP_WAIT = 3 -- seconds more that the dash may take while the section at its end loads (Flight/WarpLaunch)
-LuckMath.WARP_SECONDS, LuckMath.WARP_LEAD, LuckMath.WARP_FLIGHT, LuckMath.WARP_MIN = 2.6, 1.5, 7.5, 3 -- with the takeoff's 3.5 s about 14 s in all; the Lunar Crater is the first section with a dash before it
+LuckMath.WARP_SECONDS, LuckMath.WARP_LEAD, LuckMath.WARP_FLIGHT, LuckMath.WARP_MIN = 2.6, 1.5, 12, 3 -- WARP_FLIGHT: 7.5 until 2027-01-01 (owner: "its not as satisfying seen the same stamina bar be drained over just that tiny bit")
 function LuckMath.WarpStart(maxSpeed: number, baseMaxS: number, seenZone: number): number
 	local zone = ZonesConfig.List[math.min(ZonesConfig.ZoneAt(baseMaxS), seenZone + 1, #ZonesConfig.List)]
 	local s = math.min(zone.StartS - LuckMath.WARP_LEAD * maxSpeed, baseMaxS - LuckMath.WARP_FLIGHT * maxSpeed)

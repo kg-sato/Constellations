@@ -51,15 +51,7 @@ LaunchUI.BandEdges = { 0, 0.34, 0.68, 0.78, 0.88, 1.0 } -- band i spans [BandEdg
 LaunchUI.BandNames = { "Red", "Orange", "Yellow", "Lime", "Green" }
 LaunchUI.BandTiming = { "Miss", "Miss", "Good", "Good", "Perfect" }
 
-local TIMING_BONUS = { Perfect = 0.15, Good = 0.05, Miss = 0 }
-do
-	local ok, LuckMath = pcall(function()
-		return require(Shared:WaitForChild("LuckMath"))
-	end)
-	if ok and type(LuckMath) == "table" and type(LuckMath.TIMING_BONUS) == "table" then
-		TIMING_BONUS = LuckMath.TIMING_BONUS
-	end
-end
+local START_LUCK = require(Shared:WaitForChild("LuckMath")).START_LUCK
 
 local function bandIndex(t)
 	t = math.clamp(tonumber(t) or 0, 0, 1)
@@ -94,10 +86,10 @@ end
 local CENTER = Vector2.new(0.5, 0.5)
 local C = UITheme.Colors
 
--- "x1.15" / "x1.05" / "x1" readouts per band: the luck and money the launch adds (LuckMath.TIMING_BONUS)
+-- "x1.5" / "x1.2" / "x1" readouts per band: the luck the flight starts with (LuckMath.START_LUCK)
 local READOUT_TEXT = {}
 for i = 1, 5 do
-	READOUT_TEXT[i] = "x" .. 1 + (TIMING_BONUS[LaunchUI.BandTiming[i]] or 0)
+	READOUT_TEXT[i] = "x" .. START_LUCK[LaunchUI.BandTiming[i]]
 end
 
 local gui = nil

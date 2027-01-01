@@ -67,7 +67,7 @@ local LOWER = { LArm = V(math.rad(-28), 0, 0), RArm = V(math.rad(-28), 0, 0), LE
 local LOW: { [string]: any } = { flinch = LOWER, startleJump = LOWER, startled = LOWER, recoil = LOWER }
 
 -- the green film is light and magical (owner, 2026-12-27: "Remove the eye and tribal music make it more magical and less creepy"): on its way
--- in one music plays whichever way it is, a harp plays the beats, and the drums, the thunder and the chains are left out. What a sound
+-- in a harp plays the beats, and the drums, the thunder and the chains are left out. What a sound
 -- becomes: { key, times its volume }, false = nothing
 local MAGIC: { [string]: any } = { BedStorm = { "BedSky", 0.7 }, CloudCrackle = { "CloudCrackle", 0.4 }, Heartbeat = { "HarpNote", 0.9 }, LaunchThump = { "HarpNote", 1.1 },
 	RiserLong = { "ChoirSwell", 0.7 }, RiserShort = { "SparkleRise", 0.8 }, HitSub = false, HitThunder1 = false, HitThunder2 = false, BoltStrike = { "CrystalRing", 0.7 }, BoltHold = false, ZapDash = false, ChainRattle = false, RockDebris = false, Whack = false }
@@ -79,10 +79,6 @@ local function soften(cues: { any }): { any }
 	end)
 	for _, c in cues do
 		local to = MAGIC[c.Sfx]
-		if string.sub(c.Sfx or "", 1, 3) == "Cue" then
-			to = { "CueMagic", 1 }
-			c.Opts = { FadeIn = 0.5 } -- from its beginning: only bells, the rest of the orchestra joins them as the leaves come
-		end
 		if to then
 			local o = table.clone(c.Opts or {})
 			o.Volume = (o.Volume or 1) * to[2]
@@ -361,7 +357,6 @@ local function build(env: any, short: boolean, lead: any?): any
 	table.insert(shots, { At = 0, Mm = { 20, 23 }, Cam = { V(60 * way, 118, 214), V(38 * way, 78, 158), V(28 * way, 50, 114) }, Look = { V(0, 16, -34), V(0, 4, 0) },
 		Grade = { Tint = Color3.fromRGB(222, 230, 255), Contrast = 0.12, Saturation = -0.12, In = 0.05 } })
 	sfx(0, "BedStorm", 1)
-	sfx(0, "CueDread", 0.9, 1, { FadeIn = 1.2 })
 	sfx(0.35, "WhooshLow", 0.5)
 	r.air = 2.1
 	cue(0.72, { Do = function() -- black, and the first lightning is what shows the place

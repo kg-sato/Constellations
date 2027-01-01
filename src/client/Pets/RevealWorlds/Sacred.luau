@@ -97,7 +97,7 @@ function World.Prepare(env: any)
 				local u = Kit.lerp(row.from, row.to, (i - 1) / (row.n - 1))
 				local grow = row.scale * (if row.roof == nil and row.long > 100 then 1 + 0.3 * math.sin(math.max(0, u - 0.15) / 0.85 * 1.95) else 1)
 				table.insert(list, {
-					u = u, j = math.floor(u * STEPS + 0.5) + 1, i = i, long = row.long * grow / row.scale, wide = (if row.piece == "FeatherLong" then 20 else 22.5) * grow, depth = row.out + (i % 2) * 2.5, dim = 1 + i % 2, glow = -1,
+					u = u, j = math.floor(u * STEPS + 0.5) + 1, i = i, long = row.long * grow / row.scale, wide = (if row.piece == "FeatherLong" then 20 else 22.5) * grow, depth = row.out + (i % 2) * 2.5 + 0.13 * (i * 2 % 11), dim = 1 + i % 2, glow = -1,
 					L = set:Piece(row.piece, { Far = true, Scale = grow }), R = set:Piece(row.piece, { Far = true, Scale = grow }),
 				})
 			end
@@ -170,7 +170,7 @@ function World.Film(env: any, short: boolean)
 		Cards = if short then "hero" else "roar",
 		Faces = true,
 		Bed = "BedTemple",
-		Music = { "CueWonder", "open", 1.25 },
+		Music = { "open", 1.25 },
 		Shots = {
 			rise = { Cam = { V(72, 9, 236), V(22, 30, 286) }, Look = { V(-20, 70, -300), V(0, 178, -400) }, Mm = { 20, 22 }, Hand = 0.15, Soft = 0.1 },
 			fold = { Cam = { A + V(4, 2.2, 20), A + V(1.5, 3, 16) }, Look = { V(-60, 66, -150), V(20, 44, -110) }, Mm = 18, Hand = 0.4, Roll = { 0, -4 } },
@@ -328,7 +328,7 @@ function World.Step(env: any, film: any, dt: number)
 			high = math.max(high, f.long * math.max(cp, 0) + f.wide * math.abs(sp) + floor) - (if s.roof then 0 else sunk)
 			-- right = along the arm, up = the way the quill points, back = the face, toward the scene
 			local right, upv, back = V(ct * cp, sp, st * cp), V(-ct * sp, cp, -st * sp), V(-st, 0, ct)
-			local pos = V(arm.x, high, arm.z + baseZ) + back * (f.depth + (1 - math.min(fan, 1)) * 1.6 * f.i) -- folded they lie one on the other
+			local pos = V(arm.x, high + 0.07 * (f.i % 9), arm.z + baseZ) + back * (f.depth + (1 - math.min(fan, 1)) * 1.6 * f.i) -- folded they lie one on the other (0.07, 0.035, 0.065: no two end at one height, and those of the two wings do not meet in one plane)
 			if stage then
 				pos = V(52 + size * pos.X, 15 + size * pos.Y, -430 + size * (pos.Z - baseZ))
 			end
@@ -348,7 +348,7 @@ function World.Step(env: any, film: any, dt: number)
 				set:Size(f.R, long)
 			end
 			set:Put(f.R, hold * CFrame.new(pos + up3) * sweep * CFrame.fromMatrix(Vector3.zero, right, upv, back) * turn)
-			set:Put(f.L, hold * CFrame.new(V(-pos.X, pos.Y, pos.Z) + up3 * 1.2 + V(0, 1.7 * iris, 0)) * sweep * CFrame.fromMatrix(Vector3.zero, V(right.X, -right.Y, -right.Z), V(-upv.X, upv.Y, upv.Z), V(-back.X, back.Y, back.Z)) * CFrame.Angles(lay, math.rad(-9), 0))
+			set:Put(f.L, hold * CFrame.new(V(-pos.X, pos.Y + 0.035, pos.Z + 0.065) + up3 * 1.2 + V(0, 1.7 * iris, 0)) * sweep * CFrame.fromMatrix(Vector3.zero, V(right.X, -right.Y, -right.Z), V(-upv.X, upv.Y, upv.Z), V(-back.X, back.Y, back.Z)) * CFrame.Angles(lay, math.rad(-9), 0))
 			-- in the dark the feathers carry the tolls as light, from behind the bell round to the front
 			local glow = 0
 			if w >= AT.dark and w < SNAP then

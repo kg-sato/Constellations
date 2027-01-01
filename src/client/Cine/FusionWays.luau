@@ -146,7 +146,6 @@ local function begin(w, kit, K, at, heart, high)
 		cue(t, { Sfx = key, Opts = opts })
 	end
 	sound(0, "BedStorm")
-	sound(0, "CueFusion", { Land = K.burst })
 	sound(K.burst - 1.5, "RiserShort", { Land = 1.5, Volume = 0.6 })
 	cue(K.hold - kit.Beat, { Do = function()
 		w.q = QteUI.Start({ Kind = "Ring", At = UDim2.fromScale(0.5, 0.74), Beat = kit.Beat })

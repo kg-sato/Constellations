@@ -9,10 +9,12 @@
 --   AllOfThem.New(o) -> row    o = { Env = RevealFilm's env, Pets = { the server's records }, D = the double or nil, Pvc, Ui(name, ...), From = the
 --                              second it starts at (0; below it he still stands there) }
 --   row.Step(dt)     every frame, dt on the film's clock      row.View() -> CFrame, fov      the lens, in the world
---   row.Skip() -> boolean      all of it is there at once and over in OVER seconds; false: nothing is left to skip
+--   row.Skip() -> boolean      a tap: to the first card; the numbers run through whatever he taps (owner, 2027-01-01: "isnt skippable"), row.Counting
+--                              says that they do; once all are told a tap ends it: true
+--   row.MakeRoom()   the cards go up a little: two buttons stand under them now (UI/PenOffer)
 --   row.Done   row.Shot (1 him, 2 the row)   row.Destroy()
 --   row.Leave() -> { { Model, Size, X } }      the cards go, and the pets are the caller's to move (Pets/GreetWays)
--- It lasts 4 seconds and 0.8 for each pet: the server leaves room for that (PetsConfig.Wake Row, RowPet and Rescue). Up to AT_ONCE pets
+-- It lasts 4 seconds and 1.3 for each pet, the cards by the clock on the wall (Faster Films hurry only what comes before them): the server leaves room for that (PetsConfig.Wake Row, RowPet and Rescue). Up to AT_ONCE pets
 -- fill one picture; of more he sees them all first, then his eyes go along the row with the cards. Reduced Motion: no lids and no
 -- blur, the row simply stands there and the cards come in their places one by one.
 local Lighting = game:GetService("Lighting")
@@ -28,6 +30,7 @@ local PetsConfig = need(ReplicatedStorage:WaitForChild("Config"), "PetsConfig")
 local LuckMath = need(ReplicatedStorage:WaitForChild("Shared"), "LuckMath")
 local UITheme = need(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"), "UITheme")
 local PetCard = need(Client:WaitForChild("UI"), "PetCard")
+local PenOffer = need(Client:WaitForChild("UI"), "PenOffer")
 local FilmSpeed = need(Client:WaitForChild("Cine"), "FilmSpeed")
 local FXKit = need(Client:WaitForChild("Flight"), "FXKit")
 local BodyPose = need(Client:WaitForChild("Flight"), "BodyPose")
@@ -35,7 +38,7 @@ local BodyPose = need(Client:WaitForChild("Flight"), "BodyPose")
 local AllOfThem = {}
 
 local V = Vector3.new
-local SHUT, SHARP, FIRST, EACH, OVER = 1.44, 2.06, 2.5, 0.8, 0.9 -- seconds: behind the lids the lens becomes his eyes; the pets stand; the first card; from one to the next
+local SHUT, SHARP, FIRST, EACH, COUNT = 1.44, 2.06, 2.5, 1.3, 1.2 -- seconds: behind the lids the lens becomes his eyes; the pets stand; the first card; from one to the next, a number's count
 local LIDS = { { 1.26, 1 }, { 1.42, 0 }, { 1.5, 0 }, { 1.66, 0.36 }, { 1.84, 0.3 }, { 1.97, 0 }, { SHARP, 0 }, { 2.32, 1 } } -- second, how far open
 local BLUR = { { 1.2, 0 }, { 1.42, 22 }, { 1.84, 18 }, { SHARP, 12 }, { 2.36, 0 } }
 local TAN = 12 / 30 -- half the picture's height, one stud away: a 30 mm lens
@@ -104,7 +107,8 @@ function AllOfThem.New(o: any): any
 	local n = #list
 	local LAST = 4 + EACH * n
 	local T: number = if calm then SHARP elseif D then o.From or 0 else LIDS[1][1]
-	local row: any = { Done = false, Shot = if calm then 2 else 1 }
+	local row: any = { Done = false, Counting = false, Shot = if calm then 2 else 1 }
+	local room, roomy = false, 0 -- how far the cards have gone up for the buttons
 
 	local gui = UITheme.screenGui(Players.LocalPlayer:WaitForChild("PlayerGui"), "AllOfThem", 50) -- under a film's bars, its lids and the clouds
 	gui.ScreenInsets = Enum.ScreenInsets.None
@@ -136,7 +140,7 @@ function AllOfThem.New(o: any): any
 	end
 
 	------------------------------------------------------------------------------------------------ the pets and their cards
-	local built, placed, still, shown, skipped = 0, false, false, 0, false
+	local built, placed, still, shown = 0, false, false, 0
 	local most = ROOM / math.max(n - 1, 1) -- studs from one to the next that the floor has room for
 	local cell, high = NEAR, 1
 	local feet = ALONE.Feet
@@ -244,6 +248,8 @@ function AllOfThem.New(o: any): any
 		if k < n then
 			return
 		end
+		row.Counting = false
+		ui("TapSkips", true)
 		punch = if calm then 0 else 0.05 + 0.06 * tier
 		env.Flash(q.Rar.Color, 0.14 + 0.14 * tier)
 		env.Shake(0.5 + 1.1 * tier, 0.3 + 0.2 * tier)
@@ -256,6 +262,10 @@ function AllOfThem.New(o: any): any
 	end
 	local function show(k: number)
 		shown = k
+		if not row.Counting then
+			row.Counting = true
+			ui("TapSkips", false)
+		end
 		local q, last = list[k], k == n
 		q.At = if calm then -math.huge else T
 		q.Card.Card.Visible = true
@@ -272,12 +282,10 @@ function AllOfThem.New(o: any): any
 			return
 		end
 		local heard = 0
-		odds.Count(q.Card.OneIn, (if last then 1.45 else 0.7) / FilmSpeed.Rate(), function(i: number, all: number)
-			if skipped then
-				return
-			elseif i >= all then
+		odds.Count(q.Card.OneIn, if last then 1.45 else COUNT, function(i: number, all: number)
+			if i >= all then
 				land(k)
-			elseif os.clock() - heard > 0.05 then
+			elseif os.clock() - heard > 0.07 then
 				heard = os.clock()
 				env.Sfx("TimingTick", { Volume = 0.16 + 0.14 * i / all, Pitch = 0.95 + 0.75 * i / all })
 			end
@@ -289,7 +297,8 @@ function AllOfThem.New(o: any): any
 			return
 		end
 		local across = cell / (sees * aspect()) -- from one to the next, of the picture's width
-		local tall = (if env.Rare and env.Rare.set and env.Rare.set.Edges then HUNG else FOOT) - CARDS
+		local foot = if env.Rare and env.Rare.set and env.Rare.set.Edges then HUNG else FOOT
+		local tall = foot + (PenOffer.Top() - 0.015 - foot) * roomy - CARDS
 		local w = math.min(0.95 * across * a.X, 1.9 * tall * a.Y)
 		local h = math.min(tall * a.Y, w / 1.5)
 		local rim = env.Rare and env.Rare.set and env.Rare.set.Rim
@@ -359,6 +368,9 @@ function AllOfThem.New(o: any): any
 	end
 
 	function row.Step(dt: number)
+		if T >= FIRST then
+			dt /= FilmSpeed.Rate()
+		end
 		T += dt
 		while beats[1] and T >= beats[1].At do
 			table.remove(beats, 1).Do()
@@ -401,6 +413,7 @@ function AllOfThem.New(o: any): any
 		lensX += (x - lensX) * k
 		sees += (s - sees) * k
 		feet += ((if shown == 0 then ALONE.Feet else FEET) - feet) * k
+		roomy += ((if room then 1 else 0) - roomy) * k
 		punch *= math.exp(-dt * 8)
 		arrange()
 		if not calm then
@@ -414,10 +427,12 @@ function AllOfThem.New(o: any): any
 	end
 
 	function row.Skip(): boolean
-		if skipped or T >= LAST - OVER and shown == n then
+		if shown == n and not row.Counting then
+			T = math.max(T, LAST)
+			return true
+		elseif T >= FIRST then
 			return false
 		end
-		skipped = true
 		env.Sfx("FilmEnd")
 		table.clear(beats)
 		while built < n do
@@ -426,21 +441,21 @@ function AllOfThem.New(o: any): any
 		if not placed then
 			place()
 		end
-		T, shown = LAST - OVER, n
-		lensX, sees = goal()
-		for _, q in list do
-			q.At = -math.huge
-			q.Card.Card.Visible = true
-			if q.Card.Odds then
-				q.Card.Odds.Show(q.Card.OneIn)
+		T = FIRST
+		if not still then
+			still = true
+			for _, q in list do
+				stand(q, 1)
 			end
+			look(lens())
 		end
-		cheer = T
-		return true
+		return false
+	end
+	function row.MakeRoom()
+		room = true
 	end
 
 	function row.Leave(): { any }
-		skipped = true -- a number that still runs stays silent
 		ui("Lids", 1)
 		if blur then
 			blur.Enabled = false

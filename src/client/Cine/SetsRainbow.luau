@@ -111,7 +111,7 @@ local function build(w)
 		Sets.Paint(Sets.Parts(g.ash), SLATE)
 	end
 	for _, q in FALLS do
-		local m = w.Prop("RainbowGate", CF(q[1], q[2], q[3]) * ANG(0, rad(q[4]), 0), q[5])
+		local m = w.Prop("RainbowGate", CF(q[1], q[2] - 0.13, q[3]) * ANG(0, rad(q[4]), 0), q[5])
 		dull(m, q[3], q[1])
 		grey(Sets.Parts(m, "TintWater"), q[3], q[1], PEARL, HUES[5]:Lerp(WHITE, 0.2))
 	end
@@ -169,7 +169,7 @@ end
 return WingStage.New({
 	Slot = "Rainbow", Tier = 2, Build = build,
 	SkyTurn = 90, Light = AFTER_RAIN, Haze = AIR.Haze, Cloud = rgb(226, 214, 246), Grade = GRADE, -- turned: the rainbow that is painted into this sky stands at the side, out of the picture
-	Bed = "BedSky", Cue = "CueRainbow", Dust = rgb(236, 250, 255),
+	Bed = "BedSky", Dust = rgb(236, 250, 255),
 	Sound = { land = false, grab = "RingChime", answer = false },
 	Pose = { arrive = "rainbowSlide", land = "rainbowTip", walkA = "rainbowHopA", walkB = "rainbowHopB", reach = "rainbowPoke", mine = "rainbowWonder", hang = "rainbowHang" },
 	Walk = { STONES[1], STONES[4] }, WalkStep = 0.3, Touch = CF(0, 1.2, 1.2), Floor = V(0, 1.2, 0), Hang = V(0, 14, -4), Leap = 8,

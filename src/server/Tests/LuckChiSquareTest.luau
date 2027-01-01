@@ -4,11 +4,12 @@
 -- Slices (each well under 60 s): Run({ Zones = { z }, Lucks = { l } }) checks only those zones / chi-square lucks;
 -- the size case runs on a full run or with Size = true. Seeds depend only on zone + luck, so a slice reproduces the
 -- same case of a full run.
--- 1. Base rarity, size and every zone table (6 zones x 9 luck levels x pity tiers 1..7) sum to 1 (|err| < 1e-9).
--- 2. Luck is clamped to [1, LuckCap]: LuckMath.EffectiveLuck parts and GetZoneTable luck inputs.
--- 3. Higher luck never lowers P(tier >= t) for any t, so the top tier never drops (luck 1 -> LuckCap, 0.25 steps).
--- 4. Chi-square goodness of fit, dof = k - 1, PASS when chi/dof <= 2.0: zones 1..6 x luck {1, 2.5, 10} through
---    LuckMath.Roll, plus the size table through LuckMath.RollSize; 1,000,000 seeded rolls per case.
+-- 1. Base rarity, size and every zone table (16 zones x 9 luck levels x pity tiers) sum to 1 (|err| < 1e-9).
+-- 2. Luck multiplies and stays in [1, LuckCap]: LuckMath.EffectiveLuck; GetZoneTable takes luck under 1, NaN and infinity for what they are worth.
+-- 3. Higher luck never lowers P(tier >= t) for any t, so the top tier never drops (luck 1 -> a million, 1.15 times a step).
+-- 4. Chi-square goodness of fit, dof = k - 1, PASS when chi/dof <= 2.0: every zone x luck {1, 40, 3000} (a new player's, one's in the middle, one's
+--    at the end with the hoops) through LuckMath.Roll, plus the size table through LuckMath.RollSize; 1,000,000 seeded rolls per case. Pets
+--    that are due fewer than 10 times in them are counted together with the next ones.
 --    A correct RNG still lands above 2.0 on 6-14% of seeds at dof 2-6, so a case may retry with the next seed
 --    (`attempts`, default 3); a real bias fails every seed. Every seed tried is in the report, so runs reproduce.
 -- Sets workspace attributes ChiSquareReport (string) and ChiSquarePass (bool) at the end and returns the report.
@@ -20,8 +21,8 @@ local THRESHOLD = 2.0 -- chi-square / dof
 local SUM_EPS = 1e-9
 local SAME_EPS = 1e-12
 local YIELD_EVERY = 100000 -- rolls between task.wait() calls
-local CHI_LUCKS = { 1, 2.5, 10 }
-local SUM_LUCKS = { 1, 1.25, 1.5, 2, 2.5, 4, 6.5, 9.75, 10 }
+local CHI_LUCKS = { 1, 40, 3000 }
+local SUM_LUCKS = { 1, 1.25, 2.5, 10, 65, 1e3, 1e5, 1e7, 1e9 }
 
 local LuckChiSquareTest = {}
 
@@ -73,7 +74,7 @@ function LuckChiSquareTest.Run(opts: Opts?): string
 	end
 	local chiLucks: { number } = {}
 	for _, l in o.Lucks or CHI_LUCKS do
-		if type(l) == "number" and l == l and l >= 1 and l <= 100 then
+		if type(l) == "number" and l == l and l >= 1 and l <= 1e9 then
 			table.insert(chiLucks, l)
 		end
 	end
@@ -139,12 +140,12 @@ function LuckChiSquareTest.Run(opts: Opts?): string
 		end
 		local partCases: { { any } } = {
 			{ {}, 1 },
-			{ { equippedPetLuck = -5 }, 1 },
-			{ { potionLuck = 0 / 0 }, 1 },
-			{ { potionLuck = math.huge }, 1 },
-			{ { equippedPetLuck = 0.5, potionLuck = 1 }, 2.5 },
-			{ { potionLuck = 100 }, cap },
-			{ { potionLuck = 5, surgeLuck = 5, dailyLuck = 5 }, cap },
+			{ { Pet = -5 }, 1 },
+			{ { Potion = 0 / 0 }, 1 },
+			{ { Potion = math.huge }, 1 },
+			{ { Friends = 1.5, Potion = 2 }, 3 },
+			{ { Tree = 25, Sections = 10, Potion = 2, Daily = 5 }, 2500 },
+			{ { A = 1e5, B = 1e5 }, cap },
 		}
 		for i, c in partCases do
 			local v = LuckMath.EffectiveLuck(c[1])
@@ -153,26 +154,26 @@ function LuckChiSquareTest.Run(opts: Opts?): string
 			end
 		end
 		for _, z in zoneList do
-			local low, high = LuckMath.GetZoneTable(z, 1), LuckMath.GetZoneTable(z, cap)
+			local low, high = LuckMath.GetZoneTable(z, 1), LuckMath.GetZoneTable(z, 1e15)
 			for _, luck in { 0, 0.5, -5, 0 / 0, -math.huge } do
 				if not sameTable(LuckMath.GetZoneTable(z, luck), low) then
 					table.insert(clampFails, string.format("zone %d luck %s ~= luck 1", z, tostring(luck)))
 				end
 			end
-			for _, luck in { cap + 0.5, 100, math.huge } do
+			for _, luck in { 1e16, math.huge } do
 				if not sameTable(LuckMath.GetZoneTable(z, luck), high) then
-					table.insert(clampFails, string.format("zone %d luck %s ~= luck cap", z, tostring(luck)))
+					table.insert(clampFails, string.format("zone %d luck %s ~= the most", z, tostring(luck)))
 				end
 			end
 		end
-		record(#clampFails == 0, "luck clamped to [1, " .. cap .. "]" .. (if #clampFails > 0 then ": " .. table.concat(clampFails, "; ") else ""))
+		record(#clampFails == 0, "luck multiplies, from 1 to " .. cap .. (if #clampFails > 0 then ": " .. table.concat(clampFails, "; ") else ""))
 
 		-- 3. monotone tails
 		local monoFails: { string } = {}
 		for _, z in zoneList do
 			local prev: { number }? = nil
-			for step = 0, math.floor((cap - 1) / 0.25 + 0.5) do
-				local luck = 1 + step * 0.25
+			for step = 0, 99 do
+				local luck = 1.15 ^ step
 				local tail = table.create(maxTier, 0)
 				for _, r in LuckMath.GetZoneTable(z, luck) do
 					for t = 1, tierOf(r.rarity) do
@@ -189,7 +190,7 @@ function LuckChiSquareTest.Run(opts: Opts?): string
 				prev = tail
 			end
 		end
-		record(#monoFails == 0, "higher luck never lowers P(tier >= t) or the top tier, zones " .. zoneText .. ", luck 1 to " .. cap
+		record(#monoFails == 0, "higher luck never lowers P(tier >= t) or the top tier, zones " .. zoneText .. ", luck 1 to a million"
 			.. (if #monoFails > 0 then ": " .. table.concat(monoFails, "; ") else ""))
 
 		-- 4. chi-square
@@ -217,9 +218,16 @@ function LuckChiSquareTest.Run(opts: Opts?): string
 				local rates = LuckMath.GetZoneTable(z, luck)
 				local index: { [any]: number } = {}
 				local probs: { number } = {}
-				for i, r in rates do
-					index[r] = i
-					probs[i] = r.chance
+				local sorted = table.clone(rates)
+				table.sort(sorted, function(a, b)
+					return a.chance < b.chance
+				end)
+				for _, r in sorted do
+					if #probs == 0 or probs[#probs] * rolls >= 10 then
+						table.insert(probs, 0)
+					end
+					index[r] = #probs
+					probs[#probs] += r.chance
 				end
 				chiCase(string.format("Zone%d luck %g", z, luck), z * 100 + math.floor(luck * 4 + 0.5), probs, function(rng: Random): number
 					return index[LuckMath.Roll(rates, rng)]

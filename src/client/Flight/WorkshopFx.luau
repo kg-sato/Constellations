@@ -42,11 +42,10 @@ local sets: { [Model]: Set } = setmetatable({}, { __mode = "k" }) :: any
 
 local WorkshopFx = {}
 
--- The effects `plr` shows on wing tier `tier`: unlocked by the levels in their Workshop attribute ("size,speed,glide",
--- each capped at the tier), minus their WorkshopFxOff list (unknown ids are ignored), and the Snow Trail; none when calm
--- (Reduced Motion). Studio QA seam: the attribute QAWorkshopFx (a comma list) replaces the list, so a
--- capture can show all of them on any wing family.
-function WorkshopFx.For(plr: Player, tier: number, calm: boolean): { string }
+-- The effects `plr` shows on their wings: unlocked by the levels in their Workshop attribute, minus their WorkshopFxOff list
+-- (unknown ids are ignored), and the Snow Trail; none when calm (Reduced Motion). Studio QA seam: the attribute QAWorkshopFx
+-- (a comma list) replaces the list, so a capture can show all of them on any wing family.
+function WorkshopFx.For(plr: Player, calm: boolean): { string }
 	if calm then
 		return {}
 	end
@@ -54,13 +53,9 @@ function WorkshopFx.For(plr: Player, tier: number, calm: boolean): { string }
 	if type(qa) == "string" then
 		return if qa == "" then {} else string.split(qa, ",")
 	end
-	local cap, total = WorkshopConfig.Cap(tier), 0
-	for _, s in string.split(tostring(plr:GetAttribute("Workshop") or ""), ",") do
-		total += math.clamp(math.floor(tonumber(s) or 0), 0, cap)
-	end
 	local off = string.split(tostring(plr:GetAttribute("WorkshopFxOff") or ""), ",")
 	local ids = {}
-	for _, id in WorkshopConfig.Unlocked(total) do
+	for _, id in WorkshopConfig.Unlocked(WorkshopConfig.Total(WorkshopConfig.Levels(plr:GetAttribute("Workshop")))) do
 		if not table.find(off, id) then
 			table.insert(ids, id)
 		end

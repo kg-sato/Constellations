@@ -8,11 +8,13 @@ local function check(name, ok, detail)
 end
 local okAll, err = pcall(function()
 	local MAKER = 77
-	local stage = { CreatorId = MAKER, GetService = function(_, name) return game:GetService(name) end }
+	local box = Instance.new("Folder") -- fresh copies: Studio keeps the first version it has required
+	RS.Config:Clone().Parent, RS.Shared:Clone().Parent = box, box
+	local stage = { CreatorId = MAKER, GetService = function(_, name) return if name == "ReplicatedStorage" then box else game:GetService(name) end }
 	local chunk = assert(loadstring(SSS.Systems.AdminServer.Source, "=AdminServer"))
 	setfenv(chunk, setmetatable({ game = stage }, { __index = getfenv() }))
 	local Admin = chunk()
-	local Shop = require(RS.Config.ShopConfig)
+	local Shop, Luck = require(box.Config.ShopConfig), require(box.Shared.LuckMath)
 	local function fresh()
 		local t = SSS.Core.ProfileTemplate:Clone()
 		local d = require(t)
@@ -34,7 +36,7 @@ local okAll, err = pcall(function()
 	end
 	local function new()
 		data, calls = fresh(), {}
-		data.Levels = { V2 = 1, Income = 0, Luck = 0 }
+		data.Levels = { V2 = 2, Income = 0, Luck = 0 }
 	end
 	new()
 	local before, got = game:GetService("HttpService"):JSONEncode(data), {}
@@ -59,6 +61,7 @@ local okAll, err = pcall(function()
 	data.ClaimedMilestones["7"] = true
 	check("best section up and down", go("Section", 9) and data.BestZone == 9 and data.SeenZone == 9 and go("Section", 3) and data.BestZone == 3 and data.SeenZone == 3 and data.ClaimedMilestones["7"] == nil)
 	check("pen and tree up and down, at most their last level", go("Pen", 50) and data.Levels.Income == #Shop.LadderByKey.Income.Costs and go("Pen", 2) and data.Levels.Income == 2 and go("Tree", 3) and data.Levels.Luck == 3)
+	check("extra luck: so much on top of the sections' times number", go("Luck", 4) and Luck.MilestoneX(data.LuckAddBonus) == 5 and go("Luck", 200) and math.abs(Luck.MilestoneX(data.LuckAddBonus) - 201) < 1e-6 and go("Luck", 0) and Luck.MilestoneX(data.LuckAddBonus) == 1)
 	check("a pet by its id, an unknown one is told", go("Pet", nil, { Id = "StormDragon" }) and go("Pet", nil, { Id = "Nobody" }) == false)
 	check("boosts run, rewards are ready", go("Boosts") and data.TrainBoostExpiresUnix > os.time() + 800 and data.MoneyBoostExpiresUnix > os.time() + 800 and data.PotionLuckExpiresUnix > os.time() + 800 and go("Rewards") and next(data.IslandChestClaims) == nil and calls.gifts == 1)
 	check("events by name only", go("Event", nil, { Id = "Storm" }) and calls.event == "Storm" and go("Event", nil, { Id = "Nope" }) == false)

@@ -1,13 +1,12 @@
 """film_lab (2026-12-23): test films of the wings' cutscenes without starting Play for each one. A Play session stays open from job to
 job; the film module on disk and its newest models go into the running game, the film plays, a clip and contact sheets come out.
-    python tools/film_lab.py <worker> <case ...> [dev=pc_16x9|phone_20x9|ipad_4x3|...] [mod=SetsX[,SetsY]] [pack=X[,Y]] [fresh]
+    python tools/film_lab.py <worker> <case ...> [dev=pc_16x9|phone_20x9|ipad_4x3|...] [mod=SetsX[,SetsY]] [pack=X[,Y]] [fresh] [scan=1]
     python tools/film_lab.py rainbow 2 2_s                    the whole film of tier 2's wings, then its short cut
     python tools/film_lab.py near land3 land4_k               the first time in section 3, and in 4 with a skip; _r = Reduced Motion (Cine/HorizonFilm)
-    python tools/film_lab.py falls open2 end3 end3_s_z7        the fall film: its opening 2, its ending 3 (whole and short, in section 7)
+    python tools/film_lab.py falls fall fall_s_z7              the fall film (Pets/FallFilm): the first landing's, and an everyday one in section 7
 case: a wing tier (2 .. 12); _s = the short cut, _r = Reduced Motion, _k = a click 3 s in skips it; or any case of tools/cine_clip.py (giftpet, bundle ... = the
 rewards that bring a pet).
-Falls (Pets/FallOpenings, FallEndings): open<n> = up to the ending's first second, end<n> = from the last second before it to the pick, fall_s = the everyday
-landing (_e<n>: its ending); _l = the short film of a lucky landing; with _z<section> (else 3), _r, _k.
+Falls (Pets/FallFilm): fall = the first landing's, fall_s = every other; with _z<section> (else 3), _k. Its first 0.45 s (the drop) are no shot of its own.
 Pet reveals (Pets/RevealRamp, RevealWorlds/Takes): rv_<Rarity>_ramp = the way to the cloud up to the world's first second, rv_<Rarity>_end = the last two
 pictures, rv_<Rarity>_from-world = the world's own film without the way in (or from-<shot>), rv_<Rarity>[_s] = all of it (its first 28 s); with _w<way> _h<hush> _l<last picture> _z<section> _n<number> _exit-dig _end-hug _Huge _MoonRabbit _r _k _god (the potion's golden cloud),
 e.g. rv_Epic_ramp_w2_h3   rv_Rare_end_l4_Huge   rv_Common_s_w3
@@ -15,7 +14,7 @@ Take-off (Cine/TakeoffFilm): up0 = the whole one, up1 .. = the short ones by num
 Training (Cine/ReachFilm): reach2 to reach16 = the look at the section a new level reaches. Sky events (Cine/EventFilm): event_Solar event_Storm
 event_Eclipse event_Frost (with 2.5 s of the hub under it and Boreas' farewell), event_Frost_f = he flies and it comes, stays and goes without a film; an event
 the place does not know yet comes from disk with Flight/EventSky and EventArrival. The Olympus Potion (Cine/PotionFilm): potion. Winter Eggs (Cine/SetsEgg): egg1 (egg1_<Species> = that one), egg3, egg10.
-The entrance of a boss (Cine/SetsBoss, BossStage, BossWays; a sample in the place of SetsEgg): boss_<Id>, docs/BOSS_FILMS.md. Frostfall's own film (Cine/FrostIntro): frostintro. visit0 = walking up to the Sky Tree the first time in a session, visit1 its short version. All with _r or _k.
+The entrance of a boss (Cine/SetsBoss, BossStage, BossWays; a sample in the place of SetsEgg): boss_<Id>, docs/BOSS_FILMS.md. Frostfall's own film (Cine/FrostIntro): frostintro. opening = the very first film (Cine/OpeningFilm) up to the second it asks the server for a flight, tour = the first way home with its look round the hub. visit0 = walking up to the Sky Tree the first time in a session, visit1 its short version. All with _r or _k.
 known2 .. known16 = flying into a section he has been in before (no film: only the gate, its sound and the new sky; 4.5 s, or LAB_KNOWN=<s>).
 greet = the whole way home after a pet reveal (Pets/WakeReveal has its time line; 3.0 s at most): the leave, the clouds, the homecoming, the stick;
 from the reveal's last pictures on. It prints the seconds from the reveal's end to the stick. With _v<n> (the leave: Pets/GreetWays), _h<n> (the
@@ -31,7 +30,7 @@ and as it roars, giants1_bend = only eye to eye; giants_<Id>-<Id> = those only. 
 The small gifts' picture (UI/CineUI Pop, no camera): pop popday popchest, with _k or _r; it has no shots: pictures with --still.
 A film with versions that take turns: _v<n> picks one (merge_s_v2, unbox_s_v3): the film reads the LocalPlayer attribute QAFilmWay.
 A case with pets plays with others too: its name, then the creatures in the order they stand in the case, e.g. merge_s_v3_ZeusEagle   unbox3_s_v2_LunaMoth-CircuitCobra-MarbleCerberus.
-A tier brings its own module and models along (FILMS below); mod= and pack= add others. fresh = start Play anew first.
+A tier brings its own module and models along (FILMS below); mod= and pack= add others. fresh = start Play anew first. scan=1 = measure it too (tools/film_scan.py); scan=world = with the hub and the sections, for films that play there.
 It waits for its turn at Studio by itself: put no studio_lock.py in front. The worker's name has letters and digits only.
 Out, in qa/lab/: <worker>_<dev>_<case>.mp4 and its sheets _1.jpg, _2.jpg (three pictures a shot: at 10, 50 and 90 % of it). In the text:
 the film's length, every shot's seconds, frame times, triangles and draw calls (PERF: second, mean/worst ms, render CPU, render GPU,
@@ -58,6 +57,9 @@ import film_sets_swap as swap  # noqa: E402
 import review_play, studio, studio_win, ui_sweep  # noqa: E402
 sys.argv = sys.argv[:1]  # save_shots reads its own arguments at import
 from save_shots import landing_json  # noqa: E402
+if OPTS.get("scan"):  # where everything stands, for tools/film_scan.py
+    import film_scan
+    C.PERF = C.LP + f"p:SetAttribute('QAScanWorld', {'true' if OPTS['scan'] == 'world' else 'nil'}) " + film_scan.RECORD + C.PERF.replace(C.LP, "", 1)
 
 OUT = ROOT / "qa" / "lab"
 SESSION = ROOT / "qa" / ".lab.json"
@@ -130,14 +132,12 @@ def land_of(name):
 
 
 def fall_of(name):
-    m = re.fullmatch(r"(open|end|fall)(\d?)((?:_(?:[slrk]|[zoe]\d+))*)", name)
-    if not m or (m[1] == "fall") == bool(m[2]):
+    m = re.fullmatch(r"fall((?:_(?:[sk]|z\d+))*)", name)
+    if not m:
         return None
-    f = {"part": m[1], "z": 3, "o": 1, "e": 1}
-    for x in m[3].split("_")[1:]:
+    f = {"z": 3}
+    for x in m[1].split("_")[1:]:
         f[x[0]] = int(x[1:]) if x[1:] else True
-    if m[2]:
-        f["o" if m[1] == "open" else "e"] = int(m[2])
     return f
 
 
@@ -190,7 +190,7 @@ def greet_of(name):
 def flight_of(name):
     """(kind, which, the letters after it)"""
     name = re.sub(r"_v\d|_t\d+$", "", name)
-    m = re.fullmatch(r"(up|home|visit)(\d)((?:_[rkb])*)|(reach)(\d+)((?:_[rk])*)|(event)_(Solar|Storm|Eclipse|Frost)((?:_[rkf])*)|(potion|frostintro)()((?:_[rk])*)", name)
+    m = re.fullmatch(r"(up|home|visit)(\d)((?:_[rkb])*)|(reach)(\d+)((?:_[rk])*)|(event)_(Solar|Storm|Eclipse|Frost)((?:_[rkf])*)|(potion|frostintro|opening|tour)()((?:_[rk])*)", name)
     return [x for x in m.groups() if x is not None] if m else None
 
 
@@ -290,6 +290,10 @@ def begin():
             if "|true|Hub|" in studio.run(LP + "return '|' .. tostring(p:GetAttribute('DataLoaded')) .. '|' .. tostring(p:GetAttribute('ActiveState')) .. '|' .. tostring(p:GetAttribute('CineState'))", "Client"):
                 break
             time.sleep(1.5)
+        for _ in range(40):  # the loading screen stays until the world is ready (1 January 2027), and would lie over the film
+            if "GONE" in studio.run(LP + "return if p.PlayerGui:FindFirstChild('LoadingScreen') then 'THERE' else 'GONE'", "Client"):
+                break
+            time.sleep(1.5)
         studio.run(LP + f"p:SetAttribute('QALab', {st['id']}) return 1", "Client")
         time.sleep(3)
         studio.run("local p = game:GetService('Players'):GetPlayers()[1] p.Character:PivotTo(CFrame.new(60, 6, -60)) return 1", "Server")
@@ -383,35 +387,31 @@ def click(name):
 def play_fall(name, st):
     f = fall_of(name)
     lawn()
-    studio.run(LP + f"p:SetAttribute('QAFallOpening', {f['o']}) p:SetAttribute('QAFallEnding', {f['e']}) p:SetAttribute('QAFallFrom', "
-               + ("'End'" if f["part"] == "end" else "nil") + f") p:SetAttribute('QACalm', {'true' if f.get('r') else 'nil'}) workspace:SetAttribute('QASection', nil) workspace:SetAttribute('QASection', {f['z']}) task.wait(2.5) return 1", "Client")
+    studio.run(LP + f"workspace:SetAttribute('QASection', nil) workspace:SetAttribute('QASection', {f['z']}) task.wait(2.5) return 1", "Client")
     review_play.front()
     studio.call("video_capture", {"is_start": True, "datamodel_type": "Client"})
     studio.run(C.PERF, "Client")
-    offer = landing_json(f"lab{random.randrange(10 ** 6)}", 5 if f.get("s") else 2 if f.get("l") else 1, 50, clouds_of(f["z"])).replace('"ZoneId": 1', f'"ZoneId": {f["z"]}')
-    studio.run(LP + SHOTS.replace("__MARK__", "FilmShot") + f"p:SetAttribute('QAFallShots', nil) p:SetAttribute('QARevealMarks', '') p:SetAttribute('QAReveal', '') task.wait(0.1) p:SetAttribute('QAReveal', '{offer}') return 1", "Client")
+    offer = landing_json(f"lab{random.randrange(10 ** 6)}", 5 if f.get("s") else 1, 50, clouds_of(f["z"])).replace('"ZoneId": 1', f'"ZoneId": {f["z"]}')
+    studio.run(LP + SHOTS.replace("__MARK__", "FilmShot") + f"p:SetAttribute('QARevealMarks', '') p:SetAttribute('QAReveal', '') task.wait(0.1) p:SetAttribute('QAReveal', '{offer}') return 1", "Client")
     t0, last, skip, names, raw = time.time(), None, f.get("k"), [], ""
     while time.time() - t0 < 45:
-        raw = C.last(LP + "return tostring(p:GetAttribute('QAFallEndsFrom')) .. '|' .. tostring(p:GetAttribute('QAShots')) .. '|' .. tostring(p:GetAttribute('QAFilmShots'))")
-        marks = [x.split("=")[0] for x in raw.split("|")[1].split() if "=" in x]
+        raw = C.last(LP + "return tostring(p:GetAttribute('QAShots')) .. '|' .. tostring(p:GetAttribute('QAFilmShots'))")
+        marks = [x.split("=")[0] for x in raw.split("|")[0].split() if "=" in x]
         names = [x.split(":")[0] for x in raw.split("|")[-1].split() if x.count(":") == 2]
-        if marks and skip and time.time() - t0 > 4.5:
+        if marks and skip and time.time() - t0 > 2:
             skip = False
             click(name)
         if marks and marks[-1] == "end":
-            break
-        ends = raw.split("|")[0].strip()
-        if f["part"] == "open" and marks and marks[-1].isdigit() and ends.isdigit() and int(marks[-1]) > int(ends):
             break
         time.sleep(0.25)
     time.sleep(1.2)
     raw = C.last(LP + "return tostring(p:GetAttribute('QAShots'))")
     perf = C.last(LP + "p:SetAttribute('QAPerf', 'end') task.wait(0.3) return 'PERF ' .. tostring(p:GetAttribute('QAPerf'))")
     r = studio.call("video_capture", {"is_start": False, "datamodel_type": "Client"})
-    studio.run(LP + "p:SetAttribute('QAReveal', 'abort') task.wait(2) p:SetAttribute('QACalm', nil) p:SetAttribute('QAFallFrom', nil) return 1", "Client")
+    studio.run(LP + "p:SetAttribute('QAReveal', 'abort') task.wait(2) return 1", "Client")
     left = C.last(LP + "local o = {} for _, c in workspace:GetChildren() do if c.Name:find('Fall') or c.Name:find('Storm') or c.Name:find('Wake') then table.insert(o, c.Name) end end return 'left in the world: ' .. table.concat(o, ' ')")
     at = [(a, float(b)) for a, b in (x.split("=") for x in raw.split() if "=" in x)]
-    shots = [(names[int(a) - 1] if a.isdigit() and int(a) <= len(names) else a, round(c - b, 2)) for (a, b), (_, c) in zip(at, at[1:])]
+    shots = [(["drop", *names][int(a)] if a.isdigit() and int(a) <= len(names) else a, round(c - b, 2)) for (a, b), (_, c) in zip(at, at[1:])]
     print("CASE", name, f"{sum(x for _, x in shots):.2f} s:", ", ".join(f"{a} {b:.2f}" for a, b in shots) or "DID NOT BEGIN", "|", left, "\n ", perf[:1500], flush=True)
     st["films"] += 1
     m = re.search(r'"video"\s*:\s*"([^"]+)"', r)
@@ -442,7 +442,7 @@ def play_greet(name, st):
     called = json.dumps({"Phase": "Result", "RunId": run, "Saved": [1, 3], "How": "CallBack", "CalledBack": True, "NewIds": [], "Pets": pets}) if "back" in more else None
     until = lambda mark, cap: f"do local t = os.clock() while os.clock() - t < {cap} and not string.find(' ' .. tostring(p:GetAttribute('QARevealMarks')), ' {mark}=', 1, true) do task.wait(0.05) end end "
     tap = lambda what: f"p:SetAttribute('QARescueTap', '') p:SetAttribute('QARescueTap', '{what}') "
-    studio.run(LP + f"p:SetAttribute('QAFallFrom', 'End') p:SetAttribute('QARevealFrom', 'hero') p:SetAttribute('QAHome', {home}) p:SetAttribute('QACalm', {'true' if 'r' in more else 'nil'}) "
+    studio.run(LP + f"p:SetAttribute('QARevealFrom', 'hero') p:SetAttribute('QAHome', {home}) p:SetAttribute('QACalm', {'true' if 'r' in more else 'nil'}) "
                f"workspace:SetAttribute('QASection', nil) workspace:SetAttribute('QASection', {z}) p:SetAttribute('QARevealMarks', '') p:SetAttribute('QAReveal', '') task.wait(0.1) p:SetAttribute('QAReveal', '{offer}') "
                + until("film", 12) + "task.wait(1.2) " + tap("skip") + until("pick", 12) + "task.wait(0.8) return 1", "Client")
     review_play.front()
@@ -466,7 +466,7 @@ def play_greet(name, st):
     raw = C.last(LP + "return tostring(p:GetAttribute('QARevealMarks'))")
     perf = C.last(LP + "p:SetAttribute('QAPerf', 'end') task.wait(0.3) return 'PERF ' .. tostring(p:GetAttribute('QAPerf'))")
     r = studio.call("video_capture", {"is_start": False, "datamodel_type": "Client"})
-    left = C.last(LP + "p:SetAttribute('QAReveal', 'abort') task.wait(1.5) p:SetAttribute('QAHome', nil) p:SetAttribute('QACalm', nil) p:SetAttribute('QAFallFrom', nil) p:SetAttribute('QARevealFrom', nil) local o = {} "
+    left = C.last(LP + "p:SetAttribute('QAReveal', 'abort') task.wait(1.5) p:SetAttribute('QAHome', nil) p:SetAttribute('QACalm', nil) p:SetAttribute('QARevealFrom', nil) local o = {} "
                   "for _, c in workspace:GetChildren() do if c.Name:find('Fall') or c.Name:find('Storm') or c.Name:find('Wake') or c.Name == 'RevealFilm' then table.insert(o, c.Name) end end return 'left in the world: ' .. table.concat(o, ' ')")
     at = {k: float(v) for k, v in re.findall(r"(\w+)=(-?[\d.]+)", raw)}
     shots = [(k, round(at[b] - at[a], 2)) for k, a, b in (("card", "over", "leave"), ("leave", "leave", "wipe"), ("clouds", "wipe", "hub"), ("homecoming", "hub", "stick")) if a in at and b in at]
@@ -509,14 +509,14 @@ def play_pick(name, st):
     hover = "task.wait(2.6) " + tap("hover:1") + "task.wait(1.3) " + tap("hover:3") + "task.wait(1.3) " + tap("hover:0") + "task.wait(0.9) "
     if "wait" in more:  # the fuse: nobody picks
         hover = "task.wait(16) "
-    studio.run(LP + f"p:SetAttribute('QACalm', {'true' if 'r' in more else 'nil'}) p:SetAttribute('QAFallFrom', {repr('End') if 'l' in more or 'first' in more else 'nil'}) "
+    studio.run(LP + f"p:SetAttribute('QACalm', {'true' if 'r' in more else 'nil'}) "
                f"workspace:SetAttribute('QASection', nil) workspace:SetAttribute('QASection', {z}) p:SetAttribute('QARevealMarks', '') p:SetAttribute('QAReveal', '') p:SetAttribute('QAPickAt', os.clock()) p:SetAttribute('QAReveal', '{offer}') "
                + ((until("film", 12) + "task.wait(1.4) " + tap("skip")) if "k" in more else "") + until("pick", 20) + "return 1", "Client")
-    studio.run(LP + hover + tap("double:2" if "two" not in more else "2") + ("task.wait(0.8) " + tap("3") if "two" in more else "") + f"task.wait(0.4) p:SetAttribute('QARescueResult', '') task.wait() p:SetAttribute('QARescueResult', '{result}') task.wait(3) return 1", "Client")
+    studio.run(LP + hover + tap("double:2" if "two" not in more else "2") + ("task.wait(0.8) " + tap("3") + "task.wait(0.8) " + tap("save") if "two" in more else "") + f"task.wait(0.4) p:SetAttribute('QARescueResult', '') task.wait() p:SetAttribute('QARescueResult', '{result}') task.wait(3) return 1", "Client")
     raw = C.last(LP + "return tostring(p:GetAttribute('QARevealMarks'))")
     perf = C.last(LP + "p:SetAttribute('QAPerf', 'end') task.wait(0.3) return 'PERF ' .. tostring(p:GetAttribute('QAPerf'))")
     r = studio.call("video_capture", {"is_start": False, "datamodel_type": "Client"})
-    left = C.last(LP + "p:SetAttribute('QAReveal', 'abort') task.wait(1.5) for _, n in { 'QACalm', 'QAFallFrom' } do p:SetAttribute(n, nil) end local o = {} "
+    left = C.last(LP + "p:SetAttribute('QAReveal', 'abort') task.wait(1.5) p:SetAttribute('QACalm', nil) local o = {} "
                   "for _, c in workspace:GetChildren() do if c.Name:find('Fall') or c.Name:find('Storm') or c.Name:find('Wake') or c.Name:find('Pick') then table.insert(o, c.Name) end end "
                   "for _, c in game:GetService('Lighting'):GetChildren() do if c.Name:find('Pick') then table.insert(o, c.Name) end end return 'left in the world: ' .. table.concat(o, ' ')")
     print("CASE", name, "| marks", raw[-420:], "|", left, "\n ", perf[:3000], flush=True)
@@ -617,7 +617,7 @@ def play_flight(name, st):
     kind, which, more = flight_of(name)
     if kind == "event" and "_f" in more:
         return fly_event(name, which)
-    where = {"home": "", "up": "", "reach": f"local p = game:GetService('Players'):GetPlayers()[1] for z = {which} - 1, {which} do for _, m in workspace.SkyCorridor.FloatingDecor['Zone_' .. z]:GetChildren() do if m:IsA('Model') then m:AddPersistentPlayer(p) end end end task.wait(4)", "visit": "local p = game:GetService('Players'):GetPlayers()[1] local W = require(game:GetService('ReplicatedStorage').Config.WorldConfig) p.Character:PivotTo(W.StationCFrame('SkyTree') * CFrame.new(6, 3.4, -6) * CFrame.Angles(0, math.pi, 0)) task.wait(1.2)",
+    where = {"home": "", "up": "", "opening": "", "tour": "", "reach": f"local p = game:GetService('Players'):GetPlayers()[1] for z = {which} - 1, {which} do for _, m in workspace.SkyCorridor.FloatingDecor['Zone_' .. z]:GetChildren() do if m:IsA('Model') then m:AddPersistentPlayer(p) end end end task.wait(4)", "visit": "local p = game:GetService('Players'):GetPlayers()[1] local W = require(game:GetService('ReplicatedStorage').Config.WorldConfig) p.Character:PivotTo(W.StationCFrame('SkyTree') * CFrame.new(6, 3.4, -6) * CFrame.Angles(0, math.pi, 0)) task.wait(1.2)",
              "potion": "local p = game:GetService('Players'):GetPlayers()[1] local W = require(game:GetService('ReplicatedStorage').Config.WorldConfig) p.Character:PivotTo(W.StationCFrame('FrostStall') * CFrame.new(0, 4, -9) * CFrame.Angles(0, math.pi, 0)) task.wait(1.2)",
              "event": "local p = game:GetService('Players'):GetPlayers()[1] local W = require(game:GetService('ReplicatedStorage').Config.WorldConfig) p.Character:PivotTo(W.ReturnPoint * CFrame.new(0, 3, 0)) task.wait(1)"}["event" if kind == "frostintro" else kind]
     if where:
@@ -638,7 +638,7 @@ def play_flight(name, st):
         studio.run(LP + f"p:SetAttribute('QACineFresh', true) p:SetAttribute('QATreeVisit', {which if which != '0' else 'nil'}) for _, d in workspace.HubIsland:GetDescendants() do "
                    "if d:IsA('ProximityPrompt') and d:GetAttribute('Station') == 'SkyTree' then d:InputHoldBegin() task.wait(0.1) d:InputHoldEnd() end end return 1", "Client")
     else:
-        value = {"Film": "ReachFilm", "Args": {"Zone": int(which)}} if kind == "reach" else {"Film": "PotionFilm" if kind == "potion" else "FrostIntro", "Args": {}} if kind in ("potion", "frostintro") else {"Film": "HomecomingFilm", "Args": {"Pets": [pet], "Cash": 480}}
+        value = {"Film": "ReachFilm", "Args": {"Zone": int(which)}} if kind == "reach" else {"Film": "PotionFilm" if kind == "potion" else "FrostIntro", "Args": {}} if kind in ("potion", "frostintro") else {"Film": "OpeningFilm", "Args": {}} if kind == "opening" else {"Film": "HomecomingFilm", "Args": {"Pets": [pet], "Cash": 480, "Tour": True}} if kind == "tour" else {"Film": "HomecomingFilm", "Args": {"Pets": [pet], "Cash": 480}}
         studio.run(LP + f"p:SetAttribute('QAFlightFilm', nil) p:SetAttribute('QAFlightFilm', '{json.dumps(value)}') return 1", "Client")
     t0, t1, skip = time.time(), None, "_k" in more
     while time.time() - t0 < 27:
@@ -855,6 +855,8 @@ def inside():
             print("[lab] sky", which, C.last(SKY.replace("__WHICH__", which).replace("__START__", studio.lstr(SKY_START)).replace("__ARRIVAL__", studio.lstr(arrival)).replace("__SKY__", studio.lstr(sky))), flush=True)
         for name in want:
             made.append(play(name, st))
+            if OPTS.get("scan"):
+                film_scan.fetch(f"{ARGS[0]}_{DEV}_{name}")
         rows = [x for x in studio.call("get_console_output", {}).splitlines() if x.strip()]
         rows = rows[max((i for i, x in enumerate(rows) if "[LAB] job" in x), default=0) + 1:]
         bad = [x[:300] for x in rows if re.search(r"error|Stack Begin|attempt to|unknown sound|\[FallFilm\]|\[WakeReveal\]|\[HorizonFilm\]|\[RevealFilm\] \w+ [\w ]+:(?! knocks)|RareWorldKit|\[Cinematics\]|\[Sets\]|\[BossFilm\]|\[PetToBag\]|\[Cine\]|warn", x, re.I) and not re.search(r"TeamCreate|QACine|asset content representation|vfx_\w+ failed", x)]
@@ -883,7 +885,7 @@ def bosses():
 
 
 def mods():
-    own = ["WingStage"] * bool(tiers()) + [f"Sets{FILMS[t]}" for t in tiers() if t != 7] + ["HorizonFilm"] * any(map(land_of, ARGS[1:])) + ["FallOpenings", "FallEndings"] * any(map(fall_of, ARGS[1:]))
+    own = ["WingStage"] * bool(tiers()) + [f"Sets{FILMS[t]}" for t in tiers() if t != 7] + ["HorizonFilm"] * any(map(land_of, ARGS[1:])) + ["FallStage", "FallAir", "FallFilm"] * any(map(fall_of, ARGS[1:]))
     own += ["RevealWayKit", "RevealWayRodeo", "RevealWayFire", "RevealWayRope", "RevealWays", "RevealRamp", "LastPictures", "Takes"] * any(map(reveal_of, ARGS[1:])) + ["PopWays"] * any(a.startswith("pop") for a in ARGS[1:]) + ["PickStage"] * any(map(pick_of, ARGS[1:]))
     own += ["LookUp", *(r for r in RARITIES if RARITIES.index(r) > 3 and any(re.match(rf"rv_{r}(_|$)", a) for a in ARGS[1:]))] * (any(giants_of(a) or reveal_of(a) for a in ARGS[1:]))
     own += [m for start, two in {"merge": "FusionWays SetsFusion", "colossal": "FusionWays SetsFusion", "unbox": "GiftWays SetsGift", "grand": "GiftWays SetsGift", "gift": "GiftWays SetsGift", "daily": "GiftWays SetsGift", "index": "SetsHall", "egg": "SetsEgg", "boss": " ".join(["BossStage", *bosses(), "SetsBoss"]), "callback": "SetsCallBack", "bundle": "SetsBundle"}.items()
@@ -956,7 +958,7 @@ def mark(clip, line, sheet=None):
         C.shot_sheet(clip, line, sheet, t0)
 
 
-ALIGN = re.compile(r"_(land|open|end|fall|rv|up|home|reach|event|potion|frostintro|visit|greet|boss)[\w-]*\.mp4$")  # films without the clouds that C.film_start looks for
+ALIGN = re.compile(r"_(land|fall|rv|up|home|reach|event|potion|frostintro|visit|greet|boss)[\w-]*\.mp4$")  # films without the clouds that C.film_start looks for
 
 
 def cuts(clip):

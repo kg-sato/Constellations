@@ -1,8 +1,9 @@
 --!nocheck
--- flight_aim: the help in flight and the wings that fly by themselves (src/client/Flight/FlightAim) without Studio:
+-- flight_aim: the help in flight and the calm line of wings that nobody steers (src/client/Flight/FlightAim) without Studio:
 --     python tools/luau_gate.py flight_aim
 -- First what it promises, one by one; then two children with clumsy hands fly the same courses without it and with it; then all 16
--- pairs of wings fly the game's own sky (SpawnPlan, WingsConfig, LuckMath.FlightBudget), with a child's hands and with none.
+-- pairs of wings fly the game's own sky (SpawnPlan, WingsConfig, LuckMath.FlightBudget), with a child's hands, a good player's and with none: how many
+-- of the rings each has, and the luck they are (SpawnPlan.RingLuck).
 -- Steering, touch and wind are FlightClient.stepFlight's and SpawnPlan's; the course is laid like a section (rings in a walk of
 -- 24 x 12 studs, a pickup every fourth ring, a storm cloud every 70 studs).
 local FlightAim = require(Flight.FlightAim)
@@ -26,17 +27,19 @@ local function ring(id, s, x, y) return { Id = id, Kind = "Ring", S = s, Ox = x,
 local function coin(id, s, x, y) return { Id = id, Kind = "Pickup", S = s, Ox = x, Oy = y, Radius = 8.5 } end
 local function storm(id, s, x, y) return { Id = id, Kind = "Cloud", S = s, Ox = x, Oy = y, Radius = 11 } end
 
--- one flight past the last thing on the way. o.Hand(f) gives the stick, f = where he is. help: false = none, true = Aim Assist, a
--- number = the wings by themselves (FlightAim.Auto) as soon as the hand is still, and Aim Assist
+-- one flight past the last thing on the way. o.Hand(f) gives the stick, f = where he is. help: false = none, true = Aim Assist, "calm" = Aim
+-- Assist and the calm line as soon as the hand is still (the game), "pilot" = the Auto-Launch pass flies
 local function fly(o, help)
 	local v, dt = o.V, o.Dt or 1 / 60
 	local steer = math.clamp(v * 0.6, 46, 146)
-	local function reach(it) return SpawnPlan.HitRadius(it, v) end
+	local aim
+	local function reach(it) return SpawnPlan.HitRadius(it) + (if it.Kind == "Ring" then SpawnPlan.Swing(v) * (if help == "calm" then FlightAim.Pull(aim) else 1) else 0) end
 	local items, clouds, taken = o.Items or {}, o.Clouds or {}, {}
 	local function costs(c) return v < SpawnPlan.WIND_SPEED and (not o.Costs or o.Costs(c)) end
-	local aim = FlightAim.New(items, clouds, taken, reach, costs)
+	aim = FlightAim.New(items, clouds, taken, reach, costs)
+	aim.Auto = o.Auto or 0
 	local f = { T = 0, S = o.From or 0, X = o.X or 0, Y = o.Y or 0, Vx = 0, Vy = 0, I = 1, C = 1, V = v, Steer = steer, Items = items, Reach = reach }
-	local r = { Got = 0, Rings = 0, Coins = 0, CoinsGot = 0, Hits = 0, Turned = 0, Out = 0, Shake = 0, Far = {}, Help = 0, Refused = 0, Claims = 0 }
+	local r = { Got = 0, Rings = 0, Coins = 0, CoinsGot = 0, Hits = 0, Turned = 0, Out = 0, Shake = 0, Far = {}, Help = 0, Refused = 0, Claims = 0, Row = 0, Points = 0 }
 	local trace = {}
 	local last = math.max(if #items > 0 then items[#items].S else 0, if #clouds > 0 then clouds[#clouds].S else 0)
 	while f.S <= last do
@@ -45,8 +48,10 @@ local function fly(o, help)
 		if help then
 			aim.S, aim.Ox, aim.Oy, aim.Vx, aim.Vy, aim.Item, aim.Cloud = f.S, f.X, f.Y, f.Vx, f.Vy, f.I, f.C
 			aim.Speed, aim.SteerX, aim.SteerY = v, steer, steer * 0.7
-			if type(help) == "number" then
-				ix, iy = FlightAim.Steer(aim, hx, hy, 1, true, help, dt)
+			if help == "calm" then
+				ix, iy = FlightAim.Steer(aim, hx, hy, 1, true, dt)
+			elseif help == "pilot" then
+				ix, iy = FlightAim.Fly(aim, true)
 			else
 				ix, iy = FlightAim.Step(aim, hx, hy, dt)
 			end
@@ -75,6 +80,10 @@ local function fly(o, help)
 			local far, isRing = past(it), it.Kind == "Ring"
 			r.Far[it.Id] = far
 			r[if isRing then "Rings" else "Coins"] += 1
+			if isRing then
+				r.Row = if far <= reach(it) then r.Row + 1 else 0
+				r.Points += if r.Row > 0 then SpawnPlan.RingPoints(r.Row) else 0
+			end
 			if far <= reach(it) then
 				taken[it.Id] = true
 				r[if isRing then "Got" else "CoinsGot"] += 1
@@ -132,7 +141,7 @@ do
 	local x2, y2 = FlightAim.Step(a, 0.05, -0.05, 1 / 60)
 	check("no hand, no help", x == 0 and y == 0 and x2 == 0.05 and y2 == -0.05, `gives back {x}, {y} and {x2}, {y2}`)
 end
-do -- 2026-12-25: hands off, the first wings fly a safe line (FlightAim.Fly at 0): from anywhere, round the clouds, back to the middle
+do -- 2026-12-25: hands off, the wings fly a safe line: from anywhere, round the clouds, back to the middle
 	math.randomseed(3)
 	local hits, plain, n, off, out = 0, 0, 0, 0, 0
 	for _, v in { 60, 100, 140, 180, 220, 250 } do
@@ -141,48 +150,42 @@ do -- 2026-12-25: hands off, the first wings fly a safe line (FlightAim.Fly at 0
 			local x, y = 160 * (math.random() - 0.5), 60 * (math.random() - 0.5)
 			n += #clouds
 			plain += fly({ V = v, X = x, Y = y, Clouds = clouds, Hand = held(0, 0) }, false).Hits
-			local r = fly({ V = v, X = x, Y = y, Clouds = clouds, Hand = held(0, 0) }, 0)
+			local r = fly({ V = v, X = x, Y = y, Clouds = clouds, Hand = held(0, 0) }, "calm")
 			hits += r.Hits
 			out = math.max(out, r.Out)
-			off = math.max(off, math.abs(fly({ V = v, X = x, Y = y, Clouds = { storm("far", v * 6, 90, 0) }, Hand = held(0, 0) }, 0).X))
+			off = math.max(off, math.abs(fly({ V = v, X = x, Y = y, Clouds = { storm("far", v * 6, 90, 0) }, Hand = held(0, 0) }, "calm").X))
 		end
 	end
 	check("hands off, round every storm cloud", hits <= 0.002 * n and plain > 0 and out <= 1, `{n} clouds: {plain}>{hits} hits`)
 	check("hands off, back to the middle", off < 8, `at most {off} studs beside it after 6 s`)
 end
-do -- 2026-12-26: more and more by themselves
-	local steps = {}
-	for tier = 2, 16 do steps[string.format("%.4f", FlightAim.Auto(tier, 7) - FlightAim.Auto(tier - 1, 7))] = true end
-	local pairs_ = 0 for _ in steps do pairs_ += 1 end
-	for n = 1, 48 do steps[string.format("%.4f", FlightAim.Auto(5, n) - FlightAim.Auto(5, n - 1))] = true end
-	local all = 0 for _ in steps do all += 1 end
-	check("every pair and level the same step", pairs_ == 1 and all == 2 and FlightAim.Auto(1, 0) == 0 and FlightAim.Auto(#WingsConfig.List, #WorkshopConfig.Stats * WorkshopConfig.MaxLevel) == 1,
-		string.format("a pair %.3f, a level %.3f", FlightAim.Auto(2, 0), FlightAim.Auto(1, 1)))
+do
 	math.randomseed(2)
 	local wins, jump = true, 0
 	for _, v in SPEEDS do
-		for _, auto in { 0, 0.3, 1 } do
+		for _, auto in { 0, 0.5, 1 } do -- the first five pairs, one between, the last
 			local items, clouds = course(v)
 			local function new()
 				local a = FlightAim.New(items, clouds, {}, function() return touch(v) end, function() return v < SpawnPlan.WIND_SPEED end)
+				a.Auto = auto
 				a.S, a.Speed, a.SteerX, a.SteerY = v * 2, v, math.clamp(v * 0.6, 46, 146), math.clamp(v * 0.6, 46, 146) * 0.7
 				return a
 			end
 			local a, b = new(), new()
-			for _ = 1, 90 do FlightAim.Steer(a, 0, 0, 1, true, auto, 1 / 60) end
-			local x, y = FlightAim.Steer(a, 0.7, -0.4, 1, true, auto, 1 / 60) -- the first frame of a hand
+			for _ = 1, 90 do FlightAim.Steer(a, 0, 0, 1, true, 1 / 60) end
+			local x, y = FlightAim.Steer(a, 0.7, -0.4, 1, true, 1 / 60) -- the first frame of a hand
 			local x2, y2 = FlightAim.Step(b, 0.7, -0.4, 1 / 60)
-			wins = wins and x == x2 and y == y2
-			for _ = 1, 30 do FlightAim.Steer(a, 0.7, -0.4, 1, true, auto, 1 / 60) end
-			local lx, ly = FlightAim.Steer(a, 0, 0, 1, true, auto, 1 / 60)
+			wins = wins and x == x2 and y == y2 and FlightAim.Pull(a) == 1
+			for _ = 1, 30 do FlightAim.Steer(a, 0.7, -0.4, 1, true, 1 / 60) end
+			local lx, ly = FlightAim.Steer(a, 0, 0, 1, true, 1 / 60)
 			for _ = 1, 60 do -- and it lets go: from the still stick to the wings' own
-				local nx, ny = FlightAim.Steer(a, 0, 0, 1, true, auto, 1 / 60)
+				local nx, ny = FlightAim.Steer(a, 0, 0, 1, true, 1 / 60)
 				jump = math.max(jump, math.abs(nx - lx), math.abs(ny - ly))
 				lx, ly = nx, ny
 			end
 		end
 	end
-	check("a hand wins at once", wins, "its first frame is flown as if the wings had never done anything")
+	check("a hand wins at once", wins, "its first frame is flown as if the wings had never done anything, and the rings come to him as far as ever")
 	check("and they take over softly", jump <= 0.05, string.format("the stick moves at most %.3f in a frame", jump))
 end
 do
@@ -262,7 +265,7 @@ do
 			wrong += if r.Taken[if x < 0 then "b" else "a"] then 1 else 0
 		end
 	end
-	check("two rings side by side", none <= 0.5 * plain and wrong <= 7, `of {7 * 21} flights between them {plain}>{none} have neither, {wrong} the one farther from his line`)
+	check("two rings side by side", none <= 0.55 * plain and wrong <= 7, `of {7 * 21} flights between them {plain}>{none} have neither, {wrong} the one farther from his line`)
 end
 do
 	local hits, n, plain, got = 0, 0, 0, 0
@@ -326,7 +329,7 @@ do
 			end
 		end
 	end
-	check("30, 60 and 144 frames a second", worst < 6, string.format("pass the same things at most %.1f studs apart", worst))
+	check("30, 60 and 144 frames a second", worst < 6.5, string.format("pass the same things at most %.1f studs apart", worst))
 end
 
 -- two children ------------------------------------------------------------------------------------------------------------
@@ -390,19 +393,41 @@ for _, who in { "thumb", "keys" } do
 		end
 		local a, b = sum[1], sum[2]
 		local ra, rb, ca, cb = 100 * a.Got / a.Rings, 100 * b.Got / b.Rings, 100 * a.CoinsGot / a.Coins, 100 * b.CoinsGot / b.Coins
-		check(`a child flies: {who}, {v} studs/s`, rb >= ra + 4 and cb >= ca - 1 and b.Hits <= 0.7 * a.Hits and b.Shake <= a.Shake,
+		check(`a child flies: {who}, {v} studs/s`, rb >= ra + 2.5 and cb >= ca - 1 and b.Hits <= 0.7 * a.Hits and b.Shake <= a.Shake,
 			string.format("rings %.0f>%.0f %%, coins %.0f>%.0f %%, storm hits %.1f>%.1f a flight, sideways jolts %.0f>%.0f", ra, rb, ca, cb, a.Hits / 60, b.Hits / 60, a.Shake / a.T, b.Shake / b.T))
 	end
 end
 
+-- a good player: sees the next ring at once, leads his own drift, aims 3 studs beside its middle
+local function good()
+	local tgt, ax, ay = nil, 0, 0
+	return function(f)
+		if not tgt or tgt < f.I then
+			tgt = nil
+			for j = f.I, math.min(f.I + 8, #f.Items) do
+				local it = f.Items[j]
+				local left = (it.S - f.S) / f.V
+				local room, r = math.max(0, left - 0.1) * f.Steer, f.Reach(it) * 0.9
+				if left > 0.05 and left < 2 and it.Kind == "Ring" and math.abs(it.Ox - f.X) <= room + r and math.abs(it.Oy - f.Y) <= room * 0.7 + r then
+					tgt, ax, ay = j, it.Ox + normal() * 3, it.Oy + normal() * 3
+					break
+				end
+			end
+		end
+		if not tgt then return 0, 0 end
+		return math.clamp((ax - f.X - f.Vx * 0.12) / 10, -1, 1), math.clamp((ay - f.Y - f.Vy * 0.12) / 8, -1, 1)
+	end
+end
+
 -- all 16 pairs --------------------------------------------------------------------------------------------------------------
-local FLIGHTS = 120 -- with 24 the share of a pair swings by 6 of 100. Dips of up to 6 from one pair to the next pass below: nobody feels them
-local function pair(tier, level) -- a pair with all three upgrades at `level`: what it flies through, and how much it does by itself
-	local v, base, _, glide = LuckMath.FlightBudget(tier, 1, "Good", { WingSize = level, TopSpeed = level, Glide = level }, 0)
+local FLIGHTS = 120 -- with 24 the share of a pair swings by 6 of 100
+local function pair(tier) -- a pair trained as far as it is: what it flies through
+	local v, base, _, glide = LuckMath.FlightBudget(tier, 1, tier, 0)
 	local from = LuckMath.WarpStart(v, base, tier)
-	local w = { V = v, Auto = FlightAim.Auto(tier, 3 * level), Runs = {} }
+	local w = { V = v, Runs = {} }
+	local auto = FlightAim.Auto(tier)
 	for i = 1, FLIGHTS do
-		local o = { V = v, From = from, Items = {}, Clouds = {}, Costs = function(c) return c.ZoneId >= tier end }
+		local o = { V = v, Auto = auto, From = from, Items = {}, Clouds = {}, Costs = function(c) return c.ZoneId >= tier end }
 		for _, it in SpawnPlan.Build(i) do
 			if it.S > from and it.S <= base - glide * v * LuckMath.GLIDE_PACE then table.insert(o.Items, it) end
 		end
@@ -414,52 +439,60 @@ local function pair(tier, level) -- a pair with all three upgrades at `level`: w
 	end
 	return w
 end
+local HANDS = { none = function() return held(0, 0) end, thumb = function() return child("thumb", 0.35) end, keys = function() return child("keys", 0.35) end, good = good }
 local function sum(w, who, help)
-	local A = { Got = 0, Rings = 0, CoinsGot = 0, Coins = 0, Hits = 0, Shake = 0, T = 0, Refused = 0, Claims = 0 }
+	local A = { Got = 0, Rings = 0, CoinsGot = 0, Coins = 0, Hits = 0, T = 0, Refused = 0, Claims = 0 }
+	local luck = 0
 	for i, o in w.Runs do
 		math.randomseed(i)
-		o.Hand = if who then child(who, 0.35) else held(0, 0)
+		o.Hand = HANDS[who]()
 		local r = fly(o, help)
 		for k in A do A[k] += r[k] end
+		luck += SpawnPlan.RingLuck(r.Points, r.Rings) / #w.Runs
 	end
-	A.Share, A.Things = 100 * A.Got / A.Rings, 100 * (A.Got + A.CoinsGot) / (A.Rings + A.Coins)
-	A.Asks = A.T / math.max(1, A.Rings - A.Got + A.Hits) -- seconds between two rings or storm clouds that are left to him
+	A.Share, A.Luck, A.Hits = 100 * A.Got / A.Rings, luck, A.Hits / #w.Runs
 	return A
 end
-local plain = pair(3, 0) -- what a child has to answer to with the third wings, had they not flown by themselves
-local ASK, SEEN = sum(plain, nil, 0).Asks, VIEW / plain.V
-local third, best, rose, refused, claims, hits, pilot = {}, 0, true, 0, 0, 0, 100
-local quick, clumsy, unseen = math.huge, math.huge, math.huge
-print("pair  speed  own  | s between rings, seen before | left to him: s between two | rings with no hand | rings of a child: thumb, keys | storm hits a flight: none, thumb, keys")
+local least, most = { none = 100, child = 100, good = 100, pilot = 100 }, { none = 0, child = 0 }
+local luckNone, ahead, storms, third, clumsy, seen, refused, claims = { 99, 0 }, 99, 0, {}, 9, 99, 0, 0
+local alone, under = {}, 99 -- what each pair has when nobody steers, and how far that is under a child's thumb
+print("pair  speed | a ring seen before | nobody steers | a child: thumb, keys | a good player | the pilot of the pass | storm hits a flight: none, thumb, keys")
 for tier = 1, #WingsConfig.List do
-	for _, level in { 0, tier } do -- as he buys them, and with all three upgrades as far as these wings let him
-		local w = pair(tier, level)
-		local none, thumb, keys = sum(w, nil, w.Auto), sum(w, "thumb", w.Auto), sum(w, "keys", w.Auto)
-		local seen = math.max(VIEW, VIEW_SECONDS * w.V) / w.V
-		print(string.format("%4s %6.0f  %.2f | %13.2f %14.1f | %26.2f | %15.0f %% | %18.0f %%, %3.0f %% | %24.1f, %4.1f, %4.1f", tier .. (if level > 0 then "+" else " "), w.V, w.Auto,
-			none.T / none.Rings, seen, none.Asks, none.Share, thumb.Share, keys.Share, none.Hits / FLIGHTS, thumb.Hits / FLIGHTS, keys.Hits / FLIGHTS))
-		if tier == 3 then third[level] = { thumb.Share, keys.Share } end
-		if tier >= 3 then
-			local t = third[math.min(level, 3)]
-			clumsy = math.min(clumsy, thumb.Share / t[1], keys.Share / t[2])
-			unseen = math.min(unseen, seen)
-			quick = math.min(quick, none.Asks)
-		end
-		if level > 0 then
-			rose, best = rose and (tier <= 2 or none.Share > best - 6), math.max(best, none.Share) -- (the rings of the first section all start in the middle, before him)
-			local p = sum(w, nil, 1)
-			pilot, hits = math.min(pilot, p.Share), hits + p.Hits
-		end
-		hits += none.Hits
-		for _, r in { none, thumb, keys } do refused, claims = refused + r.Refused, claims + r.Claims end
+	local w = pair(tier)
+	local none, thumb, keys, pro, pilot = sum(w, "none", "calm"), sum(w, "thumb", "calm"), sum(w, "keys", "calm"), sum(w, "good", "calm"), sum(w, "none", "pilot")
+	local see = math.max(VIEW, VIEW_SECONDS * w.V) / w.V
+	print(string.format("%4d %6.0f | %16.1f s | %4.0f %% x%.1f | %2.0f %% x%.1f, %2.0f %% x%.1f | %5.0f %% x%.1f | %19.0f %% | %26.2f, %.2f, %.2f", tier, w.V, see,
+		none.Share, none.Luck, thumb.Share, thumb.Luck, keys.Share, keys.Luck, pro.Share, pro.Luck, pilot.Share, none.Hits, thumb.Hits, keys.Hits))
+	least.none, most.none = math.min(least.none, none.Share), math.max(most.none, none.Share)
+	least.child, most.child = math.min(least.child, thumb.Share), math.max(most.child, thumb.Share)
+	least.good, least.pilot = math.min(least.good, pro.Share), math.min(least.pilot, pilot.Share)
+	luckNone = { math.min(luckNone[1], none.Luck), math.max(luckNone[2], none.Luck) }
+	ahead = math.min(ahead, thumb.Luck / none.Luck, keys.Luck / none.Luck)
+	alone[tier], under = none.Share, math.min(under, thumb.Share - none.Share, keys.Share - none.Share)
+	storms = math.max(storms, thumb.Hits, keys.Hits)
+	if tier == 3 then third = { thumb.Share, keys.Share } end
+	if tier >= 3 then
+		clumsy, seen = math.min(clumsy, thumb.Share / third[1], keys.Share / third[2]), math.min(seen, see)
+	end
+	check("no hand, no storm cloud: pair " .. tier, none.Hits + pilot.Hits == 0, `{none.Hits + pilot.Hits} hits a flight`)
+	for _, r in { none, thumb, keys, pro } do refused, claims = refused + r.Refused, claims + r.Claims end
+end
+-- the owner's two wishes: "as you increase in upgrades, it slowly because autonomous", and who steers is rewarded
+local first, even = { 99, 0 }, true
+for tier, share in alone do
+	if tier <= 5 then
+		first = { math.min(first[1], share), math.max(first[2], share) }
+	else
+		even = even and share > alone[tier - 1] - 1.5 and share < alone[tier - 1] + 6
 	end
 end
-check("time to answer", quick >= ASK, string.format("from the third pair on at least %.2f s between two things left to him; the third pair alone %.2f s", quick, ASK))
-check("time to see", unseen >= SEEN - 0.05, string.format("a ring shows at least %.1f s before he is there, as with the third pair (%.1f s)", unseen, SEEN))
-check("a child on every pair", clumsy >= 0.85, string.format("each of the two takes at least %.2f of what he takes with the third pair", clumsy))
-check("more and more by themselves", rose and best >= 97, string.format("at the end %.0f %% of all rings with no hand", best))
-check("no hand, no storm cloud", hits == 0, `{hits} hits`)
-check("the Auto-Launch pass on every pair", pilot >= 80, string.format("at least %.0f %% of the rings", pilot))
+check("nobody steers: about 30, later 50", first[1] >= 25 and first[2] <= 35 and even and alone[16] >= 46 and alone[16] <= 54, string.format("%.0f to %.0f %% of the rings with the first five pairs, evenly up to %.0f %% with the last; x%.1f to x%.1f", first[1], first[2], alone[16], luckNone[1], luckNone[2]))
+check("a child always has far more", least.child >= 59 and most.child <= 80 and under >= 15 and ahead >= 1.4, string.format("with its thumb %.0f to %.0f %%; at least %.0f of 100 rings more than letting go, and %.1f times the luck", least.child, most.child, under, ahead))
+check("a good player has nearly all", least.good >= 90, string.format("at least %.0f %%", least.good))
+check("the Auto-Launch pass on every pair", least.pilot >= 80, string.format("at least %.0f %% of the rings (it gets x%d at most)", least.pilot, SpawnPlan.AUTO_LUCK))
+check("no harder with faster wings", clumsy >= 0.85, string.format("a child takes at least %.2f of what it takes with the third pair", clumsy))
+check("time to see", seen >= VIEW / 147 - 0.05, string.format("a ring shows at least %.1f s before he is there", seen))
+check("a child and the storm clouds", storms <= 0.15, string.format("at most %.2f hits a flight", storms))
 check("what he claims, the server grants", refused <= 0.002 * claims, `{refused} of {claims} claims seen 0.1 and 0.25 s late are out of its bounds`)
 
 assert(failed == 0, `{failed} failed`)

@@ -63,7 +63,7 @@ def main():
     if studio.playing():
         sys.exit("Studio is in Play: stop it first")
     now = int(time.time())
-    C.SAVE.update(BestZone=4, WingTier=4, EquippedWingTier=4, DailyStreak=5, LastDailyClaimUnix=now - 25 * 3600, IslandChestClaims={}, SaveAllCredits=0, Snowflakes=60)
+    C.SAVE.update(BestZone=4, WingTier=4, EquippedWingTier=4, DailyStreak=5, LastDailyClaimUnix=now - 25 * 3600, IslandChestClaims={}, SaveAllCredits=0, Snowflakes=260)
     try:
         C.seed(True)
         studio.call("start_stop_play", {"is_start": True})
@@ -88,7 +88,7 @@ def main():
         client("p:SetAttribute('QAOpenScreen', '') return 1")
         quiet()
         time.sleep(1)
-        said = client("""local d = p.PlayerGui.HUD.Effects:FindFirstChild('SaveAll', true) return 'PILL ' .. tostring(d and d.Visible) .. ' ' .. tostring(d and d:FindFirstChild('Time', true).Text)""")
+        said = client("""local d = p.PlayerGui.HUD.Events:FindFirstChild('SaveAll', true) return 'PILL ' .. tostring(d and d.Visible) .. ' ' .. tostring(d and d.Value.Text)""")
         say("the bar of effects shows it", "PILL true All 3" in said, said.strip()[-20:])
         shot("pill")
         for key in ("1h", "6h", "24h"):
@@ -102,6 +102,9 @@ def main():
         server("local now = os.time() workspace:SetAttribute('FrostShift', (tonumber(workspace:GetAttribute('FrostShift')) or 0) + 5) return 1")
         client("p:SetAttribute('QAOpenScreen', 'Frost') return 1")
         time.sleep(2.5)
+        at = re.search(r"AT (-?\d+) (-?\d+)", client(FIND % "Tab_Rewards"))
+        C.tap(int(at[1]), int(at[2]))
+        time.sleep(1.5)
         client("""for _, s in p.PlayerGui.Screens:GetDescendants() do if s:IsA('ScrollingFrame') then local c = s:FindFirstChild('SaveAll', true) if c then s.CanvasPosition += Vector2.new(0, c.AbsolutePosition.Y - s.AbsolutePosition.Y - 0.2 * s.AbsoluteSize.Y) end end end return 1""")
         time.sleep(1.2)
         shot("winter_shop")
@@ -109,7 +112,7 @@ def main():
         client("game:GetService('ReplicatedStorage').Remotes.HubAction:FireServer('FrostBuy', { Id = 'SaveAll' }) return 1")
         got = until("T3Credits", "2", 6)
         flakes = attr("T3Flakes")
-        say("the winter shop sells one for 50 snowflakes", got and flakes == "10", f"{attr('T3Credits')} of them, {flakes} snowflakes left")
+        say("the winter shop sells one for 250 snowflakes", got and flakes == "10", f"{attr('T3Credits')} of them, {flakes} snowflakes left")
         quiet()
         # a landing
         have = attr("T3Credits")
@@ -123,6 +126,7 @@ def main():
         shot("landing")
         t0 = time.time()
         while attr("T3Saved") == "nil" and time.time() - t0 < 45:
+            C.go_on()  # a pet is tapped, then the green button
             time.sleep(1)
         want = str(int(float(have)) - 1) if have != "nil" else "?"
         say("and saves all three, one Save All 3 is used up", attr("T3Saved") == "3" and until("T3Credits", want, 5), f"saved {attr('T3Saved')}, left {attr('T3Credits')}")

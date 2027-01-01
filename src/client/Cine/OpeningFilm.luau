@@ -107,6 +107,8 @@ function OpeningFilm.Prepare()
 		return
 	end
 	prepared = true
+	local lp = Players.LocalPlayer
+	lp:SetAttribute("SkiesReady", false) -- the loading screen stays shut until the hub wears its own sky again
 	CloudWall.Build()
 	local skies = {}
 	for i = 2, #PLACE - 1 do
@@ -122,7 +124,7 @@ function OpeningFilm.Prepare()
 			pcall(ContentProvider.PreloadAsync, ContentProvider, { s })
 		end
 		for _, z in { 7, 12, 5, 3, 2 } do -- a sky's first time in the picture shows it up to 0.4 s late: that happens here, unseen, the ones without a cloud before them first
-			if covered() then
+			if covered() and lp:GetAttribute("LoadingReady") ~= true then -- (too late, and the clouds open on a hub in the light of Mars)
 				EventSky.SetSection(z, true)
 				task.wait(0.45)
 			end
@@ -130,6 +132,7 @@ function OpeningFilm.Prepare()
 		if not FlightFilm.Now() then
 			EventSky.SetSection(nil, true)
 		end
+		lp:SetAttribute("SkiesReady", true)
 	end)
 	for i, p in Route.Places do
 		task.spawn(function()
@@ -145,7 +148,7 @@ end
 
 -- FlightClient calls this a few times a second in the hub while the intro flight is still to come. false = not yet; true = the
 -- film has started, or it will not: FlightClient then asks for the flight itself, as before.
-local LATE = 32 -- seconds after the save came: FlightServer gives the intro up after 45, and the film asks at ASK
+local LATE = 75 -- seconds after the save came: FlightServer gives the intro up after 90, and the film asks at ASK
 local since = nil
 function OpeningFilm.Try(ask)
 	local lp = Players.LocalPlayer
@@ -382,7 +385,6 @@ function OpeningFilm.Play(o)
 	act(drop + 0.03, function() light(1, 0) end) -- after the run has asked for its own
 	cue({ At = length - 0.9, Keep = true, Do = function() FlightFilm.Day(1, 0.8) end })
 	act(0.02, function() light(0, 0) end)
-	sfx(0.02, "CueEpic", { FadeIn = 0.8 })
 	-- the hub: he pulls his fists in, his wings open, he coils and leaps
 	sfx(0.4, "WhooshLow")
 	sfx(0.9, "RiserShort", { Land = LEAP - 0.9, Volume = 0.6 })

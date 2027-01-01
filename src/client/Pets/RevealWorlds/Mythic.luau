@@ -185,7 +185,7 @@ function World.Film(env: any, short: boolean)
 				env.Punch(0.1)
 			end },
 			{ "eclipse", 1.3, Sfx = "BedStorm", Opts = { Volume = 0.6 } },
-			{ "eclipse", 1.35, Sfx = "CueMythic" },
+			{ "eclipse", 1.05, Sfx = "MusicReveal", Opts = { Land = 0.3 } },
 			{ "corona", 0, Sfx = "FireWings", Shake = { 1.2, 1.4 } },
 			{ "corona", 0.15, Sfx = "HitCrater", Opts = { Volume = 0.8 }, Loose = true, Do = function()
 				S.Wave(FIRE, 1, 130)
@@ -282,9 +282,9 @@ function World.Step(env: any, film: any, dt: number)
 	-- the plain cracks open in fire, thorns stand up out of it
 	local crack = Kit.out(w, AT.corona + 0.08, AT.corona + 0.7, 2)
 	if crack > 0 then
-		for _, c in r.cracks do
+		for i, c in r.cracks do
 			set:Size(c, V(math.max(0.05, crack), 1, math.max(0.05, crack)))
-			set:Put(c, CFrame.new(0, 0.38, 0)) -- over the puddles, the highest of which lies at 0.32
+			set:Put(c, CFrame.new(0, if i == 1 then 0.34 else 0.605, 0)) -- over the puddles, and in no plane with the steps of the ground
 			if c.Part then
 				c.Part.Color = FIRE:Lerp(GOLD, 0.25 + 0.2 * math.sin(w * 5))
 			end
@@ -323,7 +323,7 @@ function World.Step(env: any, film: any, dt: number)
 		-- the whole arm swings about the shoulder, the plumes follow it a little late
 		local lift = 0.06 * math.sin(w * 1.9 - 0.7 * q.t) + 0.24 * beat * (1 - blow) - 1.02 * blow
 		local a = Kit.lerp(-1.45, q.open, out) + lift * (1 + 0.2 * q.t)
-		local root = hang + armAt(q.side, q.t, lift, 0.3 + 0.7 * Kit.out(w, AT.wings + 0.5, AT.wings + 1.05, 2)) - V(0, 0, 0.5 * q.i)
+		local root = hang + armAt(q.side, q.t, lift, 0.3 + 0.7 * Kit.out(w, AT.wings + 0.5, AT.wings + 1.05, 2)) - V(0, 0, 1.6 * q.i) -- (half a stud each was just what the turned plumes lost by it: every second one lay in the plane of the last)
 		local size = math.max(0.05, 0.3 + 0.7 * out) * (1 - 0.14 * fade)
 		set:Size(q.p, V(0.34 + 0.04 * math.sin(w * 13 + q.i), size * (1 + 0.03 * math.sin(w * 17 + q.i * 2)), 1))
 		if q.root then

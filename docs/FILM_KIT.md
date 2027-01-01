@@ -40,3 +40,13 @@ Sky: the section's own. A neighbour's (`Sky = n`) only if the own one disturbs t
 ## 6. Into the game, once
 `python tools/studio_lock.py <you> -- bash -c "python tools/studio.py sync Sets<X> && python tools/film_sets_swap.py <Pack>"`, then `python tools/film_lab.py <you> <tier> <tier>_s <tier>_r fresh` and the tier with `dev=phone_20x9`. 0 errors, 60 fps, "built in" under 10 ms, `python tools/flash_check.py`.
 Put the sheet beside `look_game.jpg`: same edges, same tones, same haze? Then the old models that nothing names any more go out of the script.
+
+## 7. Light, flicker, feet and distance: measured, not guessed (1 January 2027)
+Owner: "There z fighting in alot of the cutscene areas", "some parts have the shading and some dont", "pets floating midair ... extremely rigid", "the user is literally clipping into them".
+- **The soft light is a step of the build.** `tools/art/relight.py` runs inside `film_sets.py`, `film_kit.py`, `worldkit.py`. It was a command of its own before: whoever built a pack again forgot it, and Gift, Fusion and Hall stood flat beside
+  the others; the rare reveal worlds never had it. A pack whose script paints its own light is marked (`relight.mark`), so nothing is lit twice. What shines (names with `Glow`) is left alone.
+- **No two faces in one plane.** `tools/art/unflicker.py` runs after the light and lifts the smaller of two such faces by 0.03 studs. In the code: two pieces that lie over each other get heights of their own (RevealSet's flagstones, HeroShots.Run, the puddles at 0.165 to 0.215).
+- **Into the place:** `python tools/world_light.py bake <pack ...>` (uploads what changed), then `python tools/studio_lock.py <you> -- python tools/world_light.py put`: every copy gets the new mesh where it stands.
+- **Measure a film as it plays:** `python tools/film_lab.py <you> <case> scan=1`, `python tools/studio_lock.py --side <you> -- python tools/film_scan.py meshes`, `python tools/film_scan.py report <case>`: faces in one plane, the kind of light on every part, feet, touching, living.
+- **All 141 pets on their feet, without Studio:** `python tools/pet_stand.py` (and `python tools/gait_film.py check` for the walk) after any change to Pets/PetGait or PetBody.
+- **He never touches a pet in the reveals:** RevealWorlds/LastPictures, Takes and GreetWays keep him an arm's length from its real box, at every size.

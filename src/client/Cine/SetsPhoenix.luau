@@ -219,7 +219,7 @@ local function bird(w, T)
 	for n, way in { L = -1, R = 1 } do
 		local arm, hand = CF(3 * way * SPREAD, 0, 0), CF(22 * way * SPREAD, 11 * SPREAD, 0)
 		local inner = back * arm * ANG(0, 0, way * rad(-58 + 58 * open - 16 * us + 3 * beat)) * arm:Inverse()
-		local outer = inner * hand * ANG(0, 0, way * rad(-76 + 76 * open - 8 * us + 4 * late)) * hand:Inverse()
+		local outer = inner * hand * ANG(0, 0, way * rad(-76 + 76 * open - 8 * us + 4 * late)) * hand:Inverse() * CF(0, 0, 0.03 * way) -- (shut they lie one on the other, not in one plane)
 		WingStage.Put(wings["In" .. n], inner, SPREAD)
 		WingStage.Put(wings["Out" .. n], outer, SPREAD)
 		WingStage.Put(wings["GlowOut" .. n], outer, SPREAD)
@@ -229,7 +229,7 @@ end
 return WingStage.New({
 	Slot = "Phoenix", Tier = 8, Build = build,
 	Light = AIR.Light, Haze = AIR.Haze, Cloud = AIR.Haze, Grade = AIR.Grade,
-	Bed = "BedIce", Cue = "CuePhoenix", Dust = SNOW,
+	Bed = "BedIce", Dust = SNOW,
 	Arrive = function(u)
 		return CF(-2, 0, 62 + 50 * (1 - u) ^ 1.7)
 	end,

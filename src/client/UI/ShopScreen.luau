@@ -22,8 +22,8 @@
 -- from the front (petShow). The Upgrades section is gone (owner: "Why is that even in there???").
 -- No fake discounts: there are no struck-out prices, and a tilted tag only says what is true.
 -- Open("Shop", { Section = "Boosts" | "Passes" }) starts at that section.
--- Robux prices are fetched live once per session (ShopConfig PriceRobux until then, also while Id == 0: the server
--- answers such a tap with "Coming soon"). A card's tap -> HubAction PromptPurchase { Kind = "Pass" | "Product", Key }
+-- Robux prices are fetched live once per session (ShopConfig PriceRobux until then; while Id == 0 it stands on a grey button
+-- that does nothing). A card's tap -> HubAction PromptPurchase { Kind = "Pass" | "Product", Key }
 -- (the server prompts and grants); owned pass -> "OWNED"; a boost a pass already gives -> "ALWAYS ON"; paid random items
 -- (RandomLuck) -> "UNAVAILABLE" while the RandomItemsRestricted attribute is not false (fail-closed like the server).
 -- 2026-12-23: an item whose On is false in ShopConfig has no card. Who may buy a bundle: ShopConfig.BundleBar, the server's rule.
@@ -61,10 +61,10 @@ local ART = {
 	VIP = { Face = { hex("#FFE55C"), hex("#FF8F1F") }, Icon = "icon_crown", Mark = "1.5x LUCK", Title = "VIP", Line = "1.5x luck and +1 pen space, forever!" },
 	DoubleStardust = { Face = { hex("#A4FF6E"), hex("#10AE5A") }, Icon = "icon_cash", Sign = "pat_money", Mark = "2x MONEY", Title = "2x Final Money", Line = "Double all the money you earn, forever!" },
 	-- the training passes, each hotter than the one before it
-	DoubleWingPower = { Face = { hex("#8AE8FF"), hex("#2C68F5") }, Icon = "icon_wingpower", Sign = "pat_wing", Mark = "2x TRAINING", Title = "2x Final Training", Line = "Train twice as fast, forever!" },
-	Training4 = { Face = { hex("#D9A6FF"), hex("#6A2BF0") }, Icon = "icon_wingpower", Sign = "pat_wing", Mark = "4x TRAINING", Title = "4x Final Training", Line = "Train 4 times as fast, forever!" },
-	Training8 = { Face = { hex("#FFE066"), hex("#FF7A1A") }, Icon = "icon_wingpower", Sign = "pat_wing", Mark = "8x TRAINING", Title = "8x Final Training", Line = "Train 8 times as fast, forever!" },
-	Training16 = { Face = { hex("#FF7A8A"), hex("#C4102E") }, Icon = "icon_wingpower", Sign = "pat_wing", Mark = "16x TRAINING", Title = "16x Final Training", Line = "Train 16 times as fast, forever!" },
+	DoubleWingPower = { Face = { hex("#8AE8FF"), hex("#2C68F5") }, Icon = "icon_wingpower", Sign = "pat_wing", Mark = "2x TRAINING", Title = "2x Final Training", Line = "Doubles your multiplier in the training, forever!" },
+	Training4 = { Face = { hex("#D9A6FF"), hex("#6A2BF0") }, Icon = "icon_wingpower", Sign = "pat_wing", Mark = "4x TRAINING", Title = "4x Final Training", Line = "4x your multiplier in the training, forever!" },
+	Training8 = { Face = { hex("#FFE066"), hex("#FF7A1A") }, Icon = "icon_wingpower", Sign = "pat_wing", Mark = "8x TRAINING", Title = "8x Final Training", Line = "8x your multiplier in the training, forever!" },
+	Training16 = { Face = { hex("#FF7A8A"), hex("#C4102E") }, Icon = "icon_wingpower", Sign = "pat_wing", Mark = "16x TRAINING", Title = "16x Final Training", Line = "16x your multiplier in the training, forever!" },
 	AutoLaunch = { Face = { hex("#7EF7E4"), hex("#0E8FB0") }, Icon = "icon_wings", Sign = "pat_wing", Mark = "AUTO FLY", Title = "Auto-Launch", Line = "Flies for you, picks a pet and goes again!" },
 	LuckyWings = { Face = { hex("#F4FF7A"), hex("#5FBF1C") }, Icon = "icon_luck", Mark = "2x LUCK", Title = "2x Final Luck", Line = "2x luck on every flight, forever!" },
 	SkyMagnet = { Face = { hex("#C3A8FF"), hex("#5B36E6") }, Icon = "icon_magnet", Mark = "WIDER CATCH", Title = "Sky Magnet", Line = "Catch rings and pickups from farther away!" },
@@ -73,12 +73,13 @@ local ART = {
 	CashPack = { Face = { hex("#B6FF7C"), hex("#19B85E") }, Icon = "icon_cash_stack", Sign = "pat_cash", Mark = "", Title = "Cash Pack", Line = "Money in your pocket, right now!" },
 	CashPackBig = { Face = { hex("#FFEA6E"), hex("#FF9F1C") }, Icon = "icon_cash_bag", Sign = "pat_sack", Mark = "", Title = "Big Cash Pack", Line = "Five Cash Packs in one!" },
 	CashPackHuge = { Face = { hex("#FF9FE6"), hex("#9A2BEA") }, Icon = "icon_cash_hoard", Sign = "pat_hoard", Mark = "", Title = "Giant Cash Pack", Line = "Fifteen Cash Packs in one!" },
-	TrainBoost15 = { Face = { hex("#FFB85C"), hex("#FF4763") }, Icon = "icon_wingpower", Sign = "pat_wing", Mark = "15 MIN", Title = "2x Training", Line = "Double Wing Power from training!" },
+	TrainBoost15 = { Face = { hex("#FFB85C"), hex("#FF4763") }, Icon = "icon_wingpower", Sign = "pat_wing", Mark = "15 MIN", Title = "2x Training", Line = "Doubles your multiplier in the training!" },
 	LuckPotion15 = { Face = { hex("#9CFF62"), hex("#0FA862") }, Icon = "icon_potion", Sign = "pat_luck", Mark = "15 MIN", Title = "2x Luck", Line = "Twice the luck!" },
 	MoneyBoost15 = { Face = { hex("#E4FF5C"), hex("#3FBE3A") }, Icon = "icon_cash", Sign = "pat_money", Mark = "15 MIN", Title = "2x Money", Line = "Twice the money!" },
 	SaveAllThree = { Face = { hex("#FFB648"), hex("#FF4F8B") }, Icon = "icon_save3", Sign = "pat_paw", Mark = "NEXT LANDING", Title = "Save All 3", Line = "Your next landing saves all 3 pets." },
 	ServerSkyEvent = { Face = { hex("#C894FF"), hex("#4B33E8") }, Icon = "icon_star", Sign = "pat_sky", Mark = "15 MIN", Title = "Sky Event", Line = "Event pets and luck for the whole server!" },
 	PartyBoost = { Face = { hex("#7DF0FF"), hex("#1A8CF0") }, Icon = "icon_bolt", Sign = "pat_party", Mark = "15 MIN", Title = "Party Boost", Line = "2x Money and 2x Training for the whole server!" },
+	OlympusPotion = { Face = { hex("#FFE27A"), hex("#F08A1C") }, Icon = "icon_olympus", Sign = "pat_luck", Mark = "x1,000 LUCK", Title = "Olympus Potion", Line = "Your next rescue: a pet with 1,000x luck." },
 	StarterBundle = { Face = { hex("#FF6F8E"), hex("#FF8A1F") }, Icon = "icon_gift", Figure = "Balloons", Mark = "", Title = "Starter Bundle", Line = "Everything to fly far on day one!" },
 	ExplorerBundle = { Face = { hex("#6BEBCB"), hex("#1470D8") }, Icon = "icon_gift", Figure = "Paper", Mark = "", Title = "Explorer Bundle", Line = "New wings, a bag of money and an hour of 2x Training!" },
 	ReleaseBundle = { Face = { hex("#79D3FF"), hex("#4637EC") }, Icon = "icon_gift", Mark = "", Title = "Release Bundle", Line = "One of only 1,000 Angel Capybaras!" },
@@ -95,7 +96,7 @@ local PASSES = { "DoubleBundle", TRAIN, "MultiPet", "LuckyWings", "VIP", "Double
 -- FEATURED beside the Release Bundle and the Winter Egg: the deals (a bundle only while it can be bought, a pass until he owns it), then the
 -- small cards, in this order; the last three only stand in for what he owns
 local DEALS = { "StarterBundle", "ExplorerBundle", "VIP" }
-local SMALL = { TRAIN, "MultiPet", "CashPackHuge", "TrainBoost15", "ServerSkyEvent", "DoubleStardust", "AutoLaunch", "PartyBoost", "LuckPotion15" }
+local SMALL = { TRAIN, "MultiPet", "OlympusPotion", "TrainBoost15", "ServerSkyEvent", "DoubleStardust", "AutoLaunch", "PartyBoost", "LuckPotion15" }
 local DEAL_FLAG = { StarterBundle = "STARTER DEAL", ExplorerBundle = "ONE PER PLAYER" }
 -- a boost whose pill counts down while it runs: the profile key of its end time
 local TIMED = { LuckPotion15 = "PotionLuckExpiresUnix", TrainBoost15 = "TrainBoostExpiresUnix", MoneyBoost15 = "MoneyBoostExpiresUnix" }
@@ -995,6 +996,9 @@ function ShopScreen.Build(body, args, api)
 				end
 			else
 				text = ROBUX .. " " .. UITheme.fmt(priceCache[e.Kind .. ":" .. def.Id] or def.PriceRobux)
+				if def.Id == 0 then -- not on the site yet
+					kind, off = "Slate", true
+				end
 			end
 			Kit.setButton(e.Button, text, kind, off)
 			ownEdge(e.Button, UITheme.Gradients[kind])

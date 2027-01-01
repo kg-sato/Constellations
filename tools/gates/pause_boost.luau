@@ -44,7 +44,7 @@ local okAll, err = pcall(function()
 	end
 	local remote = { FireClient = function() end, FireAllClients = function() end }
 	local PM, reconcile, sanitize, profiles, usePm = load(SSS.Core.ProfileManager, "ProfileManager, reconcile, sanitize, profiles, function(c, r) ctx, snapshotRemote = c, r end")
-	local Hub, trainRate, openGifts, useHub = load(SSS.Systems.HubServer, "HubServer, trainRate, openGifts, function(c, m) ctx, pm = c, m end")
+	local Hub, trainX, openGifts, useHub = load(SSS.Systems.HubServer, "HubServer, trainX, openGifts, function(c, m) ctx, pm = c, m end")
 	local Shop, GRANTS, pause, useShop = load(SSS.Systems.MonetizationServer, "MonetizationServer, GRANTS, onPauseBoost, function(c, m) ctx, pm = c, m end")
 	local Gacha = load(SSS.Systems.PetGachaServer, "PetGachaServer")
 	local mods = { ProfileManager = PM, HubServer = Hub, MonetizationServer = Shop, PetGachaServer = Gacha }
@@ -78,20 +78,20 @@ local okAll, err = pcall(function()
 	-- the three timed ones: off while paused, on again after
 	join({})
 	PM.RecomputeLuck(player)
-	local calm = { trainRate(player, data), attrs.EffectiveLuck }
+	local calm = { trainX(player, data), attrs.EffectiveLuck }
 	for _, key in { TRAIN, MONEY, LUCK } do
 		check(key .. ": nothing to pause, nothing to go on with", not press(key, false) and not press(key, true) and data[key] == 0 and next(data.PausedBoosts) == nil)
 		ShopConfig.AddBoost(data, key, 600, now)
 	end
 	PM.RecomputeLuck(player)
-	local rate, luck = trainRate(player, data), attrs.EffectiveLuck
+	local rate, luck = trainX(player, data), attrs.EffectiveLuck
 	check("before: all three count", rate == 2 * calm[1] and luck > calm[2] and Shop.HasPass(player, "DoubleStardust"), rate .. " " .. tostring(luck))
 	for _, key in { TRAIN, MONEY, LUCK } do
 		check(key .. ": pauses once", press(key, false) and not press(key, false) and data[key] == 0 and data.PausedBoosts[key] == 599, data.PausedBoosts[key])
 	end
-	check("paused: none of them counts", trainRate(player, data) == calm[1] and attrs.EffectiveLuck == calm[2] and not Shop.HasPass(player, "DoubleStardust"))
+	check("paused: none of them counts", trainX(player, data) == calm[1] and attrs.EffectiveLuck == calm[2] and not Shop.HasPass(player, "DoubleStardust"))
 	now += 86400
-	check("paused: a day later the time stands still", data.PausedBoosts[TRAIN] == 599 and trainRate(player, data) == calm[1])
+	check("paused: a day later the time stands still", data.PausedBoosts[TRAIN] == 599 and trainX(player, data) == calm[1])
 
 	-- bought, won and given while paused
 	GRANTS.TrainBoost15(player, data)
@@ -104,11 +104,11 @@ local okAll, err = pcall(function()
 	local http = game:GetService("HttpService")
 	join(http:JSONDecode(http:JSONEncode(data)))
 	now += 3600
-	check("rejoin: still paused, nothing lost", data.PausedBoosts[TRAIN] == 1499 and trainRate(player, data) == calm[1])
-	check("goes on once, from now", press(TRAIN, true) and not press(TRAIN, true) and data[TRAIN] == now + 1499 and data.PausedBoosts[TRAIN] == nil and trainRate(player, data) == rate)
+	check("rejoin: still paused, nothing lost", data.PausedBoosts[TRAIN] == 1499 and trainX(player, data) == calm[1])
+	check("goes on once, from now", press(TRAIN, true) and not press(TRAIN, true) and data[TRAIN] == now + 1499 and data.PausedBoosts[TRAIN] == nil and trainX(player, data) == rate)
 	check("the others stay paused", data[LUCK] == 0 and data.PausedBoosts[LUCK] == 1499)
 	now += 1499
-	check("and ends", trainRate(player, data) == calm[1] and not press(TRAIN, false))
+	check("and ends", trainX(player, data) == calm[1] and not press(TRAIN, false))
 	join({ PausedBoosts = { [TRAIN] = -5, [LUCK] = 0 / 0, [MONEY] = "x", [SAVE] = 2.5, Stardust = 1e9 } })
 	check("a broken save is repaired", next(data.PausedBoosts) == SAVE and next(data.PausedBoosts, SAVE) == nil and data.PausedBoosts[SAVE] == 2)
 
@@ -129,7 +129,7 @@ local okAll, err = pcall(function()
 
 	-- Save All 3
 	local function land(id, pick)
-		local offer = Gacha.OfferLanding(player, 3, 0, id)
+		local offer = Gacha.OfferLanding(player, 3, 1, id)
 		local before = 0
 		for _ in data.OwnedPets do
 			before += 1

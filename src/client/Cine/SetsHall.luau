@@ -244,7 +244,11 @@ local function giant(w)
 		p.Name = "Giant"
 		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
 		p.Material, p.Color, p.Reflectance = if head and d ~= me.Head then Enum.Material.SmoothPlastic else Enum.Material.Marble, ASLEEP, 0 -- (on hair the grain is drawn out into smears)
-		p.Size = d.Size * k
+		local grow = 0.03 * (#g.list % 11) * V(1, 1, 1) -- studs (what he wears lies in one plane with him, here and there: on a giant that is a wide field of flicker)
+		p.Size = d.Size * k + grow
+		if skin then
+			skin.Scale *= p.Size / (d.Size * k)
+		end
 		p.CFrame = base * (rel.Rotation + rel.Position * k)
 		p.Parent = w.Folder
 		-- low = where a raised arm hangs again
@@ -261,7 +265,7 @@ local function giant(w)
 				local p = Instance.new("Part")
 				p.Name, p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = "Giant", true, false, false, false, false
 				p.TopSurface, p.BottomSurface, p.Material, p.Color = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth, Enum.Material.Marble, toned(ASLEEP, c.Tone)
-				p.Size, p.CFrame, p.Parent = size, place(if turned then turned * e.rel else e.rel), w.Folder
+				p.Size, p.CFrame, p.Parent = size + 0.03 * (#g.list % 11) * V(1, 1, 1), place(if turned then turned * e.rel else e.rel), w.Folder
 				table.insert(g.list, { p = p, y = ((if turned then turned * e.rel else e.rel) * on).Position.Y * k, at = p.CFrame, head = false, tone = c.Tone, low = if turned then place(e.rel) else nil })
 			end
 		end
@@ -272,7 +276,7 @@ local function giant(w)
 	for i, size in { 1, 0.8, 0.58 } do
 		local wings = if i == 1 then g.wings else Sets.Wings(tier, w.Folder)
 		local tone = if i == 1 then GILT:Lerp(BRONZE, 0.55) elseif i == 2 then GILT else GILT:Lerp(WHITE, 0.34)
-		g.steps[i] = { wings = wings, size = size, on = CF(0, 0, -0.07 * k * (i - 1)) }
+		g.steps[i] = { wings = wings, size = size, on = CF(0, 0, -0.095 * k * (i - 1)) }
 		for _, e in wings.all do
 			if e.p:IsA("MeshPart") then
 				e.p.TextureID = "" -- the stud tile would hide the stone's and the gold's colour, and so would the colours painted on the wings
@@ -423,7 +427,6 @@ function Hall.Film(w)
 	end
 
 	sound(0, "BedTemple")
-	sound(0, "CueWonder", { Land = K.open })
 	sound(0.15, "WhooshBy", { Land = 0.45 })
 	sound(0.5, "WhooshBig", { Volume = 0.6 })
 	cue(0.75, { Sfx = "BellToll", Do = function()

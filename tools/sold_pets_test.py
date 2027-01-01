@@ -86,25 +86,25 @@ def egg(name):
     """a Winter Egg for Snowflakes: too few, then a no, then a yes that hatches one"""
     print("  ", client(OFFER).strip()[-140:], flush=True)
     client("game:GetService('ReplicatedStorage').Remotes.ProfileSnapshot.OnClientEvent:Connect(function(s) if type(s) == 'table' and s.Snowflakes ~= nil then p:SetAttribute('QASnow', s.Snowflakes) end end) return 1")
-    server("game:GetService('ServerStorage'):SetAttribute('TestFrost', 0) task.wait() game:GetService('ServerStorage'):SetAttribute('TestFrost', 399) return 1")
+    server("game:GetService('ServerStorage'):SetAttribute('TestFrost', 0) task.wait() game:GetService('ServerStorage'):SetAttribute('TestFrost', 1999) return 1")
     time.sleep(0.5)
     have = "return 'FLAKES ' .. tostring(p:GetAttribute('QASnow'))"
     ask = "local g = p.PlayerGui:FindFirstChild('Confirm', true) return 'ASKS ' .. tostring(g ~= nil)"
-    say(f"{name}: 399 Snowflakes buy no egg", click("FlakesHit") and "ASKS false" in client(ask) and "FLAKES 399" in client(have))
-    server("game:GetService('ServerStorage'):SetAttribute('TestFrost', 850) return 1")
+    say(f"{name}: 1,999 Snowflakes buy no egg", click("FlakesHit") and "ASKS false" in client(ask) and "FLAKES 1999" in client(have))
+    server("game:GetService('ServerStorage'):SetAttribute('TestFrost', 4250) return 1")
     time.sleep(0.5)
     shot("egg")
-    say(f"{name}: with 850 it asks first", click("FlakesHit") and "ASKS true" in client(ask))
+    say(f"{name}: with 4,250 it asks first", click("FlakesHit") and "ASKS true" in client(ask))
     shot("egg_ask")
     client("local g = p.PlayerGui:FindFirstChild('Confirm', true) g:FindFirstChild('No', true).Name = 'EggNo' g:FindFirstChild('Yes', true).Name = 'EggYes' return 1")
-    say(f"{name}: no costs nothing", click("EggNo") and "FLAKES 850" in client(have))
+    say(f"{name}: no costs nothing", click("EggNo") and "FLAKES 4250" in client(have))
     click("FlakesHit")
     client("local g = p.PlayerGui:FindFirstChild('Confirm', true) if g then g:FindFirstChild('Yes', true).Name = 'EggYes' end return 1")
     yes = click("EggYes")
     time.sleep(2)
     shot("egg_film")
     film = client("return 'CINE ' .. tostring(p:GetAttribute('CineState'))")
-    say(f"{name}: yes takes 400 and the egg's film plays", yes and "FLAKES 450" in client(have) and "Eggs" in film, film.strip()[-60:])
+    say(f"{name}: yes takes 2,000 and the egg's film plays", yes and "FLAKES 2250" in client(have) and "Eggs" in film, film.strip()[-60:])
     for _ in range(15):
         if "CINE  " in client("return 'CINE ' .. tostring(p:GetAttribute('CineState')) .. '  '").replace("nil", ""):
             break

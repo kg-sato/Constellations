@@ -23,14 +23,14 @@ ShopConfig.Passes = {
 	{ Key = "DoubleStardust", Id = 2134851153, On = true, Name = "2x Final Money", PriceRobux = 129, Desc = "Doubles all the money you earn, forever.", RandomLuck = false },
 	-- the training passes, one after the other (owner, 2027-01-01: "A popular gamepass is a really cheap 2x training that becomes 4x training
 	-- thats a little mroe expensive until like 16x training that works to get people through the door ... start with 9 robux"): TrainPasses
-	{ Key = "DoubleWingPower", Id = 2134679534, On = true, Name = "2x Final Training", PriceRobux = 9, Desc = "Train 2x as fast, forever.", RandomLuck = false },
-	{ Key = "Training4", Id = 2136057627, On = true, Name = "4x Final Training", PriceRobux = 29, Desc = "Train 4x as fast, forever.", RandomLuck = false },
-	{ Key = "Training8", Id = 2136325100, On = true, Name = "8x Final Training", PriceRobux = 79, Desc = "Train 8x as fast, forever.", RandomLuck = false },
-	{ Key = "Training16", Id = 2136388727, On = true, Name = "16x Final Training", PriceRobux = 149, Desc = "Train 16x as fast, forever.", RandomLuck = false },
+	{ Key = "DoubleWingPower", Id = 2134679534, On = true, Name = "2x Final Training", PriceRobux = 9, Desc = "Doubles your multiplier in the training, forever.", RandomLuck = false },
+	{ Key = "Training4", Id = 2136057627, On = true, Name = "4x Final Training", PriceRobux = 29, Desc = "Your multiplier in the training, 4x as big, forever.", RandomLuck = false },
+	{ Key = "Training8", Id = 2136325100, On = true, Name = "8x Final Training", PriceRobux = 79, Desc = "Your multiplier in the training, 8x as big, forever.", RandomLuck = false },
+	{ Key = "Training16", Id = 2136388727, On = true, Name = "16x Final Training", PriceRobux = 149, Desc = "Your multiplier in the training, 16x as big, forever.", RandomLuck = false },
 	{ Key = "AutoLaunch", Id = 2134809311, On = true, Name = "Auto-Launch", PriceRobux = 59, Desc = "Flies for you: launches, steers, picks a pet and starts again. The switch is on the launch screen.", RandomLuck = false },
 	-- 2026-12-23 (owner: "Upgrade / add more gamepasses, purchases, or bundles that you think will be successful in the game")
 	{ Key = "LuckyWings", Id = 2134727344, On = true, Name = "2x Final Luck", PriceRobux = 149, Desc = "2x Luck on every flight, forever.", RandomLuck = true },
-	{ Key = "SkyMagnet", Id = 2134535717, On = true, Name = "Sky Magnet", PriceRobux = 59, Desc = "Catch rings and pickups from farther away, forever.", RandomLuck = false },
+	{ Key = "SkyMagnet", Id = 2134535717, On = true, Name = "Sky Magnet", PriceRobux = 59, Desc = "Catch rings and pickups from farther away, forever.", RandomLuck = true }, -- (the rings are luck since 2027-01-01),
 } :: { PassDef }
 
 -- Roblox counts every pass as bought by the one who made it: with all of them on, his own playtest of 1 January 2027 was far too easy ("i got golden
@@ -49,7 +49,7 @@ ShopConfig.Products = {
 	{ Key = "CashPack", Id = 3755204094, On = true, Name = "Cash Pack", PriceRobux = 15, Desc = "Money right now: 20K in the first section, more the farther you have flown.", RandomLuck = false },
 	{ Key = "CashPackBig", Id = 3755204331, On = true, Name = "Big Cash Pack", PriceRobux = 49, Desc = "Five Cash Packs in one.", RandomLuck = false },
 	{ Key = "CashPackHuge", Id = 3755204359, On = true, Name = "Giant Cash Pack", PriceRobux = 119, Desc = "Fifteen Cash Packs in one.", RandomLuck = false },
-	{ Key = "TrainBoost15", Id = 3755204392, On = true, Name = "15-Min 2x Training", PriceRobux = 9, Desc = "Double Wing Power from training for 15 minutes.", RandomLuck = false },
+	{ Key = "TrainBoost15", Id = 3755204392, On = true, Name = "15-Min 2x Training", PriceRobux = 9, Desc = "Doubles your multiplier in the training for 15 minutes.", RandomLuck = false },
 	{ Key = "MoneyBoost15", Id = 3755204424, On = true, Name = "15-Min 2x Money", PriceRobux = 19, Desc = "Double money for 15 minutes.", RandomLuck = false },
 	-- 2026-12-23: what each bundle holds and who may buy it: ShopConfig.Bundles below. One of each per player
 	{ Key = "ReleaseBundle", Id = 3755204451, On = true, Name = "Release Bundle", PriceRobux = 249, Desc = "Angel Capybara, one of only 1,000, with a Big Cash Pack and 2 hours of 2x Training. It earns 250% of your best other pet, and your other pets earn 25% more. One per player.", RandomLuck = false },
@@ -61,6 +61,8 @@ ShopConfig.Products = {
 	{ Key = "WinterEgg1", Id = 3755204568, On = true, Name = "Winter Egg", PriceRobux = 39, Desc = "One Winter Egg: 45% Rime Wolf, 28% Frost Owl, 16% Krampus Ram, 8% Frozen Hydra, 2.7% Blizzard Titan, 0.3% Aurora Wyrm.", RandomLuck = true },
 	{ Key = "WinterEgg3", Id = 3755204598, On = true, Name = "3 Winter Eggs", PriceRobux = 99, Desc = "Three Winter Eggs. Each: 45% Rime Wolf, 28% Frost Owl, 16% Krampus Ram, 8% Frozen Hydra, 2.7% Blizzard Titan, 0.3% Aurora Wyrm.", RandomLuck = true },
 	{ Key = "WinterEgg10", Id = 3755204620, On = true, Name = "10 Winter Eggs", PriceRobux = 299, Desc = "Ten Winter Eggs. Each: 45% Rime Wolf, 28% Frost Owl, 16% Krampus Ram, 8% Frozen Hydra, 2.7% Blizzard Titan, 0.3% Aurora Wyrm.", RandomLuck = true },
+	-- Frostfall's potion for Robux (owner, 2027-01-01: "Let users buy an olympus potion too instead of having the cash bundle there"); they add up
+	{ Key = "OlympusPotion", Id = 3758114780, On = true, Name = "Olympus Potion", PriceRobux = 99, Desc = "Your next rescue: a pet with 1,000x luck.", RandomLuck = true },
 	-- sold only in the window for time away (OfflineServer.Double), not on the Shop's page
 	{ Key = "DoubleOffline", Id = 3755204659, On = true, Name = "2x Time-Away Bonus", PriceRobux = 19, Desc = "Doubles what you earned while you were away.", RandomLuck = false },
 } :: { ProductDef }
@@ -76,7 +78,8 @@ ShopConfig.PassPerks = {
 	LuckyWings = { LuckAdd = 1.0 },
 	SkyMagnet = { Reach = 9 }, -- studs added to the radius a ring or a pickup counts from: twice as far for a pickup, half as far again for a ring
 }
--- The training passes: the best one he owns counts. The Shop sells only the next one
+-- The training passes: the best one he owns counts. The Shop sells only the next one. They and the TrainBoost multiply what the training pays and
+-- nothing else (owner, 2027-01-01: "2x training shouldnt be 2x wing power but 2x multiplier in the training minigame"): player attribute TrainX
 ShopConfig.TrainPasses = { { Key = "DoubleWingPower", Mult = 2 }, { Key = "Training4", Mult = 4 }, { Key = "Training8", Mult = 8 }, { Key = "Training16", Mult = 16 } }
 function ShopConfig.TrainTimes(owns: (string) -> boolean): number
 	local best = 1
@@ -106,7 +109,7 @@ ShopConfig.CashPacks = {
 	CashPackBig = { BaseStardust = 100000, PenMinutes = 25 },
 	CashPackHuge = { BaseStardust = 300000, PenMinutes = 75 },
 }
--- TrainBoost: x Mult on Flap Training's Wing Power (HubServer trainRate: the tick and every flap) until the saved
+-- TrainBoost: x Mult on the multiplier of Flap Training (HubServer trainX: the tick and every flap) until the saved
 -- TrainBoostExpiresUnix; it multiplies with the training pass.
 ShopConfig.TrainBoost = { Mult = 2, Seconds = 15 * 60 }
 -- MoneyBoost: the Pass, owned until the saved MoneyBoostExpiresUnix (MonetizationServer.HasPass), so every place that
@@ -185,29 +188,30 @@ function ShopConfig.BundleBar(key: string, p: any): string?
 end
 
 -- The two upgrades for money beside the wings (owner, 2027-01-01: "The upgrades for the pen and skill tree are wayy too often. should scale
--- similar to the wings where its once in a while", "a way to differentiate them so that theyre both unique"). Eight levels each, in turn: the
--- pen's in the odd sections, the tree's in the even ones, each at about a third of the next wings' price. Bought with HubAction
--- "BuyLevel", payload { Key, Level }. Saved in Levels[Key]. Values[1] = level 0 (nothing bought), Costs[n] = price of level n.
---   Income  the pen, bought at the pen: multiplies everything it earns, a bigger bag (PenBag), one pen space more at level PenSpaceAt
---   Luck    the Sky Tree, bought at the tree: additive luck
--- Old = the values of the steps before that day, to read older saves (ProfileManager). tools/pace.py plays these numbers; run it after
+-- similar to the wings where its once in a while", "a way to differentiate them so that theyre both unique"), each level at about a third of the
+-- next wings' price. Bought with HubAction "BuyLevel", payload { Key, Level }. Saved in Levels[Key]. Values[1] = level 0 (nothing bought),
+-- Costs[n] = price of level n. Both values are times numbers, the ones he reads.
+--   Income  the pen, bought at the pen, 8 levels, in the odd sections: multiplies everything it earns, a bigger bag (PenBag), one pen space more at
+--           level PenSpaceAt
+--   Luck    the Sky Tree, bought at the tree: his luck, one level for every section (owner, 2027-01-01: "8 upgrades is too low for the sky tree.
+--           make it like around the amount of regions we have")
+-- Old = the values of the steps before that day, to read older saves (ProfileManager; the tree's: what each step is worth on the new tree). tools/pace.py plays these numbers; run it after
 -- every change.
 local function third(tier: number, share: number?): number -- of what these wings cost, a round number
 	local raw = WingsConfig.List[tier].Cost * (share or 0.35)
 	local round = 10 ^ math.floor(math.log10(raw) - 1)
 	return math.floor(raw / round + 0.5) * round
 end
-export type LadderDef = { Key: string, Name: string, Icon: string, Values: { number }, Costs: { number }, Shown: { number }?, Old: { number } }
+export type LadderDef = { Key: string, Name: string, Icon: string, Values: { number }, Costs: { number }, Old: { number } }
 ShopConfig.Ladders = {
 	{ Key = "Income", Name = "Better Pen", Icon = "icon_cash",
 		Values = { 1, 1.5, 2.2, 3, 4, 5.5, 7.5, 9.5, 12 },
 		Costs = { 150, third(4), third(6), third(8), third(10), third(12), third(14), third(16) },
 		Old = { 1, 1.2, 1.45, 1.75, 2.1, 2.5, 3, 3.5, 4.1, 4.8, 5.6, 6.5, 7.5, 8.7, 10, 12 } },
 	{ Key = "Luck", Name = "More Luck", Icon = "icon_luck",
-		Values = { 0, 0.2, 0.45, 0.75, 1.05, 1.4, 1.75, 2.1, 2.5 },
-		Shown = { 1, 2, 3, 5, 7, 10, 13, 16, 20 }, -- the times number players read (LuckMath.ShownLuck); the odds use Values
-		Costs = { third(3), third(5), third(7), third(9), third(11), third(13), third(15), third(16, 0.6) },
-		Old = { 0, 0.1, 0.2, 0.35, 0.5, 0.7, 0.9, 1.1, 1.3, 1.5, 1.7, 1.9, 2.2, 2.5 } },
+		Values = { 1, 1.5, 2, 2.5, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 18, 20, 25 },
+		Costs = { third(2), third(3), third(4), third(5), third(6), third(7), third(8), third(9), third(10), third(11), third(12), third(13), third(14), third(15), third(16), third(16, 0.6) },
+		Old = { 1, 1, 2, 2, 3, 3, 5, 7, 7, 10, 10, 14, 18, 25 } },
 } :: { LadderDef }
 ShopConfig.LadderByKey = {} :: { [string]: LadderDef }
 for _, l in ShopConfig.Ladders do
@@ -228,20 +232,9 @@ function ShopConfig.LadderValue(key: string, levels: any): (number, number, numb
 	return l.Values[n + 1], n, l.Costs[n + 1], l.Values[n + 2]
 end
 
--- the Lucky Charm's times number for a value of its ladder; between two levels (a count-up) the lower one's
-function ShopConfig.CharmX(v: number): number
-	local l, x = ShopConfig.LadderByKey.Luck, 1
-	for i, at in l.Values do
-		if v >= at - 1e-6 then
-			x = (l.Shown :: { number })[i]
-		end
-	end
-	return x
-end
-
--- a ladder value as the player reads it: "x8", "x1.5"
-function ShopConfig.LadderText(key: string, v: number): string
-	return "x" .. (if key == "Luck" then ShopConfig.CharmX(v) else (string.gsub(string.format("%.2f", v), "%.?0+$", "")))
+-- a ladder value as the player reads it: "x8", "x1.5", "x10"
+function ShopConfig.LadderText(_key: string, v: number): string
+	return "x" .. string.format("%g", math.floor(v * 100 + 0.5) / 100)
 end
 
 -- Flap Training (HubAction "Flap", at the pinwheel in front of the own pen). Day 19, "Gust Rush" (owner: "more rewarding
@@ -268,8 +261,6 @@ ShopConfig.Training = {
 	LiftPer = 0.1,
 	LiftMax = 2,
 	ComboGap = 3,
-	Names = { "Still Air", "Breeze", "Gust", "Updraft", "Thermal", "Crosswind", "Gale", "Squall", "Jet Stream", "Cyclone",
-		"Tempest", "Monsoon", "Typhoon", "Hurricane", "Solar Wind", "Star Wind" }, -- Training level 0..15
 	-- Day 15: the training pinwheel's two blade colours at each level (Snipe's dummy changes with every upgrade); from
 	-- NeonFrom up the blades glow
 	Blades = {

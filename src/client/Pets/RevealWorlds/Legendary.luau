@@ -66,8 +66,8 @@ function World.Prepare(env: any)
 			table.insert(r.pillars, { p = set:Piece("Pillar", { Scale = 0.82, Color = MARBLE }), i = i, base = stepAt(i * 3.4 - 1.6) + V(side * 68, -12, 0), at = AT.stair + 0.62 + 0.4 * (i - 1) })
 		end
 	end
-	r.marble = Hero.Floor(set, { "Marble" }, RGB(212, 197, 180), RGB(212, 197, 180), 0, 0.09) -- a sun laid in marble; the glint goes round its rays
-	r.rays = Hero.Floor(set, { "Sun1", "Sun2", "Sun3", "Sun4" }, RGB(204, 146, 54), RGB(250, 212, 118), 0.32, 0.135)
+	r.marble = Hero.Floor(set, { "Marble" }, RGB(212, 197, 180), RGB(212, 197, 180), 0, 0.085) -- a sun laid in marble; the glint goes round its rays
+	r.rays = Hero.Floor(set, { "Sun1", "Sun2", "Sun3", "Sun4" }, RGB(204, 146, 54), RGB(250, 212, 118), 0.32, 0.1)
 	r.crust = set:Piece("Crust", { World = "Floors", Color = RGB(255, 226, 184) }) -- the dry ground in slabs: the lens rides low over it, and the bare sand was a smear
 	r.low = Hero.Clouds(set, { { -26, 2.4, -36, 0.34 }, { 44, 3, -58, 0.5 }, { -50, 3.4, -78, 0.6 }, { 70, 4, -96, 0.7 }, { 24, 2, 40, 0.3 } }, CREAM) -- wisps that drift over it
 	r.temple = set:Piece("Temple", { Scale = 1.06, Color = MARBLE })
@@ -130,7 +130,7 @@ function World.Film(env: any, short: boolean)
 			env.AvatarAt(CFrame.lookAt(A, V(0, 0, -14)))
 		end },
 		{ "part", 0, Sfx = "BedSky" },
-		{ "part", 0.05, Sfx = "CueLegendary" },
+		{ "part", 0.05, Sfx = "MusicReveal", Opts = { Land = 0.3 } },
 		{ "part", 0.5, Act = { "courtTidy", 0.25 }, Sfx = "ChoirSwell" },
 		{ "part", 1.2, Sfx = "HarpGliss", Loose = true, Do = function()
 			S.Wave(GOLD, 0.7, 190)
@@ -199,7 +199,7 @@ function World.Step(env: any, film: any, dt: number)
 	if w > AT.shade and w < AT.two then -- the lens looks up: the slabs would be a strip along its lower edge, and the giant needs their triangles
 		set:Hide(r.crust)
 	elseif gold > 0 then
-		set:Put(r.crust, CFrame.new(0, -1.6 * (1 - Kit.smooth(gold, 0, 0.5)), 0))
+		set:Put(r.crust, CFrame.new(0, 0.21 - 1.8 * (1 - Kit.smooth(gold, 0, 0.5)), 0))
 	end
 	Hero.Drift(env, set, r.low, w, Kit.smooth(w, AT.part + 0.2, AT.part + 1.6) * (1 - Kit.smooth(w, AT.shade, AT.shade + 0.1)))
 	Hero.Run(env, set, r.marble, w, gold)

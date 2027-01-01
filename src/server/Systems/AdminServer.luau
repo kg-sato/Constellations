@@ -53,8 +53,16 @@ local DO: { [string]: Do } = {
 		data.SaveAllCredits, data.PausedBoosts.SaveAllCredits = math.min(n, 999), nil
 		return nil
 	end,
-	Luck = function(_, data, n) -- luck on top of everything else, for good (the sections give it by the same field)
-		data.LuckAddBonus = math.min(n, EventsConfig.LuckCap)
+	Luck = function(_, data, n) -- so much on top of the sections' times number, for good (they give it by the same field: LuckMath.MilestoneX)
+		n = math.min(n, EventsConfig.LuckCap)
+		local sum = 0
+		for _, zone in ZonesConfig.List do
+			if n >= 1 and zone.Breakthrough.LuckAdd then
+				sum += zone.Breakthrough.LuckAdd
+				n -= 1
+			end
+		end
+		data.LuckAddBonus = sum + n
 		return nil
 	end,
 	Wings = function(_, data, n)

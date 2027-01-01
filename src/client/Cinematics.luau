@@ -18,6 +18,8 @@
 -- in, or one that closes over the hub, and the window he came from is open again after it. All three are never dropped (Waits): they
 -- wait until he stands in the hub with no window open, and the toast tells him meanwhile. Only AutoSkip ("Skip Pet Reveals") and
 -- AutoTest leave the reveal out; the brief form shows the pets then.
+-- Every one that brings a pet ends with two buttons, PUT IN PEN and CONTINUE (UI/PenOffer; st.Ask: Cine/Sets holds the film's last picture for it, a brief
+-- form calls it itself, Pets/RevealFilm has its own).
 -- Films (2026-12-21, docs/FILM_PLAN.md): a def with Film = a film module (Cine/Sets*) plays on its own set far from the hub
 -- with a copy of the character (Cine/Sets.Run), whole or as its short cut: def.Short(data, seconds since the last one), or
 -- data.Short from the QA seam. def.Bosses: a boss in it has an entrance of its own (Cine/BossFilm).
@@ -54,7 +56,7 @@ local QUEUE_MAX, TTL, REPEAT_BRIEF = 3, 20, 25
 local ctx, State = nil, nil
 local Cam, PVC, RS, UI, CineUI, SM = nil, nil, nil, nil, nil, nil
 local Impact, Sets, BossFilm = nil, nil, nil
-local RevealFilm, CloudCover = nil, nil
+local RevealFilm, CloudCover, PenOffer = nil, nil, nil
 local defs = {}
 local queue = {}
 local run = nil -- the scene playing now
@@ -625,6 +627,18 @@ playOne = function(item)
 	local full = shows or not quick
 	local st = makeStage(item, def, full)
 	st.reveals = shows
+	local pets = if item.kind == "Merge" then { item.data } elseif def.Pet then item.data.Pets or {} else {}
+	if #pets > 0 and PenOffer and not shows then
+		local low = if quick or item.kind == "CallBack" or item.kind == "Eggs" and #pets > 1 then 0.5
+			elseif item.kind == "Merge" or item.kind == "Eggs" then nil -- the picture's right side is free: they stand there
+			else 0.4 -- a box's other rewards stand at the right
+		function st.Ask()
+			UI.TapSkips(false)
+			return PenOffer.Ask({ Pets = pets, Low = low, Keys = not quick, Alive = function()
+				return run == st and st.stop ~= "abort"
+			end })
+		end
+	end
 	run = st
 	State.CineBusy = item.kind
 	lp():SetAttribute("CineState", item.kind)
@@ -772,7 +786,7 @@ playOne = function(item)
 		end
 	end)
 	-- watchdog; while a film waits for the player's press (film.Hold, UI/QteUI) it does not count
-	local seconds = (def.Seconds and def.Seconds(item.data, full)) or 5
+	local seconds = ((def.Seconds and def.Seconds(item.data, full)) or 5) + (if st.Ask then PetsConfig.Wake.Ask + 11 else 0) -- (the longest count, the two buttons)
 	task.spawn(function()
 		local left = seconds + 3
 		while run == st and left > 0 do
@@ -970,6 +984,7 @@ function Cinematics.Init(c)
 	BossFilm = loadIn("Cine", "BossFilm")
 	RevealFilm = loadIn("Pets", "RevealFilm")
 	CloudCover = loadIn("UI", "CloudCover")
+	PenOffer = loadIn("UI", "PenOffer")
 	local scenes = loadIn("Cine", "Scenes")
 	if scenes and type(scenes.Install) == "function" then
 		scenes.Install(Cinematics)
@@ -1013,6 +1028,18 @@ function Cinematics.Start(c)
 	State.Signals.Toast:Connect(function(kind, data) -- what hatched out of Winter Eggs; a bundle's pet
 		if kind == "Reward" and type(data.Hatched) == "table" then
 			Cinematics.Hatch(data.Hatched)
+			return
+		end
+		if kind == "Reward" and data.Key == "OlympusPotion" then -- drunk where he stands, as the one for Snowflakes, once Roblox's window is gone
+			task.spawn(function()
+				while buying and os.clock() - buying < 120 do
+					task.wait(0.2)
+				end
+				if State.FlightState == "Hub" and SM then
+					SM.Close()
+				end
+				Cinematics.Offer("FrostBuy", { Id = "Olympus" })
+			end)
 			return
 		end
 		local b = kind == "Reward" and ShopConfig.Bundles[data.Key]

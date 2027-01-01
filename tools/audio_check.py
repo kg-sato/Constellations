@@ -1,8 +1,8 @@
 """Checks the game's sound in Play by measuring it, since nobody here can hear it. Needs Studio, so run it in the lock:
     python tools/studio_lock.py sound -- python tools/audio_check.py [moment ...] [--png sheet.png]
 0. AudioController and AudioConfig as they are on the disk go into the place (ship.py, without its own Play).
-1. gates/audio_test.luau: every film option of AudioController (layers, From, Land, fades, cues and the playlist, beds, the held
-   breath, the end of a film and a skip), that the music keeps its level and no sound is cut, then every AudioConfig.Films key once.
+1. gates/audio_test.luau: every option of AudioController (layers, From, Land, fades, how long a kind may last, beds, the held breath,
+   the end of a film and a skip), every change of tune at one level, then every AudioConfig key once.
 2. The films' loudest moments (MOMENTS) played by the game itself and recorded: each hit must be as loud as film_mix.py worked it
    out, there it must be louder than everything else in the mix together, and nothing may clip.
 Exits 1 when a check fails or the console has an error of the sound code."""

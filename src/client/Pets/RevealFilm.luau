@@ -14,8 +14,12 @@
 --              every time and for a new one a rung below it, short for the rest (2026-12-26: the length follows the luck)
 --              In the whole film a boss (31 December, Cine/BossFilm) comes in an entrance of its own after the knocks, in place of the world's film: that
 --              shows its last picture after it. A tap goes to the entrance's last picture, a second one ends it
---       Quick  true = only the settled end of it: the pet, its card and its number, QUICK seconds (2026-12-25: a pet he knows)
---   film.Skipped = he tapped it away      film.Since = os.clock() at the end of the reveal: its last beat, or the click that ended it
+--       Quick  true = only the settled end of it: the pet, its card and its number (2026-12-25: a pet he knows)
+--       Auto   true = nobody looks on (Auto-Launch): the two buttons at the end go on by themselves almost at once
+--     The count of the "1 in N" (owner, 2027-01-01: "the final rng number reveal isnt skippable", "longer to build suspense") is the same in every film:
+--     LuckMath.CountSeconds by the clock on the wall. A tap before it goes to its first number, one in it does nothing, one after it goes to the end.
+--     Then UI/PenOffer asks: PUT IN PEN, or on. Play returns when he has pressed one
+--   film.Skipped = he tapped it away      film.Since = os.clock() at the end of the reveal: the button he pressed
 --   film.Leave()                                -- they leave the picture (Pets/GreetWays), while the caller closes its cover over them
 --       Zone   the section the player has just flown in: the common tiers' worlds stand there (default: the pet's own)
 --       Light  LightingFx.Capture() from before the landing's own light, when it changed the light (default: now)
@@ -31,7 +35,7 @@
 --
 -- STUDIO SEAM (tools/reveal_film.py): LocalPlayer attribute QARevealFilm = JSON { Rarity, SpeciesId, Size?, Short?, Calm?, Phone?,
 --   Fast?, N?, Exit?, End?, Zone?, Way?, Hush?, Last?, All?, Only? } (Fast: the player's faster films; All: the pets that come with it,
---   each { Rarity, SpeciesId?, Size?, Mut?, OneIn? }; Only: their scene alone; the others: which version of the film, see
+--   each { Rarity, SpeciesId?, Size?, Mut?, OneIn? (0 = no number: no count) }; Only: their scene alone; the others: which version of the film, see
 --   RevealWorlds/Takes, RevealRamp).
 --   Phone = the small budget of a real phone: Studio's device pictures keep the PC's keyboard, so nothing else asks for it.
 --
@@ -55,7 +59,8 @@
 --   on its own beats. The odds count up in whole numbers (UI/OddsCount), 1.5 s for a Common to 6 s for the rarest; the size
 --   (nothing for a Normal one) waits for the number to land, whenever it is called. A fact left out is shown after the film.
 --   A world frames the pet at its Normal size (PetSize); when it grows the engine moves back and opens the lens for it (drive).
---   env.OnBeat = function(beat)   told "Name", "Count" (the number sets off), "Stop" (it seems to have stopped), "Land"
+--   env.OnBeat = function(beat)   told "Name", "Count" (the number sets off), "Stop" (it seems to have stopped), "Land"; "Skip" = a tap went to the settled
+--                        picture, right after it is there, and the count is still to come
 --   Cues that a skip must not lose (the cloud gone, the pet shown, the sky and the light changed) carry Keep = true.
 --
 -- env, all positions in SET space (origin = the ground under the cloud, +Z to the camera, -Z to the horizon, +X camera
@@ -119,6 +124,7 @@ local Film = need(Client:WaitForChild("Cine"), "Film")
 local FilmSpeed = need(Client:WaitForChild("Cine"), "FilmSpeed")
 local BossFilm = need(Client:WaitForChild("Cine"), "BossFilm")
 local CloudCover = need(Client:WaitForChild("UI"), "CloudCover")
+local PenOffer = need(Client:WaitForChild("UI"), "PenOffer")
 local FXKit = need(Client:WaitForChild("Flight"), "FXKit")
 local LightingFx = need(Client:WaitForChild("Flight"), "LightingFx")
 local RevealDouble = need(Pets, "RevealDouble")
@@ -138,7 +144,7 @@ local SPAN = 3.6 -- a Normal pet's least length in the film, studs
 local ASIDE: { [string]: CFrame } = { SunScarab = CFrame.Angles(0, math.rad(-62), 0) } -- its ball hides it from the front: it stands half in profile
 local HOLLOW = Color3.fromRGB(20, 10, 46) -- the inside of the cloud between two knocks
 local STUDIO = RunService:IsStudio()
-local QUICK = 1.7 -- seconds of the quick reveal's one picture
+local QUICK = 1.7 -- seconds of the quick reveal's one picture, for a pet without a number
 local STORM = Color3.fromRGB(120, 134, 178) -- the light on the clouds between the storm and a boss's entrance
 
 local current: any = nil -- the film that runs
@@ -277,7 +283,7 @@ function RevealFilm.Play(p: any): any
 		return { Close = function() end }
 	end
 
-	local f: any = { closed = false, done = false, phase = "ramp", clock = 0, busy = 0, punch = 0, breath = 0, breathTo = 0, pull = 1, pullTo = 1, give = 0, stand = CFrame.identity, dip = 0, dipTo = 0, rise = 0, riseTo = 0, open = 1, openTo = 1, ready = false, late = 0, landBy = 0, veil = 2,
+	local f: any = { closed = false, done = false, phase = "ramp", clock = 0, busy = 0, punch = 0, breath = 0, breathTo = 0, pull = 1, pullTo = 1, give = 0, aside = 0, stand = CFrame.identity, dip = 0, dipTo = 0, rise = 0, riseTo = 0, open = 1, openTo = 1, ready = false, late = 0, landBy = 0, veil = 2,
 		lift = p.Open, liftAt = if p.Only then math.huge else 0,
 		veilFor = 0.6, veilColor = Color3.fromRGB(12, 16, 28), storm = 0, view = SPACE, fov = 40, said = {}, shown = {}, kd = 0, ks = 0, log = {} }
 	current = f
@@ -302,7 +308,7 @@ function RevealFilm.Play(p: any): any
 	local function ui(name: string, ...: any): any
 		return guard("RevealUI." .. name, RevealUI[name], ...)
 	end
-	-- on the film's own clock, so that faster films hurry it too; a skip drops it
+	-- on the film's own clock, so that faster films hurry it too; a skip drops what waits
 	local later: { { At: number, Do: () -> () } } = {}
 	local function after(seconds: number, fn: () -> ())
 		table.insert(later, { At = f.clock + seconds, Do = fn })
@@ -400,12 +406,15 @@ function RevealFilm.Play(p: any): any
 		return 4 + 0.5 * math.max(b.X, b.Z)
 	end
 	env.Marks = { Cloud = V(0, 2.1, 0), Pet = V(0, 0, 0), Avatar = V(-room(pet), 0, 1.5) }
+	-- a phone's card is so large that its picture hid him in the last shot: there he stands farther left (this much in LastPictures, else `aside`)
+	local small = (workspace.CurrentCamera :: Camera).ViewportSize.Y < 500
+	env.Aside = if small then 0.6 * env.PetSize.X + 3 else 0.15 * env.PetSize.X -- (on a large screen only what its wings and tail swing out of its box)
 	env.Take = Takes.For(env, p.Take or { Zone = p.Zone })
 	function env.Either(a: any, b: any): any
 		return if env.Take.N % 2 == 0 then a else b
 	end
 	env.After = after
-	local giveWay = room(grown) - room(pet) -- the player steps back this far while it grows
+	local giveWay = (if grown == pet then 1 else 1.12) * room(grown) - room(pet) -- the player steps back this far while it grows (and a little more: a giant's wing swings far out of its box)
 	local big = boxOf(grown)
 	local far = size.Scale ^ 0.62 -- the camera backs off less than the pet grows, so it is seen to grow; up to half as far again for a tall one (drive)
 	set.Room(0.5 * math.max(big.X, big.Z))
@@ -501,7 +510,7 @@ function RevealFilm.Play(p: any): any
 	function env.AvatarAt(cf: CFrame)
 		f.stand = cf
 		if D then
-			D.At(cf - V(f.give, 0, 0))
+			D.At(cf - V(f.give + f.aside, 0, 0))
 		end
 	end
 	env.AvatarAt(CFrame.lookAt(RevealRamp.STAND, V(0, 0, 0)))
@@ -634,10 +643,13 @@ function RevealFilm.Play(p: any): any
 				env.Card("Size")
 				return
 			end
-			local _, secs = LuckMath.CountSteps(LuckMath.ShownOneIn(n, data))
-			secs = if brisk then math.clamp(0.35 * secs, 1, 2) else secs -- the short film stays short
+			local secs, rate = LuckMath.CountSeconds(LuckMath.ShownOneIn(n, data)), FilmSpeed.Rate()
+			local heard, stops = 0, 0
+			f.counting = true
+			ui("TapSkips", false)
 			local function landed()
-				f.landBy = 0
+				f.counting, f.landBy = false, 0
+				ui("TapSkips", true)
 				tell("Land")
 				after(0.75, function()
 					ui("HideOdds", 0.2)
@@ -650,32 +662,47 @@ function RevealFilm.Play(p: any): any
 			end
 			tell("Count")
 			-- owner, 2026-12-22: "a slow / count up reveal(integers only)": a tick for every number that is seen, higher and higher;
-			-- where it seems to stop a heart beats; the landing hits by the rarity
-			local counts = ui("ShowOdds", data, 0.12, secs / FilmSpeed.Rate(), true, function(i: number, all: number, _v: number, wait: number)
-				if f.closed or f.skipped then
+			-- where it seems to stop a heart beats, the second time longer and louder; the landing hits by the rarity
+			local counts = ui("ShowOdds", data, 0.12, secs, true, function(i: number, all: number, _v: number, wait: number)
+				if f.closed then
 					return
 				elseif i < all then
 					local u = i / all
-					env.Sfx("TimingTick", { Volume = 0.22 + 0.16 * u, Pitch = 0.9 + 0.8 * u })
-					if wait * FilmSpeed.Rate() > 0.4 and i > 2 then
-						env.Sfx("Heartbeat", { Volume = 0.35 + 0.35 * tier })
-						f.breathTo = if calm then 0 else 0.07 -- the lens creeps in while it holds back
+					if os.clock() - heard > 0.07 then
+						heard = os.clock()
+						env.Sfx("TimingTick", { Volume = 0.22 + 0.16 * u, Pitch = 0.9 + 0.8 * u })
+					end
+					if wait > 0.4 and i > 2 then
+						stops += 1
+						local loud = 0.35 + 0.35 * tier + 0.1 * (stops - 1)
+						env.Sfx("Heartbeat", { Volume = loud })
+						if wait > 0.9 then
+							after(0.55 * FilmSpeed.Rate(), function()
+								env.Sfx("Heartbeat", { Volume = 1.2 * loud, Pitch = 1.08 })
+							end)
+						end
+						f.breathTo = if calm then 0 else 0.03 + 0.04 * stops -- the lens creeps in while it holds back
 						tell("Stop")
+					elseif f.breathTo > 0 then
+						f.breathTo = 0.03
 					end
 					return
 				end
 				f.breathTo = 0
 				env.Sfx("RevealPop", { Volume = 0.5 + 0.2 * tier, Pitch = 1.1 })
+				if rar.Tier >= 5 then
+					env.Sfx("MusicReveal", { Land = 0.05 }) -- the whole orchestra, where a skip has left it out
+				end
 				if rar.Tier >= 4 then
-					env.Sfx("HitBoom", { Volume = 0.25 + 0.4 * tier })
+					env.Sfx("HitBoom", { Volume = 0.25 + 0.4 * tier, Big = rar.Tier >= 5 })
 				end
 				env.Punch(0.05 + 0.08 * tier)
 				env.Shake(0.4 + 1.2 * tier, 0.25 + 0.2 * tier)
 				landed()
 			end)
 			if counts then
-				f.landBy = f.clock + 2 * secs + 1 -- should it never land, the film goes on
-				hold(secs + 1)
+				f.landBy = f.clock + 2 * (secs + 2) -- should it never land, the film goes on
+				hold(rate * (secs + 1))
 			else
 				landed()
 			end
@@ -754,7 +781,6 @@ function RevealFilm.Play(p: any): any
 		for m in pets do
 			env.PetShow(false, m)
 		end
-		f.tapAt = nil
 		f.take()
 		local film = f.film
 		film:Jump(film.Length)
@@ -785,18 +811,18 @@ function RevealFilm.Play(p: any): any
 			end
 		end
 		task.delay(0.4, function()
-			if not f.closed then
+			if not f.closed and f.row and not f.row.Counting then
 				ui("TapSkips", true)
 			end
 		end)
 	end
 	local function skip()
-		if f.done then
-			return -- a click in the leave is WakeReveal's
+		if f.done or f.counting then
+			return -- a click at the two buttons or in the leave is not the film's; and no tap touches the count
 		end
 		if f.row then
 			if f.row.Skip() then
-				handle.Skipped, f.tapAt = true, os.clock()
+				handle.Skipped = true
 				ui("TapSkips", false)
 			end
 			return
@@ -805,38 +831,57 @@ function RevealFilm.Play(p: any): any
 			f.guest.stop = f.guest.stop or "skip"
 			return
 		end
-		if f.skipped or f.closed or f.clock < 1 then
+		if f.closed or f.clock < 1 or f.skipped and not f.shown.Odds or f.over then
 			return
 		end
-		f.skipped, handle.Skipped, f.tapAt = true, true, os.clock()
+		f.over = f.shown.Odds == true -- he has his number: on to the end
+		f.skipped, f.settled, handle.Skipped = true, false, true
 		ui("TapSkips", false)
 		env.Sfx("FilmEnd")
 	end
-	-- the settled end: the hero picture, everything told. seen = a boss's entrance went before it, and he has seen it through: its size has its beat yet
-	local function settle(seen: boolean?)
+	-- the settled picture: the pet beside him with its card. Without its number yet the count begins here; else everything is told
+	local function settle()
 		f.settled = true
-		if f.phase == "ramp" then
-			open()
+		if not f.jumped then
+			f.jumped = true
+			if f.phase == "ramp" then
+				open()
+			end
+			f.film:Jump((if short then world.SettleShort or world.Short else world.Settle or world.Length) + f.shift)
+			env.Cloud.Hide()
+			env.PetBlack(false)
+			env.PetShow(true)
+			f.veil, f.veilFor, f.veilColor, f.storm = 0.9, 0.4, rar.Color:Lerp(Color3.new(1, 1, 1), 0.7), nil
 		end
-		f.film:Jump((if short then world.SettleShort or world.Short else world.Settle or world.Length) + f.shift)
-		env.Cloud.Hide()
-		env.PetBlack(false)
-		env.PetShow(true)
-		f.veil, f.veilFor, f.veilColor, f.storm = 0.9, 0.4, rar.Color:Lerp(Color3.new(1, 1, 1), 0.7), nil
+		table.clear(later)
 		f.landBy, f.breathTo = 0, 0
 		ui("HideOdds", 0)
-		if f.shown.Name then
-			ui("CardOdds", true)
-		else
-			ui("ShowPet", data, 1, 1)
-		end
-		f.shown = { Name = true, Odds = true, Size = not seen }
-		tell("Land")
 		SizeBeat.Stop()
-		if not seen then
+		if f.shown.Odds then
+			ui("CardOdds", true)
+			tell("Land")
+			grow("now")
+			f.shown = { Name = true, Odds = true, Size = true }
+			hold(0.4)
+			return
+		end
+		if not f.shown.Name then
+			ui("ShowPet", data, 1, 1)
+			if tonumber(data.OneIn) then
+				ui("CardOdds", false)
+			end
+		end
+		f.shown = { Name = true, Size = p.Quick }
+		if p.Quick then
 			grow("now")
 		end
-		hold(if p.Quick or seen then QUICK else math.max(0.4, 0.9 - (os.clock() - f.tapAt))) -- after a click the way home counts from the click
+		if tonumber(data.OneIn) then
+			tell("Skip")
+			hold(0.5)
+		else
+			tell("Land")
+			hold(QUICK)
+		end
 	end
 
 	local function look() -- the lens is this film's
@@ -847,7 +892,9 @@ function RevealFilm.Play(p: any): any
 	-- a boss: its own film behind the clouds, there and back
 	local function entrance()
 		boss = false
-		local guest = BossFilm.Stage(data, { Pvc = pvc, Ui = RevealUI, Cam = camera, State = State, Calm = calm })
+		local told = table.clone(data)
+		told.CountLater = tonumber(data.OneIn) ~= nil -- its words leave the number out: the count after it tells that
+		local guest = BossFilm.Stage(told, { Pvc = pvc, Ui = RevealUI, Cam = camera, State = State, Calm = calm })
 		guest.stop = if f.skipped then "skip" else nil
 		f.guest = guest
 		CloudCover.Look(STORM)
@@ -880,14 +927,39 @@ function RevealFilm.Play(p: any): any
 			open()
 		else
 			ui("TapSkips", false)
-			if how == "skip" then
-				handle.Skipped, f.tapAt = true, os.clock()
-			end
+			handle.Skipped = how == "skip"
 			f.skipped = true
-			settle(how ~= "skip")
+			settle()
 		end
 		CloudCover.Open(0.5)
 		CloudCover.Look()
+	end
+
+	-- a phone, the world's own last picture: his right arm ends where the card's picture begins. At the cut by the lens as it comes to a stand, later
+	-- only while the pet grows and the lens backs off
+	local function aside(dt: number)
+		local shot = f.phase == "world" and not env.Take.Live and not env.Giant and f.made.Shots[(f.film:Shot())]
+		if not shot or shot.Name ~= "two" then
+			return
+		end
+		local function last(v: any): any
+			return if type(v) == "table" then v[#v] else v
+		end
+		local cf, fov, k = f.view, f.fov, 1 - math.exp(-dt * 5)
+		if not f.left then
+			local cam, at = last(shot.Cam), last(shot.Look)
+			if typeof(cam) ~= "Vector3" or typeof(at) ~= "Vector3" then
+				return
+			end
+			f.left, cf, fov, k = true, SPACE * CFrame.lookAt(cam, at), Film.fov(last(shot.Mm) or 35), 1
+		elseif env.Pet ~= grown or not beat then
+			return
+		end
+		local screen = (workspace.CurrentCamera :: Camera).ViewportSize
+		local p = cf:PointToObjectSpace(SPACE * (f.stand.Position - V(f.give, 0, 0)))
+		local wide = 2 * math.tan(math.rad(fov / 2)) * screen.X / screen.Y * math.max(-p.Z, 1) -- studs the picture holds from side to side where he stands
+		f.aside += (math.clamp(p.X + 0.28 * wide + 2.8, 0, 1.2 * boxOf(env.Pet).X) - f.aside) * k -- (0.22 of the picture, and half of him with his arms: the lens still opens a little for the card)
+		env.AvatarAt(f.stand)
 	end
 
 	------------------------------------------------------------------------------------------------ every frame
@@ -918,10 +990,7 @@ function RevealFilm.Play(p: any): any
 		f.speed = k * rate
 		for i = #later, 1, -1 do
 			if f.clock >= later[i].At then
-				local e = table.remove(later, i) :: any
-				if not f.skipped then
-					e.Do()
-				end
+				(table.remove(later, i) :: any).Do()
 			end
 		end
 		local jump = STUDIO and f.ready and f.phase == "ramp" and not f.guest and Players.LocalPlayer:GetAttribute("QARevealFrom") -- a shot's name, or "world"
@@ -973,7 +1042,7 @@ function RevealFilm.Play(p: any): any
 		elseif f.row then
 			guard("row", f.row.Step, if f.lift then 0 else dt)
 			note("row", f.row.Shot, f.clock - f.rowAt)
-			f.done = f.done or f.row.Done or f.clock > f.rowAt + 7 + #all
+			f.done = f.done or f.row.Done or f.clock > f.rowAt + 2 * (8 + 2 * #all)
 		else
 			note(f.phase, (film:Shot()), film.T)
 		end
@@ -1012,6 +1081,9 @@ function RevealFilm.Play(p: any): any
 			f.give += (giveWay - f.give) * (1 - math.exp(-dt * 5))
 			env.AvatarAt(f.stand)
 		end
+		if small then
+			aside(dt)
+		end
 		f.dip += (f.dipTo - f.dip) * (1 - math.exp(-dt * 7))
 		f.rise += (f.riseTo - f.rise) * (1 - math.exp(-dt * 14))
 		f.open = if calm and math.abs(f.openTo - f.open) > 0.12 then f.openTo else f.open + (f.openTo - f.open) * (1 - math.exp(-dt * 7))
@@ -1036,6 +1108,13 @@ function RevealFilm.Play(p: any): any
 			if f.pull ~= 1 then
 				local feet = SPACE * env.Marks.Pet
 				local away = (cf.Position - feet) * f.pull
+				if rar.Tier <= 6 then -- from 84 studs on the stones of the garden stand before the pet: it comes nearer and sees as much more (as LastPictures' lens)
+					local h = 2 * math.tan(math.rad(fov / 2))
+					local all = h * away.Magnitude
+					local wide = math.max(h, math.min(all / 62, 1.5), all / 84)
+					away *= h / wide
+					fov = math.deg(2 * math.atan(wide / 2))
+				end
 				-- from so far off a lens that lies low sees only the bare ground before it: it rises to a tenth of the way
 				local up = 0.1 * away.Magnitude * math.clamp((f.pull - 1) / math.max(far - 1, 0.01), 0, 1)
 				cf = cf.Rotation + feet + V(away.X, math.max(away.Y, up), away.Z)
@@ -1162,7 +1241,7 @@ function RevealFilm.Play(p: any): any
 	end))
 	table.insert(conns, RevealUI.SkipPressed:Connect(skip))
 	task.delay(1, function()
-		if not f.closed and not f.skipped and not f.row then
+		if not f.closed and not f.skipped and not f.row and not f.counting then
 			ui("TapSkips", true)
 		end
 	end)
@@ -1171,7 +1250,15 @@ function RevealFilm.Play(p: any): any
 		task.wait()
 	end
 	ui("TapSkips", false)
-	handle.Since = f.tapAt or os.clock()
+	if not f.closed then
+		if f.row then
+			f.row.MakeRoom()
+		end
+		PenOffer.Ask({ Pets = all or { data }, Low = f.row and 0.5, Auto = p.Auto, Alive = function(): boolean
+			return not f.closed
+		end })
+	end
+	handle.Since = os.clock()
 	function handle.Leave()
 		if f.closed or f.leave then
 			return
@@ -1249,7 +1336,7 @@ function RevealFilm.Seam()
 				end
 			end
 			all[i] = { Uid = "qa", SpeciesId = species, Rarity = o.Rarity, SizeTier = size, Scale = PetsConfig.Sizes[size].Scale, MutMod = o.Mut or "None",
-				OneIn = o.OneIn or ONE_IN[(PetsConfig.Rarities[o.Rarity] or PetsConfig.Rarities.Common).Tier], IsNew = not o.Short }
+				OneIn = if o.OneIn == 0 then nil else o.OneIn or ONE_IN[(PetsConfig.Rarities[o.Rarity] or PetsConfig.Rarities.Common).Tier], IsNew = not o.Short }
 		end
 		State.SetFlightState("Revealing")
 		Cut.SetHud(false)

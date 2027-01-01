@@ -18,7 +18,6 @@ local Config = ReplicatedStorage:WaitForChild("Config")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local SettingsConfig = require(Config:WaitForChild("SettingsConfig"))
 local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig"))
-local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 
 local SettingsScreen = {}
@@ -282,16 +281,13 @@ function SettingsScreen.Build(body, _args, api)
 		local lp = Players.LocalPlayer
 		local rows = {}
 		local function effects()
-			local levels = WorkshopConfig.Levels(lp:GetAttribute("Workshop"))
-			local function total(tier) -- the levels count up to the tier of the wings he wears
-				return WorkshopConfig.Total(levels, tonumber(lp:GetAttribute(tier)) or 1)
-			end
+			local total = WorkshopConfig.Total(WorkshopConfig.Levels(lp:GetAttribute("Workshop")))
 			local off = string.split(tostring(lp:GetAttribute("WorkshopFxOff") or ""), ",")
 			for _, e in WorkshopConfig.Effects do
-				local r, open = rows[e.Id], total("EquippedWingTier") >= e.At
+				local r, open = rows[e.Id], total >= e.At
 				r.Card.Switch.Visible, r.Lock.Visible = open, not open
 				r.Set(open and not table.find(off, e.Id))
-				r.Hint.Text = if open then e.Hint elseif total("WingTier") >= e.At then "Wear your best wings" elseif e.At > 3 then "Train to reach " .. ZonesConfig.List[e.At // 3].Name else "Train to fly farther" -- (level n is the section n, and counts three)
+				r.Hint.Text = if open then e.Hint else "Train more to get it"
 			end
 		end
 		heading("Wing Effects")
@@ -301,7 +297,7 @@ function SettingsScreen.Build(body, _args, api)
 				Kit.HubAction("WorkshopFx", { Id = e.Id, On = on })
 			end), Lock = UITheme.icon(card, "icon_lock", { Name = "Lock", Size = UDim2.fromScale(switchW, switchH), Position = UDim2.fromScale(SWITCH[1], 0.5), ZIndex = z }) }
 		end
-		Kit.watch(bag, nil, { "Workshop", "WorkshopFxOff", "EquippedWingTier", "WingTier" }, effects)
+		Kit.watch(bag, nil, { "Workshop", "WorkshopFxOff" }, effects)
 		bag.add(state.Signals.HubActionResult:Connect(function(action, ok)
 			if action == "WorkshopFx" and not ok then
 				effects() -- refused: the switch goes back

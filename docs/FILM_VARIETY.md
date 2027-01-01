@@ -25,57 +25,17 @@ each section a little shorter" (they stay as short as they are), "Use the salute
 
 ## 1. The falls (`Pets/FallFilm`, `FallPoses`, `FallStage`)
 
-**Since 2026-12-27 without the storm giant, his fights and opening 3 (owner: "Can we remove the boss part and replace it with something
-else that makes us land like asteroids with pets?"): `FallOpenings` has the two ways into the fire, `FallEndings` the three landings. The rest
-of this section is how it was.**
+**One film since 1 January 2027** (owner: "remove the middle cutscenes during the minigame where you and the pets are traveling together, instead make on that shows you immediately
+after running out of stamina and falling with the pets"). The openings and the other two endings (`FallOpenings`, `FallEndings`, `FallEndingsStar`) are gone. In the frame his stamina
+ends he tips over and falls away from the lens, where he was flying, and catches fire (0.45 s; slow motion while the server has not answered); then he and his three pets, all four
+burning, come out of the storm's eye at the lens; from the plain: the pets strike, he comes last; the crash; the three clouds round him. 4.3 s from stamina 0 to the last picture, the
+first landing of all about 6 s. No cloud covers it. The head of `Pets/FallFilm` is the manual.
 
-**Since 31 December the falls are lit and filmed like the pick and the bosses (owner: "Make sure that same type of cinematography aswell as lighting is applied to the cutscenes before it,
-starting from when you fall from the sky").** One weather: the pick's storm with its eye (`PickStage.NewSky`, `Light`, `Grade`, `Shade`) stands there from the first picture on. Every beat begins with
-`K.air{ Storm, Eye, Sun, ... }` (`Pets/FallAir`, its head is the manual): `Storm` goes from 0 (the section's evening) to 1 (exactly the pick's light), the eye stands behind whoever is looked at, the sun
-behind or beside him. The way in 3 (`dive`) is seen out of his own eyes; ending 2's dive looks back up at him. A new beat needs such a line, or it keeps the light of the one before; a lamp for his
-face stands ready a beat early (`Lamp = ` in the beat). The section's own sky no longer shows in the falls, its plain and colours do.
+One weather: the pick's storm with its eye (`PickStage.NewSky`, `Light`, `Grade`, `Shade`) stands there from the first picture on. Every beat begins with `A.Shot{ Storm, Eye, Sun, ... }`
+(`Pets/FallAir`): a new beat needs such a line, or it keeps the light of the one before. Where faces count (the drop, the four burning) the sun comes from before them: a lamp
+switched on so far from the hub takes a second to come.
 
-Three fights exist; what comes before and after them is the same in all. New: three openings and three endings, put together so that no landing repeats the last
-one's opening, fight or ending. The first landing of all keeps today's opening ("Evening") and ending ("Backwards"). The pets are taken in the opening; the
-fight begins with the storm's hand closed round them; after the ending he, the crater and the three clouds lie where they lie today: from that picture the lens leaves him for the pick (Pets/PickStage).
-Put the openings and the endings into modules of their own beside FallFights (`FallOpenings`, `FallEndings`: the same way of adding beats).
-
-Openings (whole 5 to 6 s, short 1.9 s):
-- **Evening** (today's): the glide with three pets, the eyes behind them.
-- **The soft bed.** Night with a big moon. He is tired, drops onto a small fat cloud, pats it like a pillow, the three pets roll up against him. The cloud rises and sinks
-  a little: it breathes. He feels it, taps it, puts his ear to it. The lens goes back, and back, and back: the cloud is the tip of the giant's nose. Under them two
-  yellow eyes open and squint at him. One slow look into each other's eyes. It sneezes them off; the pets tumble down its brow into its open hand.
-- **The hunt.** No calm at all: it begins in the middle of a chase. Walls of black cloud race by, he flies as hard as he can with the three pets before him, looks back
-  under his arm; behind them one hand after the other shoots out of the walls and claps shut like a gate. Far ahead a round hole of evening light, their way out; it
-  becomes smaller. He pushes the pets on, one, two; a wing's length before the light the hole closes, and it was the mouth of the giant. He hangs before its teeth.
-
-Endings (whole 5.5 to 6 s, short 3 s):
-- **Backwards** (today's): on his back, reaching up for what he lost; the burning pile.
-- **Head first.** He shakes himself and dives after the three clouds. The lens dives with him, close over his shoulder. He gets one hand on the first cloud and sees the
-  pet's eye in its hollow; lightning strikes between them. The ground fills the picture. He throws his wings open as a brake and skips over the plain like a flat stone,
-  once, twice, three times, ploughs a long furrow and stays on his seat with stars round his head; the three clouds come down before, beside, behind him, and he hops at
-  each one.
-- **The falling star.** From the ground, a quiet meadow of the section, one flower close to the lens. A star falls, swells, breaks into four. The lens does not move
-  until the blow throws it over: turning sky, earth, sky. Then smoke, embers, and a hand that comes over the crater's edge; he pulls himself up, coughs, sees the clouds.
-
-Shorter since 2026-12-24 (owner: "Make the falling cutscene / battle shorter"): the whole film 18 s (was 38), the short one 8 s (was 13). Each story above keeps its strongest pictures and has lost
-the others. Evening: the glide, the eyes, the giant and his hand. The soft bed: he falls on it, the lens goes back to the two eyes and the sneeze, down its brow into the hand. The hunt: the hands
-that shut like gates, the light that was a mouth. Every fight: one picture before the ring, the ring, what comes of it, the blow. Backwards: on his back, the three strikes, the crash, the quiet.
-Head first: the dive with his hand on the cloud, the flat stone, the ground that bursts under him, the quiet. The falling star: the meadow, the blow that throws the lens, the hand over the edge, he
-sees them. The short film has the end of the opening, the ring, the blow and the crash. No picture is under 0.8 s.
-
-How it is built (2026-12-23). `Pets/FallFilm` still is the frame: the stage, the cast, the clock, the skip, the pick's last state (`F.Settle`). `Pets/FallOpenings.luau` and `Pets/FallEndings.luau`
-lay the beats of the others with the same helpers as `Pets/FallFights` (the table K in FallFilm; an ending gets G too, the helpers of the fall and of the plain): `K.beat(name, real seconds, shot, enter,
-step, cues)`. Read FallFilm's own `crane` .. `giant` (openings) and `fall` .. `after` (endings) to see how the stage is used, and take none of their pictures.
-- An opening starts under the clouds that close over the flight (they tear open in `Light`) and ends where FallFights begins: the pets closed in the storm's hand `hands[1]`, he before it; before the whole fight 2
-  (Breath, `K.fight == 2`) they are still round him.
-- An ending starts with him thrown out of the sky, the three clouds beside him, and ends as `after` does: the crater open (`G.crash()` does the crash itself: the ground mode of the character, the crater, the blow), he on his
-  spot, the clouds on theirs, the last picture exactly `site.Pick` / `site.PickAim` / `site.Fov`, the giant walking away (`G.goAway(dt)` every frame, `G.looksBack(seconds)`), smoke on (`G.smoke(true)`, `G.smoulder(dt)`).
-  A skip jumps over all of it into the same last state.
-- Reduced Motion always gets FallFilm's own.
-- `COUNT` at the top of each module = how many are built: raise it when yours is good; until then only the test attributes (QAFallOpening, QAFallEnding) reach them.
-- Testing: `python tools/film_lab.py <worker> open2` (its beats up to the fight's first second), `open2_s`, `end3`, `end3_s` (from the fight's last moment to the pick), with `_z7` another section, `_f2` another fight, `_k` a skip;
-  `fall_s_o2_e3` the whole short film; `dev=phone_20x9`. The tool puts both modules into the running game by itself; other files need a sync by the main chat.
+Testing: `python tools/film_lab.py <worker> fall fall_s_z7` (the first landing's, an everyday one in section 7; `_k` a skip).
 
 ## 2. The pet reveals (`Pets/RevealRamp`, `RevealFilm`, `RevealWorlds/*`)
 
@@ -93,9 +53,8 @@ the same knocks, the same close-up with a blue flame) and its last picture (he l
 - **Four hushes** instead of one close-up: his face from the front, lit from below; only his hands, which open and close; the cloud alone, small in the black, and his breath; an eye in
   the crack that looks for him. Since 2026-12-27 ("Remove the eye") Uncommon, Sacred, Divine, Celestial and Supreme have a window full of light in its place, and Common and Rare
   neither ways nor hushes: their films had to be short, each has one quick way in of its own (`World.Lead`).
-- **Six last pictures**, chosen by the pet's size and by turns, name, number and card in places that fit each (nothing covers a face): today's; from the ground between the pet's front paws,
-  he behind it with his chin on its back; both on their backs in the grass from straight above; he on its back (only a large one); it on his head or shoulders (only a small one);
-  both come walking side by side towards the lens, which backs away.
+- **Three last pictures** (six until 1 January 2027), chosen by the pet's size and by turns, name, number and card in places that fit each (nothing covers a face): today's; from the ground
+  before the pet's front paws, he comes out from behind it; both come walking side by side towards the lens, which backs away.
 - In the thirteen worlds the player's first move is another one in each (section 9).
 
 ## 3. A new section (`Cine/HorizonFilm`)
@@ -164,8 +123,8 @@ where the short ones begin is luck.
 - **Into a storm cloud** (1.2 s with the stick locked, several times a flight until the wings blow the clouds away; `Cine/MomentsFilm` TUMBLES): three ways by turns, the time and what it costs are the same. 1 *Once round* the line of flight, the lens swings out beside him. 2 *Head over heels*, twice, balled up, the lens goes up over him. 3 *The top*: whirled round twice, arms and legs flung out, the lens ducks away beside him and looks up. The joy at every fourth golden ring (0.7 s) goes by turns too: once round, head over heels, a wave with both wings.
 - **The training's next level** (`ReachFilm`): one short look at the section it reaches, each in its own look: section 5.
 - **Small gifts, calendar days, chests** (the box that pops up over the window, first reward 1.2 to 1.3 s after the click; `UI/PopWays`): 1 today's, it lands and swells. 2 It walks in on three hops, looks left and right and holds its breath. 3 It rolls in head over heels and nearly falls over the edge. 4 Somebody is in there: the lid lifts a crack, the first reward looks out. The rewards end in the same tidy row.
-- **Pet reveal** (every landing): four ways up to the cloud and four hushes before it opens (`Pets/RevealWays`), the world of the pet's rarity, eight endings (`RevealWorlds/Takes`), six last pictures (`RevealWorlds/LastPictures`): 1 from the front; 2 from the ground, he pops up behind the pet; 3 straight down, both on their backs; 4 he rides it while it grows; 5 it sits on his head; 6 they walk up to the lens. Each of the four is drawn on its own, never the same twice running. Two pets or more: after the film of the first (at a rescue the one he picked, of a reward the rarest) comes `Pets/AllOfThem`, one version, 4 s and 0.8 a pet. Its motifs belong to it alone: rubbing his eyes, the lids over the lens, the blur in which somebody scurries, the row seen from where he sits.
-- **From the reveal to the stick** (3 s at most at every landing, 2026-12-26; the time line is in `Pets/WakeReveal`'s header): two parts turn on their own, so the pair is seldom the same. How they leave the reveal's picture (0.8 s, `Pets/GreetWays`; what was seen least comes next): 1 *The arms* (small ones), 2 *The back* (those that can carry him), 3 *The lens*, 4 *The whirl* (not the widest); after a row of cards *The flock* and *The rush*. Then the clouds, then the homecoming's four (section 8). The Studio attributes `QAFilmWay` and `QAHome` pick one. The wind that took the other clouds, the greeting in the crater and the tailwind (7.5 s) are gone; CALL THEM BACK and the card of a new section wait in the hub.
+- **Pet reveal** (every landing): four ways up to the cloud and four hushes before it opens (`Pets/RevealWays`), the world of the pet's rarity, eight endings (`RevealWorlds/Takes`), three last pictures (`RevealWorlds/LastPictures`; since 1 January 2027 he touches it in none of them, the owner: "literally clipping into them", and in all of them he stands on his feet beside it, wholly in the picture, and looks at it; measured by `tools/new_pet_test.py place`): 1 from the front; 2 from the ground, he comes out from behind the pet; 6 they walk up to the lens. Each of the four is drawn on its own, never the same twice running. Two pets or more: after the film of the first (at a rescue the one he picked, of a reward the rarest) comes `Pets/AllOfThem`, one version, 4 s and 0.8 a pet. Its motifs belong to it alone: rubbing his eyes, the lids over the lens, the blur in which somebody scurries, the row seen from where he sits.
+- **From the reveal to the stick** (3 s at most at every landing, 2026-12-26; the time line is in `Pets/WakeReveal`'s header): two parts turn on their own, so the pair is seldom the same. How they leave the reveal's picture (0.8 s, `Pets/GreetWays`; what was seen least comes next): 1 *The lens*, 2 *The whirl* (not the widest), and *above* when he was in the air over it (1 January 2027: its leap into his arms and his ride are gone, he clipped into it); after a row of cards *The flock* and *The rush*. Then the clouds, then the homecoming's four (section 8). The Studio attributes `QAFilmWay` and `QAHome` pick one. The wind that took the other clouds, the greeting in the crater and the tailwind (7.5 s) are gone; CALL THEM BACK and the card of a new section wait in the hub.
 - **Sky Tree, walking up to it, later visits** (1.3 s; `TreeFilm`): one very simple film since 2026-12-27 (owner: "Just have a 1 really simple short animation and the first visit one"): the wings open behind the tree. The tap on the shoulder and the leaf are gone.
 - **Training, a level bought in the air** (33 in a life): a popup in the flight, name and number fly in and his wings answer; the lens stays his own. The six lens moments behind the gates went on 2026-12-24 (owner: "just a popup instead").
 - **Training, getting in and landing** (0.7 and 0.9 s, at every visit; the long way in, 1.6 s, only on the first of a session and only if `FilmSpeed.Whole` says so; `Flight/TunnelBeats` PEN, `TrainingClient` arrive, land): three each by turns, never the same twice running, no longer than before; where the turns begin is luck, only the leap never begins (it is nearest to the long way). In: the leap; head first with both arms ahead like into a pool; backwards, he lets himself fall into the wind. Out: on his feet; on his seat, a bump and a hop; over his shoulder and up, arms in the air. He goes through the gate's ring with his wings drawn in: whole they would cut through it.

@@ -185,41 +185,36 @@ for _, fps in { 30, 60, 144 } do
 	fastest = math.max(fastest, q.Fast)
 end
 assert(fastest < 150, "he jumps: " .. fastest .. " studs a second to the side")
--- the road to the next section (2027-01-01: nobody buys a level, the full bar gives it): from every pair of wings and every level it leads to the
--- next section, as the server counts it (LuckMath.FlightBudget), its last step brings him there and the one before does not
+-- the road to the next section (2027-01-01, no lock any more): it says "ready" when the flight, as the server counts it (LuckMath.FlightBudget), lands in
+-- a new section, and only then; until then every bit of training brings the bar on
 do
 	local LuckMath, Zones, Wings, Workshop = require(RS.Shared.LuckMath), require(RS.Config.ZonesConfig), require(RS.Config.WingsConfig), require(RS.Config.WorkshopConfig)
-	assert(Workshop.MaxLevel == #Zones.List and Workshop.MaxLevel == #Wings.List)
-	local function zone(t, l)
-		return Zones.ZoneAt((select(2, LuckMath.FlightBudget(t, 1, "Good", { WingSize = l, TopSpeed = l, Glide = l }, 0))))
-	end
+	assert(Workshop.MaxLevel == #Zones.List and Workshop.MaxLevel == #Wings.List and #Workshop.Winds == #Zones.List)
 	for tier = 1, #Wings.List do
-		for level = 0, tier do
-			local what = string.format("wings %d level %d", tier, level)
-			local cost = Workshop.Cost(level + 1)
-			for _, power in { 0, cost - 1, cost } do
-				local r = Rules.Road(tier, tier, level, power)
-				if level == Workshop.MaxLevel then
-					assert(r.State == "done" and r.Goal == nil and #r.ToGo == 0, what)
-					continue
+		for best = 0, #Zones.List do
+			for _, speed in { 0, 90, 400 } do
+				local was, far = -1, -1
+				for quarter = 0, 4 * Workshop.MaxLevel do
+					local trained = quarter / 4
+					local what = string.format("best section %d, wings %d, trained %.2f, speed +%d %%", best, tier, trained, speed)
+					local r, studs = Rules.Road(best, tier, trained, speed), select(2, LuckMath.FlightBudget(tier, 1, trained, speed))
+					assert(studs > far or trained <= 1 and tier == 1, what .. ": a quarter of a level does not fly farther")
+					far = studs
+					if best == #Zones.List then
+						assert(r.State == "done" and r.Goal == nil, what)
+						continue
+					end
+					assert(r.Goal == math.max(best, 1) + 1, what .. ": not the next section")
+					assert(r.State == (if Zones.ZoneAt(studs) >= r.Goal then "ready" else "fill"), what .. ": " .. r.State)
+					assert(r.Share >= 0 and r.Share <= 1 and r.Share >= was and (r.Share == 1) == (r.State == "ready"), what .. ": share " .. r.Share)
+					was = r.Share
 				end
-				assert(r.Goal == math.max(level + 1, 2) and r.Goal == zone(tier, level) + 1, what .. ": not the next section")
-				assert(r.State == (if power >= cost and level == tier then "wings" else "fill"), what .. ": " .. r.State)
-				local t, l, before = tier, level, zone(tier, level)
-				local steps = table.clone(r.ToGo)
-				table.insert(steps, 1, if r.State == "wings" then "wings" else "gate") -- the one he is on
-				for i, step in steps do
-					before = zone(t, math.min(l, t))
-					l += if step == "gate" then 1 else 0
-					t += if step == "wings" then 1 else 0
-				end
-				l += if r.State == "wings" then 1 else 0 -- its bar is full already
-				assert(l <= t and before < r.Goal and zone(t, l) == r.Goal, what .. ": its last step does not lead there")
 			end
 		end
 	end
-	assert(Rules.Road(2, 5, 2, Workshop.Cost(3)).State == "wear" and Rules.Road(2, 5, 1, Workshop.Cost(2)).State == "fill" and Rules.Road(2, 5, 2, 0).State == "fill")
-	assert(table.concat(Rules.Road(1, 1, 0, 0).ToGo, " ") == "gate wings" and table.concat(Rules.Road(1, 1, 1, 0).ToGo, " ") == "wings" and #Rules.Road(2, 2, 1, 0).ToGo == 0)
+	assert(Rules.Road(1, 1, 0, 0).Share == 0 and Rules.Road(1, 1, 0.05, 0).Share > 0.01, "a new player's first coins do not move the bar")
+	-- the share of a level he has counts, and Wing Power for several levels does too
+	assert(LuckMath.Trained(3, Workshop.Cost(4) / 2) == 3.5 and LuckMath.Trained(0, Workshop.Cost(1) + Workshop.Cost(2)) == 2 and LuckMath.Trained(16, 1e30) == 16)
 end
 print(string.format("tunnel_test: all passed (%.2f coins a second, %.1f storms a line, fastest line %.0f studs a second; by himself %.2f, steered %.2f times standing still; to the side at most %.0f studs a second)",
 	caught / seconds, storms / 400, far, slow, fast, fastest))

@@ -1,8 +1,131 @@
 # How the game's sound is mixed
 
+The owner, 2027-01-01: "Main issue now is the sound effects and audio. there are alot of different audio tracks at different cutscenes and different sections, and when the user decides to skip a part of it the transition isnt the smoothest. there also is the issue with sound effects with alot of them being prolonged or too impactful? Like some effects dont need to be as important / take up as much as they do."
 The owner, 2026-12-27: "the sfx / background music i feel like for this game is way too loud. The rain in teh reveal section overpowers the music aswell as sfx, remove or really lower the volume of that. And there is alot of volume / sfx clutter in alot of the game sections".
 Older rules that still hold: music never dims, ducks or stops for a sound; no sound is cut off; music fits wings, flying and mythology.
 Nobody who worked on this can hear. Everything below is loudness and counting, not listening.
+
+## The tunes
+
+One for the hub, one for the flight, one for the reveals. Films have none of their own: the one that plays goes on.
+
+| Where | Key | Piece | Key, beats a minute | Goes round | Heard, LUFS: full / on a phone |
+|---|---|---|---|---|---|
+| Hub, its windows and films, training, the way home | `MusicHub` | Suncatcher in the Window | C, 77 | 59 s | -28.7 / -31.1 |
+| A flight and its fall, farthest section 1 to 3 | `MusicSky` | Adventure of the Skies (A) | G, 120 | 58 s | -29.0 / -30.8 |
+| the same, 4 to 6 | `MusicStars` | Magical Tale | E minor, 93 | 98 s | -29.3 / -30.5 |
+| the same, 7 to 10 | `MusicSpace` | Defender Of Men | F, 130 | 55 s | -28.8 / -31.0 |
+| the same, 11 to 16 | `MusicMyth` | Keys To Freedom | C, 128 | 58 s | -29.0 / -30.8 |
+| From the pick to the way home | `MusicReveal` | The Secret Miracle, its calm beginning | F and C, 110 | 17 s | -29.3 / -30.5 |
+| A rare pet (Legendary or higher) or a boss, on its big moment | `MusicRise` | The Secret Miracle, its whole orchestra | F and A minor, 110 | 50 s | -28.4 / -31.4 |
+
+- All of them lie within one step of C major (the keys are measured, not read from notes): each shares at least six of its seven notes with the hub's tune, and five with the reveals'.
+- Every change crosses over 1.2 s (`AudioConfig.Cross`), with fades that add up to one loudness, and starts on a beat of the tune that plays. So it comes 0.3 to 1 s after the moment that asks for it.
+- A tune that starts over crosses into itself between two places where it plays the same bar (`From`, `Till`).
+- The hub's and the flight's tune go on where they were left; the reveals' always begins anew, and stays calm until a rare pet lifts it.
+- A skip (`FilmEnd`) touches no tune. Of a rare pet whose film is skipped, the orchestra comes as its number lands.
+- The flight's tune is chosen at the launch, by the farthest section he has landed in, and never changes on the way.
+- `python tools/film_mix.py tune <key>` finds beat, loop and volume of another piece.
+
+## Our rules
+
+All numbers are in `src/shared/AudioConfig.luau`: `Loudness` (one number for the whole game) and `Kinds` (one row for each kind of sound).
+
+1. The music is the reference: the middle of every tune is heard at about -29 LUFS, and at -31 on a phone's speaker (over 300 Hz). `Loudness = 0` would bring back the level of before 27 December.
+2. Four things are big: the crash, a rare pet, a new section, a purchase. They may stand 4.5 dB over the music's middle and last 1.8 s. A call says so with `Big = true`.
+3. Everything else is over soon, and its last 60 % is a fade (`Long`, in seconds after the start, or after the big moment of a whoosh or riser): a hit 0.8, an effect 0.75, a pet's voice 1.2, a button or money 0.7, a small sound 0.55, a wing beat, a tick or a whoosh 0.5.
+4. Over the music's middle at most: hits and voices +1 dB, other effects 0, buttons and money 0, frequent small sounds and wing beats -1, whooshes -5, loops and beds -8 at their loudest place.
+5. One sound leads. What would come within 0.3 s of it does not start, unless it is more important (`Rank`: whooshes and beats, effects, hits, big ones). A sound that has started is never cut for another.
+6. Pet voices always play (`Star`).
+7. The same small sound comes at most every 0.12 s, a whoosh every 0.3 s, a button every 0.07 s.
+8. The limiter stays on the effects alone. On the whole mix it would press the music down under every hit, which the owner forbade.
+9. A skip fades every effect of the skipped part out in 0.2 s, and what still waits does not start.
+10. No rain in the pets' reveals.
+
+Check after every change: `python tools/film_mix.py levels`, `cuts` and `holes` (offline), `tools/audio_check.py` (in the game), `tools/sound_trace.py run one skips` (a flight, and everything skipped), `report` and `table` of it.
+
+## The first boot
+
+Until 2027-01-01 the first voices of 66 keys were made before the music and all asked for at once, and the hub's tune stood behind them and behind the opening film's sounds: on a slow line it was the last to come. Now the order is: the hub's tune, the 25 common effects, then the attribute `AudioReady` (20 s at most), then the flight's and the reveals' tunes, then the rest. The loading screen waits for `AudioReady`, and the music begins as its clouds open (`CloudsOpen`). In three recordings it was heard in the same frame or the next one as the sound of the opening clouds. A slow line was not tried here (`tools/loading_ready.py` holds the music back for that).
+
+## Before and after (1 January 2027)
+
+Recorded in the game with `sound_trace.py`: one whole flight of a player with the second wings, a perfect launch to the seconds after the way home. Tunes before: the flight of 28 December (`last4_flight`), the last one with the films' own. Effects before: version 2219's sounds in the new, shorter flight (`p2before_one`, 74 s). Now: `p2c_one`, 69 s (`report`: no fault).
+
+| | Before | Now |
+|---|---|---|
+| Tunes in the game | 48 keys, 47 recordings: 19 in playlists, 29 of films | 7 keys, 6 recordings |
+| Tunes in one flight | 7 | 3 |
+| Changes of tune in one flight | 8 | 3, and 1 more when a rare pet lifts it |
+| Kinds of effect in the game | 231 keys | 225 keys |
+| Effects heard in the flight | 278 | 258 |
+| ...of them longer than 0.8 s / than 2 s | 131 / 39 | 18 / 0 |
+| Half of them are shorter than | 0.52 s | 0.41 s |
+| Different effects at once, on average / most | 1.3 / 6 | 0.7 / 4 |
+| Effects louder than the music | 17 % of the time | 7 % |
+| The effects' usual level (three quarters of the time under it) | -31.0 LUFS | -34.3 |
+| The loudest effect | -25.1 LUFS, in the reveal | -27.0, the crash and the new section |
+
+Offline, all 225 effects (each alone, at its full volume; every one with loudness and length: `assets/audio/LEVELS.md`):
+
+| Kind | Keys | Usual loudness, LUFS | Usual length heard, s | Longest, s |
+|---|---|---|---|---|
+| Big: a rare pet, a gate, a purchase (and the crash) | 5 | -28.6 to -27.6 | 2.8 to 1.7 | 1.8 |
+| Hits and prizes | 22 | -27.8 to -30.0 | 2.3 to 0.8 | 1.0 |
+| Pets' voices | 5 | -31.3 to -34.5 | 2.9 to 1.1 | 1.2 |
+| Other effects | 119 | -30.9 to -33.7 | 1.0 to 0.7 | 0.8, a riser or inhale 2.2 |
+| Small, many a second | 8 | -37.0 to -37.6 | 0.3 to 0.3 | 0.5 |
+| Ticks and wing beats | 16 | -50.5 to -51.8 | 0.5 to 0.4 | 0.5 |
+| Whooshes | 17 | -35.6 to -37.7 | 1.4 to 0.5 | 0.9, a fall of a gift 1.8 |
+| Buttons and money | 8 | -37.7 to -37.7 | 0.3 to 0.3 | 0.7 |
+| Loops: wind, rain, fire | 6 | -43.3 to -47.3 | go round |  |
+| Beds: the air of a place | 17 | -39.3 to -43.3 | go round |  |
+| The hub's birds, the flight's wind | 2 | -41.4 to -44.4 | go round |  |
+
+What leads in that flight, loudest first (how often, LUFS, seconds):
+
+| Effect | Before | Now |
+|---|---|---|
+| `HitCrater`, the crash (the four others: cloud knocks, a shaken gift) | 3 times, -25.9, 2.8 | 4 times, -26.0, 0.8; the crash itself 1.2 |
+| `RevealLegendary`, a new section landed in | once, -27.3, 2.8 | once, -27.2, 1.8 |
+| `GateShatter`, a section's gate | 4 times, -30.0, 0.8 | 4 times, -28.1, 0.8 |
+| `HitBoom`, the cloud's knocks and the number landing | 10 times, -28.9, 2.3 | 9 times, -31.4, 0.8 |
+| `HitSub`, `HitBraam`, `HitThunder1`, `ChoirHit` under and over them | 6 times, up to -25.8, 1.8 to 5.3 | 3 times, up to -28.3, 0.8 |
+| `LaunchThump`, the takeoff and knocks | 8 times, -30.3, 1.4 | 4 times, -33.0, 0.7 |
+| `Heartbeat`, before the number lands | 6 times, -30.5, 0.5 | 4 times, -33.7, 0.5 |
+| `RingChime` with `RingBody`, a hoop | 42 times, -38.9, 1.1 | 40 times, -40.3, 0.5 |
+| `TimingTick`, the number that counts | 46 of 75 asked, -44.6, 0.06 | 42 of 71, -45.6, 0.05 |
+| `Purchase` (not in this flight) | -32.0, 0.9 | -28.4, 0.9 |
+
+## Every skip
+
+Real taps, as soon as a film can be skipped (`sound_trace.py run skips`, `skipfilms`, `joinskip`; traces `p2b_` and `p2a_`). "Level" = both tunes of a crossing added up, 1.00 = as loud as one alone.
+
+| Skipped | The music | Level | Effects of the skipped part |
+|---|---|---|---|
+| Opening film of a new player | hub's tune goes on, flight's 1.0 s after the launch | 1.00 | gone in 0.35 s |
+| Takeoff | hub to flight, the crossing already under way goes on | 1.00 | gone in 0.35 s |
+| The fall | flight to reveals, 0.35 s after the pick opens | 1.00 | gone in 0.35 s |
+| The reveal, cloud and world | the reveals' tune goes on | 1.00 | gone in 0.35 s |
+| The way home | reveals to hub, 0.5 s after the landing | 1.00 | gone in 0.35 s |
+| A pair of wings, a gift, a boss' egg, a finished page, each in its middle | the hub's tune goes on | 1.00 | gone in 0.35 s |
+
+- In all of them: no music for 0 s, no tune cut, restarted or moved (`report`: no "music gap", "music dips", "music jumps", "music restarts" or "two tracks"), no more than three effects in the half second after a skip.
+- Found on the way and mended: the blow of a landed number rang on for 0.9 s after a tap, because it was dying away by itself already.
+- The pick and the count cannot be skipped; windows have no film with a tune.
+
+## What is gone or weaker
+
+From the owner's words of 1 January ("alot of different audio tracks", "prolonged or too impactful"):
+
+- **The films' own tunes**: 29, of all wing films, gifts, eggs, fusion, the finished page, the sky events, Frostfall's opening, the fall, the cloud's knocks, the reveals, the bosses, the way home and the opening film.
+- **Playlists**: four of the hub's five tunes and six of the flight's ten. Boreas' festive music (four tunes) and the winter tune of Frostfall's weeks.
+- **Tails**: every effect longer than its kind may last, 131 of 278 in one flight. What begins slowly starts nearer to its moment (40 keys: gusts, chimes, a wolf's howl).
+- **The second and third sound of a moment**: in the cloud's knocks, the takeoff and the landings mostly the sub, the horn, the choir and the thunder over one blow.
+- **Softer**: hits 2.5 dB, effects, voices and whooshes 2, loops and beds 4, ambience 3, wing beats 1, small sounds 0.5. **Louder**: a purchase 4, a section's gate 2.
+- Six sounds nobody played any more.
+
+From the note of 27 December: no rain in the reveals (it stays in the rainbow wings' film and the storm event), two of the storm air's four recordings, and the 6 dB for everything.
 
 ## What others do
 
@@ -22,88 +145,9 @@ Loudness targets (LUFS, closer to 0 is louder):
 - **Settings**: separate sliders for music, effects and ambience ([Xbox guideline 105](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/105)). We have all three. **Pet Simulator X and Steal a Brainrot** have a music switch and an effects switch, says a search summary of their fan wikis; the pages did not open. For Pet Simulator 99, Tap Simulator and Throw Food for Animals I found nothing about sound. **Grow a Garden**: a search summary says its rain drowns the music. So other games have that fault too.
 - **The owner's own recordings** of six Roblox games: in five (Snipe for Baddies, Grow Wings, a tower defence, a mining game, a clicker) the loudest moment is 4 to 9 dB over the usual loudness, in a fishing game 16. How loud Roblox was set there is not known, so only the distance counts.
 
-## What was wrong (measured before the change)
-
-- **Rain**: on a phone's speaker (over 300 Hz) the rain of the rope reveal came out at -26.0 LUFS and its music at -31.7: the rain was 5.7 dB louder than the music. 93 % of the main rain recording lies over 2000 Hz, where it covers everything like a hiss.
-- **Wind hiss** in films (`WindHiss`) was at -21.4, louder than the music's middle (-23).
-- **Effects over the music**: 43 % of the time in the flight session, 62 % in a new player's reveal, 77 to 83 % in the takeoffs.
-- **Fastest repeater**: the tick of a number that counts up in the reveal, 48 times in one second, one in every frame.
-- **Pile-ups**: up to 9 different sounds heard at once in a reveal, and up to 99 recordings running at once. One knock on the cloud played up to seven sounds together.
-
-## Our rules
-
-All numbers are in `src/shared/AudioConfig.luau`: `Loudness` (one number for the whole game) and `Kinds` (one row for each kind of sound).
-
-1. The music is the reference: its middle is heard at about -29 LUFS. `Loudness = 0` would bring back the old overall level.
-2. Over the music's middle at most: big hits and prizes +4.5 dB, other effects +2.5, buttons and money +1, frequent small sounds +0.5, whooshes -2, loops and beds -4 at their loudest place.
-3. One sound leads and one supports it. What would come on top within 0.3 s does not start (`Room`). A sound that has started is never cut for another.
-4. Whooshes, wing beats and ticks are `Light`: they never keep an important sound from playing.
-5. Pet voices and prize fanfares always play (`Star`).
-6. The same small sound comes at most every 0.12 s, a whoosh every 0.3 s, a button every 0.07 s.
-7. The limiter stays on the effects alone. On the whole mix it would press the music down under every hit, which the owner forbade.
-8. No rain in the pets' reveals.
-
-Check after every change: `python tools/film_mix.py levels`, `cuts` and `holes` (offline), `tools/audio_check.py` (in the game), `tools/sound_trace.py table <trace>` (the table below).
-
-## Before and after
-
-Recorded in the game with `sound_trace.py`, loudness in LUFS. "Over the music" = how much of the time the effects are louder than it. "At once" = different sounds heard together, on average / most.
-
-| Section | Whole | Loudest moment | Over the music | At once |
-|---|---|---|---|---|
-| New player's opening film | -19.5 to -27.2 | -17.3 to -24.2 | 52 to 13 % | 1.9 / 5 to 1.0 / 3 |
-| His first flight | -23.5 to -29.8 | -20.7 to -27.4 | 9 to 0 % | 0.8 / 3 to 0.5 / 2 |
-| The fall and the landing | -19.3 to -27.3 | -16.3 to -23.7 | 57 to 11 % | 2.7 / 5 to 1.3 / 4 |
-| The hub, on foot | -22.9 to -29.4 | -20.2 to -27.6 | 0 to 0 % | 0.3 / 1 to 0.2 / 1 |
-| Windows | -22.9 to -28.8 | -20.5 to -26.4 | 0 to 0 % | 0.3 / 2 to 0.3 / 1 |
-| Training | -22.1 to -28.6 | -19.6 to -26.7 | 0 to 0 % | 0.9 / 5 to 0.4 / 2 |
-| A purchase popup | -20.9 to -28.8 | -19.0 to -26.4 | 57 to 39 % | 2.9 / 5 to 2.2 / 5 |
-| Launch, the full film | -20.0 to -27.7 | -17.5 to -24.6 | 77 to 43 % | 2.5 / 5 to 1.3 / 3 |
-| Flight | -20.4 to -28.1 | -17.1 to -26.2 | 44 to 6 % | 2.6 / 6 to 1.6 / 4 |
-| The pick | -21.9 to -28.2 | -19.6 to -26.7 | 0 to 0 % | 1.0 / 4 to 0.4 / 2 |
-| A short reveal | -18.9 to -26.4 | -16.3 to -23.2 | 51 to 28 % | 3.3 / 8 to 1.9 / 6 |
-| The way home (2 s, new player) | -19.2 to -25.5 | -17.4 to -23.8 | 62 to 62 % | 2.3 / 5 to 1.8 / 5 |
-
-### The last run, 28 December: every part of the game
-
-"Over the music" as above. "Before" = the first recording of that day, where something was mended after it. With a dash: from the lowest to the highest of several.
-
-| Section | Loudest moment | Over the music | Before | At once, most |
-|---|---|---|---|---|
-| Hub, windows, training | -25.8 | 0 to 1 % | | 3 |
-| Popup of a purchase or an hourly chest | -25.8 | 0 to 13 % | | 4 |
-| Launch, the full film (8 s) | -25.4 | 23 % | 42 % | 3 |
-| Launch, the short films (2 to 4 s) | -25.8 | 20 to 38 % | 38 to 61 % | 4 |
-| Flight | -25.6 | 0 to 36 %, most of it under 10 % | | 4 |
-| A new horizon (3 s) | -25.4 | 42 to 53 % | 84 % | 4 |
-| The fall and the landing | -23.8 | 8 to 22 % | | 4 |
-| Short reveals | -23.0 | 26 to 31 % | 25 to 36 % | 7 |
-| The way home, all three ways | -24.8 | 0 to 16 % | 0 to 44 % | 4 |
-| Sandglass wing film | -22.9 | 9 to 10 % | | 5 |
-| Winter Egg film, three eggs | -22.5 | 26 % | | 4 |
-| The airship leaves and comes home; it has no sound of its own | -27.2 | 0 % | | 1 |
-| Airship Unlocked banner | -23.8 | 12 % | | 4 |
-| Daily window | -26.3 | 0 % | | 2 |
-| Films of the Daily reward and the chests | -23.0 | 12 to 25 % | 30 to 49 % | 6 |
-
-- Mended: `HitBoom` dies away over 2.6 s instead of 5.8 and is 2 dB softer; `PawStep`, `BalloonPop`, `TimeStop` and `TimeResume` are softer; fewer or softer hits at the landings of the takeoffs, the gift films and the ways home; the tick of the perfect launch is louder (it was buried); the hammer blow of the Magma Core film stands out again.
-- Music: two tracks had soft places of their own, up to 8 dB, which a player hears as dimming. `MusicSpace1` starts after them now, `MusicMyth1` hands over before its one, and `film_mix.py holes` finds dips of 5 dB.
-- Traces in `qa/sound`: `before_join`, `mix0_` (before), `mix1_`, `mix2_` (after), `last_` to `last4_` (28 December).
-- Recordings running at once in a flight session: most 99 before, 39 now; 95 % of the time under 47, now under 27.
-- Offline, loudest moment: ten reveals from -15.1 to -17.0 down to -22.5 to -23.9; the films of the forge, the fusion and the gift from about -16 to about -23; sky events from about -18 to about -25.
-- The highest peak in the 17 moments recorded in the game is -7.3 dBFS: far from clipping, so the whole mix needs no limiter of its own.
-
-## What is gone or weaker
-
-All of this follows from the note on top: too loud, the rain, the clutter.
-
-- **Rain**: gone from the cloud's knocking (`RevealRamp`), its rope and rodeo versions, the Common and Rare reveals and the thunder wings' film. It stays in the rainbow wings' film and in the storm event, 18 dB softer.
-- **Storm air** (`BedStorm`): two of its four recordings, the churning steam and one of two winds.
-- **One knock on the cloud**: the deep boom under knocks 2 and up, the thunder on knocks 3 and up, the thump on knocks 4 and up. Left: one blow and its note up the scale, and the horn under the last knock of a Legendary or rarer pet.
-- **By the rule of lead and support**: about a third of the calls in the last flight session (290 of 839), a fifth in the new player's (54 of 259), a seventh in the hub (17 of 119). Most of them: ticks of counting numbers (125), crackles (21), falling stones (18), whooshes, cloth, feathers. Now and then also a sparkle, a ring, a wing beat or a second hit.
-- **Softer than the rest**, on top of the 6 dB for everything: loops 12 dB, whooshes 8, beds 7, hits and other effects 3, ambience 3, frequent small sounds 1. The luck banner's slam 1.8.
-
 ## The creatures' moves (141 moves, 420 sounds)
+
+Measured on 27 December; since 1 January they are 2 dB softer and over within 1.2 s.
 
 - Before: the loudest moment of a move was 14.8 to 3.8 dB under the music's middle; 72 moves rang on for over a second, up to 5.7 s. Now 6.1 to 4.0 dB under it, and nothing is heard later than 0.6 s after the move.
 - Real voices in place of a giant's breath, a brass trumpet and wind: 14 new keys (`VoiceHowl`, `VoiceElephant`, `VoiceLion`, `VoiceDragon` ...; sources in assets/audio/PICKS.md).
@@ -111,10 +155,16 @@ All of this follows from the note on top: too loud, the rain, the clutter.
 
 ## Wing beats
 
-In the game since 27 December, one for each way to fly: `WingLeather` (dragon), `WingDry` (falcon), `WingSoft` (moth), `WingCloth` (glider), `WingPaper`, `WingGlass`, `WingMetal`. They are heard at about -50 LUFS, 21 dB under the music. No pair flies the hummingbird's way since the evening of 27 December: Paper Wings have the moth's sound, a little higher.
+In the game since 27 December, one for each way to fly: `WingLeather` (dragon), `WingDry` (falcon), `WingSoft` (moth), `WingCloth` (glider), `WingPaper`, `WingGlass`, `WingMetal`. They are heard at about -51 LUFS, 22 dB under the music. No pair flies the hummingbird's way since the evening of 27 December: Paper Wings have the moth's sound, a little higher.
 
-## Not checked
+## What only an ear can judge
 
-- By ear: nothing. Whether it now is quiet enough, or too quiet on a phone in a loud room, only a person can say. The one number to turn is `AudioConfig.Loudness`. Nor was a real phone tried.
-- Frostfall's visit, the double-speed films, the opening of an airship crate and the other wing films were not recorded in the game; the films of the forge, the fusion, the gift and the sky events only as single moments.
-- The creatures' moves with many players in one hub: the rule was tested with made-up pets only.
+1. Whether the six tunes please, each on its own and where they cross (hub to flight, flight to reveals). Only their key, beat and loudness were matched.
+2. Whether one calm hub tune of 59 s gets tiresome in a long stay. `tune` in `film_mix.py` prepares another one in a minute.
+3. Whether the reveals' orchestra on a rare pet feels like a reward, and whether its calm beginning (17 s that go round, twice in an ordinary reveal) is too calm or too short.
+4. Whether the short effects sound cut: every one fades over its last 60 %, but a bell or a choir of 0.8 s is unusual.
+5. Whether the effects are now too quiet on a phone in a loud room. The one number for all of it is `AudioConfig.Loudness`, the one for each kind its `Level`.
+
+The hub was recorded anew (`p2c_hub`: windows, training, purchases, the tune starting over, the sliders, a death): one tune all the way, no fault.
+
+Not checked: a real phone; the other wing films, Frostfall's visit, the airship and the double-speed films were not recorded anew.

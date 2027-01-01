@@ -66,10 +66,10 @@ end
 local function build(w, S, home)
 	local few, A = S.few, w.air
 	S.reef = w.Prop("SirenManateeReef", CF())
-	S.below = w.Prop("SirenManateeBelow", CF())
+	S.below = w.Prop("SirenManateeBelow", CF(0, -0.06, 0)) -- its reef ends at the water's own height
 	S.belowLit = Sets.Parts(S.below, "GlowSign")
 	S.rock = w.Prop("SirenManateeReef", CF(64, -0.6, -88) * ANG(0, 0.5, 0), 0.34) -- what he stands on as she rises
-	S.rock4 = w.Prop("SirenManateeReef", CF(INSIDE + V(-35, -1, 3)) * ANG(0, 1.9, 0), 0.34)
+	S.rock4 = w.Prop("SirenManateeReef", CF(INSIDE + V(-35, -1.13, 3)) * ANG(0, 1.9, 0), 0.34)
 	S.rings, S.tone = {}, {}
 	for i = 0, 6 do
 		S.rings[i] = w.Prop("SirenManateeRing" .. i, CF(HOLE))
@@ -211,7 +211,7 @@ d = {
 		return { tex = TX.dust or TX.glow, Box = V(140, 90, 120), rate = 30, life = NumberRange.new(3, 5), size = FXKit.seq({ 0.3, 0.5, 0.3 }, 0.2), alpha = FXKit.fade(0.2, 0.2, 0.6), speed = NumberRange.new(0.4, 1.4), accel = V(0, 0.7, 0), light = 0.8, color = ColorSequence.new(RGB(214, 255, 240)) }
 	end,
 	Build = build,
-	Sounds = { bed = "BedLagoon", cue = "CueMagic", wake = "CrystalRing", choir = "ChoirSwell", light = "WhooshLow", voice = "VoiceElephant", home = "BedLagoon" },
+	Sounds = { bed = "BedLagoon", wake = "CrystalRing", choir = "ChoirSwell", light = "WhooshLow", voice = "VoiceElephant", home = "BedLagoon" },
 	VoicePitch = 0.46,
 
 	Rim = "Body", RimWide = 1.25,

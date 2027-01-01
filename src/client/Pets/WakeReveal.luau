@@ -1,10 +1,11 @@
 --!strict
--- WakeReveal: the landing told as one story. Out of power, the player sees the fall film (Pets/FallFilm: his
--- three pets dive after him, all four burn, the crash; 13 s, whole only on the first landing and in a section reached for the first time)
+-- WakeReveal: the landing told as one story. Out of power, the player falls at once (Pets/FallFilm: he and his
+-- three pets, all four burning, and the crash; about 4 s, the same at every landing)
 -- and stands in the crater before three small storm clouds (Pets/StormClouds). From there the lens leaves him, through the clouds to the pick (Pets/PickStage,
 -- 31 December 2026; owner: "Remove the users character from the frame and have the 3 pets as the main attraction"): the three pets as giants in the eye of
 -- the storm. Their colours and shapes go slowly from throne to throne, and which pet he gets is the server's draw (owner, 2026-12-27; PetGachaServer.DrawOrder).
--- One tap picks. The reveal after it is Pets/RevealFilm once that module has its Play; until then it is the clear below (v3-07): the
+-- A tap chooses, the green button under them (or Enter) confirms; until then another one can be tapped (owner, 2027-01-01: "Add a confirmation button
+-- for choosing the pet"). The reveal after it is Pets/RevealFilm once that module has its Play; until then it is the clear below (v3-07): the
 -- player hops over and swipes the storm away (a tap or swipe anywhere is one swipe, 1.5 s without one swipes by itself): one
 -- swipe for a Common, a swipe and a backhand for a Rare, and a held push for an Epic, a third swipe for a Legendary, and now
 -- and then a fake-out where the cloud swells and its lightning climbs past the true colour while the player shields, then
@@ -14,7 +15,7 @@
 --
 -- THE WAY HOME (2026-12-26, owner: "the post reveal cutscene like the one in the intro shouldnt be longer than 3 seconds to get back"):
 -- one flowing move, the same at every landing and by turns told in several ways. Seconds by the clock since the end of the reveal, which is
--- RevealFilm's last beat, the last beat of the row of cards, or the click that skipped either (payload.Since):
+-- the button he presses under its last picture, PUT IN PEN or CONTINUE (UI/PenOffer; payload.Since):
 --   0.00   the cards go; the pet jumps to him (Pets/GreetWays); the server is asked for the way home at once (env.home), so its
 --          answer (the trip there and back, 0.1 to 0.3 s, and nothing it waits for itself: FlightServer.returnToHub) hides under the leave
 --   0.38   both shoot up, the lens turns up after them
@@ -23,7 +24,7 @@
 --   0.90   the clouds open on the hub: he comes down out of the evening sun (HomecomingFilm has the time line from here on)
 --   1.8    he lands before the lens
 --   2.95   he has the stick; his pets still come down behind him, the money of the run flies into the HUD
--- After a click there is no jump: the pet and its card stand until 0.9 s after it, the clouds close in 0.3 s, and the film at the hub begins
+-- After a reveal he has tapped through there is no jump: the clouds close in 0.3 s, and the film at the hub begins
 -- that much further in. It makes up for whatever was late, a slow server, a slow device: it ends at 2.95 s and only its last 0.3 s are
 -- always shown. If the server has not answered after 2.6 s (CutsceneClient HUB_WAIT) the clouds open all the same. Fast Cutscenes halve it all.
 -- The pets he did not pick are gone when he has picked; CALL THEM BACK stands in the hub (payload.BackUntil), and so does the card of
@@ -35,8 +36,7 @@
 -- Set space (WakeSets): origin = the crater's floor, -Z away from the camera, +X the clouds' side.
 -- 2026-12-25 (owner: "Shorter films"): landing 1 (offer.Landing) plays whole. From the 2nd a click takes the film to the pick, and a
 -- click in the clear ends everything up to the hub, without CALL THEM BACK.
--- 2026-12-26 (owner, after Snipe For Animals: short every time, long when he is lucky): from the 3rd landing on the way into the fire
--- comes only when a section is new or its rarest pet is in one of the clouds; else the film is the crash alone. Pets he knows already get the
+-- 2026-12-26 (owner, after Snipe For Animals: short every time, long when he is lucky): pets he knows already get the
 -- quick clear (RevealFilm Quick), but for a section's rarest, a Huge one and one with a rare mutation. The pick waits for him, except on Auto-Launch (env.hurry), which takes the rarest one.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -174,6 +174,7 @@ export type Env = {
 	-- result = the rescue offer's result once the server has sent it (nil until then); choose sends the pick (slots as
 	-- strings); home asks the server for the way back to the hub; auto = the AutoTest flight picks by itself
 	result: (runId: string) -> any?, choose: (runId: string, slots: { string }) -> (), home: () -> (), auto: () -> boolean,
+	vel: Vector3?, -- how he flew when his stamina ended
 }
 
 function M.New(env: Env): any
@@ -785,43 +786,12 @@ function M.New(env: Env): any
 			env.clearSkip()
 		end
 	end
-	-- the data has come: the crash plain, the clouds of the pick (not formed yet), the film's set and its three sky pets
-	local function prepare(data: any)
-		payload = data
-		local zoneId = clamp(math.floor(tonumber(data.ZoneId) or 1), 1, #ZonesConfig.List)
-		WakeSets.Show(zoneId, set, calm)
-		WakeSets.Visible(false)
-		site = WakeSets.Site()
-		local o = data.Offer
-		if type(o) == "table" and type(o.Slots) == "table" and #o.Slots > 0 and type(o.RunId) == "string" then
-			offer = o
-			landing = math.max(1, math.floor(tonumber(o.Landing) or 1))
-			slots = {}
-			for i, s in o.Slots do
-				if i <= 3 then
-					table.insert(slots, s)
-				end
-			end
-			J = StormClouds.New(set, slots, site.Clouds, calm, sfx, env.pvc, { Size = site.CloudSize, Eye = site.Pick })
-			for i = 1, #slots do
-				J.Form(i, 0)
-			end
-			local open = false -- the Olympus Potion's pet is his: its golden throne shows itself, and the others show theirs
-			for _, s in slots do
-				open = open or s.God == true
-			end
-			P = (require((script.Parent :: Instance):WaitForChild("PickStage") :: ModuleScript) :: any).New({ Set = set, Zone = zoneId, Slots = slots, Landmark = WakeSets.Landmark(), Calm = calm, Sfx = sfx, Pvc = env.pvc, Open = open })
-		else
-			landing = 4 -- no offer (an old save's landing): nothing to pick, the skip sign may show
-		end
-		local first, lucky = landing <= 1 or type(data.Breakthrough) == "table", landing == 2 or #slots == 0
-		for _, s in slots do
-			lucky = lucky or PetsConfig.IsChase(s.SpeciesId, zoneId)
-		end
+	-- stamina 0: the fall begins in this very frame, where he was flying; which pets fall with him is not known yet
+	local function fall(data: any)
+		local run = State.Run
 		F = (require((script.Parent :: Instance):WaitForChild("FallFilm") :: ModuleScript) :: any).New({
-			env = env, set = set, calm = calm, J = J, slots = slots, site = site, rarityOf = rarityOf,
-			full = first, crashOnly = not first and not lucky,
-			zone = zoneId, wing = tonumber(Players.LocalPlayer:GetAttribute("EquippedWingTier")) or 1, landing = landing,
+			env = env, set = set, zone = clamp(math.floor(tonumber(if data then data.ZoneId else run and run.ZoneId) or 1), 1, #ZonesConfig.List),
+			from = if env.direct then CFrame.new(env.from) * CFrame.Angles(-rad(55), 0, 0) else bodyCF, vel = env.vel or Vector3.zero,
 			pose = pose, sfx = sfx, shake = shake, hitstop = hitstop, flash = flash, shed = shed,
 			wings = function(m: string?)
 				State.WakePose = m
@@ -842,12 +812,55 @@ function M.New(env: Env): any
 			end,
 			land = function()
 				filmGaze = nil
-				place(site.Player, site.Player + Vector3.new(0.7, 0, 1))
-			end,
-			face = function(p: Vector3, seconds: number)
-				faceDir(p.X - site.Player.X, p.Z - site.Player.Z, seconds)
+				-- his face to the clouds at once: as he turned to them, his wings went through the first one
+				place(site.Player, (site.Clouds[1] + site.Clouds[2] + site.Clouds[3]) / 3)
 			end,
 		})
+	end
+	-- the data has come, in the middle of the fall: the crash plain, the clouds of the pick (not formed yet), his three pets. A picture is drawn between two of them: all in one
+	-- frame stood still to be seen
+	local function prepare(data: any): boolean -- false = another reveal has taken over
+		local function breathe(): boolean
+			return env.wait(0.01)
+		end
+		payload = data
+		local zoneId = clamp(math.floor(tonumber(data.ZoneId) or 1), 1, #ZonesConfig.List)
+		WakeSets.Show(zoneId, set, calm)
+		WakeSets.Visible(false)
+		site = WakeSets.Site()
+		if not breathe() then
+			return false
+		end
+		local o = data.Offer
+		if type(o) == "table" and type(o.Slots) == "table" and #o.Slots > 0 and type(o.RunId) == "string" then
+			offer = o
+			landing = math.max(1, math.floor(tonumber(o.Landing) or 1))
+			slots = {}
+			for i, s in o.Slots do
+				if i <= 3 then
+					table.insert(slots, s)
+				end
+			end
+			J = StormClouds.New(set, slots, site.Clouds, calm, sfx, env.pvc, { Size = site.CloudSize, Eye = site.Pick })
+			for i = 1, #slots do
+				J.Form(i, 0)
+			end
+			if not breathe() then
+				return false
+			end
+			local open = false -- the Olympus Potion's pet is his: its golden throne shows itself, and the others show theirs
+			for _, s in slots do
+				open = open or s.God == true
+			end
+			P = (require((script.Parent :: Instance):WaitForChild("PickStage") :: ModuleScript) :: any).New({ Set = set, Zone = zoneId, Slots = slots, Landmark = WakeSets.Landmark(), Calm = calm, Sfx = sfx, Pvc = env.pvc, Open = open })
+		else
+			landing = 4 -- no offer (an old save's landing): nothing to pick, the skip sign may show
+		end
+		if not breathe() then
+			return false
+		end
+		F.Cast({ J = J, slots = slots, site = site, rarityOf = rarityOf, full = landing <= 1 })
+		return true
 	end
 
 	-- the pet's facts and the clear ----------------------------------------------------------------------------------------------
@@ -863,7 +876,7 @@ function M.New(env: Env): any
 		return LuckMath.ShownOneIn(n, data)
 	end
 
-	-- the clear's swipes so far (a tap or swipe anywhere: StormClouds' OnHit, or QA's "swipe"); allHits = a double tap, the
+	-- the clear's swipes so far (a tap or swipe anywhere: StormClouds' OnHit, or QA's "swipe"); allHits = the
 	-- AutoTest or the timeout's own pick: the swipes come by themselves
 	local taps = 0
 	local allHits = false
@@ -1181,7 +1194,7 @@ function M.New(env: Env): any
 	end
 
 	-- Studio QA seam (CutsceneClient QARescueTap, tools/save_shots.py): "n" taps cloud n, "double:n" double-taps it (picks
-	-- it and swipes it clear by itself), "hover:n" holds the mouse over it (0: off), "swipe" is one swipe of the clear
+	-- it and takes it), "save" takes the chosen one, "hover:n" holds the mouse over it (0: off), "swipe" is one swipe of the clear
 	-- ("uncork" and "save" from the older tools too), "skip" skips
 	function W.QATap(v: string)
 		local double = tonumber(string.match(v, "^double:(%d)$"))
@@ -1189,12 +1202,14 @@ function M.New(env: Env): any
 		local n = tonumber(v)
 		if P and hover then
 			P.ForceHover(if hover == 0 then nil else hover)
-		elseif P and double and P.OnTap and P.OnDouble then
+		elseif P and double and P.OnTap and P.OnTake then
 			P.OnTap(double)
-			P.OnDouble(double)
+			P.OnTake()
 		elseif P and n and P.OnTap then
 			P.OnTap(n)
-		elseif v == "swipe" or v == "uncork" or v == "save" then
+		elseif P and v == "save" and P.OnTake then
+			P.OnTake()
+		elseif v == "swipe" or v == "uncork" then
 			taps += 1
 		elseif v == "skip" then
 			qaSkipped = true
@@ -1204,16 +1219,18 @@ function M.New(env: Env): any
 	-- Run: the whole scene. payloadOf() = the run's data once it has come. Returns it under the full wind wipe (the way
 	-- home is CutsceneClient's), nil when another reveal took over.
 	function W.Run(payloadOf: () -> any): any
-		-- 1. the film: the block clouds close over the flight's last picture; the set is built behind them once the run's data
-		-- has come, and they tear open in the light of the film's first shot. A repeat landing may skip to the pick
+		-- 1. the fall, from the frame his stamina ends in: nothing covers it. A repeat landing may skip to the pick
 		effects(true)
-		CloudCover.Look(nil, true)
-		CloudCover.Wind(not story)
-		sfx("WhooshBig", { Land = 0.3, Volume = 0.34 })
-		wipeTo(1, 0.4)
-		local ready = os.clock() + 0.44
+		if env.stage then
+			env.stage.Ground(true) -- the pop's constellations are the hub's sky, not this one
+		end
+		fall(payloadOf())
+		W.Phase = "film"
+		setMode("film", 0)
+		look(F.View, 0)
+		env.mark("film")
 		if not env.wait(40, function()
-			return payloadOf() ~= nil and os.clock() >= ready
+			return payloadOf() ~= nil
 		end) then
 			return nil
 		end
@@ -1221,24 +1238,12 @@ function M.New(env: Env): any
 		if not data then
 			return nil
 		end
-		prepare(data)
-		if env.stage then
-			env.stage.Ground(true) -- the pop's constellations are the hub's sky, not this one
+		if not prepare(data) then
+			return nil
 		end
-		W.Phase = "film"
-		setMode("film", 0)
-		look(F.View, 0)
-		env.mark("film")
 		local skippable = false
 		t = 0
 		cues = {}
-		CloudCover.Look(F.Light, true)
-		cue(0.3, function() -- the film's sky needs that long to come
-			wipeTo(0, 0.45)
-		end)
-		cue(1.2, function()
-			CloudCover.Look()
-		end)
 		if landing >= 2 then -- a new player's first landing plays whole
 			cue(1, function() -- not sooner: a last flap of the flight must not take the film away
 				env.clearSkip()
@@ -1246,7 +1251,7 @@ function M.New(env: Env): any
 				skippable = true
 			end)
 		end
-		if not env.wait(F.Real + 40, function()
+		if not env.wait(50, function()
 			return F.Done() or (skippable and env.skipped()) or hurried()
 		end) then
 			return nil
@@ -1272,11 +1277,12 @@ function M.New(env: Env): any
 		F.Leave()
 		W.Phase = "pick"
 		env.mark("pick")
+		sfx("MusicReveal") -- the flight's tune goes over into the reveals' here
 		look(shotPick, 0) -- the film's last picture
 
 		-- 2. the pick (Pets/PickStage, 31 December 2026): never skipped, and he is not in it. The lens leaves him, up over his shoulder into the clouds, and comes out of
-		-- them before the three pets. One tap picks one and sends the pick (two for a two-pick offer). The wind is the fuse, and the server settles a pick that never
-		-- came. With the pass or a banked Save All, the tapped one is revealed first and all three are sent.
+		-- them before the three pets. A tap chooses one (two of a two-pick offer), the button sends it. The wind is the fuse: what is chosen then is sent, and the
+		-- server settles a pick that never came. With the pass or a banked Save All, the chosen one is revealed first and all three are sent.
 		if P then
 			CloudCover.Look(P.Cover)
 			leftAt = total
@@ -1347,6 +1353,7 @@ function M.New(env: Env): any
 					return
 				end
 				sent = true
+				RescueUI.Pick(nil)
 				local list: { string } = {}
 				local order = table.clone(picks)
 				table.sort(order, function(a: number, b: number): boolean
@@ -1384,13 +1391,14 @@ function M.New(env: Env): any
 				sfx("EggPick")
 				env.mark("picked" .. i)
 				if #picks >= need then
-					send()
+					RescueUI.Pick(if maxPicks >= 3 then "SAVE ALL 3 PETS" elseif need >= 2 then "SAVE THESE 2" else "SAVE THIS PET", send)
 				end
 			end
 			P.OnTap = pickCloud
-			P.OnDouble = function(i: number)
-				pickCloud(i)
-				allHits = true
+			P.OnTake = function()
+				if #picks >= need then
+					send()
+				end
 			end
 			-- the fuse's last seconds: a heartbeat; a cloud already picked (one of two) is sent just before the server's timeout
 			local beatAt = 0
@@ -1405,7 +1413,10 @@ function M.New(env: Env): any
 					beatAt = now + 0.75 - 0.25 * pr
 					sfx("Heartbeat", { Volume = 0.35 + 0.3 * pr })
 				end
-				if not sent and now >= autoAt then -- QA / AutoTest and Auto-Launch: a cloud after a look, its swipes by themselves
+				if not sent and now >= autoAt and #picks >= need then
+					allHits = true
+					send()
+				elseif not sent and now >= autoAt then -- QA / AutoTest and Auto-Launch: one after a look, and a moment later it is taken
 					local order = {}
 					for i = 1, #slots do
 						order[i] = i
@@ -1418,8 +1429,7 @@ function M.New(env: Env): any
 					for i = 1, math.min(need, #order) do
 						pickCloud(order[i])
 					end
-					allHits = true
-					send()
+					autoAt = now + 0.5
 				end
 				if not sent and #picks > 0 and now >= deadline - 0.6 then
 					send()
@@ -1434,7 +1444,8 @@ function M.New(env: Env): any
 			end
 			cues = {} -- the server's answer can be there before the pick has opened: nothing of it comes after the stage has gone
 			P.Awake(false)
-			P.OnTap, P.OnDouble = nil, nil
+			P.OnTap, P.OnTake = nil, nil
+			RescueUI.Pick(nil)
 			pressureFn = nil
 			if dof then
 				dof.Enabled = false
@@ -1543,7 +1554,7 @@ function M.New(env: Env): any
 			local through = hurried() or (canSkip() and State.Settings.AutoSkip == true) -- he asked for it: no pictures at all
 			local quick = canSkip() and (plainOnes or through) and not (hurried() and find) -- Auto-Launch found a new Legendary: that one is worth looking up for
 			W.Phase, W.RevealOpen = "reveal", true
-			local ok, film = pcall(RevealFilm.Play, { Pet = d, All = all, Zone = payload.ZoneId, God = slots[h].God, Quick = quick, Open = function()
+			local ok, film = pcall(RevealFilm.Play, { Pet = d, All = all, Zone = payload.ZoneId, God = slots[h].God, Quick = quick, Auto = hurried(), Open = function()
 				wipeTo(0, 0.4)
 			end })
 			if not ok then

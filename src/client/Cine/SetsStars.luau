@@ -182,7 +182,7 @@ end
 return WingStage.New({
 	Slot = "Stars", Tier = 6, Build = build,
 	Sky = 4, Haze = AIR.Haze, Light = AIR.Light, Grade = AIR.Grade, Cloud = rgb(120, 104, 214), Dust = SOFT, -- a navy sky with a road of block stars and a ringed planet; the drawing's own sky is full of painted gold lines
-	Bed = "BedStars", Cue = "CueStars", Sound = { land = "StarPing", grab = "StarPing", answer = "GlideShimmer" },
+	Bed = "BedStars", Sound = { land = "StarPing", grab = "StarPing", answer = "GlideShimmer" },
 	Pose = { arrive = "starsSleep", land = "starsLand", walkA = "starsStepA", walkB = "starsStepB", reach = "starsNose", mine = "starsJoy", leap = "starsWake", hang = "starsHold" },
 	WalkStep = 0.3,
 	Arrive = function(u) -- head down, then he turns over

@@ -151,7 +151,7 @@ function World.Film(env: any, short: boolean)
 		Cards = if short then "hero" else "roar",
 		Faces = true,
 		Bed = "BedSky",
-		Music = { "CueCalm", "descend", 1.1 },
+		Music = { "descend", 1.1 },
 		Shots = {
 			wheel = { Cam = { A + V(5, 1.2, 16), A + V(8, 1.4, 20) }, Look = { V(-10, 25, -90), V(-10, 72, -190) }, Mm = { 24, 18 }, Hand = 0.15, Roll = { -4, 5 } },
 			run = { Cam = { V(9 * x, 4.4, 214), V(3 * x, 3, 58) }, Look = { V(0, 112, -200), V(-3 * x, 62, -200) }, Mm = 20, Ease = "In", Hand = 0.25 },

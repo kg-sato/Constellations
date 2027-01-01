@@ -10,6 +10,10 @@
 -- OPT.boostAt, OPT.boost = the section whose first arrival unlocks a feature, and what it multiplies his money by (tools/pace.py).
 -- 2026-12-25 (evening): a flight starts at LuckMath.WarpStart, rings, clouds and the timing no longer change its distance, and the
 -- pet airship of section 10 brings its crates (AirshipServer; OPT.ship = false plays without it).
+-- 2027-01-01 (evening): no lock on the way (LuckMath.Place), the wind of the best section trains him, luck multiplies and comes out of the hoops.
+-- OPT.stubborn = he trains his whole time even when the next section is open already (the hardest test that nobody skips one);
+-- OPT.trainPass = the multiplier of a training pass. Returned beside the times: rolls = each landing's section and luck, skips = the sections
+-- a player never landed in, the table of the rarities he met.
 local OPT = OPTIONS -- filled in by playtest_sim.py
 local RS = game:GetService("ReplicatedStorage")
 local old = RS:FindFirstChild("_EconSim")
@@ -34,7 +38,8 @@ end
 local Luck, Spawn = req("Shared", "LuckMath"), req("Shared", "SpawnPlan")
 -- seconds measured in the live game (tools/wake_probe.py, 2026-12-25; the short fall and the short films 2026-12-26): the fall up to the
 -- pick (whole for the first landing in a section, the crash alone unless the section's rarest pet is in a cloud), the pick, then to the hub: a plain pet he has, the summary's pictures, what comes on top of a whole and of a short film
-local FILM = { FallWhole = 18, Fall = 8, Crash = 3.4, Pick = 1.5, Quick = 3.1, Pictures = 0, Whole = 3.5, Short = 3.5, Takeoff = 3.5, Section = 5.7, Trained = 4, Wings = 20.7, -- (the wings: on top of shopSeconds)
+-- 2027-01-01: one fall of about 4 s for every landing (the first a little longer), and a tap more at the pick; the count of the "1 in N" by LuckMath.CountSteps
+local FILM = { FallWhole = 6, Fall = 4, Crash = 4, Pick = 2.5, Quick = 3.1, Pictures = 0, Whole = 3.5, Short = 3.5, Takeoff = 3.5, Section = 5.7, Trained = 4, Wings = 20.7, -- (the wings: on top of shopSeconds)
 	WholeLength = { Common = 7.1, Rare = 6.9 }, -- far shorter than their RevealSeconds (the server's longest wait) since 2026-12-27
 	ShortLength = { Common = 4.6, Uncommon = 5.9, Rare = 6.6, Epic = 9.2, Legendary = 9.5 } } -- the films with the new creatures and wings, 2026-12-27
 C.Luck = Luck
@@ -42,9 +47,15 @@ do
 	LATE
 end
 
+-- what the count in a reveal takes more than the 1.5 to 6 s the lengths above were measured with
+local function counting(r, size, mut)
+	local n = Luck.ShownOneIn(nil, { SpeciesId = r.speciesId, SizeTier = size, MutMod = mut })
+	return select(2, Luck.CountSteps(n)) - math.clamp(1.5 + 0.9 * math.log10(n / 5), 1.5, 6)
+end
+
 -- A run's speed, its stamina's distance, the glide-out's distance and seconds (LuckMath.FlightBudget)
-local function budget(tier, timing, pct, lv, best)
-	local speed, _, stam, glide = Luck.FlightBudget(tier, 1, timing, lv, pct, best)
+local function budget(tier, trained, pct)
+	local speed, _, stam, glide = Luck.FlightBudget(tier, 1, trained, pct)
 	return speed, speed * stam, glide * speed * Luck.GLIDE_PACE, glide
 end
 
@@ -66,7 +77,7 @@ local function play(seed, skill)
 	local claimedIndex, chest = {}, {}
 	local equipped, income, bestS = nil, 0, 0
 	local log, seen, curve = {}, {}, {}
-	local flights = 0
+	local flights, rolls = 0, {}
 	-- the diary: what he does now, his seconds by that in each section, the next round sums of money and income to report
 	local diary, doing, spentBy, nextDust, nextIncome, peak = {}, "hub", {}, 1000, 10, 0
 	-- this visit: its start, its number, the playtime gifts opened; the hours between the visits; his boosts; the tree's fund
@@ -78,8 +89,9 @@ local function play(seed, skill)
 	end
 	local surgeZone, surgeEnd, nextSurge = nil, 0, 30
 	local major, majorEnd, nextMajor = nil, 0, rng:NextInteger(Events.MajorIntervalMin, Events.MajorIntervalMax)
-	-- Frostfall (OPT.frost; FrostServer): Boreas' visits, their Snowflakes, and every 300 of them drunk as an Olympus Potion
-	local F, shift, flakes, visit, paid, god = Events.Frost, if OPT.frost then rng:NextInteger(0, Events.Frost.CycleSeconds - 1) else 0, 0, -1, 0, false
+	-- Frostfall (OPT.frost; FrostServer): Boreas' visits, the Snowflakes of the frosty pets he trades in (every one that finds no place in the pen),
+	-- and a potion drunk as soon as they pay one
+	local F, shift, flakes, visit, god = Events.Frost, if OPT.frost then rng:NextInteger(0, Events.Frost.CycleSeconds - 1) else 0, 0, -1, false
 	local function frosty()
 		return OPT.frost and (t + shift) % F.CycleSeconds < F.ActiveSeconds
 	end
@@ -110,19 +122,23 @@ local function play(seed, skill)
 	-- each wing tier: seconds on it, Wing Power earned on it, today's Good flight when it was bought, its full Workshop's
 	-- Good flight (every stat at the tier's cap), the Workshop price of its level and the Wing Power held when it was bought
 	local function enter()
-		local full = { WingSize = wing, TopSpeed = wing, Glide = wing }
-		tiers[wing] = { 0, 0, 0, math.floor(select(2, Luck.FlightBudget(wing, 1, "Good", full, 0))), Workshop.Cost(wing), math.floor(wp) }
+		tiers[wing] = { 0, 0, 0, math.floor(Luck.Flies(wing, wing)), Workshop.Cost(wing), math.floor(wp) }
 	end
-	local function trainRate()
-		return Wings.List[wing].WingPowerMult * (OPT.trainPass or 1) * (if t < trainEnd then Shop.TrainBoost.Mult else 1)
+	local function trainRate() -- HubServer trainRate: standing there, without the multiplier of the training itself
+		return Wings.List[wing].WingPowerMult * Workshop.WindOf(best).Mult
+	end
+	local function trainX()
+		return (OPT.trainPass or 1) * (if t < trainEnd then Shop.TrainBoost.Mult else 1)
 	end
 	local function level() -- the training's level (HubServer levelUp)
 		return math.min(lv.WingSize, lv.TopSpeed, lv.Glide)
 	end
-	local function train(n) -- ProfileManager.AddWingPower: the bar of the next level, no further
-		n = if level() < Workshop.MaxLevel then math.clamp(Workshop.Cost(level() + 1) - wp, 0, n) else n
+	local function train(n) -- ProfileManager.AddWingPower
 		wp += n
 		return n
+	end
+	local function ready() -- his next flight reaches a new section (TunnelRules.Road)
+		return Luck.Place(wing, Luck.Trained(level(), wp), speedPct) >= math.max(best, 1)
 	end
 	local function potion(minutes) -- the 2x Luck of the chests and the new sections, as HubServer's addPotion
 		potionEnd = math.max(t, potionEnd) + (minutes or 0) * 60
@@ -190,7 +206,7 @@ local function play(seed, skill)
 		local at = tiers[wing]
 		at[1] += dt
 		if training then
-			at[2] += train(trainRate() * dt * (OPT.flaps or 3)) -- he flaps some of the time: three times what standing there pays
+			at[2] += train(trainRate() * trainX() * dt * (OPT.flaps or 3)) -- he flaps some of the time: three times what standing there pays
 		end
 		while t >= nextSurge do
 			surgeZone, surgeEnd = rng:NextInteger(1, math.clamp(math.max(1, best) + 1, 1, #Zones.List)), nextSurge + Events.Surge.ActiveSeconds
@@ -214,16 +230,18 @@ local function play(seed, skill)
 			nextMajor = majorEnd + rng:NextInteger(Events.MajorIntervalMin, Events.MajorIntervalMax)
 		end
 	end
-	local function luckNow()
-		local l = 1 + luckAdd + (Shop.LadderValue("Luck", levels)) + Luck.WingPowerLuck(wp + spent) + (if equipped then stats(pets[equipped]).Luck else 0)
-		l += (if t < potionEnd then Shop.LuckPotion.LuckAdd else 0) + (if t < majorEnd and major then major.LuckAdd else 0)
-		l += if t < dailyEnd then dailyLuck else 0
+	local function luckNow() -- ProfileManager.RecomputeLuck
+		local times = {
+			Sections = Luck.MilestoneX(luckAdd), Tree = (Shop.LadderValue("Luck", levels)), WingPower = Luck.WingPowerLuck(wp + spent),
+			Potion = if t < potionEnd then 1 + Shop.LuckPotion.LuckAdd else 1, SkyEvent = if t < majorEnd and major then 1 + major.LuckAdd else 1,
+			Daily = if t < dailyEnd then dailyLuck else 1, Passes = OPT.passLuck or 1,
+		}
 		for _, b in Events.PersonalBoosts do
 			if t - visitAt >= b.AtSeconds and t - visitAt < b.AtSeconds + b.DurationSeconds then
-				l += b.LuckAdd
+				times.Gust = b.LuckX
 			end
 		end
-		return l
+		return Luck.EffectiveLuck(times)
 	end
 	local function add(id, size, mut, from, oneIn)
 		note("pet", Pets.ById[id].Name, { rarity = Pets.ById[id].Rarity, size = if size ~= "Normal" then size else nil, mut = if mut ~= "None" then mut else nil, oneIn = oneIn and math.floor(oneIn), new = if index[id] then nil else true, from = from })
@@ -320,21 +338,19 @@ local function play(seed, skill)
 				refresh()
 				again = true
 			end
-			-- Wing Workshop: the wings' next level (all three stats), under the wing tier's cap, whenever it is affordable
-			if OPT.workshop then
-				local n = level() + 1
-				local cost = Workshop.Cost(n)
-				if n <= Workshop.Cap(wing) and wp >= cost then
-					pass(FILM.Trained)
-					wp -= cost
-					spent += cost
-					for _, s in Workshop.Stats do
-						lv[s] = math.max(lv[s], n)
-					end
-					note("training", "Training", { cost = cost, n = n })
-					mark("workshop " .. n, "buy")
-					again = true
+			-- Wing Workshop: the training's next level (all three stats), as soon as it is paid (HubServer levelUp)
+			local n = level() + 1
+			local cost = Workshop.Cost(n)
+			if n <= Workshop.MaxLevel and wp >= cost then
+				pass(FILM.Trained)
+				wp -= cost
+				spent += cost
+				for _, s in Workshop.Stats do
+					lv[s] = math.max(lv[s], n)
 				end
+				note("training", "Training", { cost = cost, n = n })
+				mark("workshop " .. n, "buy")
+				again = true
 			end
 		end
 	end
@@ -404,7 +420,7 @@ local function play(seed, skill)
 				local d = Events.Daily.Rewards[(day - 1) % #Events.Daily.Rewards + 1]
 				local money = Events.Gift(d, best, if day == 1 then 0 else income)
 				dust += money
-				dailyEnd, dailyLuck = t + d.LuckMinutes * 60, d.LuckAdd
+				dailyEnd, dailyLuck = t + d.LuckMinutes * 60, d.LuckX
 				mark("daily", "free")
 				note("free", "daily reward " .. d.Day, { money = money, luck = d.LuckAdd, minutes = d.LuckMinutes })
 				for _, g in d.Gifts do
@@ -437,15 +453,23 @@ local function play(seed, skill)
 				found += 1
 			end
 			for _ = 1, crates do
-				local mult = Ship.CrateAt(trip, rng:NextNumber(0, 100)).Mult
-				local boost = { M = Ship.Boost(ship, carry, trip, mult, found, Zones.LANDING_PEN_SECONDS), L = nil }
-				if #boosts < Ship.BoostsMost then
-					table.insert(boosts, boost)
-				end
+				local crate = Ship.CrateAt(trip, rng:NextNumber(0, 100))
+				local mult = crate.Mult
 				local prize = trip.Prize
-				if prize and prize.Kind == "Luck" then
-					boost.L = prize.Times
-				elseif prize and prize.Kind == "WingPower" then
+				if not prize then
+					local x = rng:NextNumber(0, 100)
+					for _, e in Ship.Extras do
+						x -= e.Weight
+						if x < 0 then
+							prize = e
+							break
+						end
+					end
+				end
+				if #boosts < Ship.BoostsMost then
+					table.insert(boosts, Ship.Boost(ship, carry, trip, mult * (if prize and prize.Kind == "Luck" then prize.Times + crate.Luck else 1), found))
+				end
+				if prize and prize.Kind == "WingPower" then
 					power += trainRate() * prize.Seconds * mult
 				end
 				if rng:NextNumber(0, 100) < (trip.Treasure or Ship.TreasureChance) then
@@ -464,50 +488,52 @@ local function play(seed, skill)
 		end
 		doing = "shop"
 		shopping()
-		-- training: while his wings have a level left he trains, at most skill.train seconds a visit (and longer when nothing else is left)
-		if skill.train > 0 and flights >= 1 and level() < Workshop.Cap(wing) then
+		-- training: at most skill.train seconds a visit, until the next section is open (the foot of the training says so)
+		if skill.train > 0 and flights >= 1 and level() < Workshop.MaxLevel and (OPT.stubborn or not ready()) then
 			doing = "train"
 			pass(OPT.shopSeconds)
 			local till = t + skill.train
-			while t < till and wp < Workshop.Cost(level() + 1) do
+			while t < till and level() < Workshop.MaxLevel and (OPT.stubborn or not ready()) do
 				pass(1, true)
+				if wp >= Workshop.Cost(level() + 1) then
+					shopping() -- (the level comes at once)
+				end
 			end
 			doing = "shop"
 			shopping()
 		end
 		doing = "hub"
+		local leaves = t
 		pass(OPT.padSeconds + FILM.Takeoff * skill.watch)
 		-- flight
 		flights += 1
 		doing = "fly"
-		local frost, claims = frosty(), 0
+		local frost = frosty()
 		local x = rng:NextNumber()
 		local timing = if x < perfect then "Perfect" elseif x > 1 - miss then "Miss" else "Good"
 		local pct = speedPct + (if equipped then stats(pets[equipped]).SpeedPct else 0)
-		local speed, baseMax, glideS, glide = budget(wing, timing, pct, lv, best)
+		local speed, baseMax, glideS, glide = budget(wing, Luck.Trained(level(), wp), pct)
 		local start = Luck.WarpStart(speed, math.min(baseMax + glideS, Zones.CORRIDOR_LENGTH), best)
-		local reach, runLuck, gain = baseMax, 0, Spawn.WarpPay(start)
-		local row, longest = 0, 0 -- 2026-12-25: rings in a row
+		local reach, gain = baseMax, 0
+		local row, points, total = 0, 0, 0 -- 2026-12-25: rings in a row
 		for _, it in Spawn.Build(rng:NextInteger(1, 2147483646)) do
-			if it.Kind == "Ring" and it.S >= start and it.S <= reach then
+			if it.Kind == "Ring" and it.S > start and it.S <= reach then
+				total += 1
 				if rng:NextNumber() < ringP then
-					claims += 1
 					row += 1
-					longest = math.max(longest, row)
-					gain += Spawn.RING_PAY_STUDS * Zones.List[it.ZoneId].StardustPerStud * math.min(row, Spawn.STREAK_PAY)
+					points += Spawn.RingPoints(row)
 				else
 					row = 0
 				end
 			end
 		end
-		local streak, lanes = Spawn.StreakBonus(longest) + Luck.TIMING_BONUS[timing], {} -- (a fork: one lane of the two)
+		local runLuck, lanes = Luck.START_LUCK[timing] + Spawn.RingLuck(points, total) - 1, {} -- (a fork: one lane of the two)
 		for _, it in Spawn.Build(rng:NextInteger(1, 2147483646)) do
 			local lane = if it.Fork then string.sub(it.Id, -2, -2) else nil
 			if lane and not lanes[it.ZoneId] then
 				lanes[it.ZoneId] = if rng:NextNumber() < 0.5 then "L" else "R"
 			end
 			if it.Kind == "Pickup" and it.S >= start and it.S <= reach and (not lane or lanes[it.ZoneId] == lane) and rng:NextNumber() < pickP then
-				claims += 1
 				if it.Effect == "RunLuck" then
 					runLuck += it.Amount
 				else
@@ -525,14 +551,13 @@ local function play(seed, skill)
 		end
 		local m = (if surge then Events.Surge.StardustMult else 1) * (if t < moneyEnd then 2 else 1)
 		local sail = table.remove(boosts, 1) -- the airship's boost: one flight uses one
-		if sail and sail.L then
-			runLuck += (sail.L - 1) * (luckNow() + runLuck)
-		end
-		dust += math.floor(gain) + math.floor((if sail then sail.M else 1) * (1 + streak) * Luck.LandingPay(reach * zone.StardustPerStud * m, income * m, reach, bestS))
+		runLuck *= (sail or 1) * (if surge then Events.Surge.LuckX else 1)
+		local paid = math.floor(gain) + math.floor(Luck.LandingPay(reach * zone.StardustPerStud * m, income * m, reach, bestS))
+		dust += paid
 		local record = bestS > 0 and reach > bestS
 		bestS = math.max(bestS, reach)
 		local petWp = if equipped then stats(pets[equipped]).WingPowerPct else 0
-		local earned = math.floor(reach * zone.WingPowerPerStud * Wings.List[wing].WingPowerMult * (1 + petWp / 100))
+		local earned = math.floor(Workshop.LANDING_SECONDS * trainRate() * (1 + petWp / 100))
 		tiers[wing][2] += train(earned)
 		local card = 0
 		for k = best + 1, z do
@@ -555,20 +580,23 @@ local function play(seed, skill)
 			pass(FILM.Section * skill.watch)
 		end
 		local fresh = z > best
+		for k = best + 1, z - 1 do
+			mark("skipped section " .. k, "skip")
+		end
 		best = math.max(best, z)
 		-- pets
-		local luck = math.clamp(luckNow() + runLuck + streak + (if surge then Events.Surge.LuckAdd else 0), 1, Events.LuckCap)
+		local luck = luckNow() * runLuck
+		local roll = { z, luck, runLuck }
+		table.insert(rolls, roll)
 		local event = if t < majorEnd and major then major.Id else nil
 		if frost or frosty() then
 			event = "Frost"
 			local v = math.floor((t + shift) / F.CycleSeconds)
 			if v ~= visit then
-				visit, paid = v, 0
+				visit = v
 				note("event", "Boreas is here (Frostfall)")
-				flakes += F.Snow.Gift
+				flakes += F.Gift
 			end
-			local n = math.min(F.Snow.PerRun + F.Snow.PerClaim * math.min(claims, F.Snow.MaxClaims), F.Snow.MaxPerVisit - paid)
-			flakes, paid = flakes + n, paid + n
 		end
 		if flakes >= F.Rewards[1].Price then
 			flakes, god = flakes - F.Rewards[1].Price, true
@@ -590,7 +618,7 @@ local function play(seed, skill)
 			if #rates == 0 then
 				rates = base
 			end
-			local r = Luck.Roll(if god then Luck.GodTable(z, F.LuckMult) else rates, rng)
+			local r = Luck.Roll(if god then Luck.GetZoneTable(z, luck * F.LuckMult) else rates, rng)
 			god = false
 			if flights == 1 then
 				r = if i == 1 then { speciesId = Pets.StarterPet, rarity = Pets.ById[Pets.StarterPet].Rarity } else { speciesId = "SkyChick", rarity = "Common" }
@@ -612,7 +640,7 @@ local function play(seed, skill)
 				table.insert(offered, 1, table.remove(offered))
 			end
 		end
-		local shownPet, shownTier, plain = nil, 0, true
+		local shownPet, shownTier, plain, longer = nil, 0, true, 0
 		for i = 1, multi do
 			local rareTier, r, tier = Pets.RareTier(z), offered[i].r, offered[i].tier
 			if tier >= minTier then
@@ -639,10 +667,22 @@ local function play(seed, skill)
 			end
 			local isNew = not index[r.speciesId]
 			if tier > shownTier then
+				longer = counting(r, size, mut)
 				shownPet, shownTier = { rarity = r.rarity, whole = Pets.GetsWholeFilm(r.speciesId, isNew, z) }, tier
 			end
 			plain = plain and not isNew and not Pets.IsChase(r.speciesId, z) and Pets.Sizes[size].Rank < 4 and (Pets.Mutations[mut] or Pets.Mutations.None).Shown < 6
 			add(r.speciesId, size, mut, nil, n)
+			if F.Trade.Look[mut] and OPT.frost and pets[uid].inc < income / peds then
+				local own = {} -- the rarities of the section, for its rung (Shared/FrostTrade)
+				for _, e in base do
+					if own[#own] ~= e.rarity then
+						table.insert(own, e.rarity)
+					end
+				end
+				flakes += math.floor(F.Trade.Look[mut] * F.Trade.Size[size] * (1 + (F.Trade.Chase - 1) * ((table.find(own, r.rarity) or 1) - 1) / math.max(#own - 1, 1)) + 0.5)
+				pets[uid] = nil
+				count -= 1
+			end
 		end
 		refresh()
 		doing = "film"
@@ -653,9 +693,10 @@ local function play(seed, skill)
 		local film = if plain then FILM.Quick + (if record or card > 0 then FILM.Pictures else 0)
 			elseif shownPet.whole then (FILM.WholeLength[shownPet.rarity] or Pets.Rarities[shownPet.rarity].RevealSeconds) + FILM.Whole
 			else (FILM.ShortLength[shownPet.rarity] or 10.3) + FILM.Short
-		pass(((if flights == 1 or fresh then FILM.FallWhole elseif lucky then FILM.Fall else FILM.Crash) + film + (if multi > 1 then Pets.Wake.Row + Pets.Wake.RowPet * multi else 0)) * skill.watch + FILM.Pick + card)
+		pass(((if flights == 1 or fresh then FILM.FallWhole elseif lucky then FILM.Fall else FILM.Crash) + film + longer + (if multi > 1 then Pets.Wake.Row + Pets.Wake.RowPet * multi else 0)) * skill.watch + FILM.Pick + card)
 		doing = "hub"
 		pass(OPT.returnSeconds)
+		roll[4] = paid / math.max(income * (t - leaves), 1e-9) -- what the flight paid, in what the pen pays in the same time
 		local m = math.floor(t / 60)
 		if not curve[m] then
 			curve[m] = { math.floor(income * 10) / 10, math.floor(dust), math.floor(wp), wing, best, flights, math.floor(luck * 100) / 100, math.floor(reach) }
@@ -665,14 +706,14 @@ local function play(seed, skill)
 			lastYield = os.clock()
 		end
 	end
-	return log, curve, tiers, diary, spentBy
+	return log, curve, tiers, diary, spentBy, rolls
 end
 
 local out = {}
 for name, skill in OPT.skills do
 	local runs = {}
 	for k = 1, OPT.players do
-		local log, curve, tiers, diary, spentBy = play(OPT.seed + k, skill)
+		local log, curve, tiers, diary, spentBy, rolls = play(OPT.seed + k, skill)
 		local c = {}
 		for m, v in curve do
 			if m % OPT.curveStep == 0 then
@@ -683,7 +724,7 @@ for name, skill in OPT.skills do
 		for z, by in spentBy do
 			places[tostring(z)] = by
 		end
-		table.insert(runs, { log = log, curve = c, tiers = tiers, spent = places, diary = if OPT.diary then diary else nil })
+		table.insert(runs, { log = log, curve = c, tiers = tiers, spent = places, rolls = rolls, diary = if OPT.diary then diary else nil })
 	end
 	out[name] = runs
 end

@@ -1,6 +1,6 @@
 """Coordinator only (one Play, ~2 min): a new save flies its intro, lands, and a REAL mouse click (user_mouse_input, the way a
-player clicks, not the QARescueTap seam) picks a cloud. PASS = the click picked the pet, the server saved it and the player
-is back in the hub. Prints how long the fall film ran, and what the click hit when it picks nothing.
+player clicks, not the QARescueTap seam) picks a cloud and another one presses SAVE THIS PET. PASS = the pet was picked, the server
+saved it and the player is back in the hub. Prints how long the fall film ran, and what the click hit when it picks nothing.
     python tools/pick_probe.py [cloud 1-3] [device label of ui_sweep.DEVICES, e.g. phone_20x9: the click becomes a touch]
                                [landings=5: a save with so many landings behind it, so the short film]
                                [calm: Reduced Motion, perf: Performance Mode, both with landings=] [film=<mp4>: the pick for 11 s before the click]
@@ -97,8 +97,8 @@ def main():
         if m:
             x, y = int(m.group(1)), int(m.group(2))
             y -= int(re.search(r"bar (\d+)", pos).group(1))  # clicks count from under the top bar, the camera's view from the top
-            if wide:  # ... and from the screen's edge, the camera's view from the notch inset
-                x += (wide - int(re.search(r"vp (\d+)", pos).group(1))) // 2
+            side = (wide - int(re.search(r"vp (\d+)", pos).group(1))) // 2 if wide else 0  # ... and from the screen's edge, the camera's view from the notch inset
+            x += side
             if FILM:
                 studio.call("video_capture", {"is_start": True, "datamodel_type": "Client"})
                 time.sleep(11)
@@ -109,6 +109,13 @@ def main():
                 {"action": "keyPress", "key_code": "Right"}, {"action": "wait", "wait_time_ms": 400}, {"action": "keyPress", "key_code": "Return"}]})[-160:] if "keys" in sys.argv else studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [
                 {"action": "moveTo", "x": x, "y": y}, {"action": "wait", "wait_time_ms": 200},
                 {"action": "mouseButtonClick", "mouse_button": "left"}]})[-160:], flush=True)
+            time.sleep(0.8)
+            b = re.search(r"AT (-?\d+) (-?\d+)", last(LP + "local b = p.PlayerGui.RescueUI:FindFirstChild('SavePet', true) local m = b and b.AbsolutePosition + b.AbsoluteSize / 2 return b and string.format('AT %d %d', m.X, m.Y) or 'no button'"))
+            if "keys" in sys.argv:
+                studio.call("user_keyboard_input", {"datamodel_type": "Client", "actions": [{"action": "keyPress", "key_code": "Return"}]})
+            elif b:
+                studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [{"action": "moveTo", "x": int(b[1]) + side, "y": int(b[2])}, {"action": "wait", "wait_time_ms": 200}, {"action": "mouseButtonClick", "mouse_button": "left"}]})
+            print("the green button:", b and b[0], flush=True)
             end = last(END)
             print(end)
             film = re.search(r"film=([\d.]+) pick=([\d.]+)", end)

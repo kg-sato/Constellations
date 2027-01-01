@@ -209,7 +209,6 @@ function Bundle.Film(w)
 	end
 	sound(0, "BedTemple")
 	if w.Part ~= "after" then
-		sound(0, "CueWonder", { Land = K.light })
 	end
 	sound(K.fall, "GiftFall", { Land = K.land - K.fall, Volume = 0.35, Pitch = 1.5 })
 	cue(K.land, { Sfx = "CrystalRing", Opts = { Pitch = 0.8 }, Shake = { 0.6, 0.3 }, Do = function()

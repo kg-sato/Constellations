@@ -25,6 +25,7 @@ local BodyPose = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChil
 local FXKit = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("FXKit"))
 local QteUI = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("QteUI"))
 local PetCard = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("PetCard"))
+local LuckMath = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LuckMath"))
 local FilmSpeed = require(script.Parent:WaitForChild("FilmSpeed"))
 local Sets = require(script.Parent:WaitForChild("Sets"))
 
@@ -113,10 +114,10 @@ function Gift.Build(w)
 		return skin(m)
 	end
 	for i = 1, 4 do
-		S.walls[i] = tied("GiftWall", "GiftBandWall")
+		S.walls[i] = tied("GiftWall", "GiftBandWall", 1 + 0.0045 * i)
 	end
 	-- the lid is a hair wider than the walls it closes over: in one plane their faces flicker
-	S.floor, S.lid, S.bow = skin(w.Prop("GiftFloor", CF())), tied("GiftLid", "GiftBandLid", 1.006), skin(w.Prop("GiftBow", CF()))
+	S.floor, S.lid, S.bow = skin(w.Prop("GiftFloor", CF(), 0.9885)), tied("GiftLid", "GiftBandLid", 1.0235), skin(w.Prop("GiftBow", CF()))
 	S.star = Sets.Parts(S.floor, "GlowStar") -- in the seal under it
 	for i = 1, 4 do
 		local m = skin(w.Prop("GiftChute", CF()))
@@ -457,9 +458,6 @@ local function haul(w, film)
 				if math.abs(film.Real + left - g.peak) > 0.3 then
 					w.Sfx("RiserReverse", { Land = left, Volume = 0.6 })
 				end
-				if q.Value >= 0.999 then -- it gives sooner than the music was told
-					w.Sfx("CueGift", { Land = left })
-				end
 			else -- a skip, or a frame so long that it slept through it
 				q:Stop()
 			end
@@ -575,9 +573,10 @@ local function veil(st, p, dark)
 end
 
 -- The card of a pet, right of the pile over the other rewards: it flies in from the right, the one before it leaves over the upper
--- edge, and its odds count up (still = at once)
+-- edge, and its odds count up (still = at once). The last one's are the count of every reveal (LuckMath.CountSeconds by the clock on the wall), and no tap
+-- cuts them short (w.Counting, Cine/Sets; owner, 2027-01-01: "the final rng number reveal isnt skippable")
 local AT, HIGH, WIDE = Vector2.new(0.785, 0.25), 0.28, 0.37 -- its middle, its height and the most of the picture's width it takes
-local EACH, COUNT = 1.05, 1.1 -- seconds from one card to the next, and the last one's count
+local EACH, READ = 1.05, 1.1 -- seconds from one card to the next, and to read one without a number
 local function leave(w, by)
 	local c = w.card
 	w.card = nil
@@ -586,7 +585,7 @@ local function leave(w, by)
 		task.delay(0.27, c.Destroy)
 	end
 end
-local function card(w, pet, seconds, still)
+local function card(w, pet, last, still)
 	local gui = Players.LocalPlayer.PlayerGui:FindFirstChild("CineUI")
 	if not gui then
 		return
@@ -607,13 +606,23 @@ local function card(w, pet, seconds, still)
 		c.Odds.Show(c.OneIn)
 	elseif c.Odds then
 		local heard = 0
-		c.Odds.Count(c.OneIn, seconds / FilmSpeed.Rate(), function(i, all)
+		if last then
+			w.Counting = true
+			w.St.ui.TapSkips(false)
+		end
+		c.Odds.Count(c.OneIn, if last then LuckMath.CountSeconds(c.OneIn) else 0.7 / FilmSpeed.Rate(), function(i, all, _, wait)
+			if last and i >= all then
+				w.Counting = false
+				w.St.ui.TapSkips(true)
+			end
 			if w.card ~= c then
 				return
 			elseif i >= all then
 				w.Sfx("HitBoom", { Volume = 0.3 })
 				w.Shake(0.5, 0.25)
-			elseif os.clock() - heard > 0.05 then
+			elseif last and wait > 0.4 and i > 2 then
+				w.Sfx("Heartbeat", { Volume = 0.5 })
+			elseif os.clock() - heard > 0.07 then
 				heard = os.clock()
 				w.Sfx("TimingTick", { Volume = 0.16 + 0.14 * i / all, Pitch = 0.95 + 0.75 * i / all })
 			end
@@ -622,7 +631,7 @@ local function card(w, pet, seconds, still)
 end
 
 -- The word of the film, from second `at` on. all = every pet of the box, the rarest last: one after the other loses its light and gets
--- its card; a skip shows the last one's. Returns the second by which it is read
+-- its card; a skip goes to the last one's (w.Count). Returns the second by which it is read
 local function who(w, cue, at, all)
 	local st, best = w.St, all[#all]
 	if not best then
@@ -652,10 +661,16 @@ local function who(w, cue, at, all)
 				w.Sfx("RevealPop", { Volume = 0.6 })
 				w.Shake(0.4, 0.2)
 			end
-			card(w, pet, if last then COUNT else 0.7, still)
+			card(w, pet, last, still)
 		end })
 	end
-	return at + EACH * (#all - 1) + COUNT + 0.35
+	local count = READ
+	local def = PetsConfig.ById[best.SpeciesId]
+	if def and not def.Exclusive then
+		w.Count = at + EACH * (#all - 1)
+		count = LuckMath.CountSeconds(LuckMath.ShownOneIn(1, best)) * FilmSpeed.Rate()
+	end
+	return at + EACH * (#all - 1) + count + 0.35
 end
 
 local function boom(size)
@@ -774,8 +789,8 @@ function Gift.Film(w)
 		local out = b.half * math.cos(p.turn) + 0.5 * p.deep * math.abs(math.sin(p.turn))
 		if p == star then
 			p.to, H, D = END - V(0, b.low, 0), math.max(H, b.tall - b.low), 0.4 * p.deep
-			w.mark = END + V(-out - 2.2, 0, -0.6)
-			left, right = out + 4.6, out
+			w.mark = END + V(-out - 2.7, 0, -0.6)
+			left, right = out + 5.1, out
 		elseif i == #w.pets - 1 then
 			p.to = END + V(right + out + 0.4, -b.low, 1)
 			right += 2 * out + 0.4
@@ -809,7 +824,6 @@ function Gift.Film(w)
 	end
 
 	sound(0, "BedSky")
-	cue(0, { Sfx = "CueGift", Real = true, Opts = { Land = (K.pull + K.burst - w.hold) * w.pace + PULL * FilmSpeed.Rate() } }) -- as if nobody pressed; it is aimed again when the ribbon gives
 	for _, c in DECKS do -- through the hole of each ring: the mist in it is torn away to all sides
 		cue(K.chute - (c[1] - 150) / 330, { Sfx = "CloudHit", Shake = { 0.7, 0.3 }, Do = function()
 			local at = w.Space * (SPOT + V(0, c[1], 0))

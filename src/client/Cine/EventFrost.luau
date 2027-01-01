@@ -157,7 +157,6 @@ local function begin(c, k, w)
 	b.Rim = k.light(RGB(176, 208, 255))
 	k.go(0.05, function() FlightFilm.Light(COLD, 1.2) end)
 	k.go(c.K, function() FlightFilm.Light(SNOWY, 0.3) end)
-	k.sound(0.02, "CueWonder", { Land = c.K, FadeIn = 0.4 })
 	-- what Boreas does in the film's own time
 	function b.act(t, name)
 		k.go(t, function() b.Boreas.Act(name) end)
@@ -470,10 +469,10 @@ function EventFrost.Sled(c, k, w)
 		local v = SLIP + (2 * math.pi - SLIP) * (i - 0.5) / STEPS
 		local f, r = ring(v)
 		local long = (2 * math.pi - SLIP) / STEPS * round
-		local mid = CFrame.lookAlong(at(f, r, 0.03 + 0.0015 * (i % 4)), ahead(v))
+		local mid = CFrame.lookAlong(at(f, r, 0.03 + 0.012 * (i % 2)), ahead(v)) -- (0.012: each lies over the next one's end, not in one plane with it)
 		local first = i == 1
 		table.insert(track1, { V = v, P = k.part(V(if first then 1.5 else 2.1, 0.05, long * 1.12), RGB(118, 144, 200), mid, 1) })
-		table.insert(track1, { V = v, P = k.part(V(if first then 0.7 else 1.1, 0.05, long * 1.12), RGB(92, 120, 186), mid * CF(0, 0.02 * h, 0), 1) })
+		table.insert(track1, { V = v, P = k.part(V(if first then 0.7 else 1.1, 0.05, long * 1.1), RGB(92, 120, 186), mid * CF(0, 0.03 * h, 0), 1) })
 		for _, s in { 1, -1 } do
 			heaped(v, mid * CF((if first then 0.95 else 1.22) * s * h, 0.08 * h, 0), long * 1.25)
 			if i % 3 == (s + 1) / 2 then

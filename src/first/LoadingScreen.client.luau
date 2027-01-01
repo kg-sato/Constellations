@@ -1,11 +1,12 @@
 --!strict
 -- LoadingScreen (Day 17, owner: "Add a loading screen"): a LocalScript in ReplicatedFirst, so it is up before anything
--- else replicates. It replaces Roblox's default screen and waits until the game is ready: the place loaded, the
--- character, the save (DataLoaded), the client controllers (ClientBootstrap's ClientModules attribute) and the hub's
--- assets (ContentProvider: the HubIsland model and the UI icons). Then it sets the LocalPlayer attribute LoadingReady
+-- else replicates. It replaces Roblox's default screen. Its bar is real (owner, 2027-01-01: "Make sure that the loading screen actually uses
+-- that time to load things too ... after the loading screen the whole map was dark and there was no audio"): each of PARTS below is a share of it,
+-- and it opens when all of them are there: the save and the scripts, the map round him, the pictures, the hub's light as it will be, the first
+-- music and the common sounds, his own pets. Then it sets the LocalPlayer attribute LoadingReady
 -- (FlightClient asks for a new player's intro flight on it), holds behind the block clouds of UI/CloudCover until that
 -- flight is in the air (IntroPending / ActiveState), and they tear open onto the game. Never blocks: SKIP shows after
--- SKIP_AFTER seconds and every wait gives up at HARD_TIMEOUT.
+-- SKIP_AFTER seconds, every part has a longest wait of its own and LONGEST ends them all.
 -- The look (owner, 2026-12-23: "rework the loading screen and add some tips on the bottom", "I really liked that look of the
 -- clouds, for other parts pf the game"): the world of the cloud cover with a golden sun behind it (tools/art/loading_scene.py),
 -- two seas of block cloud drifting by and big heaps rolling past along the screen's edges; the sculpted name with its wings
@@ -26,12 +27,13 @@ local Players = game:GetService("Players")
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ContentProvider = game:GetService("ContentProvider")
+local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
-local HARD_TIMEOUT = 30 -- s: the loading waits give up by then, whatever is still missing
+local LONGEST = 45 -- s: it opens by then, whatever is still missing (FlightServer's INTRO_WAIT and OpeningFilm's LATE are longer)
 local SKIP_AFTER = 8 -- s before SKIP shows
-local PRELOAD_MAX = 10 -- s the asset preload may hold the screen
+local STILL = 1 -- s the hub's light has to stand still: the engine lights the land by the sky, and a new sky over half a second late
 local INTRO_HOLD = 8 -- s to wait behind the clouds for a new player's intro flight to take off
 local SHUT = 0.55 -- s the clouds take to shut (CloudCover's own time)
 local TIP_TIME, TIP_SLIDE = 5, 0.35 -- s a tip stands, and s it slides in or out
@@ -60,7 +62,7 @@ end
 local GOLD, BLUE, GREEN = { Color3.fromRGB(255, 200, 62), Color3.fromRGB(236, 112, 24) }, { Color3.fromRGB(72, 190, 255), Color3.fromRGB(34, 84, 226) }, { Color3.fromRGB(104, 222, 92), Color3.fromRGB(12, 142, 96) }
 local PINK, VIOLET = { Color3.fromRGB(255, 138, 190), Color3.fromRGB(206, 44, 140) }, { Color3.fromRGB(176, 124, 255), Color3.fromRGB(88, 44, 206) }
 local TIPS: { { any } } = {
-	{ 0, BLUE, "coin", "Golden rings pay you", "on every flight!" }, { 0, BLUE, "coin", "Rings in a row pay", "more money and luck!" },
+	{ 0, BLUE, "star", "Golden rings bring you", "luck on every flight!" }, { 0, BLUE, "star", "Rings in a row bring", "even more luck!" },
 	{ 1, VIOLET, "feather", "Better wings fly", "faster and farther!" }, { 2, BLUE, "feather", "Your stamina bar shows", "how far you can fly!" },
 	{ 3, VIOLET, "star", "Press Launch on green", "for a perfect start!" }, { 4, VIOLET, "paw", "The farther you fly,", "the rarer the pets!" },
 	{ 4, BLUE, "paw", "Every landing lets you", "save a new pet!" }, { 6, PINK, "paw", "Bigger pets earn", "more money!" },
@@ -899,74 +901,180 @@ local render = RunService.RenderStepped:Connect(function(dt: number)
 	end
 end)
 
--- waits for cond (polled at 10 Hz) up to limit seconds, never past HARD_TIMEOUT, and not at all once SKIP was pressed
-local function waitUntil(cond: () -> boolean, limit: number): boolean
-	local stop = math.min(os.clock() + limit, t0 + HARD_TIMEOUT)
-	while not cond() and not skipped and os.clock() < stop do
-		task.wait(0.1)
-	end
-	return cond()
+-- what it waits for: each part has its share of the bar, a longest wait (s from the start) and says how much of it is there (0 to 1)
+local PARTS: { { Name: string, Share: number, Most: number, Done: () -> number } } = {}
+local function part(name: string, share: number, most: number, done: () -> number)
+	table.insert(PARTS, { Name = name, Share = share, Most = most, Done = done })
 end
-
-waitUntil(function(): boolean
-	return game:IsLoaded()
-end, HARD_TIMEOUT)
-task.spawn(function()
-	safely("letters", function()
-		theme = (require :: any)(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme"))
+local function is(yes: any): number
+	return if yes then 1 else 0
+end
+-- fetches what the list's instances show; the answer says how far it is
+local function fetch(list: { any }): () -> number
+	local n, done = 0, #list == 0
+	task.spawn(function()
+		pcall(function()
+			ContentProvider:PreloadAsync(list, function()
+				n += 1
+			end)
+		end)
+		done = true
 	end)
-end)
-target = 0.3
-waitUntil(function(): boolean
-	local c = player.Character
-	return c ~= nil and c:FindFirstChild("HumanoidRootPart") ~= nil
-end, HARD_TIMEOUT)
-target = 0.45
-waitUntil(function(): boolean
-	return player:GetAttribute("DataLoaded") == true
-end, HARD_TIMEOUT)
-target = 0.6
-waitUntil(function(): boolean
-	return player:GetAttribute("ClientModules") ~= nil -- ClientBootstrap: every controller has run Init
-end, HARD_TIMEOUT)
-target = 0.7
-
--- the hub's assets: the HubIsland model (what has streamed in) and the pictures of the first screen, by the first word of
--- their name. The windows, cards and films fetch their own paintings: with them it was 57 MB for every player (2026-12-22)
-local FIRST: { [string]: boolean } = { cover = true, icon = true, letter = true, ui = true, vfx = true, gloss = true, stud = true, stripes = true }
-local list: { any } = {}
-local hub = workspace:FindFirstChild("HubIsland")
-if hub then
-	table.insert(list, hub)
+	return function(): number
+		return if done then 1 else 0.95 * math.min(1, n / #list)
+	end
 end
-local shared = ReplicatedStorage:FindFirstChild("Shared")
-local uiFolder = shared and shared:FindFirstChild("UI")
-local idsModule = uiFolder and uiFolder:FindFirstChild("UIAssetIds")
-if idsModule and idsModule:IsA("ModuleScript") then
-	local ok, ids = pcall(require :: any, idsModule)
-	if ok and type(ids) == "table" then
-		for name, v in ids do
+local function plot(): Instance? -- his own pen
+	local i, plots = player:GetAttribute("AssignedPlotIndex"), workspace:FindFirstChild("Plots")
+	return if i and plots then plots:FindFirstChild("Plot_" .. tostring(i)) else nil
+end
+local function scripts(): boolean
+	return player:GetAttribute("ClientModules") ~= nil -- ClientBootstrap: every controller has run Init
+end
+
+part("place", 0.1, LONGEST, function(): number
+	return is(game:IsLoaded())
+end)
+part("save", 0.08, LONGEST, function(): number
+	return is(player:GetAttribute("DataLoaded") == true)
+end)
+part("scripts", 0.12, LONGEST, function(): number
+	return is(scripts())
+end)
+
+-- the land round him, and every mesh and picture on the hub and his pen once
+local streamed, landed: (() -> number)? = false, nil
+part("map", 0.2, LONGEST, function(): number
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	local own = plot()
+	if landed or not (root and own and game:IsLoaded()) then
+		return if landed then landed() * 0.7 + 0.3 * is(streamed) else 0
+	end
+	task.spawn(function()
+		pcall(function()
+			player:RequestStreamAroundAsync((root :: BasePart).Position, 15)
+		end)
+		streamed = true
+	end)
+	local list: { any }, seen: { [string]: boolean } = {}, {}
+	for _, from in { workspace:FindFirstChild("HubIsland") or own, own } do
+		for _, d in (from :: Instance):GetDescendants() do
+			local id = if d:IsA("MeshPart") then d.MeshId .. d.TextureID elseif d:IsA("Decal") then d.Texture else ""
+			if id ~= "" and not seen[id] then
+				seen[id] = true
+				table.insert(list, d)
+			end
+		end
+	end
+	landed = fetch(list)
+	return 0
+end)
+
+-- the pictures of the first screen, by the first word of their name. The windows, cards and films fetch their own paintings: with
+-- them it was 57 MB for every player (2026-12-22)
+local FIRST: { [string]: boolean } = { cover = true, icon = true, letter = true, ui = true, vfx = true, gloss = true, stud = true, stripes = true }
+local pictures: (() -> number)? = nil
+part("pictures", 0.2, 30, function(): number
+	if pictures or not game:IsLoaded() then
+		return if pictures then pictures() else 0
+	end
+	local list: { any } = {}
+	safely("pictures", function()
+		for name, v in (require :: any)((ReplicatedStorage :: any).Shared.UI.UIAssetIds) do
 			if type(v) == "string" and FIRST[string.match(name, "^%a+") or ""] and string.find(v, "rbxassetid://", 1, true) then
 				local im = Instance.new("ImageLabel") -- asked with a label: an id alone answers Failure
 				im.Image = v
 				table.insert(list, im)
 			end
 		end
-	end
-end
-local total, loaded, preloaded = math.max(1, #list), 0, false
-task.spawn(function()
-	pcall(function()
-		ContentProvider:PreloadAsync(list, function()
-			loaded += 1
-		end)
 	end)
-	preloaded = true
+	pictures = fetch(list)
+	return 0
 end)
-waitUntil(function(): boolean
-	target = 0.7 + 0.28 * math.min(1, loaded / total) -- the model counts each of its assets, so this only ever caps at 1
-	return preloaded
-end, PRELOAD_MAX)
+
+-- The light: the sky's six faces are in, and sky, clock, light and colours have stood still for STILL. Until 2027-01-01 nobody waited for it:
+-- a newcomer's first film tries on the night skies of its places behind this screen (Cine/OpeningFilm.Prepare, attribute SkiesReady), and on a
+-- slow machine the clouds opened while the hub still lay in the light of one of them: "the whole map was dark"
+local look, wanted, since = "", "", os.clock()
+part("light", 0.12, LONGEST, function(): number
+	local sky = Lighting:FindFirstChildOfClass("Sky") :: any
+	if not (sky and scripts() and player:GetAttribute("DataLoaded") == true) then
+		return 0
+	end
+	local now, inside, ask = "", 0, false
+	for _, face in { "SkyboxBk", "SkyboxDn", "SkyboxFt", "SkyboxLf", "SkyboxRt", "SkyboxUp" } do
+		local how = ContentProvider:GetAssetFetchStatus(sky[face])
+		inside += is(how == Enum.AssetFetchStatus.Success or how == Enum.AssetFetchStatus.Failure and os.clock() - t0 > 20) -- (one that never comes is not worth all 45 s)
+		ask = ask or how == Enum.AssetFetchStatus.None
+		now ..= sky[face]
+	end
+	if ask and now ~= wanted then -- the engine let go of them while another sky was up
+		wanted = now
+		fetch({ sky })
+	end
+	local tint = Lighting:FindFirstChild("EventTint") :: any
+	now ..= string.format(" %.2f %.2f %.2f %s %.2f", Lighting.ClockTime, Lighting.Brightness, Lighting.ExposureCompensation, tostring(Lighting.OutdoorAmbient), if tint then tint.Brightness else 0)
+	if now ~= look or inside < 6 or player:GetAttribute("IntroPending") == true and player:GetAttribute("SkiesReady") ~= true then
+		look, since = now, os.clock()
+	end
+	return 0.7 * inside / 6 + 0.3 * math.min(1, (os.clock() - since) / STILL)
+end)
+
+part("sound", 0.1, 35, function(): number -- AudioController says so: the hub's tune and the common sounds are here
+	return is(player:GetAttribute("AudioReady") == true)
+end)
+
+local dressed: (() -> number)? = nil
+part("pets", 0.08, 25, function(): number -- PetVisualController has built each pet of his pen (ShownTop), and its skin is here
+	local own, vis = plot(), workspace:FindFirstChild("PetVisuals")
+	if dressed or not (own and vis and scripts()) then
+		return if dressed then dressed() else 0
+	end
+	local want, shown = 0, 0
+	for _, ped in (own :: Instance):GetChildren() do
+		if (ped:GetAttribute("PetSpecies") or "") ~= "" then
+			want += 1
+			shown += is(ped:GetAttribute("ShownTop") ~= nil)
+		end
+	end
+	if shown < want then
+		return 0.6 * shown / want
+	end
+	dressed = fetch({ vis })
+	return 0.6
+end)
+
+task.spawn(function()
+	safely("letters", function()
+		theme = (require :: any)(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme"))
+	end)
+end)
+local came = ""
+while not skipped and os.clock() - t0 < LONGEST do
+	local sum, all = 0, true
+	for _, p in PARTS do
+		local ok, k = pcall(p.Done)
+		if not ok then
+			warn("[LoadingScreen] " .. p.Name .. " failed: " .. tostring(k))
+			p.Done = function(): number
+				return 1
+			end
+		end
+		k = if not ok then 1 else cl(k)
+		sum += p.Share * k
+		if k < 0.999 and os.clock() - t0 < p.Most then
+			all = false
+		elseif STUDIO and not string.find(came, p.Name, 1, true) then -- when each came, for tools/loading_ready.py
+			came ..= string.format("%s %.1f%s  ", p.Name, os.clock() - t0, if k < 0.999 then "!" else "")
+			player:SetAttribute("QALoadParts", came)
+		end
+	end
+	target = math.max(target, 0.99 * sum)
+	if all then
+		break
+	end
+	task.wait(0.1)
+end
 
 target = 1
 local from = os.clock()
@@ -984,10 +1092,9 @@ local newcomer = player:GetAttribute("IntroPending") == true -- before LoadingRe
 player:SetAttribute("LoadingReady", true)
 -- the way out: the bar reaches 100% and sinks with the tip, and the clouds rush in from the sides and shut over the screen (owner,
 -- 2026-12-23: "I really liked that look of the clouds"). After SKIP they shut at once
-if not skipped then
-	waitUntil(function(): boolean
-		return shown >= 1
-	end, 3)
+from = os.clock()
+while shown < 1 and not skipped and os.clock() - from < 3 do
+	task.wait()
 end
 local clouds: any = nil
 if player:GetAttribute("ClientModules") ~= nil then -- it is loaded, so the require cannot wait
@@ -1026,6 +1133,7 @@ end
 if player:GetAttribute("ActiveState") ~= "Hub" then
 	task.wait(0.25) -- the first flight frames move the character and the camera into the sky under the cover
 end
+player:SetAttribute("CloudsOpen", true) -- AudioController: the music begins
 if clouds then
 	clouds.Open()
 else -- the sheet of sky has held until now

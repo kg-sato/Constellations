@@ -233,7 +233,7 @@ function HorizonFilm.Play(o)
 			FlightFilm.Emit("Horizon", base() * ACROSS, nil, share)
 		end
 	end
-	sfx(0.01, land.Sfx, { Volume = 0.5 }) -- (it rings through the whole three seconds)
+	sfx(0.01, land.Sfx, { Volume = 0.7, Big = true })
 	act(0.03, spray(1))
 	sfx(FRONT, "SparkleRise", { Volume = 0.5 })
 	act(0.01, function()

@@ -1,7 +1,8 @@
 """Records what every sound of the running game really does, frame by frame, and lists the faults a player would hear.
     python tools/studio_lock.py sound -- python tools/sound_trace.py run <part ...> [tag=now] [clip]     plays a session in Play and
-                       records it; parts: join (a new save: the opening film, the first flight, the fall, the pick, the reveal, home) or any of
-                       hub flight films fast frost (one Play on a save past the first flight; frost: Boreas comes, a flight, he goes), or any of
+                       records it; parts: join (a new save: the opening film, the first flight, the fall, the pick, the reveal, home), joinskip (the same, all of it skipped) or any of
+                       hub flight one films fast frost (one Play on a save past the first flight; one: a single flight; skips: one with every film
+                       skipped; skipfilms: films in the hub, skipped; frost: Boreas comes, a flight, he goes), or any of
                        wing egg ship gifts (one Play on a save of section 12: the Sandglass film, three Winter Eggs, the airship goes and comes home
                        and its banner, Daily and a chest). clip also records the real output, to compare.
                        AudioController and AudioConfig go from the disk into the place first
@@ -243,7 +244,7 @@ def collect(run, name):
     print(f"trace {name}: {len(raw['F']) // FRAME.itemsize} frames, {len(raw['R']) // ROW.itemsize} rows;", (text.get("L", ["?"])[-1].strip().splitlines() or ["?"])[-1], flush=True)
 
 
-SAVE = {"WingPower": 4200, "WingTier": 2, "EquippedWingTier": 2, "Stardust": 2e9, "TotalFlights": 12, "TutorialDone": True, "IntroDone": True, "LikedGame": True, "FtueStep": 6, "BestZone": 2, "PetUidCounter": 20,
+SAVE = {"WingPower": 4200, "WingTier": 2, "EquippedWingTier": 2, "Stardust": 2e9, "TotalFlights": 12, "Landings": 12, "TutorialDone": True, "IntroDone": True, "LikedGame": True, "FtueStep": 6, "BestZone": 2, "PetUidCounter": 20,
         "UnlockedIndexIds": {k: True for k in ("SkyChick", "CloverLadybug", "WindBunny", "CloudPuppy", "GoldenRobin", "BalloonPiglet", "ZephyrDragonfly")},
         "OwnedPets": {f"p{i}": {"SpeciesId": "SkyChick", "Rarity": "Common", "SizeTier": "Normal", "SizeMult": 1, "MutMod": "None", "Level": 1, "AcquiredUnix": 1765000000, "Locked": False} for i in range(1, 7)}}
 
@@ -326,7 +327,7 @@ class Drive:
         self.until("string.find(' ' .. tostring(p:GetAttribute('QARevealMarks')), ' pick=', 1, true)", 70)
         time.sleep(1.2)
         self.mark("the pick")
-        self.cli(f"p:SetAttribute('QARescueTap', '') p:SetAttribute('QARescueTap', '{slot}') return 1")
+        self.cli(f"p:SetAttribute('QARescueTap', '') p:SetAttribute('QARescueTap', 'double:{slot}') return 1")
         self.until("p:GetAttribute('ActiveState') == 'Hub' and " + self.CALM, 90)
 
     # ---- the parts
@@ -383,9 +384,63 @@ class Drive:
         self.mark(name + ": home")
         time.sleep(7)
 
+    def one(self):
+        self.fly("6:200000", "1:Perfect", "CosmicLion", "one flight")
+
     def flight(self):
         self.fly("6:200000", "1:Perfect", "CosmicLion", "perfect launch")
         self.fly("2:9000", "2:Miss", "SkyChick", "missed launch")
+
+    def tapping(self, what, seconds):
+        """taps the screen, as a player who wants to get on, until the Luau condition holds"""
+        t0 = time.time()
+        while time.time() - t0 < seconds:
+            self.click()
+            if self.cli(f"task.wait(0.5) return if {what} then 'YES' else 'NO'").endswith("YES"):
+                return
+        print("   never:", what, flush=True)
+
+    def skips(self):
+        """a flight of which every film is skipped as soon as it can be"""
+        self.mark("all skipped: takeoff")
+        self.s.run("local ss = game:GetService('ServerStorage') ss:SetAttribute('TestRoll', 'CosmicLion,CosmicLion,CosmicLion') return 1", "Server")
+        print("  ", self.s.run((TOOLS / "gates" / "m1_start.luau").read_text(encoding="utf-8"), "Server")[-60:])
+        self.tapping("p:GetAttribute('ActiveState') == 'Flying' and p:GetAttribute('FilmName') == nil", 30)
+        self.mark("all skipped: flight")
+        self.until("p:GetAttribute('ActiveState') ~= 'Flying'", 60)
+        self.mark("all skipped: the fall")
+        self.tapping("string.find(' ' .. tostring(p:GetAttribute('QARevealMarks')), ' pick=', 1, true)", 30)
+        self.mark("all skipped: the pick and the reveal")
+        time.sleep(1.5)
+        self.cli("p:SetAttribute('QARescueTap', '') p:SetAttribute('QARescueTap', '2') return 1")
+        self.tapping("p:GetAttribute('ActiveState') == 'Hub' and " + self.CALM, 60)
+        self.mark("all skipped: home")
+        time.sleep(5)
+
+    def skipfilms(self):
+        """films in the hub, skipped in the middle: a pair of wings, a gift with a rare pet, an egg with a boss, a finished page"""
+        self.plaza()
+        cases = self.cases()
+        for name in ("wings12", "unbox", "boss_AuroraWyrm", "index5"):
+            self.film("", f"film {name}, skipped", cases[name])
+            time.sleep(5)
+            self.tapping(self.CALM, 30)
+            time.sleep(3)
+
+    def joinskip(self):
+        """a new player who skips the opening film and whatever else he can"""
+        self.mark("new player, all skipped: opening")
+        self.tapping("p:GetAttribute('ActiveState') == 'Flying' and p:GetAttribute('FilmName') == nil", 50)
+        self.mark("new player, all skipped: flight")
+        self.until("p:GetAttribute('ActiveState') ~= 'Flying'", 60)
+        self.mark("new player, all skipped: the fall")
+        self.tapping("string.find(' ' .. tostring(p:GetAttribute('QARevealMarks')), ' pick=', 1, true)", 30)
+        time.sleep(1.5)
+        self.mark("new player, all skipped: the pick and the reveal")
+        self.cli("p:SetAttribute('QARescueTap', '') p:SetAttribute('QARescueTap', '1') return 1")
+        self.tapping("p:GetAttribute('ActiveState') == 'Hub' and " + self.CALM, 60)
+        self.mark("new player, all skipped: home")
+        time.sleep(5)
 
     def films(self):
         self.plaza()
@@ -533,7 +588,7 @@ def play(parts, tag, clip):
     import studio
     import studio_win
     studio.keep = patient(studio.keep)
-    d, new = Drive(), "join" in parts
+    d, new = Drive(), bool({"join", "joinskip"} & set(parts))
     if studio.playing():
         raise SystemExit("Studio is in Play: someone is playtesting")
     subprocess.run([sys.executable, str(TOOLS / "ship.py"), "AudioController", "AudioConfig", "--no-smoke"])  # what is on disk is what gets measured
@@ -669,8 +724,8 @@ class Trace:
                 q.last = y == len(r) and f[-1] >= len(n) - 2  # the recording stopped, not the sound
                 q.key, q.row, q.part = self.parts.get(q.name, (q.name, {}, {}))
                 q.group = ([g for at, g in info.get("later", []) if at < q.start + 0.005] or [q.group])[-1]
-                q.music = q.group in ("Music", "Cue")
-                q.direct = q.group in getattr(fm, "DIRECT", ("Music", "Cue"))  # round the limiter (before 2026-12-22 only the music)
+                q.music = q.group == "Music"
+                q.direct = q.group in fm.DIRECT  # round the limiter
                 out.append(q)
         return sorted(out, key=lambda q: q.start)
 
@@ -791,13 +846,14 @@ FAULTS = {
     "clips": "the mix goes over full scale",
     "buried": "a hit, a voice or a reward, with all that starts with it, is never less than 3 dB under the rest by the time it is loudest",
     "seam": "a loop dips by 9 dB or more where it starts over",
-    "left over": "a film's loop, bed or cue goes on for over 3 s after the film",
+    "left over": "a film's loop or bed goes on for over 3 s after the film",
+    "after a skip": "an effect of the skipped part is heard over 0.35 s after the skip, or over three effects begin within half a second of it",
     "gone far": "a 3D sound is lost because the camera went away",
     "music gap": "no music for over 50 ms",
     "music dips": "the music is 5 dB or more under its own level for over 0.6 s",
-    "music jumps": "a track goes on from another place than where it stopped",
-    "music restarts": "a track that was in progress begins again",
-    "two tracks": "two pieces of music at once for longer than a crossfade (3.2 s)",
+    "music jumps": "a tune goes on from another place than where it was left",
+    "music restarts": "a tune that was in progress begins again (the reveals' always begins anew)",
+    "two tracks": "two pieces of music at once for longer than a crossfade (1.8 s)",
 }
 IMPORTANT = re.compile(r"^(Hit|Timing|Purchase|CoinGain|UIError|Reveal|Pet|Monster|Fanfare|EventStart|Landing|Launch|Whack|Notify|Ring|Pickup|CloudHit|GateShatter)")
 
@@ -878,6 +934,8 @@ def find(tr):
         for k, dd in [(key, d)] + ([(d["Pair"], tr.keys[d["Pair"]])] if d.get("Pair") else []):
             for i, part in enumerate(fm.parts(dd)):
                 name = k + (f"#{i + 1}" if i else "")
+                if dd.get("Long") and dd.get("Hit", 0) + dd["Long"] - part.get("Wait", 0) < 0.15:
+                    continue  # its kind's time is over before this layer would come
                 if dd.get("Looped") and any(q.name == name and q.start < t - 0.02 and q.end > t for q in sounding):
                     continue
                 begins = expected(call if k == key else (t, k, {}), dd, part, i == 0, 1.0) + part.get("Wait", 0) - part.get("From", 0) / part.get("Pitch", 1)
@@ -969,8 +1027,18 @@ def find(tr):
         if n == 0 and not any(0 <= s - t < 3 and m for s, m in tr.shots):
             for q in sounding:
                 kept = any(k == q.key and o.get("Keep") and at < t + 3 for at, k, o in tr.calls)  # asked to go on after the film
-                if (q.row.get("Film") or q.group in ("Bed", "Cue")) and q.start < t and q.end > t + 3 and not kept:
+                if (q.row.get("Film") or q.group == "Bed") and q.start < t and q.end > t + 3 and not kept:
                     add("left over", t, f"{q.name} for {q.end - t:.1f} s after the film", q.end - t)
+
+    # what stays after a skip
+    for t, k, _ in tr.calls:
+        if k == "FilmEnd":
+            for q in sounding:
+                if not q.music and q.group not in ("UI", "Ambience") and not q.info["loop"] and q.start < t - 0.02 and q.end > t + 0.35:
+                    add("after a skip", t, f"{q.name} goes on for {q.end - t:.2f} s", q.end - t)
+            new = {q.key for q in sounding if not q.music and q.group != "UI" and not q.info["loop"] and t <= q.start < t + 0.5} - {d.get("Pair") for d in tr.keys.values()}
+            if len(new) > 3:
+                add("after a skip", t, f"{len(new)} effects begin: " + ", ".join(sorted(new)), len(new))
 
     music(tr, add)
     return sorted(out, key=lambda f: f[1])
@@ -999,10 +1067,7 @@ def music(tr, add):
         add("music gap", (a + first) * hop, f"for {(b - a) * hop:.2f} s", b - a)
     for a, b in stretches((power[first:] >= 1e-3) & (power[first:] < 10 ** -0.5), 60):
         add("music dips", (a + first) * hop, f"set {-10 * np.log10(power[a + first:b + first].min()):.0f} dB under its level, {(b - a) * hop:.2f} s", -10 * np.log10(power[a + first:b + first].min()))
-    frost = [t for t, k, _ in tr.calls if k == "Boreas"]  # into his music and out of it takes 4 s
-    for a, b in stretches(heard > 1, 320):
-        if b - a < 430 and any(-0.5 < a * hop - t < 30 for t in frost):
-            continue
+    for a, b in stretches(heard > 1, 180):
         add("two tracks", a * hop, f"for {(b - a) * hop:.1f} s: " + ", ".join(sorted({q.name for q in runs if q.start < b * hop and q.end > a * hop})), (b - a) * hop)
     loud = sm.loudness(tr.music, SR, 1.0)  # what the ear gets, the recordings' own quiet places included
     mid = np.array([np.median(loud[max(0, i - 160):i + 160]) for i in range(len(loud))])
@@ -1014,13 +1079,22 @@ def music(tr, add):
         add("music dips", a * 0.05, f"heard {(mid - loud)[a:b].max():.0f} dB under the music round it, {(b - a) * 0.05:.1f} s: " + ", ".join(sorted({q.name for q in runs if q.start < b * 0.05 and q.end > a * 0.05})), (mid - loud)[a:b].max())
     last, own = {}, [t for t, m in tr.marks if m == "a track near its end"]  # there this tool moves the track itself
     for q in runs:
-        was = last.get(q.v)
-        if was is not None and q.group == "Music":
-            moved = q.pos[0] - was.place
-            done = (q.row.get("Till") or q.info["length"]) - was.pos[-1] < 2
-            if not done and abs(moved) > 0.3 and not any(0 <= q.start - t < 2 for t in own):
-                add("music restarts" if abs(q.pos[0] - q.row.get("From", 0)) < 0.5 else "music jumps", q.start, f"{q.name} from {was.pos[-1]:.1f} s to {q.pos[0]:.1f} s", abs(moved))
-        last[q.v] = q
+        was = last.get(q.key)
+        if was is not None and q.key not in ("MusicReveal", "MusicRise"):
+            moved = q.pos[0] - was.place  # (it is left where its fade begins: up to a crossing before it is silent)
+            round_ = was.place > q.row.get("Till", 1e9) - 0.5 and abs(q.pos[0] - q.row.get("From", 0)) < 0.5
+            if not round_ and not -1.6 < moved < 0.3 and not any(0 <= q.start - t < 3 for t in own):
+                add("music restarts" if abs(q.pos[0] - q.row.get("From", 0)) < 0.5 else "music jumps", q.start, f"{q.name} from {was.place:.1f} s to {q.pos[0]:.1f} s", abs(moved))
+        last[q.key] = q
+
+
+def tunes(tr):
+    """Every tune of the session as [second, name], a change counted where the new one comes in; a tune that starts over is no change"""
+    out = []
+    for q in sorted((q for q in tr.runs if q.music and q.end - q.start > 0.3), key=lambda q: q.start):
+        if not out or out[-1][1] != q.key:
+            out.append([q.start, q.key])
+    return out
 
 
 def report(names, every=False):
@@ -1031,6 +1105,7 @@ def report(names, every=False):
         bad += len(found)
         slow = tr.frames["dt"]
         print(f"\n{name}: {tr.t[-1]:.0f} s, {len(tr.runs)} sounds, {len(tr.calls)} calls, frames over 100 ms: {int((slow > 0.1).sum())}, limiter at most {tr.cut.max():.1f} dB, loudest {sm.loudness(tr.out, SR).max():.1f} LUFS")
+        print("  tunes: " + ", ".join(f"{t:.1f} s {k}" for t, k in tunes(tr)))
         for kind, what in FAULTS.items():
             rows = sorted((f for f in found if f[0] == kind), key=lambda f: -f[3])
             if rows:
@@ -1193,7 +1268,7 @@ def main(a):
         sys.exit(1 if report([x for x in a[1:] if x != "--all"], "--all" in a) else 0)
     if a[:1] == ["table"] and len(a) > 1:
         return tabled(a[1:])
-    parts = [x for x in a[1:] if x in ("join", "hub", "flight", "films", "fast", "frost", *LATER)]
+    parts = [x for x in a[1:] if x in ("join", "joinskip", "hub", "flight", "one", "skips", "skipfilms", "films", "fast", "frost", *LATER)]
     if a[:1] != ["run"] or not parts:
         raise SystemExit(__doc__)
     report([play(parts, next((x[4:] for x in a if x.startswith("tag=")), "now"), "clip" in a)])

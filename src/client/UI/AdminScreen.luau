@@ -11,6 +11,7 @@ local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local EventsConfig = require(Config:WaitForChild("EventsConfig"))
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig"))
+local ShopConfig = require(Config:WaitForChild("ShopConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 
 local AdminScreen = {}
@@ -28,7 +29,7 @@ local function saved(key)
 end
 local function level(key)
 	return function(profile)
-		return tostring((profile.Levels or {})[key] or 0) .. " of 8"
+		return tostring((profile.Levels or {})[key] or 0) .. " of " .. #ShopConfig.LadderByKey[key].Costs
 	end
 end
 local NUMBERS = {
@@ -36,12 +37,12 @@ local NUMBERS = {
 	{ Do = "WingPower", Text = "Wing Power", Face = GREEN, Now = function() return UITheme.fmtShort(lp:GetAttribute("WingPower")) end },
 	{ Do = "Snowflakes", Text = "Snowflakes", Face = GREEN, Now = saved("Snowflakes") },
 	{ Do = "SaveAll", Text = "Save All 3", Face = GREEN, Now = saved("SaveAllCredits") },
-	{ Do = "Luck", Text = "Extra Luck", Face = GREEN, Hint = "0 to 9", Now = function() return string.format("%.1f of %d", lp:GetAttribute("EffectiveLuck") or 1, EventsConfig.LuckCap) end },
+	{ Do = "Luck", Text = "Extra Luck", Face = GREEN, Hint = "how much more", Now = function() return string.format("x%.1f", lp:GetAttribute("EffectiveLuck") or 1) end },
 	{ Do = "Section", Text = "Best Section", Face = BLUE, Hint = "0 to 16", Now = function() return tostring(lp:GetAttribute("BestZone") or 0) .. " of 16" end },
 	{ Do = "Wings", Text = "Wings", Face = BLUE, Hint = "1 to 16", Now = function() return tostring(lp:GetAttribute("WingTier") or 1) .. " of 16" end },
 	{ Do = "Training", Text = "Training Level", Face = BLUE, Hint = "0 to 16", Now = function() return tostring(WorkshopConfig.Levels(lp:GetAttribute("Workshop")).Wings) .. " of 16" end },
 	{ Do = "Pen", Text = "Better Pen", Face = BLUE, Hint = "0 to 8", Now = level("Income") },
-	{ Do = "Tree", Text = "Sky Tree", Face = BLUE, Hint = "0 to 8", Now = level("Luck") },
+	{ Do = "Tree", Text = "Sky Tree", Face = BLUE, Hint = "0 to 16", Now = level("Luck") },
 }
 local TIMES = { K = 1e3, M = 1e6, B = 1e9, T = 1e12 }
 

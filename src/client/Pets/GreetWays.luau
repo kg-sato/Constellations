@@ -2,14 +2,14 @@
 -- GreetWays (2026-12-26, owner: "the post reveal cutscene like the one in the intro shouldnt be longer than 3 seconds to get back"): how he
 -- and the pets he saved leave the picture of the reveal. It goes on from the reveal's last picture without a cut: they come together,
 -- shoot up, the lens turns up after them, and the block clouds of WakeReveal close over it (its header has the whole time line). By turns:
---   1 The arms     a small one leaps into his arms, and up they go
---   2 The back     he jumps on the back of one that can carry him, and it leaps up with him
---   3 The lens     both jump off side by side, one on each side past the lens
---   4 The whirl    it races round him and up, and its wind takes him along
+--   1 The lens     both jump off side by side, one on each side past the lens
+--   2 The whirl    it races round him and up, and its wind takes him along
+-- and if the reveal left him in the air over it, they go up like that. An arm's length stays between them (owner, 2027-01-01: "the character clips into some of the
+-- pets after reveal": its leap into his arms and his ride on its back are gone).
 -- After a row (Pets/AllOfThem) the lens is his eyes:
 --   1 The flock    they shoot up one after the other, and he is off after them
 --   2 The rush     all of them come at him, over his head, and carry him off
--- If the reveal ended with him on its back, or with it in his arms, they stay so. What was seen least comes next, never the same twice
+-- What was seen least comes next, never the same twice
 -- running; the player's attribute QAFilmWay = n picks number n in Studio. Reduced Motion has none of it: the clouds fade in.
 --   New(o) -> { Step(dt), View() -> CFrame, fov, Name }     o: Pets/RevealFilm, handle.Leave. Positions are the reveal's set space.
 local Players = game:GetService("Players")
@@ -138,10 +138,8 @@ function GreetWays.New(o: any): any
 	local me0: CFrame = if D then D.Place() else CFrame.new(env.Marks.Avatar)
 	local tall: number = if D then D.Height else 5.4
 	local wide = math.max(size.X, size.Z)
-	local seat = (tonumber(o.Pet:GetAttribute("SeatY")) or 0) * (tonumber(o.Pet:GetAttribute("RevealScale")) or 1)
-	local rides, held = me0.Y - pet0.Y > 1, pet0.Y - me0.Y > 0.8 -- so the reveal left them
-	local n = if rides then 2 elseif held then 1 else choose("Two", { D ~= nil and wide <= 3.4 and size.Y <= 3.6, D ~= nil and seat >= 2 and size.Z >= 4 and seat <= 11, true, wide <= 7 })
-	L.Name = ({ "arms", "back", "lens", "whirl" })[n]
+	local n = if me0.Y - pet0.Y > 1 then 3 else choose("Two", { true, wide <= 7 })
+	L.Name = ({ "lens", "whirl", "above" })[n]
 	local far = ((me0.Position + pet0.Position) / 2 - eye).Magnitude
 	local function rise(t: number): number
 		return if t <= 0 then 0 else math.clamp(far, 10, 60) * 4.2 * t * t
@@ -160,35 +158,18 @@ function GreetWays.New(o: any): any
 	local me, pet = me0, pet0
 
 	local move: (number) -> ()
-	if n == 1 then
-		act(0, "openArms", 0.12)
-		act(0.22, "hugClose", 0.1)
-		act(OFF, "hugAir", 0.12)
-		local chest = CFrame.new(0, 0.5 * tall - 0.45 * size.Y, -0.55 - 0.5 * size.Z) * CFrame.Angles(0, math.pi, 0)
-		local arc = 0.6 + 0.25 * (pet0.Position - me0.Position).Magnitude
+	if n == 3 then
+		act(0, "reachUp", 0.16)
 		move = function(t)
-			local u = ramp(0.04, TOGETHER, t)
-			me = (if held then me0 else me0.Rotation:Lerp(faced, ramp(0, 0.2, t)) + me0.Position) + V(0, rise(t - OFF), 0)
-			pet = if held then me * me0:ToObjectSpace(pet0) else pet0:Lerp(me * chest, u) + V(0, arc * 4 * u * (1 - u), 0)
+			local up = V(0, rise(t - OFF), 0)
+			pet = pet0 + up - V(0, 0.08 * size.Y * ramp(0.2, OFF - 0.02, t) * (1 - ramp(OFF, OFF + 0.08, t)), 0)
+			me = me0 + up
 		end
-	elseif n == 2 then
-		act(0, if rides then "ride" else "leap", 0.12)
-		act(0.2, "ride", 0.12)
-		local on = CFrame.new(0, seat - 0.45 * tall, -(tonumber(o.Pet:GetAttribute("SeatAhead")) or 0) * (tonumber(o.Pet:GetAttribute("RevealScale")) or 1))
-		move = function(t)
-			pet = pet0 + V(0, rise(t - OFF) - 0.08 * size.Y * ramp(0.2, OFF - 0.02, t) * (1 - ramp(OFF, OFF + 0.08, t)), 0)
-			if rides then
-				me = pet * pet0:ToObjectSpace(me0)
-			else
-				local u = ramp(0.02, TOGETHER, t)
-				me = me0:Lerp(pet * on, u) + V(0, math.max(1.5, 0.3 * seat) * 4 * u * (1 - u), 0)
-			end
-		end
-	elseif n == 3 then
+	elseif n == 1 then
 		act(0.04, "spring", 0.2)
 		act(OFF, "leap", 0.1)
-		local near = me0.Position + from.RightVector * V(1, 0, 1) * side * (1.8 + 0.5 * wide)
-		local home = if (pet0.Position - me0.Position).Magnitude > 2.6 + 0.6 * wide then V(near.X, pet0.Y, near.Z) else pet0.Position
+		local near = me0.Position + from.RightVector * V(1, 0, 1) * side * (2.8 + 0.5 * wide)
+		local home = if (pet0.Position - me0.Position).Magnitude > 2.8 + 0.6 * wide then V(near.X, pet0.Y, near.Z) else pet0.Position
 		local look = CFrame.lookAt(Vector3.zero, toLens)
 		local function by(at: Vector3, s: number, half: number, t: number): Vector3 -- past the lens on its own side
 			local over = eye + from.RightVector * s * (1.6 + half) + V(0, 2, 0) + toLens * 4
@@ -204,7 +185,7 @@ function GreetWays.New(o: any): any
 		act(0, "reachUp", 0.16)
 		act(OFF - 0.04, "star", 0.14)
 		local d = (pet0.Position - me0.Position) * V(1, 0, 1)
-		local a0, r0, r1 = math.atan2(d.X, d.Z), d.Magnitude, 1.4 + 0.5 * wide
+		local a0, r0, r1 = math.atan2(d.X, d.Z), d.Magnitude, 3 + 0.5 * wide
 		move = function(t)
 			local u = math.max(0, t) / 0.6
 			local a = a0 + side * 2 * math.pi * 1.7 * u * u * (2 - math.min(u, 1))
@@ -226,7 +207,7 @@ function GreetWays.New(o: any): any
 		end
 		env.PetLook(me0.Position + V(0, 0.8 * tall, 0))
 	end)
-	cue(if n == 2 or n == 3 then OFF else 0.06, function()
+	cue(if n == 2 then 0.06 else OFF, function()
 		env.PetAir(true)
 	end)
 	cue(OFF, function()
@@ -236,9 +217,7 @@ function GreetWays.New(o: any): any
 		end
 		env.PetLook(nil)
 		dust(me.Position, 3)
-		if n ~= 1 then
-			dust(pet.Position, 2 + 0.3 * wide)
-		end
+		dust(pet.Position, 2 + 0.3 * wide)
 		env.Shake(0.5, 0.2)
 	end)
 	table.sort(cues, function(a, b)
@@ -258,7 +237,7 @@ function GreetWays.New(o: any): any
 	end
 	function L.View(): (CFrame, number)
 		local k = ramp(OFF - 0.14, OFF + 0.26, T)
-		if n == 3 then
+		if n == 1 then
 			return SPACE * (from * CFrame.Angles(math.rad(20 * k), 0, 0)), o.Fov + 10 * k
 		end
 		local at = from + V(0, 0.3 * rise(T - OFF), 0)

@@ -56,7 +56,7 @@ local SHORT = { land = -9, creep = -8, glass = -0.4, grab = 0.35, turn = 0.95, g
 -- set space: the hall. He comes from +Z, the great glass stands at -Z
 local AXLE, QUILL = V(0, 26, -46), V(0, 12.6, -40.4) -- the great glass turns about it; where the feather stands in its sand
 local FALCONS = { { 20, 26, 0 }, { -20, 26, 0 }, { 20, -14, 180 }, { -20, -14, 180 } }
-local WHEELS = { { -37, 44, 6, 90, 1, 1 }, { -37, 24.5, 24.5, 90, 0.68, -1 }, { 37, 40, 0, 90, 1, -1 }, { 37, 57, 22, 90, 0.72, 1 }, { -22, 60, -82, 0, 1.1, 1 }, { 21, 57, -82, 0, 1.2, -1 } } -- x, y, z, turn, size, way
+local WHEELS = { { -37, 44, 6, 90, 1, 1 }, { -37, 24.5, 24.5, 90, 0.68, -1 }, { 37, 40, 0, 90, 1, -1 }, { 37, 57, 22, 90, 0.72, 1 }, { -22, 60.1, -82, 0, 1.1, 1 }, { 21, 57.1, -82, 0, 1.2, -1 } } -- x, y, z, turn, size, way
 local FLOOR, HANG = V(0, 0, -19), V(0, 30, -11) -- where the sand finds him; where he hangs at the end
 local ROOF, TURN, LONG = V(0, 118, 41), 2.4, 9 -- the rope: where it comes out of the shaft in the roof; one turn of it (TombRope); how many of its thirty pieces, high up, are drawn out to three times that
 local CARDS = { UDim2.fromScale(0.2, 0.35), UDim2.fromScale(0.215, 0.555), UDim2.fromScale(0.195, 0.755) }
@@ -311,7 +311,6 @@ function X.Film(w)
 
 	---------------------------------------------------------------- what is heard, and what flies
 	sound(0, "BedTomb")
-	sound(0, "CueTomb", { Land = K.up })
 	if not w.Short then
 		sound(0.02, "ClothRush", { Pitch = 0.9 })
 	end

@@ -26,7 +26,7 @@ export type PetDef = {
 	Party: number?, -- while a Sky Event or Boreas is on: it earns so many times as much
 	Step: number?, -- an Exclusive's rung for what it gives in a flight and carries on the airship (EquipStats, AirshipConfig.Carry), a rarity's Tier
 	World: Rarity?, -- an Exclusive whose reveal plays in another rarity's world than the one its own is Like
-	Snow: number?, -- in the pen: so many more Snowflakes from a flight with Boreas (the best one of the pen counts)
+	Snow: number?, -- in the pen: so many more Snowflakes for the pets he trades in to Boreas (the best one of the pen counts)
 }
 
 local PetsConfig = {}
@@ -40,30 +40,32 @@ local function rgb(r: number, g: number, b: number): Color3
 	return Color3.fromRGB(r, g, b)
 end
 
--- IncomeMult: pedestal Stardust/sec multiplier. Reveal: cutscene set. How often a rarity comes and what "1 in N" it shows is the section's
--- (ChaseOneIn, ShownLow and ShownHigh below), not the rarity's.
--- RevealSeconds: the whole reveal film by the clock, slow motion counted (Pets/RevealFilm prints it, tools/reveal_film.py).
+-- IncomeMult: pedestal Stardust/sec multiplier. Reveal: cutscene set.
+-- Shown: the "1 in N" a plain Normal pet of this rarity shows, its commonest pet to its rarest (LuckMath.ShownOneIn); x10 a rung from Legendary's
+-- 1,000 on (owner, 2026-12-26: "higher ones is like 10x each level"). The true chance goes by the first of the two: luck x SectionLuck to N
+-- (LuckMath.GetZoneTable).
+-- RevealSeconds: the whole reveal film by the clock, slow motion and the count of its "1 in N" in it (Pets/RevealFilm prints it, tools/reveal_film.py).
 -- WakeSeconds: from the offer's result to the way home, the longest case; the server brings a player home by itself 5 s
 -- after it (FlightServer), so too low a number cuts the reveal off. The whole reveal film (Pets/RevealFilm: the knocks before it +
--- its RevealWorlds length + slow motion) + the 3 s home (Pets/WakeReveal).
+-- its RevealWorlds length + slow motion) + the 10 s the two buttons stand (Wake.Ask) + the 3 s home (Pets/WakeReveal) + 2 s for the longest number.
 -- Color: text and accents. Bg (Day 17): the card background, top to bottom (Kit.raritySeq); Supreme's is a rainbow.
 PetsConfig.Rarities = {
-	Common = { Tier = 1, IncomeMult = 1.0, Reveal = "Pop", RevealSeconds = 21.7, WakeSeconds = 26, Color = rgb(190, 196, 204), Bg = { rgb(96, 100, 110), rgb(40, 42, 48) } },
-	Uncommon = { Tier = 2, IncomeMult = 2.2, Reveal = "Pop", RevealSeconds = 24.8, WakeSeconds = 29, Color = rgb(92, 222, 92), Bg = { rgb(46, 140, 56), rgb(16, 52, 22) } },
-	Rare = { Tier = 3, IncomeMult = 5.0, Reveal = "Pop", RevealSeconds = 28.3, WakeSeconds = 32, Color = rgb(64, 156, 255), Bg = { rgb(34, 96, 190), rgb(12, 30, 80) } },
-	Epic = { Tier = 4, IncomeMult = 14.0, Reveal = "Pop", RevealSeconds = 33.5, WakeSeconds = 38, Color = rgb(176, 84, 255), Bg = { rgb(110, 46, 190), rgb(40, 14, 80) } },
-	Legendary = { Tier = 5, IncomeMult = 40.0, Reveal = "GoldBeam", RevealSeconds = 39.5, WakeSeconds = 44, Color = rgb(255, 196, 40), Bg = { rgb(214, 140, 24), rgb(90, 46, 6) } },
-	Mythic = { Tier = 6, IncomeMult = 125.0, Reveal = "DarkOrbit", RevealSeconds = 41.7, WakeSeconds = 47, Color = rgb(255, 64, 140), Bg = { rgb(196, 36, 104), rgb(80, 10, 40) } },
-	Sacred = { Tier = 7, IncomeMult = 180.0, Reveal = "GoldBeam", RevealSeconds = 37.5, WakeSeconds = 42, Color = rgb(255, 244, 214), Bg = { rgb(246, 224, 170), rgb(150, 108, 46) } },
-	Divine = { Tier = 8, IncomeMult = 260.0, Reveal = "GoldBeam", RevealSeconds = 39.6, WakeSeconds = 44, Color = rgb(255, 196, 100), Bg = { rgb(255, 128, 36), rgb(120, 32, 8) } },
-	Celestial = { Tier = 9, IncomeMult = 380.0, Reveal = "DarkOrbit", RevealSeconds = 42.3, WakeSeconds = 46, Color = rgb(160, 168, 255), Bg = { rgb(66, 58, 200), rgb(14, 10, 60) } },
-	Eternal = { Tier = 10, IncomeMult = 550.0, Reveal = "DarkOrbit", RevealSeconds = 43.1, WakeSeconds = 48, Color = rgb(255, 120, 130), Bg = { rgb(206, 22, 44), rgb(70, 0, 14) } },
-	Cosmic = { Tier = 11, IncomeMult = 800.0, Reveal = "Blackout", RevealSeconds = 44.2, WakeSeconds = 49, Color = rgb(240, 90, 255), Bg = { rgb(190, 40, 230), rgb(40, 120, 220) } },
-	Supreme = { Tier = 12, IncomeMult = 1150.0, Reveal = "Blackout", RevealSeconds = 47.2, WakeSeconds = 51, Color = rgb(255, 255, 255),
+	Common = { Tier = 1, Shown = { 4, 7 }, IncomeMult = 1.0, Reveal = "Pop", RevealSeconds = 22.7, WakeSeconds = 38, Color = rgb(190, 196, 204), Bg = { rgb(96, 100, 110), rgb(40, 42, 48) } },
+	Uncommon = { Tier = 2, Shown = { 11, 23 }, IncomeMult = 2.2, Reveal = "Pop", RevealSeconds = 25.8, WakeSeconds = 41, Color = rgb(92, 222, 92), Bg = { rgb(46, 140, 56), rgb(16, 52, 22) } },
+	Rare = { Tier = 3, Shown = { 28, 64 }, IncomeMult = 5.0, Reveal = "Pop", RevealSeconds = 29.2, WakeSeconds = 45, Color = rgb(64, 156, 255), Bg = { rgb(34, 96, 190), rgb(12, 30, 80) } },
+	Epic = { Tier = 4, Shown = { 73, 187 }, IncomeMult = 14.0, Reveal = "Pop", RevealSeconds = 34.4, WakeSeconds = 50, Color = rgb(176, 84, 255), Bg = { rgb(110, 46, 190), rgb(40, 14, 80) } },
+	Legendary = { Tier = 5, Shown = { 867, 2419 }, IncomeMult = 40.0, Reveal = "GoldBeam", RevealSeconds = 40.3, WakeSeconds = 56, Color = rgb(255, 196, 40), Bg = { rgb(214, 140, 24), rgb(90, 46, 6) } },
+	Mythic = { Tier = 6, Shown = { 8643, 24180 }, IncomeMult = 125.0, Reveal = "DarkOrbit", RevealSeconds = 42.4, WakeSeconds = 58, Color = rgb(255, 64, 140), Bg = { rgb(196, 36, 104), rgb(80, 10, 40) } },
+	Sacred = { Tier = 7, Shown = { 87316, 241870 }, IncomeMult = 180.0, Reveal = "GoldBeam", RevealSeconds = 38.1, WakeSeconds = 54, Color = rgb(255, 244, 214), Bg = { rgb(246, 224, 170), rgb(150, 108, 46) } },
+	Divine = { Tier = 8, Shown = { 912467, 2483911 }, IncomeMult = 260.0, Reveal = "GoldBeam", RevealSeconds = 40.5, WakeSeconds = 56, Color = rgb(255, 196, 100), Bg = { rgb(255, 128, 36), rgb(120, 32, 8) } },
+	Celestial = { Tier = 9, Shown = { 9187342, 24619733 }, IncomeMult = 380.0, Reveal = "DarkOrbit", RevealSeconds = 44, WakeSeconds = 59, Color = rgb(160, 168, 255), Bg = { rgb(66, 58, 200), rgb(14, 10, 60) } },
+	Eternal = { Tier = 10, Shown = { 88_341_727, 251_906_483 }, IncomeMult = 550.0, Reveal = "DarkOrbit", RevealSeconds = 45.6, WakeSeconds = 61, Color = rgb(255, 120, 130), Bg = { rgb(206, 22, 44), rgb(70, 0, 14) } },
+	Cosmic = { Tier = 11, Shown = { 936_182_457, 2_387_461_913 }, IncomeMult = 800.0, Reveal = "Blackout", RevealSeconds = 47.5, WakeSeconds = 63, Color = rgb(240, 90, 255), Bg = { rgb(190, 40, 230), rgb(40, 120, 220) } },
+	Supreme = { Tier = 12, Shown = { 9_137_284_613, 24_618_273_904 }, IncomeMult = 1150.0, Reveal = "Blackout", RevealSeconds = 51.2, WakeSeconds = 67, Color = rgb(255, 255, 255),
 		Bg = { rgb(255, 70, 70), rgb(255, 200, 40), rgb(80, 230, 90), rgb(40, 200, 255), rgb(150, 90, 255), rgb(255, 80, 220) } },
-	Secret = { Tier = 13, IncomeMult = 1650.0, Reveal = "Blackout", RevealSeconds = 48.8, WakeSeconds = 53, Color = rgb(40, 255, 230), Bg = { rgb(8, 10, 18), rgb(0, 70, 70) } },
-	Ascended = { Tier = 14, IncomeMult = 2400.0, Reveal = "GoldBeam", RevealSeconds = 42.7, WakeSeconds = 47, Color = rgb(206, 232, 255), Bg = { rgb(250, 252, 255), rgb(118, 156, 216) } },
-	Primordial = { Tier = 15, IncomeMult = 3500.0, Reveal = "Blackout", RevealSeconds = 44.5, WakeSeconds = 49, Color = rgb(255, 106, 40), Bg = { rgb(12, 7, 6), rgb(104, 28, 4) } },
+	Secret = { Tier = 13, Shown = { 9.26e10, 2.173e11 }, IncomeMult = 1650.0, Reveal = "Blackout", RevealSeconds = 52.8, WakeSeconds = 68, Color = rgb(40, 255, 230), Bg = { rgb(8, 10, 18), rgb(0, 70, 70) } },
+	Ascended = { Tier = 14, Shown = { 9.41e11, 1.87e12 }, IncomeMult = 2400.0, Reveal = "GoldBeam", RevealSeconds = 46.7, WakeSeconds = 62, Color = rgb(206, 232, 255), Bg = { rgb(250, 252, 255), rgb(118, 156, 216) } },
+	Primordial = { Tier = 15, Shown = { 1.284e13, 1.284e13 }, IncomeMult = 3500.0, Reveal = "Blackout", RevealSeconds = 48.5, WakeSeconds = 64, Color = rgb(255, 106, 40), Bg = { rgb(12, 7, 6), rgb(104, 28, 4) } },
 }
 -- 2026-12-29 (owner: "Make a seperate rating for event / limiteds thst dont have the same rarity as other pets", then "just have 1, and have
 -- like a higher tier like timeless and eternal but something more creative"): Starborn, the one rarity of the pets that are only sold
@@ -99,18 +101,10 @@ end
 -- that are of one of its rarities; in a rarity a pet of one section earlier comes PoolShare as often as an own one.
 PetsConfig.PoolBack = 2
 PetsConfig.PoolShare = 0.5
--- The true odds: a section's rarest rarity comes once in so many pets without luck (LuckMath.BaseOdds; with the most luck up to 10 times as often)
-function PetsConfig.ChaseOneIn(section: number): number
-	return 300 * 1.11 ^ (section - 1) -- 300, 455, ... 1,435
-end
--- The "1 in N" players read, for a section's lowest and its rarest rarity (owner, 2027-01-01: "max out at around 1 in 10 million", "lowest
--- rarity in world tree is like only 1 in 40"): 4 to 5,000 in section 1, 40 in World Tree, 57 to 10 million in First Light
-function PetsConfig.ShownLow(section: number): number
-	return 4 * 10 ^ ((section - 1) / 13)
-end
-function PetsConfig.ShownHigh(section: number): number
-	return 5000 * 2000 ^ ((section - 1) / 15)
-end
+-- A section's own luck: it multiplies his in every roll there and on the HUD in flight. Fitted with tools/pace.py --odds: with the luck an average
+-- player has in a section (about half of the hoops) its chase pet comes about once in 350 to 1,500 pets, and the pets are as good as they were
+-- before luck came out of the hoops (1 January 2027)
+PetsConfig.SectionLuck = { 1, 1.11, 1.6, 13, 110, 121, 260, 360, 1e3, 1.1e3, 1.21e3, 1.4e3, 3e3, 1.2e4, 2.5e4, 2e5 }
 -- Owner, 2026-12-25: "Boost chances for mutations as you go up": what every section after the first adds to the chance of one of the six
 -- Variants together
 PetsConfig.VariantPerSection = 0.02
@@ -277,8 +271,9 @@ PetsConfig.RevealPlunge = 1.6
 -- (client WakeReveal); "Ground" = Day 9; "Aerial" = Day 3. Wake's beats in seconds after the 0.45 s stall; Rarities'
 -- WakeSeconds is their sum from stamina 0 to the summary for one pet (FlightServer's auto-return follows it).
 PetsConfig.RevealStyle = "Wake"
--- Row, RowPet: two or more pets stand in a row after the film of the first one (Pets/AllOfThem): 4 s and 0.8 s for each pet
-PetsConfig.Wake = { Fall = 3.0, Fade = 0.3, Black = 0.6, Open = 2.0, Rise = 1.9, Greet = 0.9, Row = 4, RowPet = 0.8, Extra = { 0, 0.3, 0.8, 1.5, 3.5, 5.0, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.9 }, SecretBlack = 0.8 }
+-- Row, RowPet: two or more pets stand in a row after the film of the first one (Pets/AllOfThem): 4 s and 1.3 s for each pet. Ask: how long PUT IN PEN and
+-- CONTINUE wait for him before the game goes on by itself (UI/PenOffer)
+PetsConfig.Wake = { Fall = 3.0, Fade = 0.3, Black = 0.6, Open = 2.0, Rise = 1.9, Greet = 0.9, Row = 4, RowPet = 1.3, Ask = 10, Extra = { 0, 0.3, 0.8, 1.5, 3.5, 5.0, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.9 }, SecretBlack = 0.8 }
 
 -- Fly & Save Pets (owner, 2026-12-18): a landing no longer hands its pets out. The server rolls three, shows them as
 -- masked storm clouds (the pets' species, sizes and rarity tiers, no odds or variant, nor which cloud holds which) and saves only the ones the player
@@ -286,15 +281,15 @@ PetsConfig.Wake = { Fall = 3.0, Fade = 0.3, Black = 0.6, Open = 2.0, Rise = 1.9,
 -- and saves its pets as before.
 PetsConfig.StarterPet = "BalloonPiglet" -- every new profile's first landing gives it (FlightServer); gifts skip it
 PetsConfig.RescueOffer = true
--- Slots: pets in an offer. Seconds: how long the offer stays open, counted from the landing; the fall film (18.5 s at most, and
--- half a second of clouds before it) plays inside it, so the pick itself keeps its 30 s fuse.
+-- Slots: pets in an offer. Seconds: how long the offer stays open, counted from the landing; the fall film and half a second of clouds play
+-- inside it. 60 since 2027-01-01 (was 50): a choice takes two taps now, the pet and the button under it, and he may change his mind.
 -- CallBack: seconds after the result in which a Save All 3 the player asks for still brings back the pets that ran away; the
--- reveal (a film of up to 49 s) and the row of two saved pets (Wake.Row) play inside it; what is left is his to look at the three
+-- reveal (a film of up to 53 s, then the two buttons) and the row of two saved pets (Wake.Row) play inside it; what is left is his to look at the three
 -- in (UI/CallBackCard).
 -- Low, Best (owner, 2026-12-27: the clouds' colours go from cloud to cloud, "the chance for the user to get the lowest one is like
 -- 1/10"): which pet a cloud holds is drawn by the server (PetGachaServer.DrawOrder). Low = how often the lowest of the three is won;
 -- Best = how often it is the best of the other two. One pick: best 54 %, middle 36 %, lowest 10 %.
-PetsConfig.Rescue = { Slots = 3, Seconds = 50, CallBack = 120, Low = 0.1, Best = 0.6 }
+PetsConfig.Rescue = { Slots = 3, Seconds = 60, CallBack = 120, Low = 0.1, Best = 0.6 }
 
 -- How long or wide each pet stands in studs at the size Normal: its own size by design, the rarer the bigger (docs/CREATURES.md).
 -- tools/beasts_install.py writes a creature's number when it installs it.
@@ -685,7 +680,7 @@ function PetsConfig.Perks(def: PetDef): { { Icon: string, Title: string, Text: s
 		add("icon_star", string.format("%dx IN EVENTS", def.Party), string.format("%d times the money during events!", def.Party))
 	end
 	if def.Snow then
-		add("icon_snowflake", string.format("+%d%% SNOWFLAKES", math.round(def.Snow * 100)), "More from every flight with Boreas!")
+		add("icon_snowflake", string.format("+%d%% SNOWFLAKES", math.round(def.Snow * 100)), "When you trade pets to Boreas!")
 	end
 	return list
 end

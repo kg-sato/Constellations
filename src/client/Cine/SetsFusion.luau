@@ -242,11 +242,11 @@ local function bolt()
 	return FXKit.layers(if TX.lightning then { n = 2, tint = "soft", flash = true, spec = { tex = TX.lightning, light = 1, life = NumberRange.new(0.1, 0.22), size = FXKit.seq({ 90, 100, 96 }, 0.1), alpha = FXKit.fade(0, 0.02, 0.5) } } else nil)
 end
 
--- the pet's name and what it earns now; at = another place for them (the form without a camera)
-function Fusion.Words(st, at)
+-- the pet's name and what it earns now; at, wide = another place and width for them
+function Fusion.Words(st, at, wide)
 	local d = st.data
 	local def, size = PetsConfig.Get(d.SpeciesId), PetsConfig.Sizes[d.SizeTier or ""] or PetsConfig.Sizes.Massive
-	st.cine.Title({ Line1 = string.upper((d.SizeTier or "") .. " " .. (def and def.Name or "")), Paint = size.Pair[2], At = at, Size = UDim2.fromScale(0.9, 0.25), Beats = { { Text = "x" .. size.IncomeMult .. " INCOME", Paint = "cash", After = 0.45 } } })
+	st.cine.Title({ Line1 = string.upper((d.SizeTier or "") .. " " .. (def and def.Name or "")), Paint = size.Pair[2], At = at, Size = UDim2.fromScale(wide or 0.9, 0.25), Beats = { { Text = "x" .. size.IncomeMult .. " INCOME", Paint = "cash", After = 0.45 } } })
 end
 
 -- a later merge has three stories, by turns: the comets, and the two of FusionWays (docs/FILM_VARIETY.md, section 10). nil = the comets.
@@ -321,7 +321,7 @@ function Fusion.Film(w)
 	w.nose, w.bow = n, bowFor(n, NOSE)
 	local _, noseZ, gap = bowed(n, w.bow)
 	w.landAt = V(0, n.Lift, HUG - gap - noseZ)
-	w.beside = V(-math.min(0.5 * shape.X, 5) - 2.4, 0, w.landAt.Z + 1.5) -- on the left of the picture, clear of its legs
+	w.beside = V(-math.min(0.5 * shape.X, 5.5) - 2.7, 0, w.landAt.Z + 1.5) -- on the left of the picture, clear of its legs
 
 	local cues, shots = {}, {}
 	local function shot(o)
@@ -347,7 +347,6 @@ function Fusion.Film(w)
 	end
 
 	sound(0, "BedStorm")
-	sound(0, "CueFusion", { Land = K.burst })
 	for i, J in K.join do
 		sound(J - 0.75, "WhooshBig", { Land = 0.7 })
 		cue(J, { Sfx = "CrystalRing", Opts = { Pitch = 0.8 + 0.2 * i }, Shake = { 0.55, 0.3 }, Do = function()
@@ -449,7 +448,7 @@ function Fusion.Film(w)
 		w.flash = 0.6
 	end })
 	cue(K.hero, { Keep = true, Do = function()
-		Fusion.Words(st, UDim2.fromScale(0.5, 0.655)) -- under his feet: the pet fills the rest
+		Fusion.Words(st, UDim2.fromScale(0.375, 0.655), 0.7) -- under his feet: the pet fills the rest, and the two buttons stand at the right (UI/PenOffer)
 	end })
 	sound(K.hero, "Fanfare", { Volume = 0.6 })
 	sound(K.hero, "WingFlapBig", { Volume = 0.7 })

@@ -239,17 +239,29 @@ function M.New(space: CFrame, calm: boolean, phone: boolean): any
 		end
 		local cf = CFrame.new(c[4], c[8] or 0, c[5]) * turn(c[6]) * CFrame.Angles(0, 0, math.rad(c[9] or 0))
 		local p = put(c[1], c[2], c[3], cf, c[7], if c[1] == "Rubble" then STONE elseif c[3] == "Bush" then LEAF else MARBLE)
+		if p and not phone and c[1] == "Columns" and c[4] * c[4] + c[5] * c[5] < 80 * 80 then
+			p.CastShadow = true -- the near stones throw their shadow as he and the pet do (owner, 2027-01-01: "some parts have the shading and some dont")
+		end
 		if p and c[3] == "Basin" then
 			table.insert(laid, p)
 			water("Water", cf, c[7])
 		end
 	end
 	for i, c in { { -9, 13, 0.9 }, { 15, -16, 0.8 }, { -26, -20, 1.2 }, { 30, 18, 1.4 }, { -24, 41, 1.6 }, { 8, 40, 1.2 }, { 44, -20, 1.2 }, { -46, -15, 1.4 } } do
-		water("Puddle", CFrame.new(c[1], 0.16 + 0.02 * i, c[2]) * turn(47 * i), c[3]) -- 0.18 to 0.32: over the paving and the tiers' floors
+		water("Puddle", CFrame.new(c[1], 0.215, c[2]) * turn(47 * i), c[3]) -- over the paving and the tiers' floors (HeroShots.Run: up to 0.145), its lip at 0.165
 	end
 	-- beyond the laid floor its flagstones thin out into the plain, and low block mist lies farther off: from afar it was one empty blue sheet
+	local laidOut: { { x: number, z: number, r: number, top: number } } = {}
 	local function lay(group: string, name: string, x: number, z: number, size: Vector3, top: number, color: Color3, i: number)
 		local p = put(group, "Shared", name, CFrame.identity, 1, color)
+		local r, i0 = math.sqrt(size.X * size.X + size.Z * size.Z) / 2, 1
+		laidOut[1] = laidOut[1] or { x = 0, z = 0, r = 1e4, top = 0.4 } -- the sea of Celestial comes to rest at that height
+		while i0 <= #laidOut do -- where two lie over each other their tops must not be one plane: they flickered (owner, 2027-01-01)
+			local q = laidOut[i0]
+			local meet = (x - q.x) ^ 2 + (z - q.z) ^ 2 < (r + q.r) ^ 2 and math.abs(top - q.top) < 0.034 -- (less, and the steps in the block itself meet)
+			top, i0 = if meet then top + 0.035 else top, if meet then 1 else i0 + 1
+		end
+		table.insert(laidOut, { x = x, z = z, r = r, top = top })
 		if p and group == "Floor" then -- (flagstones belong to the floor: they stay when the rubble flies, and go with it when the ground breaks)
 			p.Reflectance = WET
 			table.insert(laid, p)

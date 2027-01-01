@@ -1492,7 +1492,7 @@ local function buildWalls(ctx: Ctx, zone: any, folder: Folder, megaS: number, me
 	if zone.Id < #ctx.ZonesConfig.List then
 		local gateWall = Util.Asset(ctx, "CorridorProps", "GateWall_" .. zone.Id + 1)
 		if gateWall then
-			gateWall:PivotTo(CM.frameAt(zone.EndS) * CFrame.Angles(0, math.pi, 0)) -- built at stud scale round the gate's middle
+			gateWall:PivotTo(CM.frameAt(zone.EndS + 0.06) * CFrame.Angles(0, math.pi, 0)) -- built at stud scale round the gate's middle (0.06: its front lay in one plane with the gate's)
 			spireLight(gateWall)
 			gateWall.Parent = m
 		else
@@ -1539,7 +1539,7 @@ local function buildFloor(ctx: Ctx, zone: any, folder: Folder)
 				d.CastShadow = false
 			end
 		end
-		local pos: Vector3 = CM.worldPos(s, ox, -drop)
+		local pos: Vector3 = CM.worldPos(s - 0.06 * (i % 2), ox + 0.06 * (i % 2), -drop - 0.06 * (i % 2)) -- (0.06: two that overlap had terraces in one plane)
 		-- front (-Z) looks up at the route, the wall's skyline edge points back down the route
 		a:PivotTo(CFrame.lookAt(pos, pos + up, -fwd) * CFrame.Angles(0, 0, if i % 2 == 0 then math.pi else 0))
 		spireLight(a)

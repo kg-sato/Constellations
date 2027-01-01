@@ -1,12 +1,13 @@
 -- Shop receipts gate (Edit datamodel, no Play, no saves): python tools/studio.py luau tools/gates/shop_receipts.luau
 -- Runs MonetizationServer's and PetGachaServer's real Source against a stand-in game, ProfileManager, MarketplaceService and
--- DataStoreService, with made-up product ids (every real id is still 0), and HubServer's real trainRate text with stand-in
+-- DataStoreService, with made-up product ids (every real id is still 0), and HubServer's real trainX text with stand-in
 -- upvalues. Checks the Day 22 one-time boosts: what each receipt pays, that a repeated or retried receipt pays once, that the
 -- timed 2x Money is the pass for 15 minutes, that pass owners are not sold what they have, and that 2x Training doubles Flap
 -- Training. 2026-12-23: the bundles, the Release Bundle's stock of 1,000 (numbers, repeats, a store that does not answer, a
 -- player who leaves in the middle, the last one, two servers), the new passes, the Party Boost and the On flags; a receipt that
 -- is there before the save, a store that is down for minutes, a second receipt of one bundle, and a pass Roblox cannot tell about.
--- 2026-12-26: Always Save All 3 bought at a landing, wings from a receipt in mid-flight, and the luck potion at the luck cap.
+-- 2026-12-26: Always Save All 3 bought at a landing, wings from a receipt in mid-flight. 2027-01-01: the Olympus Potion for Robux.
+-- The training passes and the boost are its multiplier (HubServer trainX), no longer a part of trainRate.
 local SSS = game:GetService("ServerScriptService")
 local RS = game:GetService("ReplicatedStorage")
 local tmp = Instance.new("Folder")
@@ -408,20 +409,20 @@ local okAll, err = pcall(function()
 	do
 		local full, fullData = newPlayer(8)
 		fillBag(fullData)
-		modules.PetGachaServer.OfferLanding(full, 3, 0, "run8")
+		modules.PetGachaServer.OfferLanding(full, 3, 1, "run8")
 		local money = fullData.Stardust
 		check("save all 3: a full bag still gets the three pets it paid for", receipt("SaveAllThree", "f1", 8) == G and count(fullData) == 4 and fullData.Stardust == money and fullData.SaveAllCredits == 0, count(fullData))
 	end
 	do
 		local p, d = newPlayer(9)
 		joined(p)
-		modules.PetGachaServer.OfferLanding(p, 3, 0, "run9")
+		modules.PetGachaServer.OfferLanding(p, 3, 1, "run9")
 		allPasses = "MultiPet"
 		changed.TestGrantAllPasses()
 		check("always save 3: bought with the three pets in front of him, it saves them all", count(d) == 3 and p.attrs.PassesOwned == "MultiPet" and not M.HasPass(p, "VIP"), count(d))
 		allPasses = false
 		changed.TestGrantAllPasses()
-		modules.PetGachaServer.OfferLanding(p, 3, 0, "run10")
+		modules.PetGachaServer.OfferLanding(p, 3, 1, "run10")
 		modules.PetGachaServer.Choose(p, { RunId = "run10", Slots = { "2" } })
 		local picked = count(d)
 		allPasses = "VIP,MultiPet"
@@ -436,12 +437,34 @@ local okAll, err = pcall(function()
 		onWait = function() during, p.attrs.ActiveState = winged, "Hub" end -- he lands
 		check("starter: a receipt in mid-flight puts the wings on after the landing", receipt("StarterBundle", "fly9", 9) == G and d.EquippedWingTier == 2 and during == before and winged == before + 1, during)
 		onWait = nil
-		p.attrs.EffectiveLuck = EventsConfig.LuckCap
-		check("luck potion: not sold to a luck that cannot rise", ask(p, "LuckPotion15") == "Your luck is already as high as it can go")
-		d.PotionLuckExpiresUnix = os.time() + 60
-		check("luck potion: a running one can be made longer", ask(p, "LuckPotion15") == true)
-		p.attrs.EffectiveLuck, d.PotionLuckExpiresUnix = EventsConfig.LuckCap - 0.5, 0
-		check("luck potion: sold below the cap", ask(p, "LuckPotion15") == true)
+	end
+	-- 2027-01-01, the Olympus Potion: what the one for Snowflakes does, one on top of another, each receipt once
+	do
+		local p, d = newPlayer(52)
+		check("olympus: a window opens, also while one waits for its rescue", ask(p, "OlympusPotion") == true and receipt("OlympusPotion", "o_1", 52) == G and d.GodLuck == 1 and ask(p, "OlympusPotion") == true, d.GodLuck)
+		check("olympus: the same receipt again adds nothing, another one does", receipt("OlympusPotion", "o_1", 52) == G and d.GodLuck == 1 and receipt("OlympusPotion", "o_2", 52) == G and d.GodLuck == 2, d.GodLuck)
+		saveOk = false
+		local first = receipt("OlympusPotion", "o_3", 52)
+		saveOk = true
+		check("olympus: a save that fails asks Roblox to come again, and the retry adds nothing", first == N and d.GodLuck == 3 and receipt("OlympusPotion", "o_3", 52) == G and d.GodLuck == 3, d.GodLuck)
+		local left = {}
+		for i = 1, 3 do
+			modules.PetGachaServer.OfferLanding(p, 3, 1, "god" .. i)
+			modules.PetGachaServer.Choose(p, { RunId = "god" .. i, Slots = { "1" } })
+			left[i] = d.GodLuck
+		end
+		check("olympus: each of them goes with one rescue", table.concat(left, " ") == "2 1 0", table.concat(left, " "))
+		p.attrs.RandomItemsRestricted = true
+		local shut = ask(p, "OlympusPotion")
+		p.attrs.RandomItemsRestricted = nil
+		check("olympus: not sold where paid random items are not allowed, or while that is unknown", shut == "Not available for you right now" and ask(p, "OlympusPotion") == shut)
+		p.attrs.RandomItemsRestricted = false
+		local def = nil
+		for _, q in ShopConfig.Products do def = if q.Key == "OlympusPotion" then q else def end
+		local was = def.Id
+		def.Id = 0
+		check("olympus: no window before it is on the site", ask(p, "OlympusPotion") == "Coming soon")
+		def.Id = was
 	end
 	-- 2026-12-27, the Winter Egg: rolled inside the receipt, once; nothing about luck in it
 	local egger, eggData = newPlayer(51)
@@ -563,24 +586,24 @@ local okAll, err = pcall(function()
 	local PMS = SSS.Core.ProfileManager.Source
 	check("save: ProfileManager repairs Bundles as a map, sends it to its player and adds Lucky Wings to the luck",
 		string.find(PMS, 'local SNAPSHOT_KEYS = {[^}]-"Bundles"') ~= nil and string.find(PMS, 'local MAP_FIELDS = {[^}]-"Bundles"') ~= nil and string.find(PMS, '"LuckyWings", "LuckAdd"', 1, true) ~= nil)
-	-- HubServer.trainRate: the real function text with stand-in upvalues
+	-- HubServer.trainX: the real function text with stand-in upvalues
 	local src = SSS.Systems.HubServer.Source
-	local body = string.match(string.gsub(src, "\r\n", "\n"), "local function trainRate%(player: Player, data: any%): number\n(.-)\nend\n")
-	check("train: HubServer.trainRate found", body ~= nil)
+	local body = string.match(string.gsub(src, "\r\n", "\n"), "local function trainX%(player: Player, data: any%): number\n(.-)\nend\n")
+	check("train: HubServer.trainX found", body ~= nil)
 	local pass = nil
-	local make = assert(loadstring("local WingsConfig, EventsConfig, ShopConfig, hasPass = ...\nreturn function(player, data)\n" .. body .. "\nend", "=trainRate"))
-	local trainRate = make(WingsConfig, EventsConfig, ShopConfig, function(_, key) return key == pass end)
-	local d = { EquippedWingTier = 1, Levels = {}, TrainBoostExpiresUnix = 0 }
-	local base = trainRate(player, d)
+	local make = assert(loadstring("local ShopConfig, hasPass = ...\nreturn function(player, data)\n" .. string.gsub(body, ": boolean", "") .. "\nend", "=trainX"))
+	local trainX = make(ShopConfig, function(_, key) return key == pass end)
+	local d = { TrainBoostExpiresUnix = 0 }
+	local base = trainX(player, d)
 	d.TrainBoostExpiresUnix = os.time() + 60
-	local boosted = trainRate(player, d)
+	local boosted = trainX(player, d)
 	pass = "DoubleWingPower"
-	local both = trainRate(player, d)
+	local both = trainX(player, d)
 	d.TrainBoostExpiresUnix = os.time() - 1
 	pass = "Training16"
-	local best = trainRate(player, d)
+	local best = trainX(player, d)
 	pass = "DoubleWingPower"
-	check("train: the boost doubles Flap Training, times the pass, and ends on time", base == 1 and boosted == 2 and both == 4 and trainRate(player, d) == 2 and best == 16, string.format("%s %s %s", base, boosted, both))
+	check("train: the boost doubles the training's multiplier, times the pass, and ends on time", base == 1 and boosted == 2 and both == 4 and trainX(player, d) == 2 and best == 16, string.format("%s %s %s", base, boosted, both))
 	check("train: the 6 x AFK ceiling is in rates, so the boost keeps it", ShopConfig.TrainCeiling() <= 6 + 1e-9)
 end)
 tmp:Destroy()

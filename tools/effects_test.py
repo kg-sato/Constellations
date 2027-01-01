@@ -1,4 +1,4 @@
-"""The bar of effects in the running game (owner, 2027-01-01: "Make it so that clicking on a effect pauses it, only works for non event consumables"):
+"""The player's own effects in the top pill of the running game (owner, 2027-01-01: "Make it so that clicking on a effect pauses it, only works for non event consumables"):
 what runs at the join stands in it, real clicks pause and go on with each of the four that he owns, the server stops counting a paused one, a click on
 Daily Luck does nothing, and Save All 3 leaves the bar before his eyes after the landing that used it. Starts and stops Play itself, about two minutes.
     python tools/studio_lock.py <name> -- python tools/effects_test.py [pc_16x9 | phone_20x9 | phone_16x9] [noland]      pictures: qa/effects/"""
@@ -17,12 +17,21 @@ import save3_test as S  # noqa: E402
 
 S.OUT, S.WHERE = ROOT / "qa" / "effects", WHERE
 TOLD = LISTEN.replace("if type(s) == 'table' and s.Snowflakes", "if type(s) == 'table' and s.PausedBoosts then p:SetAttribute('T3Paused', game:GetService('HttpService'):JSONEncode(s.PausedBoosts)) end if type(s) == 'table' and s.Snowflakes")
-CELL = """local c = p.PlayerGui.HUD.Effects:FindFirstChild('Capsule', true):FindFirstChild('%s')
-return c and c.Visible and string.format('AT %%d %%d %%s', c.AbsolutePosition.X + c.AbsoluteSize.X / 2, c.AbsolutePosition.Y + c.AbsoluteSize.Y * 0.4, string.gsub(c.When.Text, '%%s', '_') .. (c:FindFirstChild('Pause', true).Visible and '_PAUSED' or '')) or 'none'"""
+CELL = """local h = p.PlayerGui.HUD local c = h.Events:FindFirstChild('%s', true) or h.RestOfEffects:FindFirstChild('%s')
+return c and c.Visible and string.format('AT %%d %%d %%s', c.AbsolutePosition.X + c.AbsoluteSize.X / 2, c.AbsolutePosition.Y + c.AbsoluteSize.Y * 0.5, string.gsub(c.When.Text, '%%s', '_') .. (c:FindFirstChild('Pause', true).Visible and '_PAUSED' or '')) or 'none'"""
+
+
+MORE = """local h = p.PlayerGui.HUD local m = h.Events:FindFirstChild('More', true)
+return m and m.Visible and not h.RestOfEffects.Visible and string.format('AT %d %d %s', m.AbsolutePosition.X + m.AbsoluteSize.X / 2, m.AbsolutePosition.Y + m.AbsoluteSize.Y / 2, m.Count.Text) or 'none'"""
 
 
 def cell(name):
-    said = client(CELL % name).split()
+    said = client(CELL % (name, name)).split()
+    more = client(MORE).split() if said[-1] == "none" else ["none"]
+    if more[-1] != "none":  # a phone: it waits behind the "+2"
+        C.tap(int(more[-3]), int(more[-2]))
+        time.sleep(0.5)
+        said = client(CELL % (name, name)).split()
     return said[-1] if said[-1] == "none" else (int(said[-3]), int(said[-2]), said[-1])
 
 
@@ -54,16 +63,18 @@ def main():
         studio.call("start_stop_play", {"is_start": True})
         subprocess.run([sys.executable, str(ROOT / "tools" / "studio_win.py"), "wake"], capture_output=True)
         for _ in range(40):
-            if "|true|Hub|" in client("return '|' .. tostring(p:GetAttribute('DataLoaded')) .. '|' .. tostring(p:GetAttribute('ActiveState')) .. '|'"):
+            if "|true|Hub|nil|" in client("return '|' .. tostring(p:GetAttribute('DataLoaded')) .. '|' .. tostring(p:GetAttribute('ActiveState')) .. '|' .. tostring(p.PlayerGui:FindFirstChild('LoadingScreen')) .. '|'"):
                 break
             time.sleep(1)
-        here = {n: cell(n) for n in ("SaveAll", "Luck", "Training", "Money", "Daily")}
-        say("they stand in the bar at the join", "none" not in here.values(), str(here))
         dev = {d[0]: d for d in ui_sweep.DEVICES}[WHERE]
         ui_sweep.set_device(dev[1], dev[2], dev[3], "Client")
         client(TOLD)
         quiet()
         C.aim()
+        here = {n: cell(n) for n in ("SaveAll", "Luck", "Training", "Money", "Daily")}
+        say("they stand in the pill at the join", "none" not in here.values(), str(here))
+        row = {v[1] for v in here.values() if v != "none"}
+        say("in one row", len(row) == 1 or "phone" in WHERE, str(row))
         time.sleep(1)
         shot("running")
         luck = float(attr("EffectiveLuck"))
@@ -98,8 +109,8 @@ def main():
             say("the landing saves all three and uses it", attr("T3Saved") == "3" and until("T3Credits", "0", 5), f"saved {attr('T3Saved')}, left {attr('T3Credits')}")
             # in the hub again: it is still there for a moment, then it goes
             client("""task.spawn(function() local hud, c = p.PlayerGui.HUD, nil local seen = 0
-while not (hud.Enabled and p:GetAttribute('ActiveState') == 'Hub' and hud.Effects.Visible) do task.wait() end
-local t0 = os.clock() c = hud.Effects:FindFirstChild('SaveAll', true)
+while not (hud.Enabled and p:GetAttribute('ActiveState') == 'Hub' and hud.Events.Visible) do task.wait() end
+local t0 = os.clock() c = hud.Events:FindFirstChild('SaveAll', true)
 while c.Visible and os.clock() - t0 < 20 do task.wait() end
 p:SetAttribute('T3Left', string.format('%.1f', os.clock() - t0)) end) return 1""")
             t0, n = time.time(), 0

@@ -29,6 +29,7 @@ local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local LuckMath = require(Shared:WaitForChild("LuckMath"))
 local WorldConfig = require(Config:WaitForChild("WorldConfig"))
 local WingsConfig = require(Config:WaitForChild("WingsConfig"))
+local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig"))
 local ShopConfig = require(Config:WaitForChild("ShopConfig"))
 local WingMotion = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("WingMotion"))
 local WingRig = require(script.Parent.Parent.Flight:WaitForChild("WingRig"))
@@ -161,6 +162,20 @@ function Kit.Upgrade(key, level)
 	local l = ShopConfig.LadderByKey[key]
 	local times = ShopConfig.LadderText(key, l.Values[level + 1])
 	return { Name = l.Name, Icon = l.Icon, Times = times, Gives = string.format(GIVES[key], times) }
+end
+
+-- What decides how far he flies beside his wings, for LuckMath.FlightBudget: how far he is trained (0 to 16), and his speed bonuses in percent
+function Kit.Trained()
+	return LuckMath.Trained(WorkshopConfig.Levels(Players.LocalPlayer:GetAttribute("Workshop")).Wings, Kit.Num("WingPower", 0))
+end
+function Kit.SpeedPct()
+	local lp, pct = Players.LocalPlayer, Kit.Num("SpeedPctBonus", 0)
+	local species = lp:GetAttribute("EquippedPetSpecies")
+	if type(species) == "string" and species ~= "" then
+		local ok, st = pcall(PetsConfig.EquipStatsFor, species, lp:GetAttribute("EquippedPetScale"), lp:GetAttribute("EquippedPetMut"))
+		pct += if ok and type(st) == "table" then tonumber(st.SpeedPct) or 0 else 0
+	end
+	return pct
 end
 
 -- Day 15: where the local player trains, the ring by the pinwheel in their own pen (nil before a plot is assigned)

@@ -64,6 +64,7 @@ function World.Prepare(env: any)
 			from = 0.15 + 2.1 * h, turn = 5.4 - 3.4 * h, home = V(x + (if x > 8 then 16 else -16), 60 * Kit.rnd(i, 6), -d * math.cos(a * 1.7) - 26), k = 0.5 + Kit.rnd(i, 3) }
 	end
 	r.moss = Hero.Floor(set, if env.Phone then { "Moss1" } else { "Moss1", "Moss2" }, RGB(206, 214, 200), RGB(255, 255, 248), 0.2) -- (their greens are painted on them)
+	r.moss.Step = 0.145 -- (with that and the 0.5765 below no cushion ends at the height of a stone, up or half sunk)
 	r.caps = Hero.Floor(set, { "Caps1", "Caps2" }, RGB(92, 176, 138), RGB(146, 238, 182), 0.34) -- (brighter, Neon burns them out to white)
 	r.grass = Hero.Meadow(env, set, 104, { RGB(255, 240, 150), WHITE, RGB(190, 255, 170) })
 	for i, c in TREES do
@@ -292,7 +293,7 @@ function World.Step(env: any, film: any, dt: number)
 	Hero.Grow(set, r.grass, Kit.seg(w, AT.grove - 0.5, AT.grove + 0.8) * 136)
 	-- the closing pictures from the ground (LastPictures) put the lens 0.9 over it and, before a big pet, 17 to 24 studs out, where a cushion is 1.2
 	-- high: there they lie 0.6 deeper
-	Hero.Run(env, set, r.moss, w, if w >= AT.two and env.Take.Last ~= 1 then 0.65 else Kit.smooth(w, AT.grove - 0.4, AT.grove + 0.3))
+	Hero.Run(env, set, r.moss, w, if w >= AT.two and env.Take.Last ~= 1 then 0.5765 else Kit.smooth(w, AT.grove - 0.4, AT.grove + 0.3))
 	Hero.Run(env, set, r.caps, w, Kit.smooth(w, AT.grove, AT.grove + 0.8)) -- the mushrooms breathe light, one half after the other
 	for _, t in r.trees do
 		local u = Kit.back(w, t.at, t.at + 0.55, 1.8)

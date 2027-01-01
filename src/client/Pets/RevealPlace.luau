@@ -34,6 +34,9 @@ local RUIN = { "Storm", "Columns", "Rubble", "Crater", "Water" } -- of the fligh
 local GROUND = { "Ground", "Floor" }
 local GIANT = { Secret = true } -- the worlds whose spirit, a second and larger copy of the creature, is the scene; in the others it stays away
 
+-- how deep under its place a piece lies while it spreads: smaller than it is, a ground reaches under what will lie beside it, and two tops in one plane flicker
+local DEEP = { Plain = 2.5, Core = 1.5, Paving = 0.8 }
+
 local function nothing() end
 
 function M.Rise(t)
@@ -154,6 +157,7 @@ function M.New(o)
 	task.spawn(function()
 		local world = require(Pets:WaitForChild("RevealWorlds"):WaitForChild(rarity))
 		place.World = world
+		env.Pet = o.Pvc.BuildPetModel(o.SpeciesId, o.Scale, "None", true) -- never seen: from Legendary up the worlds measure the creature (RevealWorlds/LookUp), and the egg's has not hatched yet
 		world.Prepare(env)
 		local made = world.Film(env, false)
 		for _, s in made.Shots do
@@ -211,8 +215,8 @@ function M.New(o)
 		local u = math.clamp(front / g.reach, 0.02, 1)
 		if g.u ~= u or g.low ~= low then
 			g.u, g.low = u, low
-			p.Size = g.size * u
-			p.CFrame = space * (g.at.Rotation + g.at.Position * u + V(0, low, 0))
+			p.Size = g.size * V(u, 1, u)
+			p.CFrame = space * (g.at.Rotation + g.at.Position * V(u, 1, u) + V(0, low - (1 - u) * (DEEP[p.Name] or 0.5), 0))
 			if plain.Home[p] then -- (RevealSet takes the floor away when the rock under it has moved from its home)
 				plain.Home[p] = p.CFrame
 			end
@@ -323,6 +327,9 @@ function M.New(o)
 		gone = true
 		if place.World and env.Rare then
 			pcall(place.World.Clean, env)
+		end
+		if env.Pet then
+			env.Pet:Destroy()
 		end
 		for m, home in twins do
 			m.Parent = home

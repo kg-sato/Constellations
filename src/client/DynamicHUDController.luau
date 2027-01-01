@@ -13,7 +13,11 @@
 --     Stamina bar (Day 10, owner): vertical, beside the character at the right wing tip, following it on screen every
 --       frame. Run.Stamina / Run.StaminaMax: lime, gold under 50 %, red with a gentle shake under 20 %, its outline
 --       pulsing red under 10 %.
---     Day 21: each paid golden ring floats "+$N" up from the stamina bar (DynamicHUD.RingPay, called by FlightClient).
+--     Day 21: each money pickup floats "+$N" up from the stamina bar (DynamicHUD.RingPay, called by FlightClient).
+--     Luck (top middle; 2027-01-01, owner: the hoops "gives luck multipliers for the run instead of money"): the luck his pet will be drawn with
+--       (HUDController.LuckNow). Every hoop punches it up, it leaps at every gate, and it is larger and in another colour at x2, x3, x5 and x10 of what this flight has made.
+--     Dash (Flight/WarpLaunch; owner: "have another system to display that instead"): while he dashes over the sections he knows there is no stamina bar. The
+--       distance races up in large numbers over a row of the sections' round pictures, and each bursts into light as he goes through its gate. Then the bar comes in, full.
 --   Together with the currency numbers the flight HUD stays under 12 % of the screen; the measured share is published
 --   as the LocalPlayer attribute HudFlightAreaPct about 1.2 s after each take-off (warns above 12).
 --   HudMode "Dynamic" (GDD 6C): the hub chrome fades to GroupTransparency 0.75 after 4 s of calm and snaps back to 0
@@ -34,6 +38,7 @@ local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
 local WindowScene = require(script.Parent:WaitForChild("UI"):WaitForChild("WindowScene"))
 local SectionCard = require(script.Parent:WaitForChild("UI"):WaitForChild("SectionCard")) -- the sections' colours
 local Toasts = require(script.Parent:WaitForChild("UI"):WaitForChild("Toasts"))
+local RescueUI = require(script.Parent:WaitForChild("UI"):WaitForChild("RescueUI"))
 
 local DynamicHUD = {}
 
@@ -82,6 +87,8 @@ local lastWake = 0
 local acc = 0
 local posIdx, stIdx = -1, -1
 local stKind, stEmpty = nil, false
+local dashing = false -- Flight/WarpLaunch has him: no stamina bar
+local dashUp = false -- its number still stands at the top: the luck and the section's pill wait
 local barX, barY = nil, nil -- smoothed screen place of the stamina bar (nil = snap on the next frame)
 local nextShake = 0
 local shownZone, arrivalToken, arrivalWords = 0, 0, ""
@@ -298,7 +305,7 @@ local function onMap(s)
 	return 1
 end
 
-local updateBest
+local updateBest, showLuck, setDash
 
 local function drawMap()
 	local list = ZonesConfig.List
@@ -491,7 +498,7 @@ local function followCharacter(dt)
 	local reach = 0.45 * (SPAN[tier] or SPAN[#SPAN]) + 1 -- just past the swept wing tip
 	local world = hrp.Position + cam.CFrame.RightVector * reach + cam.CFrame.UpVector * 0.6
 	local p = cam:WorldToScreenPoint(world)
-	el.StHolder.Visible = p.Z > 0
+	el.StHolder.Visible = p.Z > 0 and not dashing
 	local x = (p.X - gui.AbsolutePosition.X) / gui.AbsoluteSize.X
 	local y = (p.Y - gui.AbsolutePosition.Y) / gui.AbsoluteSize.Y
 	if x ~= x or y ~= y then
@@ -572,6 +579,193 @@ local function updateStamina(run)
 	end
 end
 
+---------------------------------------------------------------------------------------------------------- luck
+-- what this flight has made of his luck so far (RunLuckX) -> how large, and the letters' paint
+local LUCK_STEPS = {
+	{ 1, 0.066, C.White }, { 2, 0.076, C.EquippedLime }, { 3, 0.086, Color3.fromRGB(120, 226, 255) }, { 5, 0.098, Color3.fromRGB(226, 150, 255) }, { 10, 0.114, "gold" },
+}
+local luckStep, luckSeen = 0, 0
+local function buildLuck(parent)
+	local g = UITheme.cluster(parent, "RunLuck", nil, nil, 5, "fade")
+	local hold = UITheme.frame(g, { Name = "Hold", Transparency = 1, ZIndex = 5 })
+	local flare = Instance.new("ImageLabel") -- the light behind it at a gate and at a new step
+	flare.Name, flare.BackgroundTransparency, flare.Image, flare.ImageTransparency = "Flare", 1, UITheme.asset("vfx_glow") or "", 1
+	flare.AnchorPoint, flare.Position, flare.Size, flare.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 2.6), 4
+	flare:SetAttribute("Decor", true)
+	flare.Parent = hold
+	el.Luck, el.LuckHold, el.LuckFlare = g, hold, flare
+	el.LuckText = UITheme.label(hold, { Name = "Text", Text = "", ZIndex = 6, Glow = true })
+	table.insert(flightGroups, g)
+end
+
+local function layoutLuck()
+	local h = 0.114 * fk
+	el.Luck.Size = UDim2.fromScale(6.4 * h, h)
+	el.Luck.Position = UDim2.fromScale(0.5, 0.02 + 0.056 * 1.45 * fk + 0.5 * h + 0.004) -- under the section's pill
+	luckStep = 0
+end
+
+-- from = how much larger it is for a moment (nil: nobody has earned anything, it only says what is so)
+function showLuck(from)
+	local run = State.Run
+	if not el.Luck or not run or not flightShown or dashUp then
+		return
+	end
+	local made, now = tonumber(Players.LocalPlayer:GetAttribute("RunLuckX")) or 1, hud.LuckNow()
+	local step = 1
+	for i, s in LUCK_STEPS do
+		if made >= s[1] - 0.001 then
+			step = i
+		end
+	end
+	local up = step > luckStep and luckStep > 0
+	if step ~= luckStep then
+		luckStep = step
+		local s = LUCK_STEPS[step]
+		el.LuckText.Size = UDim2.fromScale(1, s[2] / LUCK_STEPS[#LUCK_STEPS][2])
+		if type(s[3]) == "string" then
+			UITheme.gradText(el.LuckText, "Gold")
+		else
+			el.LuckText.TextColor3 = s[3]
+			el.LuckText:SetAttribute("SculptPaint", s[3])
+		end
+		el.LuckFlare.ImageColor3 = if type(s[3]) == "string" then C.Gold else s[3]
+	end
+	local was = luckSeen
+	luckSeen = now
+	local leap = up or (from or 0) > 1.4
+	if not from or was <= 0 then
+		UITheme.animate(el.LuckText, 0, function()
+			el.LuckText.Text = hud.LuckWords(now) .. " LUCK"
+		end)
+	else
+		UITheme.countTo(el.LuckText, was, now, if leap then 0.45 else 0.18, { Format = hud.LuckWords, Suffix = " LUCK" })
+	end
+	if from then
+		UITheme.pop(el.LuckHold, if leap then 1.7 else from, if leap then 0.45 else 0.26)
+		if leap then
+			el.LuckFlare.ImageTransparency = 0.1
+			TweenService:Create(el.LuckFlare, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { ImageTransparency = 1 }):Play()
+		end
+	end
+end
+
+---------------------------------------------------------------------------------------------------------- dash
+local DISC_DARK = Color3.fromRGB(70, 62, 110)
+local DISCS = #ZonesConfig.List
+local DISC = 0.12 -- the largest they are (x flight scale)
+local LAST = 0.5 -- seconds the number stands once he is there
+local dash = { Lit = 0, At = -1, Ends = 0, Going = false, Wide = 1 }
+local function buildDash(parent)
+	local g = UITheme.cluster(parent, "Dash", nil, nil, 6)
+	g.Visible = false
+	local number = UITheme.label(g, { Name = "Distance", Text = "", ZIndex = 9, Glow = true })
+	UITheme.gradText(number, "Gold")
+	local row = UITheme.frame(g, { Name = "Row", Transparency = 1, ZIndex = 6 })
+	el.Dash, el.DashNumber, el.DashRow, el.Discs = g, number, row, {}
+	-- a picture is only there once it has been drawn: a pixel of each from the launch pad on, so the row is whole in the dash's first frame
+	local early = UITheme.screenGui(parent.Parent, "DashPictures", -100)
+	early.Enabled = false
+	el.Early = early
+	for i = 1, DISCS do
+		local f = UITheme.frame(row, { Name = "Section" .. i, Color = UITheme.Look.Edge, ZIndex = 7, Visible = false })
+		UITheme.aspect(f, 1)
+		UITheme.corner(f, 0.5)
+		local function picture(name, image, size, z)
+			local im = Instance.new("ImageLabel")
+			im.Name, im.BackgroundTransparency, im.Image, im.ScaleType, im.ZIndex = name, 1, image, Enum.ScaleType.Fit, z
+			im.AnchorPoint, im.Position, im.Size, im.Parent = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(size, size), f
+			return im
+		end
+		local light = picture("Light", UITheme.asset("vfx_glow") or "", 2.6, 6)
+		light:SetAttribute("Decor", true)
+		local ring = Instance.new("UIStroke")
+		ring.ApplyStrokeMode, ring.Parent = Enum.ApplyStrokeMode.Border, f
+		local dot = Instance.new("ImageLabel")
+		dot.Name, dot.BackgroundTransparency, dot.ImageTransparency = "Dot" .. i, 1, 0.98
+		dot.Image, dot.Size, dot.Position = UITheme.asset(string.format("zone_%02d", i)) or "", UDim2.fromOffset(2, 2), UDim2.fromScale(0.5, 0.5)
+		dot.Parent = early
+		el.Discs[i] = { Frame = f, Picture = picture("Picture", UITheme.asset(string.format("zone_%02d", i)) or "", 0.96, 8), Light = light, Ring = ring }
+	end
+end
+
+local function layoutDash(mt)
+	local h = 0.15 * fk
+	local wide = math.min(0.94 * mt.W / mt.H - 0.24 * fk, 1.72 * fk) -- clear of the map at the right, on both sides alike
+	local high = h + 0.13 * fk
+	el.Dash.Size = UDim2.fromScale(wide, high)
+	el.Dash.Position = UDim2.fromScale(0.5, 0.03 + high / 2)
+	UITheme.placeU(el.DashNumber, wide, high, wide / 2, h / 2, wide, h)
+	UITheme.placeU(el.DashRow, wide, high, wide / 2, h + 0.065 * fk, wide, DISC * fk)
+	dash.Wide = wide
+	for _, d in el.Discs do
+		d.Ring.Thickness = math.max(2, 0.0045 * mt.H)
+	end
+end
+
+local function lightDisc(i, quiet)
+	local d, color = el.Discs[i], ZonesConfig.List[i].Colors.Accent
+	d.Picture.ImageColor3, d.Ring.Color, d.Light.ImageColor3 = C.White, color, color:Lerp(C.White, 0.3)
+	if quiet then
+		return
+	end
+	UITheme.pop(d.Frame, 1.75, 0.4)
+	d.Light.ImageTransparency = 0
+	d.Light.Size = UDim2.fromScale(1.4, 1.4)
+	TweenService:Create(d.Light, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { ImageTransparency = 1, Size = UDim2.fromScale(3.6, 3.6) }):Play()
+	UITheme.pop(el.DashNumber, 1.16, 0.2)
+end
+
+function setDash(run)
+	local on = run ~= nil and run.WarpTo ~= nil -- from the take-off on: no bar that goes again
+	if on and not dashing then
+		local n = ZonesConfig.ZoneAt(run.WarpTo)
+		dash.Lit = ZonesConfig.ZoneAt(run.S)
+		local size = math.min(DISC * fk, 0.86 * dash.Wide / n) -- a row of 2 and one of 15 fit
+		for i, d in el.Discs do
+			d.Frame.Visible = i <= n
+			d.Frame.Size = UDim2.fromScale(size / dash.Wide, size / (DISC * fk))
+			d.Frame.Position = UDim2.fromScale(0.5 + (i - (n + 1) / 2) * 1.16 * size / dash.Wide, 0.5)
+			d.Picture.ImageColor3, d.Ring.Color, d.Light.ImageTransparency = DISC_DARK, DISC_DARK, 1
+			if i <= dash.Lit then
+				lightDisc(i, true)
+			end
+		end
+		dash.Going = false
+	elseif dashing and not on then -- he is there: one last beat of it, then the bar, full
+		UITheme.pop(el.DashNumber, 1.35, 0.35)
+		UITheme.pop(el.StHolder, 0.2, 0.45)
+		dash.Ends = os.clock() + LAST
+	end
+	dashing = on
+	if on and not dashUp then
+		dashUp = true
+		UITheme.fadeGroup(el.Dash, true, 0)
+		el.LuckHold.Visible, el.Arrival.Visible = false, false
+	elseif dashUp and not on and os.clock() > dash.Ends then
+		dashUp = false
+		UITheme.fadeGroup(el.Dash, false, 0.12)
+		el.LuckHold.Visible, el.Arrival.Visible = true, true
+		luckSeen = 0
+		showLuck(1.3)
+	end
+	if on then
+		if run.Warp and not dash.Going then -- he shoots off
+			dash.Going = true
+			UITheme.pop(el.Dash, 0.5, 0.35)
+		end
+		local z = ZonesConfig.ZoneAt(run.S)
+		for i = dash.Lit + 1, math.min(z, DISCS) do
+			lightDisc(i)
+		end
+		dash.Lit = math.max(dash.Lit, z)
+	end
+	if on and math.floor(run.S) ~= dash.At then
+		dash.At = math.floor(run.S)
+		el.DashNumber.Text = RescueUI.Commas(dash.At) .. " m" -- every digit: it races
+	end
+end
+
 ---------------------------------------------------------------------------------------------------------- area audit
 local function absArea(g)
 	if not g or not g.Visible then
@@ -591,7 +785,8 @@ local function measureArea()
 	if total <= 0 then
 		return
 	end
-	local sum = absArea(el.ArrivalHolder) + absArea(el.Track) + absArea(el.Marker) + absArea(el.Next) + absArea(el.Stamina)
+	local luck = UITheme.words(el.LuckText)
+	local sum = luck.X * luck.Y + absArea(el.ArrivalHolder) + absArea(el.Track) + absArea(el.Marker) + absArea(el.Next) + absArea(el.Stamina)
 	if el.NewHolder.Visible then
 		sum += absArea(el.NewHolder)
 	end
@@ -668,16 +863,23 @@ local function repaintFlight()
 	setArrival(nil, zone)
 	shownZone = zone
 	el.NewHolder.Visible = false
+	dashing, dashUp, luckSeen, luckStep, dash.At = false, false, 0, 0, -1
+	el.Dash.Visible, el.LuckHold.Visible = false, true
+	setDash(run)
+	showLuck()
 end
 
 local function onFlightState(new)
 	local wantChrome = new == "Hub"
 	local wantFlight = FLIGHT[new] == true
+	el.Early.Enabled = not wantChrome
 	if hud and type(hud.SetMode) == "function" then
 		hud.SetMode(MODE[new] or "Hub")
 	end
 	if wantFlight and not flightShown then
+		flightShown = true -- (the luck is painted for a flight that shows)
 		repaintFlight()
+		flightShown = false
 		local sm = hud and hud.UI and hud.UI.ScreenManager
 		if sm and sm.IsOpen() then
 			sm.Close(true)
@@ -702,6 +904,10 @@ local function onFlightState(new)
 		for _, g in flightGroups do
 			UITheme.fadeGroup(g, wantFlight, if g == el.Arrival and not wantFlight then 0 else 0.25) -- the landing's bars slide in over it
 		end
+		if not wantFlight then
+			UITheme.fadeGroup(el.Dash, false, 0)
+			el.Pay.Group.Visible = false
+		end
 	end
 end
 
@@ -711,6 +917,9 @@ local function layout(mt)
 	layoutArrival(mt)
 	layoutAltitude(mt)
 	layoutStamina(mt)
+	layoutLuck()
+	layoutDash(mt)
+	showLuck()
 end
 
 -- Heartbeat (PerfStats "DynamicHUD"): <= 30 Hz, table lookups and on-change writes only
@@ -724,8 +933,10 @@ local function step(dt)
 		local run = State.Run
 		if run then
 			updateAltitude(run.S)
-			if run.WarpTo then -- the dash over the sections he knows: no name until he is there, and then the last one he raced through
-				el.Arrival.Visible, shownZone = false, math.max(1, ZonesConfig.ZoneAt(run.S) - 1)
+			setDash(run)
+			if dashUp then -- the dash over the sections he knows: no name until he is there, and then the last one he raced through
+				el.Arrival.Visible = false
+				shownZone = if run.WarpTo then math.max(1, ZonesConfig.ZoneAt(run.S) - 1) else shownZone
 			end
 			updateStamina(run)
 		end
@@ -761,6 +972,8 @@ function DynamicHUD.Init(ctx)
 	buildArrival(gui)
 	buildAltitude(gui)
 	buildStamina(gui)
+	buildLuck(gui)
+	buildDash(gui)
 	for _, g in flightGroups do
 		UITheme.fadeGroup(g, false)
 	end
@@ -769,16 +982,20 @@ function DynamicHUD.Init(ctx)
 	local S = State.Signals
 	S.FlightStateChanged:Connect(onFlightState)
 	S.ZoneEntered:Connect(onZoneEntered)
+	S.ZoneEntered:Connect(function()
+		task.defer(showLuck, 1.7) -- the section's own luck is in it: it leaps
+	end)
 	S.SettingsChanged:Connect(onSettings)
 	S.ProfileChanged:Connect(function(keys)
 		if type(keys) ~= "table" or table.find(keys, "BestDistance") then
 			updateBest()
 		end
 	end)
-	S.PickupCollected:Connect(function(_, effect)
-		if type(effect) == "table" and effect.Kind == "Ring" and flightShown then
-			UITheme.pop(el.StHolder, 0.25, 0.3) -- a ring refills stamina
-		end
+	lp:GetAttributeChangedSignal("LuckShown"):Connect(function() -- a boost that ends or begins on the way
+		showLuck()
+	end)
+	lp:GetAttributeChangedSignal("RunLuckX"):Connect(function()
+		showLuck(1.3)
 	end)
 	S.CloudHit:Connect(function()
 		wake()
@@ -820,23 +1037,15 @@ function DynamicHUD.Init(ctx)
 	updateBest()
 end
 
--- Day 21 (owner: "make sure players are being rewarded for hitting the golden rings"): "+$N" rises from the top of
--- the stamina bar and fades; FlightClient calls it with the Money FlightServer paid.
--- 2026-12-25: streak = rings taken in a row ("x5  +$N"); luck = a luck pickup, in place of the money ("+1x LUCK").
-local LUCK = Color3.fromRGB(214, 178, 255)
--- 2026-12-31 (owner: "too many things going on"): one line that counts up where it stands (three rose over one another before). A luck
--- pickup is rare: it keeps the line for LUCK_STAYS seconds, the rings' money goes on counting at the bottom left.
-local LUCK_STAYS, luckUntil = 0.7, 0
-function DynamicHUD.RingPay(amount, streak, luck)
-	local p, now = el.Pay, os.clock()
-	if not p or not flightShown or not el.StHolder.Visible or (not luck and now < luckUntil) then
+-- Day 21 (owner: "make sure players are being rewarded for hitting the golden rings"): "+$N" rises from the top of the stamina bar and fades; FlightClient calls it
+-- with the money FlightServer paid for a pickup (the rings give luck since 2027-01-01). 2026-12-31 (owner: "too many things going on"): one line, where it stands.
+function DynamicHUD.RingPay(amount)
+	local p = el.Pay
+	if not p or not flightShown or not el.StHolder.Visible then
 		return
 	end
-	luckUntil = if luck then now + LUCK_STAYS else 0
 	local g = p.Group
-	p.Label.Text = if luck then "+1x LUCK"
-		else (if (streak or 0) >= 2 then "x" .. streak .. "  " else "") .. "+$" .. UITheme.fmtShort(amount)
-	p.Label.TextColor3 = if luck then LUCK elseif (streak or 0) >= 2 then C.Gold else C.EquippedLime
+	p.Label.Text = "+$" .. UITheme.fmtShort(amount)
 	if p.Fade then
 		p.Fade:Cancel()
 	end

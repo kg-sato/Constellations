@@ -17,17 +17,25 @@ def source(path):
 
 
 CODE = """
-local function load(s, at, more)
+local made = {}
+local load
+function load(s, at, more)
 	local f = assert(loadstring(s, '=' .. at.Name))
-	setfenv(f, setmetatable(more or { script = at }, { __index = getfenv() }))
+	more = more or {}
+	more.script = more.script or at
+	more.require = function(m) -- the Studio session keeps what it has once required, also after a newer one was put in
+		made[m] = made[m] or load(m.Source, m)
+		return made[m]
+	end
+	setfenv(f, setmetatable(more, { __index = getfenv() }))
 	return f()
 end
 local out, bad = {}, {}
 local Luck = load(LUCK, game.ReplicatedStorage.Shared.LuckMath)
 local shortest = 9
-for _, n in { 1, 2, 3, 5, 9, 10, 11, 14, 20, 30, 60, 87, 99, 100, 333, 999, 1000, 1001, 2500, 10000, 123456, 250000, 5000000, 5000000.4, 1e9, 1e15, 0, -4, 0/0, math.huge } do
+for _, n in { 1, 2, 3, 5, 9, 10, 11, 14, 20, 30, 60, 87, 99, 100, 333, 999, 1000, 1001, 2500, 10000, 123456, 250000, 5000000, 5000000.4, 2e9, 1.284e13, 1.284e16, 1e15, 0, -4, 0/0, math.huge } do
 	local steps, all = Luck.CountSteps(n)
-	local goal = if n == n then math.clamp(math.floor(n + 0.5), 1, 1e15) else 1
+	local goal = if n == n then math.clamp(math.floor(n + 0.5), 1, 9e15) else 1
 	if steps[1].N ~= 1 or steps[1].At ~= 0 or steps[#steps].N ~= goal or math.abs(steps[#steps].At - all) > 1e-6 then table.insert(bad, 'count ' .. n .. ' starts or ends wrong') end
 	for i = 2, #steps do
 		if steps[i].N <= steps[i - 1].N or steps[i].N % 1 ~= 0 or steps[i].At <= steps[i - 1].At then table.insert(bad, 'count ' .. n .. ' does not rise at step ' .. i) end
@@ -68,7 +76,7 @@ local best = 0
 local Takes = load(TAKES, game.StarterPlayer:FindFirstChild('Takes', true), { game = { GetService = function(_, name)
 	return if name == 'Players' then { LocalPlayer = { GetAttribute = function() return best end } } else game:GetService(name)
 end } })
-local Pets = require(game.ReplicatedStorage.Config.PetsConfig)
+local Pets = load(game.ReplicatedStorage.Config.PetsConfig.Source, game.ReplicatedStorage.Config.PetsConfig)
 local fewest, kinds = {}, 0
 for _, row in Pets.List do
 	local id, rar = row.Id, Pets.Rarities[row.Rarity]
@@ -76,7 +84,7 @@ for _, row in Pets.List do
 	for _, zone in { 1, 3, 6, 12 } do
 		best = zone
 		local seen, was = { Exit = {}, End = {}, Zone = {} }, nil
-		local env = { SpeciesId = id, Rarity = row.Rarity, Tier = rar.Tier, PetSize = Vector3.new(4, 4, 4) }
+		local env = { SpeciesId = id, Rarity = row.Rarity, Tier = rar.Tier, PetSize = Vector3.new(4, 4, 4), Data = { SizeTier = 'Normal' } }
 		for i = 1, 60 do
 			local t = Takes.For(env)
 			if was and (t.End == was.End or t.Exit == was.Exit and rar.Tier <= 4) then

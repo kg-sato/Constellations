@@ -76,7 +76,7 @@ function World.Prepare(env: any)
 			turn = 1.5 + 0.9 * Kit.rnd(i, 4), roll = 2 + 3 * Kit.rnd(i, 5) }
 	end
 	-- its light burns down in the joints of the stone; over them its light lies on the floor (2026-12-29: it was a smooth flat band on top of it)
-	r.spiral = Hero.Floor(set, { "Spiral1", "Spiral2", "Spiral3", "Spiral4" }, RGB(112, 72, 210), RGB(206, 166, 255), -0.45, -0.06)
+	r.spiral = Hero.Floor(set, { "Spiral1", "Spiral2", "Spiral3", "Spiral4" }, RGB(112, 72, 210), RGB(206, 166, 255), -0.45, -0.16)
 	r.swirl, r.swirlOn = set:Picture("Swirl", Vector2.new(84, 84), 1.7) -- rings of light with soft edges that turn and die down (drawn: as pieces they were flat bands)
 	r.swirlOn[1].ImageTransparency = 1
 	r.clouds = Hero.Clouds(set, { { -64, 30, -118, 1.2 }, { 22, 46, -176, 1.7 }, { 58, 24, -108, 0.9 }, { -18, 22, -216, 1.5 } }, Takes.Tone(env, RGB(176, 128, 236))) -- what is left of it drifts away
@@ -147,7 +147,6 @@ function World.Film(env: any, short: boolean)
 			env.Tremble(0.7)
 		end, Light = { GLOOM, 1.2 }, Sfx = "WhooshLow" },
 		{ "grow", 0, Sfx = "TornadoLoop", Opts = { FadeIn = 1.4 } },
-		{ "grow", 0.05, Sfx = "CueEpic", Land = { "tear", 1.2 } },
 		{ "grow", 0.35, Sfx = "WhooshBig", Opts = { Land = 0.7 }, Shake = { 0.8, 1.6 } },
 		{ "grow", 0.62, Do = function()
 			env.Cloud.Hide()

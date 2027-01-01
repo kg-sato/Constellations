@@ -340,7 +340,7 @@ local function buildCore(ctx: Ctx): Model
 		end
 	end
 	for i in WC.Plots do
-		prop(ctx, "PenBack", WC.PlotCFrame(i) * CFrame.new(0, top, plotHalf.Z), model)
+		prop(ctx, "PenBack", WC.PlotCFrame(i) * CFrame.new(0, top + 0.02 * (i % 3), plotHalf.Z), model) -- (0.02: their corners meet, and lay in one plane)
 	end
 
 	local plants = Util.Folder("GroundPlants", model)

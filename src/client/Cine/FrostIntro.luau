@@ -523,7 +523,6 @@ function FrostIntro.Play()
 		end)
 	end
 	local slow = LATE
-	k.sound(0.02, "CueGift", { Land = WORD + slow, FadeIn = 0.5 })
 	k.go(0.04, function() FlightFilm.Light(COLD, 1.1) end)
 	k.sound(0.05, "StormGust", { Volume = 0.3, Pitch = 1.1, FadeIn = 0.3 })
 	k.sound(0.36, "FeatherFlutter", { Volume = 0.5 })

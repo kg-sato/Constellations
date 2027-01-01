@@ -222,7 +222,7 @@ function World.Film(env: any, short: boolean)
 				Kit.OpenView(env, 130)
 			end },
 			{ "fall", 0, Sfx = "BedVoid", Only = "Short" },
-			{ "fall", 0, Sfx = "CueSecret", Land = { "pour", 1.5 } },
+			{ "fall", 0, Sfx = "MusicReveal", Land = { "pour", 1.5 } },
 			{ "stop", 1.55, Light = { { Brightness = 1.3, Ambient = RGB(92, 116, 146), OutdoorAmbient = RGB(124, 152, 186), AtmosphereDensity = 0.2, AtmosphereColor = RGB(110, 136, 164) }, 0.3 } },
 			-- all that is left to hear is his own heart
 			{ "walk", 0.3, Sfx = "Heartbeat", Opts = { Volume = 0.34, Speed = 0.7 } },

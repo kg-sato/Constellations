@@ -3,8 +3,8 @@
 -- table). Two more are in Pets/TierAura: what a pet leaves in the grass where it walks, and the sky over a pen when a
 -- Cosmic or rarer pet arrives.
 --   TierMoments.Start(ctx)   once. From then on the names over the nearest pets move like their tier (MOVE: a breeze, a wave,
---                            a bell's swing, a clock's tick ...), and now and then the money the best pet of the own pen
---                            brings in carries that pet's world: it lights up behind the number and the digits move with it
+--                            a bell's swing, a clock's tick ...), and when the money gets a digit more (owner, 2027-01-01: "only ...
+--                            for like new digits") the world of the best pet of the own pen lights up behind the number
 --   TierMoments.Window(body, rarity, species, from)   the Pets window becomes the world of the pet that was just picked, for
 --                            two seconds, out of the picked tile `from` (Legendary and up; `body` = the window's Body)
 --   TierMoments.Word(label, rarity)   a pet's name in a menu moves the same way until the label is gone
@@ -27,7 +27,7 @@ local TOUCH = UserInputService.TouchEnabled
 local TAGS = if TOUCH then 3 else 6 -- names that move at once: the nearest ones
 local NEAR = 48 -- studs
 local HIGH = 5 -- Legendary: from here up a pet takes over the window and the money
-local PULSE_EVERY = 9 -- seconds between two incomes that show it
+local PULSE_EVERY = 9 -- seconds between two new digits that show it: a big gift brings several at once
 local sin, cos, floor, abs, max, min, exp = math.sin, math.cos, math.floor, math.abs, math.max, math.min, math.exp
 local TAU = 2 * math.pi
 local WHITE = Color3.new(1, 1, 1)
@@ -514,7 +514,7 @@ function TierMoments.Income(row, rarity, species)
 	s.Box = box
 	digits = { Next = 0, Until = os.clock() + 2.3, Label = label, Rarity = rarity }
 end
-local function income()
+local function income(row)
 	if os.clock() - lastPulse < PULSE_EVERY then
 		return
 	end
@@ -527,7 +527,6 @@ local function income()
 			table.insert(best, { r, ped:GetAttribute("PetSpecies") })
 		end
 	end
-	local row = TierMoments.Row
 	if #best == 0 or not row or not row.Parent then
 		return
 	end
@@ -601,12 +600,12 @@ function TierMoments.Start(ctx)
 	state = ctx.State
 	RunService.RenderStepped:Connect(UITheme.wrap("TierMoments", drive))
 	local Currency = require(script.Parent:WaitForChild("Currency"))
-	Currency.Gained:Connect(function(attr)
-		if attr == "Stardust" then
-			local f = Currency.Frame()
-			TierMoments.Row = f and f:FindFirstChild("Stardust")
-			income()
-		end
+	local function row()
+		local f = Currency.Frame()
+		return f and f:FindFirstChild("Stardust")
+	end
+	Currency.Grew:Connect(function()
+		income(row())
 	end)
 	if RunService:IsStudio() then -- Studio-only QA seam (tools/gates/pens_stage.luau): LocalPlayer QATierGame = "arrive:<plot>:<Rarity>", "income:<Rarity>:<Species>", "show" (the flourish of every pet beside a player) or "names" (the labels of PlayerGui.QATiers with a Rarity move)
 		local me = Players.LocalPlayer
@@ -615,8 +614,8 @@ function TierMoments.Start(ctx)
 			local a = string.split(me:GetAttribute("QATierGame"), ":")
 			if a[1] == "arrive" then
 				require(script.Parent.Parent.Pets.TierAura).Arrive(tonumber(a[2]), a[3])
-			elseif a[1] == "income" and TierMoments.Row then
-				TierMoments.Income(TierMoments.Row, a[2], a[3])
+			elseif a[1] == "income" and row() then
+				TierMoments.Income(row(), a[2], a[3])
 			elseif a[1] == "show" then
 				for _, m in workspace:FindFirstChild("Followers", true):GetChildren() do
 					require(script.Parent.Parent.Pets.TierAura).Flourish(m)

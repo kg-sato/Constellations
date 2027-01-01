@@ -133,7 +133,7 @@ end
 return WingStage.New({
 	Slot = "Forge", Tier = 7, Build = build,
 	Light = AIR.Light, Haze = AIR.Haze, Cloud = AIR.Haze, Grade = AIR.Grade,
-	Bed = "BedForge", Cue = "CueForge", Dust = ASH,
+	Bed = "BedForge", Dust = ASH,
 	Arrive = function(u)
 		return CF(LAND + UP * (32 * (1 - u) ^ 1.25)) * ANG(0, 0.5 * (1 - u), 0)
 	end,

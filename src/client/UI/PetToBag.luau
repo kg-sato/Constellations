@@ -351,6 +351,10 @@ local function look()
 	work()
 end
 
+function PetToBag.Busy() -- a pet flies, or waits for its turn
+	return busy or #queue > 0
+end
+
 function PetToBag.Mount(playerGui, opts)
 	o = opts
 	gui = UITheme.screenGui(playerGui, "PetToBag", 14)

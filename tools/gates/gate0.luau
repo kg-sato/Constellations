@@ -67,7 +67,7 @@ local okAll, err = pcall(function()
 	-- 2026-12-23: the bonus for time away stays a present (owner: "slightly upgrade the tree aswell as training"); the rules
 	-- themselves are tested by gates/offline_bonus.luau
 	local rested = EventsConfig.Rested
-	check("Rested: 24 h of a quarter of the pen, as since Day 9", rested.CapSeconds == 24 * 3600 and rested.Rate == 0.25)
+	check("Rested: 4 h of a quarter of the pen (24 until 2027-01-01)", rested.CapSeconds == 4 * 3600 and rested.Rate == 0.25)
 	check("Rested: training and tree stay slight", rested.TrainShare > 0 and rested.TrainShare <= 0.1 and rested.TreeShare > 0 and rested.TreeShare <= 0.5 and rested.TreeLevels <= 2)
 	check("Rested: the window after 10 minutes, standing still counts after 5", rested.WindowSeconds == 600 and rested.AfkSeconds == 300)
 	-- Day 25: every Pet gift names a pet of at least its rarity for every best section (HubServer grants it), never a chase or
@@ -146,7 +146,7 @@ local okAll, err = pcall(function()
 		-- Day 11: landing pay follows the new balance (tools/playtest_sim.py); a deeper section always pays more
 		local before = ZonesConfig.List[i - 1]
 		check("zone " .. i .. " pays more than the one before", before == nil or z.StardustPerStud > before.StardustPerStud)
-		check("zone " .. i .. " pickups per run kept", math.abs(z.Pickup.Amount * SpawnPlan.PICKUPS_PER_ZONE - o[4] * 2) < 1e-6,
+		check("zone " .. i .. " pickups per run kept (money); luck the same in every section (2027-01-01)", if z.Pickup.Effect == "RunLuck" then z.Pickup.Amount == 0.5 else math.abs(z.Pickup.Amount * SpawnPlan.PICKUPS_PER_ZONE - o[4] * 2) < 1e-6,
 			string.format("%d x %.4f", SpawnPlan.PICKUPS_PER_ZONE, z.Pickup.Amount))
 		check("zone " .. i .. " RefFlightTime", z.RefFlightTime == refT[i] and z.StormClouds == clouds[i])
 		if z.Pickup.Effect == "Stardust" then -- what the server pays: whole Stardust with the fraction carried
@@ -180,22 +180,19 @@ local okAll, err = pcall(function()
 		local top, m, none = ShopConfig.LadderValue(l.Key, { [l.Key] = 999 })
 		check("ladder " .. l.Key .. " stops at the top", top == l.Values[#l.Values] and m == #l.Costs and none == nil)
 	end
-	-- 2026-12-27: the luck players see: whole numbers that climb; the odds never read them
-	local charm = ShopConfig.LadderByKey.Luck
-	check("shown luck: one number for each Lucky Charm level", #charm.Shown == #charm.Values and charm.Shown[1] == 1)
-	for n = 2, #charm.Shown do
-		check("shown luck: charm " .. n .. " goes up", charm.Shown[n] > charm.Shown[n - 1] and ShopConfig.CharmX(charm.Values[n]) == charm.Shown[n])
-	end
+	-- 2027-01-01: one luck number: every boost is a times number, all multiply, and the rolls use what the HUD shows
+	check("sky tree: a level for every section", #ShopConfig.LadderByKey.Luck.Costs == #ZonesConfig.List and ShopConfig.LadderByKey.Luck.Values[1] == 1
+		and ShopConfig.LadderText("Luck", 2.5) == "x2.5" and ShopConfig.LadderText("Luck", 10) == "x10" and ShopConfig.LadderText("Income", 7.5) == "x7.5")
 	local sum, count = 0, 1
 	for _, z in ZonesConfig.List do
 		if z.Breakthrough and z.Breakthrough.LuckAdd then
 			sum += z.Breakthrough.LuckAdd
 			count += 1
-			check("shown luck: section " .. z.Id .. "'s reward adds 1", LuckMath.MilestoneX(sum) == count)
+			check("luck: section " .. z.Id .. "'s reward adds 1", LuckMath.MilestoneX(sum) == count)
 		end
 	end
-	check("shown luck: boosts multiply, what Robux can buy shows what it adds",
-		LuckMath.ShownLuck({ dailyLuck = 0.5, passLuck = 1.5, potionLuck = 1, friendLuck = 0 }, { dailyLuck = EventsConfig.DailyLuckX(0.5), passLuck = 3 }) == 5 * 3 * 2)
+	check("luck: the boosts multiply, nothing lowers it, no cap at 10", LuckMath.EffectiveLuck({ Daily = EventsConfig.DailyLuckX(0.5), Passes = 3, Potion = 2, Friends = 1, Odd = 0.2, Bad = 0 / 0 }) == 5 * 3 * 2
+		and LuckMath.EffectiveLuck({}) == 1 and LuckMath.EffectiveLuck({ A = 25, B = 10, C = 100 }) == 25000)
 	local mergeOk, chanceSum = PetsConfig.MergeSize("Colossal") == nil, 0
 	for i, k in PetsConfig.SizeOrder do
 		local s, into = PetsConfig.Sizes[k], PetsConfig.MergeSize(k)
@@ -393,34 +390,34 @@ local okAll, err = pcall(function()
 	check("sections: five or six rarities in a row, one chase pet each", windowsOk, table.concat(chase, ", "))
 	check("the ladder: Mythic in 1, one step up every section, Primordial in 16", ladder and lastHi == 15 and PetsConfig.InWindow(1, "Mythic") and not PetsConfig.InWindow(1, "Sacred"), table.concat(chase, ", "))
 	check("the ladder: no Divine before section 4", not PetsConfig.InWindow(3, "Divine") and PetsConfig.InWindow(4, "Divine"))
-	-- 2027-01-01: the rarest rarity comes once in ChaseOneIn pets, every rung is rarer than the one below; a section gives the pets of the two
-	-- before it too, and its own ones of a rarity oftener; the share of pets with a mutation rises in even steps
-	local stepsOk = true
-	for zone = 1, #ZonesConfig.List do
-		local t = LuckMath.GetZoneTable(zone, 1)
-		local sums, oldest, was = {}, zone, math.huge
+	-- 2027-01-01: a rarity comes luck x SectionLuck to N; a section gives the pets of the two before it too, and its own ones of a rarity
+	-- oftener; no pet of a section is ever out of reach; the share of pets with a mutation rises in even steps
+	local function byRarity(t)
+		local sums = {}
 		for _, r in t do
 			sums[r.rarity] = (sums[r.rarity] or 0) + r.chance
+		end
+		return sums
+	end
+	local stepsOk, growOk = true, #PetsConfig.SectionLuck == #ZonesConfig.List and PetsConfig.SectionLuck[1] >= 1
+	for zone = 1, #ZonesConfig.List do
+		local t = LuckMath.GetZoneTable(zone, 2)
+		local sums, oldest, chaseIs = byRarity(t), zone, t[#t].rarity
+		for _, r in t do
 			local home = PetsConfig.ById[r.speciesId].Section
 			oldest = math.min(oldest, home)
-			stepsOk = stepsOk and home >= zone - 2 and (home == zone or r.chance < LuckMath.BaseOdds(zone)[r.rarity] / 2)
+			stepsOk = stepsOk and home >= zone - 2 and (home == zone or r.chance < sums[r.rarity] / 2) and r.chance > 0
 		end
-		for _, rarity in PetsConfig.RarityOrder do
-			if sums[rarity] then
-				stepsOk = stepsOk and sums[rarity] < was
-				was = sums[rarity]
-			end
-		end
-		stepsOk = stepsOk and math.abs(was - 1 / PetsConfig.ChaseOneIn(zone)) < 1e-9 and (zone < 3 or oldest == zone - 2) and #t >= (if zone > 2 then 18 else 8) and math.abs(1 - LuckMath.MutationChance("None", nil, zone) - (0.47 + 0.02 * (zone - 1))) < 1e-9
+		local odds = 2 * PetsConfig.SectionLuck[zone] / PetsConfig.Rarities[chaseIs].Shown[1]
+		stepsOk = stepsOk and math.abs(sums[chaseIs] - odds / (1 + odds)) < 1e-12 and (zone < 3 or oldest == zone - 2) and #t >= (if zone > 2 then 18 else 8) and math.abs(1 - LuckMath.MutationChance("None", nil, zone) - (0.47 + 0.02 * (zone - 1))) < 1e-9
+		stepsOk = stepsOk and math.abs(byRarity(LuckMath.GetZoneTable(zone, 4))[chaseIs] / sums[chaseIs] - 2) < 0.01 -- twice the luck, twice the chance
+		growOk = growOk and (zone == 1 or PetsConfig.SectionLuck[zone] > PetsConfig.SectionLuck[zone - 1])
 	end
-	check("odds: the chase pet, falling rungs, the older pets, mutations in even steps", stepsOk)
-	local sure = LuckMath.GetZoneTable(3, 1, PetsConfig.Rarities.Legendary.Tier)
-	local free, legends, sacreds = LuckMath.BaseOdds(3), 0, 0
-	for _, r in sure do
-		legends += if r.rarity == "Legendary" then r.chance else 0
-		sacreds += if r.rarity == "Sacred" then r.chance else 0
-	end
-	check("odds: a guarantee gives its rarity and nothing above it oftener", math.abs(sacreds - free.Sacred) < 1e-9 and legends > 0.95)
+	check("odds: luck x the section's own to N, the older pets, twice the luck twice the chance, mutations in even steps", stepsOk)
+	check("odds: every section's own luck is more than the one before it", growOk)
+	local sure = byRarity(LuckMath.GetZoneTable(3, 1, PetsConfig.Rarities.Legendary.Tier))
+	local free = byRarity(LuckMath.GetZoneTable(3, 1))
+	check("odds: a guarantee gives its rarity and nothing above it oftener", math.abs(sure.Sacred - free.Sacred) < 1e-12 and sure.Legendary > 0.95 and sure.Epic == nil)
 	local rolledVariants, vr = 0, Random.new(5)
 	for _ = 1, 4000 do
 		rolledVariants += if LuckMath.RollMutation(vr, nil, 12) ~= "None" then 1 else 0
@@ -428,15 +425,15 @@ local okAll, err = pcall(function()
 	check("RollMutation follows it (69 % in section 12)", math.abs(rolledVariants / 4000 - 0.69) < 0.03, string.format("%.3f", rolledVariants / 4000))
 	check("size chances sum 1", math.abs(ss - 1) < 1e-9, string.format("%.10f", ss))
 	for zone = 1, #ZonesConfig.List do
-		for _, L in { 1, 2, 5, 10 } do
+		for _, L in { 1, 10, 1e4, 1e9 } do
 			local t = LuckMath.GetZoneTable(zone, L)
 			local sum = 0
 			for _, r in t do
 				sum += r.chance
 				assert(ids[r.speciesId], "unknown species " .. r.speciesId)
 			end
-			if L == 1 or L == 10 then
-				check(string.format("zone %d luck %d odds sum 1", zone, L), math.abs(sum - 1) < 1e-9, string.format("%d rarities %.10f", #t, sum))
+			if L == 1 or L == 1e9 then
+				check(string.format("zone %d luck %g odds sum 1", zone, L), math.abs(sum - 1) < 1e-9, string.format("%d rarities %.10f", #t, sum))
 			end
 		end
 	end
@@ -444,39 +441,30 @@ local okAll, err = pcall(function()
 	local lo, hi = LuckMath.GetZoneTable(6, 1), LuckMath.GetZoneTable(6, 10)
 	local none1 = LuckMath.RollChance(LuckMath.GetZoneTable(1, 1), LuckMath.ZonePool(1).Common, "Normal", "None")
 	-- Day 17: two Commons in section 1 share the rarity's chance; Normal is 0.70 of rolls (nine sizes)
-	check("1 in N: common normal in section 1", math.abs(none1 - LuckMath.BaseOdds(1).Common / 2 * PetsConfig.Sizes.Normal.Chance * LuckMath.MutationChance("None")) < 1e-9, LuckMath.FormatOneIn(1 / none1))
+	check("1 in N: common normal in section 1", math.abs(none1 - byRarity(LuckMath.GetZoneTable(1, 1)).Common / 2 * PetsConfig.Sizes.Normal.Chance * LuckMath.MutationChance("None")) < 1e-9, LuckMath.FormatOneIn(1 / none1))
 	local best = LuckMath.RollChance(LuckMath.GetZoneTable(4, 1), LuckMath.ZonePool(4).Divine, "Colossal", "Cosmic", nil, 4)
-	check("1 in N: Divine Colossal Cosmic (section 4)", math.abs(best - 1 / PetsConfig.ChaseOneIn(4) * PetsConfig.Sizes.Colossal.Chance * LuckMath.MutationChance("Cosmic", nil, 4)) < 1e-12, LuckMath.FormatOneIn(1 / best))
-	-- 2027-01-01 (owner: "max out at around 1 in 10 million", "lowest rarity in world tree is like only 1 in 40"): in every section the pets of a rarity
-	-- read rarer than all of the one below; the lowest from 4 to 57, the rarest from 5,000 to 10 million; what is caught later than at home reads
-	-- as the section it was caught in
+	check("1 in N: Divine Colossal Cosmic (section 4)", math.abs(best - byRarity(LuckMath.GetZoneTable(4, 1)).Divine * PetsConfig.Sizes.Colossal.Chance * LuckMath.MutationChance("Cosmic", nil, 4)) < 1e-12, LuckMath.FormatOneIn(1 / best))
+	-- 2027-01-01 (owner: "we can revert the odds / rng numbers"): every pet has the N of its own, in the range of its rarity, 4 to 12.84 trillion
 	local function shown(id, zone, size, mut)
 		return LuckMath.ShownOneIn(nil, { SpeciesId = id, Zone = zone, SizeTier = size, MutMod = mut })
 	end
-	local odd, peak = {}, 0
-	for zone = 1, #ZonesConfig.List do
-		local top, low = 0, math.huge
-		for _, rarity in PetsConfig.RarityOrder do
-			local lo, hi = math.huge, 0
-			for _, id in LuckMath.ZoneSpecies(zone)[rarity] or {} do
-				local n = shown(id, zone)
-				lo, hi = math.min(lo, n), math.max(hi, n)
-			end
-			if hi > 0 then
-				if lo <= top then
-					table.insert(odd, zone .. " " .. rarity)
-				end
-				top, low = hi, math.min(low, lo)
-			end
+	local odd, seenN, before = {}, {}, 0
+	for _, rarity in PetsConfig.RarityOrder do
+		local range = PetsConfig.Rarities[rarity].Shown
+		if range[1] <= before or range[2] < range[1] then
+			table.insert(odd, rarity)
 		end
-		if low < 0.6 * PetsConfig.ShownLow(zone) or top < PetsConfig.ShownHigh(zone) / 2 or top > PetsConfig.ShownHigh(zone) * 1.5 then
-			table.insert(odd, string.format("%d: %d to %d", zone, low, top))
-		end
-		peak = math.max(peak, top)
+		before = range[2]
 	end
-	check("shown 1 in N: every section's ladder", #odd == 0 and peak <= 1.05e7, table.concat(odd, ", ") .. " " .. peak)
-	check("shown 1 in N: World Tree's lowest about 40, the same pet rarer at an earlier home, size x19.7 and Midnight x9.8 on top",
-		math.abs(shown("SapdropGecko") - 40) < 6 and shown("PendulumAnkylo") > 4 * shown("PendulumAnkylo", 14)
+	for _, p in PetsConfig.List do
+		local n, range = shown(p.Id), PetsConfig.Rarities[p.Rarity].Shown
+		if n < range[1] or n > range[2] or seenN[n] and n > 100 or n ~= shown(p.Id, 16) then
+			table.insert(odd, p.Id .. " " .. n)
+		end
+		seenN[n] = true
+	end
+	check("shown 1 in N: each pet in its rarity's range, no two big ones alike, the same wherever it was caught", #odd == 0, table.concat(odd, ", "))
+	check("shown 1 in N: from 4 to 12.84 trillion, size x19.7 and Midnight x9.8 on top", PetsConfig.Rarities.Common.Shown[1] == 4 and PetsConfig.Rarities.Primordial.Shown[1] == 1.284e13
 		and math.abs(shown("SunScarab", 16, "Colossal", "Cosmic") / shown("SunScarab") - 19.7 * 9.8) < 0.01 and LuckMath.WholeOneIn(2e15) == "2,000,000,000,000,000")
 	check("1 in N: text", LuckMath.FormatOneIn(999.7) == "1K" and LuckMath.FormatOneIn(1) == "1" and LuckMath.FormatOneIn(25340) == "25.3K" and LuckMath.FormatOneIn(120000) == "120K", LuckMath.FormatOneIn(999.7) .. " " .. LuckMath.FormatOneIn(25340) .. " " .. LuckMath.FormatOneIn(120000))
 	for _, ev in { false, "Storm" } do
@@ -499,17 +487,13 @@ local okAll, err = pcall(function()
 		and EventsConfig.FrostHad({ Once = "Season" }, first.Cycle, sixth) and not EventsConfig.FrostHad({ Once = "Season" }, first.Cycle - 1, sixth) and not EventsConfig.FrostHad({}, first.Cycle, first)
 		and not EventsConfig.FrostHad({ Once = "Season" }, nil, first))
 	for zone = 1, #ZonesConfig.List do
-		local sum, low, plain, secret = 0, 99, 0, 0 -- plain, secret: the section's chase pet
+		-- at the luck that makes the chase pet 1 in 800 (what an average player has there), the potion gives it about every second time
 		local top = LuckMath.GetZoneTable(zone, 1)
 		local chaseRarity = top[#top].rarity
-		for _, r in LuckMath.GodTable(zone, F.LuckMult) do
-			sum, low = sum + r.chance, math.min(low, PetsConfig.Rarities[r.rarity].Tier)
-			secret += if r.rarity == chaseRarity then r.chance else 0
-		end
-		for _, r in LuckMath.GetZoneTable(zone, 1) do
-			plain += if r.rarity == chaseRarity then r.chance else 0
-		end
-		check("olympus potion, section " .. zone, math.abs(sum - 1) < 1e-9 and low >= PetsConfig.Rarities.Mythic.Tier and math.abs(secret - math.min(1, plain * F.LuckMult)) < 1e-9, string.format("%s %.1f %%", chaseRarity, secret * 100))
+		local usual = math.max(PetsConfig.Rarities[chaseRarity].Shown[1] / 800 / PetsConfig.SectionLuck[zone], 1)
+		local god = byRarity(LuckMath.GetZoneTable(zone, usual * F.LuckMult))
+		local two = god[chaseRarity] + god[PetsConfig.RarityOrder[PetsConfig.Rarities[chaseRarity].Tier - 1]]
+		check("olympus potion, section " .. zone, god[chaseRarity] > 0.5 and two > 0.9, string.format("%s %.1f %%, it or the rarity below %.1f %%", chaseRarity, god[chaseRarity] * 100, two * 100))
 	end
 	local boreas, seenMods, modRng = LuckMath.MutationChance("None", "Frost"), {}, Random.new(7)
 	for _, v in PetsConfig.Variants do
@@ -522,10 +506,10 @@ local okAll, err = pcall(function()
 		local id = LuckMath.EventMod(modRng, "Frost")
 		seenMods[id] = (seenMods[id] or 0) + 1
 	end
-	check("frostfall: his modifiers' chances sum 1, and every one is rolled by its share", math.abs(boreas - 1) < 1e-9 and math.abs(LuckMath.MutationChance("Flurry", "Frost") - 0.21) < 1e-9
+	check("frostfall: his modifiers' chances sum 1, and every one is rolled by its share", math.abs(boreas - 1) < 1e-9 and math.abs(LuckMath.MutationChance("Flurry", "Frost") - 0.42) < 1e-9
 		and LuckMath.MutationChance("Flurry") == 0 and LuckMath.MutationChance("Flurry", "Storm") == 0 and math.abs(seenMods.Flurry / 4000 - 0.7) < 0.03 and math.abs(seenMods.Borealis / 4000 - 0.05) < 0.015)
 	check("luck raises the chase pet's chance", hi[#hi].chance > lo[#lo].chance, string.format("%.6f -> %.6f", lo[#lo].chance, hi[#hi].chance))
-	check("friend luck: +15 % for each friend in the server, added to the rest", math.abs(LuckMath.EffectiveLuck({ friendLuck = 3 * EventsConfig.FriendLuckAdd, dailyLuck = 0.1 }) - 1.55) < 1e-9)
+	check("friend luck: +15 % for each friend in the server", EventsConfig.FriendLuckAdd == 0.15)
 	local items, byId = SpawnPlan.Build(12345)
 	local items2 = SpawnPlan.Build(12345)
 	check("SpawnPlan deterministic", items == items2 and byId.R1 ~= nil and byId.P1 ~= nil, #items .. " items")
@@ -536,25 +520,45 @@ local okAll, err = pcall(function()
 		n += 1
 	end
 	check("remotes manifest", n == 14, tostring(n))
-	-- 2027-01-01 (owner: "the user has to train to get to the next section but cant skip and not play 1 section")
-	local function ends(wing, level, pct, best)
-		local maxSpeed, s, stam, glide = LuckMath.FlightBudget(wing, 1, "Good", { WingSize = level, TopSpeed = level, Glide = level }, pct or 0, best)
+	-- 2027-01-01 (owner: "theres no need for hardcoding like that ... without needing hardlocks"): new wings are half a section, a training level is half
+	-- a section, every bit of training counts, nothing stops anybody
+	local WorkshopConfig = require(tmp.Config.WorkshopConfig)
+	local function ends(wing, trained, pct)
+		local maxSpeed, s, stam, glide = LuckMath.FlightBudget(wing, 1, trained, pct or 0)
 		return ZonesConfig.ZoneAt(s), s, math.abs(maxSpeed * (stam + glide * LuckMath.GLIDE_PACE) - s) < 1e-6 and stam > 1
 	end
-	check("flight: the first one ends in section 1, its training brings him to the end of it", ends(1, 0) == 1 and ends(1, 1, 200) == 1 and select(2, ends(1, 1)) > select(2, ends(1, 0)) + 50)
+	check("flight: the first one flies three quarters of section 1, its training brings him farther, wings 2 alone not to section 2", ends(1, 0) == 1 and select(2, ends(1, 0)) == 337.5 and select(2, ends(1, 1)) >= 359 and ends(1, 2.5) == 2 and ends(2, 0) == 1 and ends(2, 1) == 1 and ends(2, 1.5) == 2)
 	local gateOk = {}
 	for t = 2, #WingsConfig.List do
-		local z, s, sums = ends(t, t)
-		if not (z == t and sums and ends(t, t, 300) == t and ends(t, t - 1, 300) == t - 1 and ends(t - 1, t, 300) == t - 1
-			and select(2, ends(t, t - 1)) >= select(2, ends(t - 1, t - 1)) and ends(t, t, 300, t - 3) == math.max(t - 2, 1) and ends(t, t, 0, t - 1) == t and s > ZonesConfig.List[t].StartS + 50) then
+		local z, _, sums = ends(t, t)
+		local two = math.min(t + 2, WorkshopConfig.MaxLevel)
+		if not (z == t and sums and ends(t, t - 1) == t - 1 and ends(t, t - 0.5) == t and ends(t - 1, t) == t - 1 and ends(t, two) == math.min(t + (two - t) // 2, 16) and ends(t, t, 1000) == t
+			and math.abs(LuckMath.Place(t, t, 0) - LuckMath.Place(t - 1, t - 1, 0) - 1) < 1e-9) then
 			table.insert(gateOk, tostring(t))
 		end
 	end
-	check("flight: wings n and training n open section n, neither alone, no bonus goes past it, nobody skips a section", #gateOk == 0, table.concat(gateOk, ", "))
-	local WorkshopConfig = require(tmp.Config.WorkshopConfig)
+	check("flight: new wings and a training level are one section, half a level on untrained wings opens it, two levels ahead open one more, bonuses go deeper in only", #gateOk == 0, table.concat(gateOk, ", "))
+	check("training: its wind is the best section's, each about three times the one before", (function()
+		for n, w in WorkshopConfig.Winds do
+			local row, at = WorkshopConfig.WindOf(n)
+			if row ~= w or at ~= n or n > 1 and (w.Mult / WorkshopConfig.Winds[n - 1].Mult < 2.9 or w.Mult / WorkshopConfig.Winds[n - 1].Mult > 3.4) then
+				return false
+			end
+		end
+		return #WorkshopConfig.Winds == #ZonesConfig.List and WorkshopConfig.WindOf(0) == WorkshopConfig.Winds[1] and WorkshopConfig.WindOf(99) == WorkshopConfig.Winds[16]
+	end)())
+	check("training: a level ahead of wings and wind takes at least four times as long", (function()
+		for n = 3, WorkshopConfig.MaxLevel do -- (the second costs 3 times: both its wind and the first's are the first)
+			local pay = WingsConfig.List[n - 1].WingPowerMult * WorkshopConfig.WindOf(n - 2).Mult -- what he makes a second when level n - 1 is due
+			if WorkshopConfig.Cost(n) / pay < 4 * WorkshopConfig.TrainMinutes(n) * 180 * 0.98 then
+				return false
+			end
+		end
+		return true
+	end)())
 	check("training: every level takes longer than the one before", (function()
 		for n = 2, WorkshopConfig.MaxLevel do
-			if WorkshopConfig.Cost(n) / WingsConfig.List[n].WingPowerMult <= WorkshopConfig.Cost(n - 1) / WingsConfig.List[n - 1].WingPowerMult then
+			if WorkshopConfig.TrainMinutes(n) <= WorkshopConfig.TrainMinutes(n - 1) or WorkshopConfig.Cost(n) <= WorkshopConfig.Cost(n - 1) then
 				return false
 			end
 		end
@@ -566,6 +570,15 @@ local okAll, err = pcall(function()
 			return table.find(list, key) ~= nil
 		end
 	end
+	local marked, unmarked = { MultiPet = true, VIP = true, LuckyWings = true, SkyMagnet = true, LuckPotion15 = true, ServerSkyEvent = true, SaveAllThree = true, DoubleBundle = true }, {}
+	for _, list in { ShopConfig.Passes, ShopConfig.Products } do
+		for _, p in list do
+			if marked[p.Key] and p.RandomLuck ~= true then
+				table.insert(unmarked, p.Key)
+			end
+		end
+	end
+	check("shop: everything that changes what a landing rolls is marked as a paid random item (the Sky Magnet too: its rings are luck)", #unmarked == 0, table.concat(unmarked, ", "))
 	check("training passes: the best one counts, the Shop sells the next one", ShopConfig.TrainTimes(owns()) == 1 and ShopConfig.NextTrainPass(owns()) == "DoubleWingPower"
 		and ShopConfig.TrainTimes(owns("DoubleWingPower", "Training4")) == 4 and ShopConfig.NextTrainPass(owns("DoubleWingPower", "Training4")) == "Training8"
 		and ShopConfig.NextTrainPass(owns("Training16")) == nil and ShopConfig.TrainTimes(owns("Training16")) == 16)
@@ -608,7 +621,7 @@ local okAll, err = pcall(function()
 		and P(spaces({ "a", "b" }), bag, "eq", 2, "c", 2) == 2)
 	local stale = PedestalPlan.Stale(spaces({ "a", "gone", "eq", "", "b" }), bag, "eq")
 	check("pen: merged, deleted or equipped pets leave their space", table.concat(stale, ",") == "2,3", table.concat(stale, ","))
-	check("pen: no auto-fill, SetPedestals whitelisted", PedestalPlan.Plan == nil and Remotes.HubActions.SetPedestals == true)
+	check("pen: no auto-fill, SetPedestals whitelisted", PedestalPlan.Plan == nil and Remotes.HubActions.SetPedestals == true and Remotes.HubActions.PutInPen == true)
 	-- Day 20: no pet equipping; Place Best in Pen instead
 	check("pets: no equip actions, PlaceBest whitelisted", Remotes.HubActions.PlaceBest == true and Remotes.HubActions.EquipPet == nil
 		and Remotes.HubActions.UnequipPet == nil and Remotes.HubActions.EquipBest == nil)
@@ -665,7 +678,6 @@ local okAll, err = pcall(function()
 		end
 	end
 	check("training: ceiling <= 6 x AFK", 1 + paid / 3600 <= 6 + 1e-9 and math.abs(1 + paid / 3600 - ShopConfig.TrainCeiling()) < 1e-6, string.format("%.4f / %.4f", 1 + paid / 3600, ShopConfig.TrainCeiling()))
-	check("training: 16 names", #T.Names == 16)
 	check("training: lift", ShopConfig.TrainLift(0) == 1 and math.abs(ShopConfig.TrainLift(5) - 1.1) < 1e-9 and ShopConfig.TrainLift(500) == T.LiftMax)
 	local k1, p1, n1, b1 = LuckMath.NextPowerStep(0)
 	check("training: next step", k1 == "Flight" and p1 == 1 and math.abs(n1 - 58.49) < 0.01 and b1 == 0 and LuckMath.NextPowerStep(1e7) == "Luck" and LuckMath.NextPowerStep(1e12) == nil, tostring(n1))
@@ -909,15 +921,10 @@ local okAll, err = pcall(function()
 	check("rescue: the draw wins the lowest pet 1 time in 10, with one pick and with two, and the best one more often than the middle one",
 		whole and first[3] == 0.1 * n and two == 0.1 * n and first[2] == 0.54 * n and first[1] == 0.36 * n, table.concat(first, ",") .. " of " .. n)
 	-- Wing Workshop (docs/superpowers/specs/2026-12-19-wing-workshop-design.md): Wing Power buys three wing stats of 12
-	-- levels, each capped at the equipped wing tier, and cosmetic effects; the hidden Wing Power reach bonus is gone
+	-- levels, whatever his wings are, and cosmetic effects; the hidden Wing Power reach bonus is gone
 	check("workshop: Wing Power adds no hidden flight time (LuckMath.WingPowerReachMult removed)", LuckMath.WingPowerReachMult == nil)
 	local Workshop = require(tmp.Config.WorkshopConfig)
-	check("workshop: 3 stats (WingSize, TopSpeed, Glide), a level a wing tier", table.concat(Workshop.Stats, ",") == "WingSize,TopSpeed,Glide" and Workshop.MaxLevel == #WingsConfig.List)
-	local capOk = true
-	for t = 1, Workshop.MaxLevel do
-		capOk = capOk and Workshop.Cap(t) == t
-	end
-	check("workshop: a stat's level cap is the wing tier", capOk)
+	check("workshop: 3 stats (WingSize, TopSpeed, Glide), a level a section, no cap by the wings", (Workshop :: any).Cap == nil and table.concat(Workshop.Stats, ",") == "WingSize,TopSpeed,Glide" and Workshop.MaxLevel == #WingsConfig.List)
 	local size12, speed12, glide12 = Workshop.Value("WingSize", 12), Workshop.Value("TopSpeed", 12), Workshop.Value("Glide", 12)
 	check("workshop: level 12 = 1.30x wings and +20% stamina, +20% top speed, a 3 s glide", math.abs(size12.Scale - 1.30) < 1e-9
 		and math.abs(size12.StaminaPct - 20) < 1e-9 and math.abs(speed12.SpeedPct - 20) < 1e-9 and math.abs(glide12.GlideSeconds - 3) < 1e-9,
@@ -939,12 +946,11 @@ local okAll, err = pcall(function()
 	end
 	check("workshop: effects unlock at 3/9/18/27/36 total levels, all 5 at 36", table.concat(at, "/") == "3/9/18/27/36"
 		and #Workshop.Unlocked(2) == 0 and #Workshop.Unlocked(35) == 4 and #Workshop.Unlocked(36) == 5)
-	local function look(size, speed, glide, tier)
-		return Workshop.Stage({ WingSize = size, TopSpeed = speed, Glide = glide }, tier, WorldConfig.Train.Stages)
+	local function look(size, speed, glide)
+		return Workshop.Stage({ WingSize = size, TopSpeed = speed, Glide = glide }, WorldConfig.Train.Stages)
 	end
-	check("workshop: the pen's Workshop grows at the 9th, 18th, 27th and 36th level, each stat counted to the wing's cap", look(0, 0, 0, 1) == 1 and look(3, 3, 2, 3) == 1
-		and look(3, 3, 3, 3) == 2 and look(6, 6, 5, 6) == 2 and look(6, 6, 6, 6) == 3 and look(6, 6, 6, 5) == 2 and look(9, 9, 9, 9) == 4
-		and look(12, 12, 11, 12) == 4 and look(12, 12, 12, 12) == 5)
+	check("workshop: the pen's Workshop grows at the 9th, 18th, 27th and 36th level", look(0, 0, 0) == 1 and look(3, 3, 2) == 1
+		and look(3, 3, 3) == 2 and look(6, 6, 5) == 2 and look(6, 6, 6) == 3 and look(9, 9, 9) == 4 and look(12, 12, 11) == 4 and look(12, 12, 12) == 5)
 	-- Wing Power is a currency: ProfileManager runs from its Source like PetGachaServer above, hands back its load repair
 	-- (reconcile + sanitize) for this check, and reads a test save through GetData
 	local pmSrc, swaps = SSS.Core.ProfileManager.Source:gsub("\nreturn ProfileManager%s*$", "\nreturn ProfileManager, reconcile, sanitize\n")
@@ -980,24 +986,36 @@ local okAll, err = pcall(function()
 	PM.AddWingPower(fp, 50)
 	check("workshop: a reload keeps the lifetime and repairs levels to 0..16; AddWingPower raises balance and lifetime", save.WingPowerLifetime == 950
 		and save.WingPower == 50 and save.Workshop.WingSize == Workshop.MaxLevel and save.Workshop.TopSpeed == 0 and save.Workshop.Glide == 0)
-	do -- 2027-01-01: Wing Power stops at the price of the next level; what he has above it stays his
+	do -- 2027-01-01: Wing Power is never refused, however much he has; and older saves keep what they had: an 8-level tree is as far up the new
+		-- one (two levels for one, once), levels and Wing Power stay, the first ladders become the step that is worth no more
 		local held = table.clone(save)
 		save.Workshop, save.WingPower = { WingSize = 2, TopSpeed = 1, Glide = 2 }, Workshop.Cost(2) - 10
 		PM.AddWingPower(fp, 1e9)
-		local stops = save.WingPower == Workshop.Cost(2)
-		save.WingPower = 1e9
-		PM.AddWingPower(fp, 5)
-		check("training: Wing Power fills the bar of the next level and waits there", stops and save.WingPower == 1e9, tostring(save.WingPower))
+		check("training: Wing Power is never refused", save.WingPower == Workshop.Cost(2) - 10 + 1e9, tostring(save.WingPower))
 		for k, v in held do
 			save[k] = v
 		end
+		local eight = { Levels = { V2 = 1, Income = 5, Luck = 6 }, Workshop = { WingSize = 7, TopSpeed = 7, Glide = 7 }, WingPower = 12345, WingPowerLifetime = 99999, WingTier = 5, EquippedWingTier = 5, Stardust = 777, BestZone = 8, LuckAddBonus = 0.5 }
+		reconcile(eight, PT)
+		sanitize(eight)
+		local once = eight.Levels.Luck == 12 and eight.Levels.Income == 5 and eight.Levels.V2 == 2
+		sanitize(eight)
+		local first = { Levels = { Income = 15, Luck = 13, Training = 9 } }
+		reconcile(first, PT)
+		sanitize(first)
+		local top = { Levels = { V2 = 1, Income = 8, Luck = 8 } }
+		reconcile(top, PT)
+		sanitize(top)
+		check("saves: an 8-level tree counts double once, levels and Wing Power stay", once and eight.Levels.Luck == 12 and eight.Levels.Income == 5 and eight.Workshop.Glide == 7 and eight.WingPower == 12345
+			and eight.WingPowerLifetime == 99999 and eight.Stardust == 777 and eight.LuckAddBonus == 0.5 and top.Levels.Luck == 16 and top.Levels.Income == 8 and first.Levels.Luck == 16 and first.Levels.Income == 8,
+			string.format("%d %d, %d %d", eight.Levels.Luck, top.Levels.Luck, first.Levels.Luck, first.Levels.Income))
 	end
 	-- The training's levels (HubServer levelUp, HubAction WorkshopFx): HubServer runs from its Source the same way, its last line also
 	-- handing back the action table, a setter for its ProfileManager and levelUp, which gives the test save its levels
-	local hsSrc, hsSwaps = SSS.Systems.HubServer.Source:gsub("\nreturn HubServer%s*$", "\nreturn actions, function(m) pm = m end, levelUp\n")
+	local hsSrc, hsSwaps = SSS.Systems.HubServer.Source:gsub("\nreturn HubServer%s*$", "\nreturn actions, function(m) pm = m end, levelUp, trainRate\n")
 	local hsChunk = assert(loadstring(hsSrc, "=HubServer"))
 	setfenv(hsChunk, setmetatable({ game = stage }, { __index = getfenv() }))
-	local acts, usePm, levelUp = hsChunk()
+	local acts, usePm, levelUp, trainRate = hsChunk()
 	usePm(PM)
 	check("training: nobody buys a level (no HubAction WorkshopBuy); WorkshopFx is a whitelisted hub action", hsSwaps == 1 and Remotes.HubActions.WorkshopBuy == nil and acts.WorkshopBuy == nil
 		and Remotes.HubActions.WorkshopFx == true and acts.WorkshopFx ~= nil and type(levelUp) == "function")
@@ -1017,20 +1035,18 @@ local okAll, err = pcall(function()
 	check("training: the level comes by itself, all three stats at once, for its price and not out of the lifetime; the Workshop attribute shows it", levelUp(buyer, save) == true
 		and save.Workshop.WingSize == 1 and save.WingPower == 7 and save.WingPowerLifetime == 5000 and attrs.Workshop == "1,1,1", tostring(attrs.Workshop))
 	save.WingPower = cost2
-	local waits = levelUp(buyer, save) == false and save.Workshop.Glide == 1 and save.WingPower == cost2
-	save.EquippedWingTier = 2
-	check("training: a full bar waits for the next wings, and with them on it gives its level", waits and levelUp(buyer, save) == true and attrs.Workshop == "2,2,2" and save.WingPower == 0
-		and levelUp(buyer, save) == false)
+	check("training: the next level comes whatever his wings are", levelUp(buyer, save) == true and attrs.Workshop == "2,2,2" and save.WingPower == 0 and levelUp(buyer, save) == false)
+	check("training: standing there pays wings x wind of his best section", trainRate({ EquippedWingTier = 3, BestZone = 4 }) == WingsConfig.List[3].WingPowerMult * 30 and trainRate({ EquippedWingTier = 1, BestZone = 0 }) == 1)
 	save.EquippedWingTier, save.Workshop = 1, { WingSize = 1, TopSpeed = 1, Glide = 1 }
 	save.WingPower = 7
-	-- 2027-01-01 (owner: the pen's and the tree's upgrades "should scale similar to the wings where its once in a while"): one of the two a section,
-	-- in turn, each cheaper than the next wings
+	-- 2027-01-01 (owner: the pen's and the tree's upgrades "should scale similar to the wings where its once in a while"): the tree once a section ("make it
+	-- around the amount of regions we have"), the pen every other one, each cheaper than the next wings
 	local pen_, tree = ShopConfig.LadderByKey.Income.Costs, ShopConfig.LadderByKey.Luck.Costs
-	local turns = #ShopConfig.Ladders == 2 and #pen_ == 8 and #tree == 8
-	for n = 1, 8 do
-		turns = turns and pen_[n] < tree[n] and (n == 8 or tree[n] < pen_[n + 1]) and pen_[n] < WingsConfig.List[2 * n].Cost and tree[n] < WingsConfig.List[math.min(2 * n + 1, 16)].Cost
+	local turns = #ShopConfig.Ladders == 2 and #pen_ == 8 and #tree == 16 and tree[16] < WingsConfig.List[16].Cost
+	for n = 1, 15 do
+		turns = turns and tree[n] < WingsConfig.List[n + 1].Cost / 2 and tree[n] > WingsConfig.List[n + 1].Cost / 4 and tree[n] < tree[n + 1] and (n > 8 or pen_[n] < WingsConfig.List[2 * n].Cost)
 	end
-	check("upgrades: pen and tree in turn, once a section, cheaper than its wings", turns)
+	check("upgrades: the tree once a section, the pen every other one, cheaper than the wings", turns)
 	save.Workshop.TopSpeed = 1 -- 3 levels in all: Feather Trail is unlocked, Wing Aura (18) is not
 	local fxBad = acts.WorkshopFx(buyer, { Id = "Nope", On = false }) or acts.WorkshopFx(buyer, { Id = "FeatherTrail", On = "off" })
 		or acts.WorkshopFx(buyer, { Id = "WingAura", On = false })
@@ -1038,65 +1054,52 @@ local okAll, err = pcall(function()
 	local fxOn = acts.WorkshopFx(buyer, { Id = "FeatherTrail", On = true }) and save.WorkshopFxOff.FeatherTrail == nil and attrs.WorkshopFxOff == ""
 	check("workshop: an unlocked effect switches off and on, in an attribute for other clients; an unknown or locked one is refused",
 		not fxBad and fxOff and fxOn)
-	-- where a flight ends (2027-01-01): training level n flies into section n and no further, level n needs the wings n, and nobody lands past the
-	-- section after his best one. Top Speed makes it faster, Glide is the last part of the same way
+	-- where a flight ends: see "flight:" above. Top Speed makes it faster, Glide is the last part of the same way
 	local function near(a, b)
 		return type(a) == "number" and type(b) == "number" and math.abs(a - b) < 1e-6
 	end
 	local function lv(size, speed, glide)
 		return { WingSize = size, TopSpeed = speed, Glide = glide }
 	end
-	local function shareOf(n, at) -- how deep in section n
-		local z = ZonesConfig.List[n]
-		return (at - z.StartS) / (z.EndS - z.StartS)
+	local function endOf(tier, trained, speed)
+		return (select(2, LuckMath.FlightBudget(tier, 1, trained, speed or 0)))
 	end
-	local function endOf(tier, level, speed, best)
-		return (select(2, LuckMath.FlightBudget(tier, 1, "Good", lv(level, level, level), speed or 0, best)))
+	local longer = true
+	for tier = 1, 16 do
+		for k = 1, 320 do -- a twentieth of a level at a time
+			longer = longer and (endOf(tier, k / 20) > endOf(tier, (k - 1) / 20) or tier == 1 and k <= 14)
+		end
 	end
-	local own, waits, jumps = true, true, true
-	for n = 1, #ZonesConfig.List do
-		local at = shareOf(n, endOf(n, n))
-		local fastest = shareOf(n, endOf(n, n, 1000))
-		own = own and at > 0.5 and at <= LuckMath.REACH.Most + 1e-9 and fastest >= at - 1e-9 and fastest <= LuckMath.REACH.Most + 1e-9
-		waits = waits and (n == #ZonesConfig.List or near(shareOf(n, endOf(n + 1, n)), LuckMath.REACH.Most)) -- the next wings, not trained yet
-		jumps = jumps and shareOf(n, endOf(16, 16, 1000, n - 1)) <= LuckMath.REACH.Most + 1e-9 and shareOf(n, endOf(16, 16, 0, n - 1)) > 0.5
-	end
-	check("flight budget: wings n with training n end in section n, in all sixteen", own)
-	check("flight budget: new wings that are not trained end just before the next gate", waits)
-	check("flight budget: no section can be skipped: with everything at 16 he still lands in the one after his best", jumps)
-	check("flight budget: no wings training and no training wings get further", endOf(16, 3) < ZonesConfig.List[4].StartS and endOf(3, 16) < ZonesConfig.List[4].StartS)
-	local first = shareOf(1, endOf(1, 0))
-	check("flight budget: the first flight without any training ends in section 1", near(first, LuckMath.REACH.First), first)
-	local fb0 = table.pack(LuckMath.FlightBudget(6, 1, "Good", lv(0, 0, 0), 0))
-	check("flight budget: levels past the wings' count as the wings'; half the power flies half as far", endOf(6, 12) == endOf(6, 6) and near((select(2, LuckMath.FlightBudget(6, 0.5, "Good", lv(6, 6, 6), 0))), endOf(6, 6) / 2))
-	local fast = LuckMath.FlightBudget(12, 1, "Good", lv(0, 12, 0), 200)
+	check("flight budget: every bit of training makes the next flight longer, with every pair", longer)
+	local fb0 = table.pack(LuckMath.FlightBudget(6, 1, 0, 0))
+	check("flight budget: half the power flies half as far", near((select(2, LuckMath.FlightBudget(6, 0.5, 6, 0))), endOf(6, 6) / 2))
+	local fast = LuckMath.FlightBudget(12, 1, 12, 200)
 	local last = #WingsConfig.List
-	check("every Top Speed level still makes the last wings faster, with every section's speed reward on them",
-		(LuckMath.FlightBudget(last, 1, "Good", lv(0, last, 0), 30)) > (LuckMath.FlightBudget(last, 1, "Good", lv(0, last - 1, 0), 30)) + 1)
-	local junk = table.pack(LuckMath.FlightBudget(6, 1, "Good", { WingSize = 0 / 0, TopSpeed = -3 }, 0))
-	check("flight budget: Top Speed adds to SpeedPct under the TOP_SPEED cap; NaN, negative and missing levels count as 0",
+	check("every Top Speed level still makes the last wings faster, with every section's speed reward on them", LuckMath.FlightBudget(last, 1, last, 30) > LuckMath.FlightBudget(last, 1, last - 1, 30) + 1)
+	local junk = table.pack(LuckMath.FlightBudget(6, 1, 0 / 0, 0))
+	check("flight budget: Top Speed adds to SpeedPct under the TOP_SPEED cap; a training that is no number counts as 0",
 		near(fast, WingsConfig.TOP_SPEED) and table.concat(junk, ",") == table.concat(fb0, ","), tostring(fast))
-	check("landing pay: the studs' own money, or 60 s of the pen at his best distance, half of it at half the way",
-		LuckMath.LandingPay(434.6, 0, 620, 0) == 434 and LuckMath.LandingPay(434, 100, 620, 500) == 6000 and LuckMath.LandingPay(434, 100, 300, 600) == 3000 and LuckMath.LandingPay(434, 1, 300, 600) == 434)
-	local g6 = table.pack(LuckMath.FlightBudget(6, 1, "Good", lv(6, 6, 6), 0))
-	check("flight budget: the glide is the last part of the way, and the seconds add up to it", g6.n == 4 and g6[4] > 0 and g6[4] <= WorkshopConfig.Value("Glide", 6).GlideSeconds + 1e-9
+	check("landing pay: the studs' own money, or 90 s of the pen at his best distance, half of it at half the way",
+		LuckMath.LandingPay(434.6, 0, 620, 0) == 434 and LuckMath.LandingPay(434, 100, 620, 500) == 9000 and LuckMath.LandingPay(434, 100, 300, 600) == 4500 and LuckMath.LandingPay(434, 1, 300, 600) == 434)
+	local g6 = table.pack(LuckMath.FlightBudget(6, 1, 6.5, 0))
+	check("flight budget: the glide is the last part of the way, and the seconds add up to it", g6.n == 4 and g6[4] > 0 and g6[4] <= WorkshopConfig.Value("Glide", 6.5).GlideSeconds + 1e-9
 		and near(g6[1] * (g6[3] + g6[4] * LuckMath.GLIDE_PACE), g6[2]), table.concat(g6, ", "))
 	-- FlightServer runs from its Source the same way: its last line hands back the launch and landing handlers, the run
-	-- table and a setter for its context and LaunchConfirmed remote. Two stand-in players at tier 6 with all levels at 12
-	-- (counted as 6) launch from the pad; their characters are moved to the claimed distance before FlightEnded.
+	-- table and a setter for its context and LaunchConfirmed remote. Two stand-in players with wings 6, training 6 and half of the next
+	-- level's Wing Power launch from the pad; their characters are moved to the claimed distance before FlightEnded.
 	local fsSrc, fsSwaps = SSS.Systems.FlightServer.Source:gsub("\nreturn FlightServer%s*$",
 		"\nreturn { onLaunch = onLaunch, onEnded = onEnded, runs = runs, onPickup = onPickup, onTelemetry = onTelemetry, stillFlying = stillFlying }, function(c, r, k) ctx, remoteConfirmed, clouds = c or ctx, r or remoteConfirmed, k or clouds end\n")
 	local fsChunk = assert(loadstring(fsSrc, "=FlightServer"))
 	setfenv(fsChunk, setmetatable({ game = stage, script = SSS.Systems.FlightServer }, { __index = getfenv() }))
 	local FS, useCtx = fsChunk()
 	local rejects, confirmed = {}, {}
-	local flySave = { EquippedWingTier = 6, Workshop = lv(12, 12, 12), TutorialDone = true, IntroDone = true, BestZone = 6 }
+	local flySave = { EquippedWingTier = 6, Workshop = lv(6, 6, 6), WingPower = Workshop.Cost(7) / 2, TutorialDone = true, IntroDone = true, BestZone = 6 }
 	local nop = function() end
 	useCtx({ Get = function(name)
 		if name == "ProfileManager" then
 			return { GetData = function()
 				return flySave
-			end, AddStardust = nop, AddWingPower = nop, WingPowerRoom = function() return math.huge end, PushSnapshot = nop }
+			end, AddStardust = nop, AddWingPower = nop, PushSnapshot = nop }
 		elseif name == "RemoteValidator" then
 			return { Reject = function(_, _, why)
 				table.insert(rejects, why)
@@ -1132,10 +1135,10 @@ local okAll, err = pcall(function()
 		char:Destroy()
 		return run, table.concat(rejects, ",")
 	end
-	local honestS = endOf(6, 6, 0, 6)
+	local honestS = endOf(6, 6.5)
 	local honest, hWhy = fly(honestS)
 	local glideArg = confirmed[1] and confirmed[1][8]
-	check("flight server: a landing at the end of the glide (levels 12 saved, counted as 6 with wings 6) is accepted and paid in full; LaunchConfirmed sends the glide",
+	check("flight server: a landing at the end of the glide, half a level of Wing Power counted, is accepted and paid in full; LaunchConfirmed sends the glide",
 		fsSwaps == 1 and honest ~= nil and near(honest.FinalS, honestS) and hWhy == "" and near(glideArg, g6[4]),
 		string.format("final %s of %.1f, glide arg %s, rejects '%s'", tostring(honest and honest.FinalS), honestS, tostring(glideArg), tostring(hWhy)))
 	local cheatS = honestS + 400 -- the client claims a longer way
@@ -1146,7 +1149,7 @@ local okAll, err = pcall(function()
 	-- the warp launch (2026-12-25): never past the first section he has not seen, never with under 12 s left, or not at all
 	do
 		local function at(tier, seen)
-			local v, s = LuckMath.FlightBudget(tier, 1, "Good", lv(tier, tier, tier), 0)
+			local v, s = LuckMath.FlightBudget(tier, 1, tier, 0)
 			return LuckMath.WarpStart(v, s, seen), v, s
 		end
 		local near1, v1 = at(16, 16)
@@ -1155,8 +1158,11 @@ local okAll, err = pcall(function()
 		check("warp launch: tier 16 starts before its own section, a player who knows 9 sections before the tenth, tier 1 not at all",
 			near1 <= ZonesConfig.List[16].StartS and near1 > ZonesConfig.List[13].StartS and new1 == ZonesConfig.List[10].StartS - LuckMath.WARP_LEAD * v1 and at(1, 16) == 0
 				and (ss - near1) / vs >= LuckMath.WARP_FLIGHT - 1e-6, string.format("%.0f, %.0f, %.0f", near1, new1, at(1, 16)))
-		check("warp launch: the skipped rings pay, more the more he skips", SpawnPlan.WarpPay(0) == 0 and SpawnPlan.WarpPay(near1) > SpawnPlan.WarpPay(new1) and SpawnPlan.WarpPay(new1) > 0,
-			SpawnPlan.WarpPay(new1) .. ", " .. SpawnPlan.WarpPay(near1))
+		flySave.EquippedWingTier, flySave.Workshop, flySave.WingPower = 12, lv(12, 12, 12), 0
+		fly(endOf(12, 12))
+		local d = confirmed[#confirmed]
+		check("warp launch: the dash costs no stamina: what LaunchConfirmed sends is the way from where it ends", d[7] ~= nil and d[7].Warp == true and near(d[6], (endOf(12, 12) - d[7].StartS) / d[3] - d[8] * LuckMath.GLIDE_PACE), tostring(d[6]))
+		flySave.EquippedWingTier, flySave.Workshop, flySave.WingPower = 6, lv(6, 6, 6), Workshop.Cost(7) / 2
 	end
 	-- the airship: trips by the clock, a full hold waits, a clock that goes back or an empty crew brings nothing
 	do
@@ -1166,7 +1172,7 @@ local okAll, err = pcall(function()
 		local Air = require(own)
 		local T = 300
 		local function ship(o)
-			local data = { BestZone = 10, OwnedPets = { p1 = { SpeciesId = "SkyChick" } }, Airship = { Trip = "Money", Crew = { "p1" }, Since = 1000, Hold = {}, Speed = 1, Cargo = 1, Cabin = 1, Treasures = {} } }
+			local data = { BestZone = 10, OwnedPets = { p1 = { SpeciesId = "SkyChick" } }, Airship = { Trip = "Money", Crew = { "p1" }, Since = 1000, Hold = {}, Speed = 1, Cargo = 1, Cabin = 1, Treasures = {}, Boosts = {} } }
 			for k, v in o or {} do
 				if data.Airship[k] ~= nil then data.Airship[k] = v else data[k] = v end
 			end
@@ -1191,7 +1197,11 @@ local okAll, err = pcall(function()
 		Air.Settle(d6, 1000 + 2 * T)
 		local d8 = ship()
 		d8.Airship.Level, d8.Airship.Crates, d8.Airship.Load = 7, 2, 1.5
+		d8.Airship.Boosts = { { M = 7 }, { M = 5, L = 3, Size = "Big" }, { M = 9, Rings = 4 } }
 		Air.Settle(d8, 1000)
+		Air.Settle(d8, 1000)
+		local b = d8.Airship.Boosts
+		check("airship: boosts that waited in an older save are luck, the luck beside them in it", b[1].M == 7 and b[2].M == 15 and b[2].L == nil and b[2].Size == "Big" and b[3].M == 9 and b[3].Rings == nil)
 		check("airship: a crate keeps the trip it came from; a faster ship brings more; the old save becomes the new one",
 			d6.Airship.Hold[1].T == "Luck" and d6.Airship.Hold[2].T == "Rainbow" and Air.Settle(d7, 1000 + 2 * T) == 3
 				and d8.Airship.Level == nil and d8.Airship.Load == nil and #d8.Airship.Hold == 2 and d8.Airship.Hold[1].C == 0.75 and d8.Airship.Speed == 6 and d8.Airship.Cabin == 5)
@@ -1219,19 +1229,19 @@ local okAll, err = pcall(function()
 			for x = 0, 9999 do
 				sum += A.CrateAt(trip, x / 100).Mult / 10000
 			end
-			good = good and math.abs(sum * trip.Money - A.Worth(trip)) < 0.01
+			good = good and math.abs(sum * trip.Share * (if trip.Key == "Luck" then 2 else 1) - A.Worth(trip)) < 0.01
 		end
 		-- 2026-12-28: a crate is a boost for one flight: never under x2, more with every level, treasure and better crate, and the flights take them oldest first
 		local one, trip = {}, A.Trips[1]
-		local small, big, rich, rare = A.Boost(one, 0, trip, 1, 0, 60), A.Boost(one, 1, trip, 1, 0, 60), A.Boost({ Cargo = 6 }, 1, trip, 1, 14, 60), A.Boost(one, 1, trip, 5, 0, 60)
+		local small, big, rich, rare = A.Boost(one, 0, trip, 1, 0), A.Boost(one, 1, trip, 1, 0), A.Boost({ Cargo = 6 }, 1, trip, 1, 14), A.Boost(one, 1, trip, 5, 0)
 		check("airship: a crate's boost", small == 2 and big == 9 and rich > big and rare == 41, string.format("%d %d %d %d", small, big, rich, rare))
-		local perks, weights = A.PerksIn({ M = 9, Rings = A.PerkOf("Rings", 3), Size = A.PerkOf("Size", 2), Perfect = A.PerkOf("Perfect", 1), Shiny = A.PerkOf("Shiny", 1) }), 0
+		local perks, weights = A.PerksIn({ M = 9, Size = A.PerkOf("Size", 2), Perfect = A.PerkOf("Perfect", 1), Shiny = A.PerkOf("Shiny", 1) }), 0
 		for _, e in A.Extras do
 			weights += e.Weight
 		end
-		check("airship: the perks of a boost in words, a better crate has a better one, the weights leave crates with only money",
-			#perks == 4 and perks[1].Name == "PERFECT START" and perks[2].Name == "x6 RINGS" and perks[2].Row[1] == "x6" and perks[3].Name == "LARGE PETS" and perks[4].Name == "SHINY PETS"
-				and #A.PerksIn({ M = 5, L = 2 }) == 0 and A.PerkOf("Luck", 1) == nil and weights < 100, weights .. " " .. (perks[2] and perks[2].Name or ""))
+		check("airship: the perks of a boost in words, a better crate has a better one, the weights leave crates with only the boost",
+			#perks == 3 and perks[1].Name == "PERFECT START" and perks[2].Name == "LARGE PETS" and perks[2].Row[1] == "Large" and perks[3].Name == "SHINY PETS"
+				and #A.PerksIn({ M = 5 }) == 0 and A.PerkOf("Luck", 1) == nil and weights < 100, weights .. " " .. (perks[2] and perks[2].Name or ""))
 		check("airship: levels, trips, treasures and crate odds fit together", good and #A.Treasures == 14 and A.Look({}) == 1 and A.Look({ Speed = 6, Cargo = 6, Cabin = 5 }) == 3)
 	end
 	-- the watchdog's live test: stamina 0 keeps a run in the air for its own glide-out (1.5 s + 8 s slack), not longer, and
@@ -1303,6 +1313,8 @@ local okAll, err = pcall(function()
 			FS.onPickup(rp, rr.RunId, it.Id)
 		end
 		check("flight server: a ring left out ends a streak, the longest one counts", rr.Rings == 5 and rr.Streak == 2 and rr.BestStreak == 3, string.format("%d rings, %d, best %d", rr.Rings, rr.Streak, rr.BestStreak))
+		local want = LuckMath.START_LUCK.Good + SpawnPlan.RingLuck(1 + 1.25 + 1.5 + 1 + 1.25, SpawnPlan.RingsOn(rr.Seed, rr.StartS, rr.BaseMaxS - rr.GlideS)) - 1
+		check("flight server: its hoops are the run's luck (RunLuckX), on top of what the start gave", rr.RingsAhead > 5 and math.abs(rp:GetAttribute("RunLuckX") - want) < 0.006, string.format("x%s of %d hoops", tostring(rp:GetAttribute("RunLuckX")), rr.RingsAhead))
 		FS.runs[rp] = nil
 	else
 		check("flight server: a ring left out ends a streak, the longest one counts", false, "no run: " .. table.concat(rejects, ","))
@@ -1324,7 +1336,26 @@ local okAll, err = pcall(function()
 			end
 		end
 		check("forks: a luck lane and a money lane in every section from FORK_FROM on, no ring in them", lanes == 3 * (#ZonesConfig.List - SpawnPlan.FORK_FROM + 1) and near == 0, lanes .. " pairs, " .. near .. " rings near")
-		check("streak bonus: nothing for one ring, 5 % a ring, at most 50 %", SpawnPlan.StreakBonus(1) == 0 and math.abs(SpawnPlan.StreakBonus(4) - 0.2) < 1e-9 and math.abs(SpawnPlan.StreakBonus(99) - 0.5) < 1e-9)
+		-- 2027-01-01 (owner: luck for the run out of the hoops): x10 for (nearly) all, about x4 for half of them here and there, x2.5 for a third
+		local function luckOf(n, share, seed)
+			local rng, points, row, sum = Random.new(seed), 0, 0, 0
+			for _ = 1, 400 do
+				points, row = 0, 0
+				for _ = 1, n do
+					row = if rng:NextNumber() < share then row + 1 else 0
+					points += if row > 0 then SpawnPlan.RingPoints(row) else 0
+				end
+				sum += SpawnPlan.RingLuck(points, n) / 400
+			end
+			return sum
+		end
+		local none, third, half, all = luckOf(20, 0, 1), luckOf(20, 1 / 3, 2), luckOf(20, 0.5, 3), luckOf(20, 1, 4)
+		local rowOfTen = 0
+		for k = 1, 10 do
+			rowOfTen += SpawnPlan.RingPoints(k)
+		end
+		check("hoops: x1 with none, x2.5 for a third, x4 for half, x10 for all, more for ten in a row than for ten here and there", math.abs(none - 1) < 1e-6 and math.abs(third - 2.5) < 0.5 and math.abs(half - 4) < 0.5 and math.abs(all - 10) < 1e-6
+			and SpawnPlan.RingLuck(rowOfTen, 20) > 5 and math.abs(luckOf(4, 1, 5) - 10) < 1e-6 and SpawnPlan.RingLuck(0, 0) == 1, string.format("%.2f %.2f %.2f %.2f", none, third, half, all))
 	end
 	-- the intro starts in the air: a ring claimed while the avatar still stands at the spawn on the server is paid; once
 	-- the avatar has arrived, a ring it is nowhere near is refused

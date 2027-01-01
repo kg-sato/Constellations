@@ -20,7 +20,6 @@ local Config = ReplicatedStorage:WaitForChild("Config")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local WingsConfig = require(Config:WaitForChild("WingsConfig"))
 local ShopConfig = require(Config:WaitForChild("ShopConfig"))
-local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig"))
 local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
@@ -28,6 +27,7 @@ local Figures = require(script.Parent:WaitForChild("Figures"))
 local SectionCard = require(script.Parent:WaitForChild("SectionCard"))
 local AirshipCard = require(script.Parent:WaitForChild("AirshipCard"))
 local PenBoard = require(script.Parent:WaitForChild("PenBoard"))
+local Rules = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("TunnelRules"))
 local SectionLook = SectionCard.LOOK
 
 local OfferCard = {}
@@ -81,10 +81,10 @@ local function nextLevel()
 	return best
 end
 
--- does the training have something to give? Not while its full bar waits for new wings, nor after its last level (2027-01-01)
-local function trains()
-	local level = WorkshopConfig.Levels(Players.LocalPlayer:GetAttribute("Workshop")).Wings
-	return level < WorkshopConfig.MaxLevel and (level < num("EquippedWingTier") or num("WingPower") < WorkshopConfig.Cost(level + 1))
+-- what the training is for now (TunnelRules.Road): nil once his flight reaches the next section, for then he should fly, and after the last one
+local function trainsFor()
+	local r = Rules.Road(num("BestZone"), num("EquippedWingTier"), Kit.Trained(), Kit.SpeedPct())
+	return if r.State == "fill" then r.Goal else nil
 end
 
 -- what the card should offer right now: kind, id (wing tier or ladder key)
@@ -118,7 +118,7 @@ local function wanted()
 			return "Level", key
 		end
 	end
-	if returns >= trainFrom and returns ~= trainSeen and trains() and lp:GetAttribute("Training") ~= true and not Kit.near(Kit.trainSpot()) then
+	if returns >= trainFrom and returns ~= trainSeen and trainsFor() and lp:GetAttribute("Training") ~= true and not Kit.near(Kit.trainSpot()) then
 		return "Train", 0
 	end
 	return nil
@@ -354,9 +354,8 @@ local function fill(kind, id)
 		el.Price.Text = "$" .. UITheme.fmtShort(cost or 0)
 	else
 		setIcon(if stationPicture(el.Station) then nil else "icon_wingpower")
-		-- what for (2026-12-31): the next section he does not reach yet, as on the training's own bar (TunnelRules.Road)
-		local level = WorkshopConfig.Levels(Players.LocalPlayer:GetAttribute("Workshop")).Wings
-		el.Name.Text = "NEXT: " .. string.upper(ZonesConfig.List[math.clamp(level + 1, 2, #ZonesConfig.List)].Name)
+		-- what for (2026-12-31), as on the training's own bar
+		el.Name.Text = "NEXT: " .. string.upper(ZonesConfig.List[trainsFor() or math.min(num("BestZone") + 1, #ZonesConfig.List)].Name)
 		el.Price.Text = "FREE!"
 	end
 end

@@ -1,191 +1,202 @@
 --!nonstrict
--- PromptUI (Day 14): the game's own look for every ProximityPrompt with Style = Custom (Util.Prompt sets it). The owner
--- asked for a "press E" like the popular simulators instead of Roblox's grey default: a white key cap with the key,
--- the action in big outlined text on a navy pill and the station name in gold above it. The key cap dips when pressed
--- and a fill runs along the pill for hold prompts. The whole pill is a button, so touch and mouse press it too.
--- Day 16 (owner: copy Snipe for Baddies' look, its bare yellow "CLICK TO HATCH!"): no plate and no station name any
--- more, only the key cap and the action in big yellow outlined capitals; touch shows "TAP TO <ACTION>!" without a key.
---   Init()
-
+-- PromptUI: the one big button of the place he stands at (owner, 2027-01-01: "tap to claim physical button is hard to see and register for
+-- mobile ... actually for all buttons/ upgrade places aswell as events"). It replaces the small "TAP TO ..." that hung in the world over each
+-- station. Every place is a ProximityPrompt (Style Custom: the engine draws nothing); ten times a second the nearest one in reach is taken, and
+-- only that one listens to the E key. The button says the place's own word, its picture and its price (Look), and acts as the finger comes down,
+-- not as it lifts. A phone has it left of the jump button, at least 64 px high, clear of the thumbstick; a PC in the middle of the screen's foot,
+-- with the key beside it.
+--   Init({ Hud, Ready = () -> nothing covers the hub, Look = (prompt) -> { Text, Price?, Kind, Icon } or nil (not for him), Do = (prompt) })
+--   Add(prompt)     a place; it goes by itself when the prompt leaves the world
+--   Press(prompt)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme"))
 
 local PromptUI = {}
 
-local C = UITheme.Colors
-local ACTION = Color3.fromRGB(255, 226, 60) -- Day 16: Snipe's prompt yellow
-local W, H = 230, 66 -- pill size in pixels at full size (k scales both)
-local POP = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-local QUICK = TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local EVERY = 0.1 -- s between two looks for the nearest place
+local STAY = 1.5 -- studs another place has to be nearer before it takes the button: no flicker between two
+local AGAIN = 0.25 -- s: one press, however many ways it came (finger, key, the engine's own trigger)
+local TALL, WIDE = 0.105, 2.8 -- share of the screen's height; width / height
+local FINGER = 68 -- px on a phone
+local UP = TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+local DOWN = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 
-local shown = {} -- prompt -> { Gui, Scale, Conns }
+local o = nil
+local places = {} -- the prompts (a weak table forgets an instance that no script holds)
+local now, pressedAt = nil, 0 -- the place the button stands for
+local el = {}
 
-local function keyText(prompt, inputType)
-	if inputType == Enum.ProximityPromptInputType.Gamepad then
-		return (string.gsub(prompt.GamepadKeyCode.Name, "^Button", ""))
-	elseif inputType == Enum.ProximityPromptInputType.Touch then
-		return "TAP"
-	end
-	return prompt.KeyboardKeyCode.Name
-end
-
-local function adornee(prompt)
+local function where(prompt)
 	local p = prompt.Parent
-	if p and p:IsA("Model") then
-		return p.PrimaryPart or p:FindFirstChildWhichIsA("BasePart", true)
+	if p and p:IsA("Attachment") then
+		return p.WorldPosition
+	elseif p and p:IsA("PVInstance") then
+		return p:GetPivot().Position
 	end
-	return p
+	return nil
 end
 
-local function hide(prompt)
-	local it = shown[prompt]
-	if not it then
+function PromptUI.Press(prompt)
+	if os.clock() - pressedAt < AGAIN or not o.Ready() then
 		return
 	end
-	shown[prompt] = nil
-	for _, c in it.Conns do
-		c:Disconnect()
+	pressedAt = os.clock()
+	if prompt == now then
+		UITheme.pop(el.Face, 0.86, 0.3)
 	end
-	local tw = TweenService:Create(it.Scale, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0 })
-	tw.Completed:Connect(function()
-		it.Gui:Destroy()
-	end)
-	tw:Play()
+	o.Do(prompt)
 end
 
-local function show(prompt, inputType)
-	hide(prompt)
-	local pg = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
-	local part = adornee(prompt)
-	if not (pg and part) then
+local function place(mt) -- on a phone at the jump button's left, wherever Roblox has put that
+	local h = math.max(TALL, if mt.Touch then FINGER / mt.H else 0)
+	el.Button.Size = UDim2.fromScale(WIDE * h, h)
+	if not mt.Touch then
+		el.Button.Position = UDim2.fromScale(0.5, 0.95 - h / 2)
 		return
 	end
-	-- pixels scale with the screen height (a fixed 66 px pill took a quarter of a phone screen); 44 px keeps the tap size
-	local vy = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize.Y or 720
-	local k = math.clamp(vy * 0.062, 44, 66) / H
-	local bb = Instance.new("BillboardGui")
-	bb.Name = "Prompt_" .. tostring(prompt:GetAttribute("Station") or prompt.ActionText)
-	bb.Adornee = part
-	bb.AlwaysOnTop = true
-	bb.Active = true
-	bb.Size = UDim2.fromOffset(W * k, H * 1.45 * k)
-	bb.StudsOffset = Vector3.new(0, 1, 0)
-	bb.ResetOnSpawn = false
-	bb.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	bb.Parent = pg
+	local touch = Players.LocalPlayer.PlayerGui:FindFirstChild("TouchGui")
+	local jump = touch and touch:FindFirstChild("JumpButton", true)
+	local at, size = o.Hud.AbsolutePosition, if jump then jump.AbsoluteSize else Vector2.new(70, 70)
+	local left, mid = mt.W - 95, mt.H - 55
+	if jump and size.X > 0 then
+		left, mid = jump.AbsolutePosition.X - at.X, jump.AbsolutePosition.Y - at.Y + size.Y / 2
+	end
+	el.Button.Position = UDim2.fromScale((left - 16) / mt.W - UITheme.ux(mt, WIDE * h / 2), math.min(mid / mt.H, 0.985 - h / 2))
+end
 
-	local root = UITheme.frame(bb, { Name = "Root", Transparency = 1, Size = UDim2.fromScale(1, 1) })
-	local scale = Instance.new("UIScale")
-	scale.Scale = 0.4
-	scale.Parent = root
+local function write(look)
+	el.Word.Text, el.Price.Text = look.Text, look.Price or ""
+	local two = look.Price ~= nil
+	el.Word.Size, el.Word.Position = UDim2.fromScale(0.6, if two then 0.44 else 0.56), UDim2.fromScale(0.65, if two then 0.3 else 0.48)
+	el.Price.Visible = two
+	if el.Face:GetAttribute("Kind") ~= look.Kind then
+		UITheme.tsrPaint(el.Face, look.Kind)
+	end
+	for name, icon in el.Icons do
+		icon.Visible = name == look.Icon
+	end
+	if not el.Icons[look.Icon] then
+		el.Icons[look.Icon] = UITheme.icon(el.Face, look.Icon, { Name = look.Icon, Size = UDim2.fromScale(0.96 / WIDE, 0.96), Position = UDim2.fromScale(0.17, 0.46), ZIndex = el.Face.ZIndex + 3 })
+	end
+end
 
-	-- the pill: bottom 0.69 of the gui; the station name sits above it
-	local pill = Instance.new("TextButton")
-	pill.Name = "Pill"
-	pill.Text = ""
-	pill.AutoButtonColor = false
-	pill.AnchorPoint = Vector2.new(0.5, 1)
-	pill:SetAttribute("AnchorReason", "bottom edge: the pill sits on the station, the name label above it")
-	pill.Size = UDim2.fromScale(1, 0.69)
-	pill.Position = UDim2.fromScale(0.5, 1)
-	pill.BackgroundTransparency = 1 -- Day 16: see-through (Snipe has no plate); it stays the button
-	pill.BorderSizePixel = 0
-	pill.ZIndex = 2
-	pill.Parent = root
+local function show(prompt, look)
+	local fresh, other = not el.On, prompt ~= now
+	now, el.On = prompt, true
+	write(look)
+	if fresh then
+		place(UITheme.metrics(o.Hud))
+		el.Button.Visible = true
+		el.Scale.Scale = 0.5
+		TweenService:Create(el.Scale, UP, { Scale = 1 }):Play()
+	elseif other then
+		UITheme.pop(el.Face, 0.9, 0.22)
+	end
+end
 
-	-- hold fill (only for HoldDuration > 0): a light band that grows left to right under the text
-	local fill = UITheme.frame(pill, { Name = "Fill", Color = C.Cyan, Transparency = 0.55, Size = UDim2.fromScale(0, 1), Position = UDim2.fromScale(0, 0.5), Anchor = Vector2.new(0, 0.5), AnchorReason = "left edge: the hold fill grows to the right", ZIndex = 3 })
-	UITheme.corner(fill, 0.5)
+local function hide()
+	now = nil
+	if el.On then
+		el.On = false
+		local tw = TweenService:Create(el.Scale, DOWN, { Scale = 0 })
+		tw.Completed:Connect(function(how)
+			if how == Enum.PlaybackState.Completed and not el.On then
+				el.Button.Visible = false
+			end
+		end)
+		tw:Play()
+	end
+end
 
-	-- key cap: a white square with a grey lip, the key in black
-	local key = UITheme.frame(pill, { Name = "Key", Color = C.White, Size = UDim2.fromScale(0.74 * H / W, 0.74), Position = UDim2.fromScale(0.075 + 0.37 * H / W, 0.47), ZIndex = 5 })
+local function step()
+	local char = Players.LocalPlayer.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local best, near, look = nil, math.huge, nil
+	if root and o.Ready() then
+		for prompt in places do
+			local at = if prompt:IsDescendantOf(workspace) then where(prompt) else nil
+			local far = at and (at - root.Position).Magnitude
+			if far and far <= prompt.MaxActivationDistance + (if prompt == now then STAY else 0) then
+				far -= if prompt == now then STAY else 0
+				local l = if far < near then o.Look(prompt) else nil
+				if l then
+					best, near, look = prompt, far, l
+				end
+			end
+		end
+	end
+	for prompt in places do
+		if not prompt.Parent then -- gone, or streamed out: it is added again when it comes back
+			places[prompt] = nil
+		elseif prompt.Enabled ~= (prompt == best) then
+			prompt.Enabled = prompt == best
+		end
+	end
+	if best then
+		show(best, look)
+	else
+		hide()
+	end
+end
+
+function PromptUI.Add(prompt)
+	places[prompt] = true
+end
+
+function PromptUI.Init(opts)
+	o = opts
+	-- the frame under it stays where the layout puts it; the face pops and is pressed
+	el.Button = UITheme.frame(o.Hud, { Name = "PlaceButton", Transparency = 1, ZIndex = 20, Visible = false })
+	el.Button.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	el.Scale = Instance.new("UIScale")
+	el.Scale.Parent = el.Button
+	el.Face = UITheme.candyButton(el.Button, { Name = "Face", Kind = "Lime", TSR = true, Size = UDim2.fromScale(1, 1), Corner = 0.24, ZIndex = 20 })
+	el.Word, el.Icons = el.Face:FindFirstChild("Label"), {}
+	el.Price = UITheme.label(el.Face, { Name = "Price", Size = UDim2.fromScale(0.6, 0.4), Position = UDim2.fromScale(0.65, 0.7), ZIndex = 22, Glow = true })
+	local key = UITheme.frame(el.Button, { Name = "Key", Color = UITheme.Colors.White, Size = UDim2.fromScale(0.5 / WIDE, 0.5), Position = UDim2.fromScale(0.005, 0.06), ZIndex = 24 })
 	UITheme.gradient(key, { Color3.fromRGB(255, 255, 255), Color3.fromRGB(206, 214, 230) }, 90)
 	UITheme.corner(key, 0.22)
-	UITheme.stroke(key, 0.07, C.Black, Enum.ApplyStrokeMode.Border)
-	local kt = keyText(prompt, inputType)
-	local touch = inputType == Enum.ProximityPromptInputType.Touch
-	key.Visible = not touch -- a phone has no key to show: the text says TAP instead
-	local keyLabel = UITheme.label(key, { Name = "Text", Text = kt, Color = Color3.fromRGB(24, 26, 40), Size = UDim2.fromScale(if #kt > 1 then 0.86 else 0.62, 0.62), ZIndex = 6 })
-	local ks = keyLabel:FindFirstChildOfClass("UIStroke")
-	if ks then
-		ks.Enabled = false
+	UITheme.stroke(key, 0.07, UITheme.Colors.Black, Enum.ApplyStrokeMode.Border)
+	local cap = UITheme.label(key, { Name = "Text", Text = "E", Color = Color3.fromRGB(24, 26, 40), Size = UDim2.fromScale(0.7, 0.7), ZIndex = 25, Stroke = false })
+	local function keys()
+		local kind = UserInputService:GetLastInputType()
+		key.Visible = not UITheme.metrics(o.Hud).Touch
+		cap.Text = if kind.Name:find("^Gamepad") then "X" else "E"
 	end
-
-	local textX = if touch then 0.04 else 0.075 + 0.74 * H / W + 0.04
-	local function words()
-		local action = string.upper(prompt.ActionText)
-		return if touch then "TAP TO " .. action .. "!" else action
-	end
-	local label = UITheme.label(pill, { Name = "Action", Text = words(), Color = ACTION, XAlign = if touch then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left, Size = UDim2.fromScale(0.96 - textX, 0.56), Position = UDim2.fromScale(textX + (0.96 - textX) / 2, 0.5), ZIndex = 6, Stroke = 0.14 })
-
-	local it = { Gui = bb, Scale = scale, Conns = {} }
-	shown[prompt] = it
-	table.insert(it.Conns, prompt:GetPropertyChangedSignal("ActionText"):Connect(function() -- the next price, while he stands there
-		label.Text = words()
-	end))
-	TweenService:Create(scale, POP, { Scale = 1 }):Play()
-
-	local keySize = key.Size
-	local function press(down)
-		TweenService:Create(key, QUICK, { Size = if down then UDim2.fromScale(keySize.X.Scale * 0.86, keySize.Y.Scale * 0.86) else keySize }):Play()
-		TweenService:Create(scale, QUICK, { Scale = if down then 0.95 else 1 }):Play()
-	end
-	local fillTween = nil
-	table.insert(it.Conns, prompt.PromptButtonHoldBegan:Connect(function()
-		press(true)
-		if prompt.HoldDuration > 0 then
-			fill.Size = UDim2.fromScale(0, 1)
-			fillTween = TweenService:Create(fill, TweenInfo.new(prompt.HoldDuration, Enum.EasingStyle.Linear), { Size = UDim2.fromScale(1, 1) })
-			fillTween:Play()
-		end
-	end))
-	table.insert(it.Conns, prompt.PromptButtonHoldEnded:Connect(function()
-		press(false)
-		if fillTween then
-			fillTween:Cancel()
-			fillTween = nil
-		end
-		TweenService:Create(fill, QUICK, { Size = UDim2.fromScale(0, 1) }):Play()
-	end))
-	table.insert(it.Conns, prompt.Triggered:Connect(function()
-		press(true)
-		task.delay(0.09, press, false)
-	end))
-	-- touch and mouse: the pill is the button (the same calls Roblox's own prompt makes)
-	local held = false
-	table.insert(it.Conns, pill.InputBegan:Connect(function(input)
+	UserInputService.LastInputTypeChanged:Connect(keys)
+	UITheme.watchLayout(o.Hud, function(mt)
+		place(mt)
+		keys()
+	end)
+	el.Face.InputBegan:Connect(function(input)
 		local t = input.UserInputType
-		if (t == Enum.UserInputType.Touch or t == Enum.UserInputType.MouseButton1) and input.UserInputState ~= Enum.UserInputState.Change then
-			held = true
-			prompt:InputHoldBegin()
+		if now and (t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch and input.UserInputState == Enum.UserInputState.Begin) then
+			PromptUI.Press(now)
 		end
-	end))
-	table.insert(it.Conns, pill.InputEnded:Connect(function(input)
-		local t = input.UserInputType
-		if held and (t == Enum.UserInputType.Touch or t == Enum.UserInputType.MouseButton1) then
-			held = false
-			prompt:InputHoldEnd()
+	end)
+	UserInputService.InputBegan:Connect(function(input, used)
+		if now and not used and (input.KeyCode == Enum.KeyCode.E or input.KeyCode == Enum.KeyCode.ButtonX) then
+			PromptUI.Press(now)
 		end
-	end))
-	table.insert(it.Conns, pill.MouseEnter:Connect(function()
-		TweenService:Create(scale, QUICK, { Scale = 1.05 }):Play()
-	end))
-	table.insert(it.Conns, pill.MouseLeave:Connect(function()
-		TweenService:Create(scale, QUICK, { Scale = 1 }):Play()
-	end))
-end
-
-function PromptUI.Init()
-	ProximityPromptService.PromptShown:Connect(function(prompt, inputType)
-		if prompt.Style == Enum.ProximityPromptStyle.Custom then
-			show(prompt, inputType)
-			prompt.PromptHidden:Once(function()
-				hide(prompt)
-			end)
+	end)
+	ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
+		if player == Players.LocalPlayer and places[prompt] then
+			PromptUI.Press(prompt)
+		end
+	end)
+	task.spawn(function()
+		while true do
+			local ok, err = pcall(step)
+			if not ok then
+				warn("[PromptUI] " .. tostring(err))
+				task.wait(5)
+			end
+			task.wait(EVERY)
 		end
 	end)
 end

@@ -1,14 +1,17 @@
 --!nocheck
 -- PetCard (2026-12-21, owner on the old name plates: "still looks a little weak and too generic. Can we have the popup for
 -- the actual pet be shown too and replace the background colors aswell as fonts?"): the card of a rescued pet. The pet itself,
--- alive, stands in its tier's moving world and breaks out over the card's top edge; beside it its name, tier and odds.
+-- alive, stands in its tier's moving world and breaks out over the card's top edge; beside it its name, tier and odds, and what it earns
+-- (owner, 2027-01-01: "The event egg pets dont show you stats on the reveal screen but just their rarity / odds"): money a second for every pet,
+-- for one that is only sold also its share of his best pet (Earn) and its perks (PetsConfig.Perks).
 --   PetCard.Make(gui, name) -> c      c.Card = the cluster RevealUI places (R wide to 1 high), c.Body
 --   PetCard.Fill(c, pet, i, n) -> the pet's rarity row     pet = { SpeciesId, Rarity, SizeTier, MutMod, OneIn, IsNew, AutoDeleted, BagFull }
---   PetCard.Words(pet) -> what a pet's card says { Id, Rarity, Rar, Name, Tier, Bonus, New, Gone, OneIn } (UI/CallBackCard)
+--   PetCard.Words(pet) -> what a pet's card says { Id, Rarity, Rar, Name, Tier, Bonus, New, Gone, OneIn, Money, Earn, Perks } (UI/CallBackCard, Cine/BossStage)
 --   PetCard.Clear(c)      hides it and lets go of the pet and the moving world
 --   PetCard.Small(gui, pet) -> c      the words alone, one under the other, for a pet that stands over its card itself (Pets/AllOfThem):
 --                         c.Card (hidden; 1.5 to 1.9 times as wide as high), c.Odds = its number's line (UI/OddsCount) and c.OneIn = the
---                         number, both nil for a pet without odds, c.Destroy()
+--                         number, both nil for a pet without odds, c.Destroy(). pet.Count = so many of it, pet.Chance = a percent in place of the odds,
+--                         pet.Brief = without its share and perks (a small card)
 -- Units: the card is 100 wide and H high; the plate starts TOP down, so the pet has room to stand out above it.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -34,6 +37,7 @@ local TEXT_X, TEXT_W = 40, 52.5
 local WORLD = 0.5 -- the share of the plate the moving world takes, round the pet
 local NEW_TILT = 8
 local ODDS = Color3.fromRGB(252, 228, 84)
+local MONEY = Color3.fromRGB(142, 255, 122) -- as in UI/CallBackCard
 
 local function put(gui, x, y, w, h)
 	gui.Position = UDim2.fromScale(x / 100, y / H)
@@ -67,12 +71,29 @@ local function wordsOf(pet)
 	if size and size ~= PetsConfig.Sizes.Normal then
 		table.insert(bonus, tinted(pet.SizeTier, size.Pair[2]))
 	end
-	local oneIn = if def and def.Exclusive then nil else tonumber(pet.OneIn) -- one that is only sold has no odds, whoever asks for the card
+	local sold = def ~= nil and def.Exclusive == true
+	local oneIn = if sold then nil else tonumber(pet.OneIn) -- one that is only sold has no odds, whoever asks for the card
+	local found = 0 -- the index's own bonus on what a pet earns, as the Pets window counts it
+	for _ in Kit.Profile().UnlockedIndexIds or {} do
+		found += 1
+	end
+	local money, earn, perks = nil, "", {}
+	if def then
+		local own = { SpeciesId = def.Id, SizeTier = pet.SizeTier or "Normal", MutMod = pet.MutMod or "None", Zone = pet.Zone }
+		money = tinted("$" .. UITheme.fmtShort(Kit.PetIncome(own, found)) .. "/s", MONEY)
+		for i, perk in if sold then PetsConfig.Perks(def) else {} do
+			if i == 1 and def.Earn then
+				earn = "   " .. tinted(perk.Title, ODDS)
+			else
+				table.insert(perks, perk.Title)
+			end
+		end
+	end
 	local gone = if pet.BagFull then "Bag Full" elseif pet.AutoDeleted then "Auto-Deleted" else nil
 	return { Id = if def then def.Id else nil, Rarity = rarity, Rar = rar, Name = if def then def.Name else tostring(pet.SpeciesId or "???"),
 		Tier = tinted(rarity, rar.Color), Bonus = table.concat(bonus, " "), New = pet.IsNew == true and not gone,
 		Gone = if gone then tinted(gone, Color3.fromRGB(255, 92, 92)) else nil,
-		OneIn = if oneIn then LuckMath.ShownOneIn(oneIn, pet) else nil }
+		OneIn = if oneIn then LuckMath.ShownOneIn(oneIn, pet) else nil, Money = money, Earn = earn, Perks = table.concat(perks, "   ") }
 end
 
 PetCard.Words = wordsOf
@@ -125,7 +146,9 @@ function PetCard.Make(gui, name)
 	c.Bonus = words("Bonus", 16.2, 5.6, 0.1)
 	c.Name = words("PetName", 22.4, 10.5, 0.13)
 	c.Tier = words("Rarity", 32.6, 7.4, 0.12)
-	c.Bonus.RichText, c.Tier.RichText = true, true
+	c.Money = words("Money", 35.6, 5.8, 0.12)
+	c.Perks = words("Perks", 36, 4.6, 0.11)
+	c.Bonus.RichText, c.Tier.RichText, c.Money.RichText = true, true, true
 	c.Name:SetAttribute("SculptGlow", true)
 	c.New = Kit.tsrPill(body, { Name = "New", Kind = "Pink", Text = "NEW!", ZIndex = 10, Visible = false, Corner = 0.3, TextStroke = 0.12, Caps = true })
 	put(c.New, 91, TOP - 1, 17.5, 8)
@@ -162,11 +185,21 @@ function PetCard.Fill(c, pet, i, n)
 	local special = w.Bonus ~= ""
 	c.Bonus.Text = w.Bonus
 	c.Bonus.Visible = special
-	c.Name.Text = w.Name
-	local dy = if special then 1.9 else 0
-	put(c.Bonus, TEXT_X + TEXT_W / 2, 16.2, TEXT_W, 5.6)
-	put(c.Name, TEXT_X + TEXT_W / 2, 21.6 + dy, TEXT_W, if special then 9.8 else 11.6)
-	put(c.Tier, TEXT_X + TEXT_W / 2, 32 + dy * 0.6, TEXT_W, 7.2)
+	c.Name.Text, c.Money.Text, c.Perks.Text = w.Name, (w.Money or "") .. w.Earn, w.Perks
+	c.Money.Visible, c.Perks.Visible = w.Money ~= nil, w.Perks ~= ""
+	local rows, sum = {}, 0
+	for _, q in { { c.Bonus, 5.2 }, { c.Name, 9.6 }, { c.Tier, 6.6 }, { c.Money, 6.2 }, { c.Perks, 5 } } do -- as many as there are, one under the other, in the middle of the plate
+		if q[1].Visible then
+			table.insert(rows, q)
+			sum += q[2]
+		end
+	end
+	local fit = math.min(1.06, (PLATE - 2.6) / sum)
+	local y = TOP + PLATE / 2 - sum * fit / 2
+	for _, q in rows do
+		put(q[1], TEXT_X + TEXT_W / 2, y + q[2] * fit / 2, TEXT_W, q[2] * fit * 0.97)
+		y += q[2] * fit
+	end
 	local odds = w.Gone or (if w.OneIn then string.format('<font color="#%s">1 in %s</font>', ODDS:ToHex(), LuckMath.CardOneIn(w.OneIn)) else nil)
 	c.Tier.Text = w.Tier .. (if odds then "   " .. odds else "")
 
@@ -199,7 +232,7 @@ function PetCard.Fill(c, pet, i, n)
 	fly(c.Body, (1 - c.Card.Position.X.Scale) * room / math.max(wide, 1) + 0.6, if high then 0.36 else 0.46)
 	c.Body.Rotation = if high then -5 else -3 -- a steeper one would dip its corner into the bar
 	TweenService:Create(c.Body, TweenInfo.new(0.5, Enum.EasingStyle.Back), { Rotation = 0 }):Play()
-	for k, l in { c.Bonus, c.Name, c.Tier } do
+	for k, l in { c.Bonus, c.Name, c.Tier, c.Money, c.Perks } do
 		fly(l, 0.3, 0.36 + 0.12 * k)
 	end
 	if c.New.Visible then
@@ -239,7 +272,7 @@ function PetCard.Small(gui, pet)
 		l.Text = text
 		row(l, share)
 	end
-	words("PetName", w.Name, 1.5, 0.13)
+	words("PetName", (if (pet.Count or 1) > 1 then pet.Count .. "x " else "") .. w.Name, 1.5, 0.13)
 	words("Rarity", w.Tier, 1, 0.12)
 	if w.Gone then
 		c.OneIn = nil
@@ -248,6 +281,14 @@ function PetCard.Small(gui, pet)
 		c.Odds = OddsCount.New(card, { Name = "Odds", ZIndex = 7, Stroke = 0.12, Swell = 1.08, Lift = 0.08 }) -- close under the rarity: it may not climb into it
 		c.Odds.Color(ODDS)
 		row(c.Odds.Frame, 1.4)
+	elseif pet.Chance then
+		words("Chance", tinted(pet.Chance, ODDS), 1.3, 0.12)
+	end
+	if w.Money and not w.Gone then
+		words("Money", if pet.Brief then w.Money else w.Money .. w.Earn, 1, 0.12)
+		if w.Perks ~= "" and not pet.Brief then
+			words("Perks", w.Perks, if #w.Perks > 22 then 1.7 else 0.9, 0.1) -- (two lines)
+		end
 	end
 	if w.Bonus ~= "" then
 		words("Bonus", w.Bonus, 1, 0.1)

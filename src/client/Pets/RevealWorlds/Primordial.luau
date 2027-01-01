@@ -260,7 +260,7 @@ function World.Film(env: any, short: boolean)
 		Cards = "hero",
 		Faces = true,
 		Bed = "BedVoid",
-		Music = { "CuePhoenix", "birth", 1.5 },
+		Music = { "birth", 1.5 },
 		Shots = {
 			dark = { Cam = { A + V(5, 1.4, 17), A + V(2.2, 2.4, 11.5) }, Look = { A + V(1.5, 4.4, 0), head + V(0.4, -0.7, 0) }, Mm = 28, Hand = 0.1, Ease = "InOut" },
 			strike = { Cam = { lap + V(1.4, 0.7, 5.2), lap + V(1.2, 0.8, 4.8) }, Look = lap + V(-0.2, 0.2, 0), Mm = 34, Hand = 0.06, Ease = "Linear" },

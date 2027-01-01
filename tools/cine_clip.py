@@ -333,6 +333,13 @@ return 'PATH none'""", "Client").strip().splitlines()[-1][5:]
     return True
 
 
+def go_on():
+    """one click that takes a landing on: the green button that saves the pet, the one that goes on, or the middle of the picture"""
+    at = last(LP + """local v = workspace.CurrentCamera.ViewportSize for _, n in { 'SavePet', 'Continue' } do local b = p.PlayerGui:FindFirstChild(n, true)
+if b and b.AbsoluteSize.X > 4 then local m = b.AbsolutePosition + b.AbsoluteSize / 2 return string.format('AT %d %d', m.X, m.Y) end end return string.format('AT %d %d', v.X / 2, v.Y * 0.45)""").split()
+    tap(int(at[-2]), int(at[-1]))
+
+
 def film_start(clip):
     """the second of the clip in which the film begins: the black bars come in, he leaps, and clouds close the whole picture; the
     film starts under them, so it is the end of the evenest moment within a second and a half of the bars"""

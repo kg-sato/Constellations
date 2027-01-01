@@ -67,6 +67,7 @@ end
 LISTEN = LUCK + """
 local SP, CM, LM = require(RS.Shared.SpawnPlan), require(RS.Shared.CorridorMath), require(RS.Shared.LuckMath)
 local Shop, Zones, Wings, Events = require(RS.Config.ShopConfig), require(RS.Config.ZonesConfig), require(RS.Config.WingsConfig), require(RS.Config.EventsConfig)
+local WS = require(RS.Config.WorkshopConfig)
 local REACH, T = Shop.PassPerks.SkyMagnet.Reach, Shop.Training
 """ + STEER + """
 local n = {}
@@ -116,9 +117,9 @@ local function watchWings(c)
 end
 if p.Character then watchWings(p.Character) end
 p.CharacterAdded:Connect(watchWings)
--- a flight: what he passed and what of it counted, and what a ring paid beside its plain pay
+-- a flight: what he passed and what of it counted, and the luck it was told beside the rule's (SpawnPlan.RingLuck)
 local run
-RS.Remotes.LaunchConfirmed.OnClientEvent:Connect(function(id, seed, v, base, _, _, intro)
+RS.Remotes.LaunchConfirmed.OnClientEvent:Connect(function(id, seed, v, base, _, _, intro, glide)
 	put('Conf', { Warp = intro and intro.Warp })
 	run = nil
 	if p:GetAttribute('PKSteer') then
@@ -126,16 +127,15 @@ RS.Remotes.LaunchConfirmed.OnClientEvent:Connect(function(id, seed, v, base, _, 
 		table.sort(items, function(a, b) return a.S < b.S end)
 		local by, from = {}, intro and intro.StartS or 0
 		for _, it in items do by[it.Id] = it end
-		run = { Id = id, V = v, K = 1, Items = items, By = by, Turn = from + (base - from) * 0.42, From = from, Till = base - v * 0.4, Near = {}, In = {}, Got = {}, Paid = 0, Plain = 0 }
+		run = { Id = id, V = v, K = 1, Items = items, By = by, Turn = from + (base - from) * 0.42, From = from, Till = base - v * 0.4, Near = {}, In = {}, Got = {}, Luck = 1, Points = 0, Picks = 0, Total = SP.RingsOn(seed, from, base - (glide or 0) * v * LM.GLIDE_PACE) }
 	end
 end)
 RS.Remotes.PickupResult.OnClientEvent:Connect(function(id, item, ok, effect)
 	if run and id == run.Id and ok and type(effect) == 'table' then
 		run.Got[item] = true
-		if effect.Kind == 'Ring' then
-			run.Paid += effect.Money
-			run.Plain += SP.RING_PAY_STUDS * Zones.List[run.By[item].ZoneId].StardustPerStud * math.clamp(effect.Streak, 1, SP.STREAK_PAY)
-		end
+		run.Luck = effect.Luck or run.Luck
+		run.Points += if effect.Kind == 'Ring' then SP.RingPoints(effect.Streak) else 0
+		run.Picks += if effect.Kind == 'RunLuck' then run.By[item].Amount else 0
 	end
 end)
 local at, flying = nil, false
@@ -149,7 +149,7 @@ game:GetService('RunService').RenderStepped:Connect(function(dt)
 			p:SetAttribute('QASteerY', nil)
 			task.delay(0.6, function() -- the last answers are on their way
 				local function got(list) local k = 0 for _, i in list do k += if r.Got[i] then 1 else 0 end return k end
-				put('Fly', { Near = #r.Near, NearGot = got(r.Near), In = #r.In, InGot = got(r.In), Paid = r.Paid, Plain = r.Plain })
+				put('Fly', { Near = #r.Near, NearGot = got(r.Near), In = #r.In, InGot = got(r.In), Luck = r.Luck, Rule = LM.START_LUCK.Good + SP.RingLuck(r.Points, r.Total) - 1 + r.Picks })
 			end)
 		end
 		return
@@ -183,9 +183,8 @@ RS.Remotes.PetDropReveal.OnClientEvent:Connect(function(m, zone, _, _, _, rew, o
 	end
 	local z = Zones.List[zone]
 	local surge = if luckOf(zone) > luckOf(#Zones.List) + 0.01 then Events.Surge.StardustMult else 1
-	local bonus = SP.StreakBonus(rew.Streak or 0) + (LM.TIMING_BONUS.Good or 0)
-	local plain = LM.LandingPay(m * z.StardustPerStud, p:GetAttribute('PKPen') or 0, m, rew.PrevBest) * (1 + bonus) * surge
-	put('Pay', { FinalS = m, Money = rew.LandingStardust / math.max(1, plain), Landing = rew.LandingStardust, Power = rew.WingPower / math.max(1, m * z.WingPowerPerStud * Wings.List[p:GetAttribute('EquippedWingTier')].WingPowerMult),
+	local plain = LM.LandingPay(m * z.StardustPerStud, p:GetAttribute('PKPen') or 0, m, rew.PrevBest) * surge
+	put('Pay', { FinalS = m, Money = rew.LandingStardust / math.max(1, plain), Landing = rew.LandingStardust, Power = rew.WingPower / (WS.LANDING_SECONDS * Wings.List[p:GetAttribute('EquippedWingTier')].WingPowerMult * WS.WindOf(p:GetAttribute('BestZone')).Mult),
 		RunId = offer and offer.RunId, MaxPicks = offer and offer.MaxPicks })
 end)
 RS.Remotes.HubAction:FireServer('RequestSnapshot', nil)
@@ -195,15 +194,17 @@ CONFIG = """
 local Shop, Events, Zones, Wings = require(RS.Config.ShopConfig), require(RS.Config.EventsConfig), require(RS.Config.ZonesConfig), require(RS.Config.WingsConfig)
 local mult, add = {}, {}
 for i, w in Wings.List do mult[i] = w.WingPowerMult end
+local winds = {}
+for i, w in require(RS.Config.WorkshopConfig).Winds do winds[i] = w.Mult end
 for _, m in Events.Major do add[m.Id] = m.LuckAdd end
 local ladders = {}
 for _, l in Shop.Ladders do ladders[l.Key] = l.Values end
 return Http:JSONEncode({ Perks = { Vip = Shop.PassPerks.VIP, Lucky = Shop.PassPerks.LuckyWings, Magnet = Shop.PassPerks.SkyMagnet }, Money = Shop.PassPerks.DoubleStardust.StardustMult, Power = Shop.TrainPasses[1].Mult,
-	Potion = Shop.LuckPotion, Train = Shop.TrainBoost, Boost = Shop.MoneyBoost, Bundles = Shop.Bundles, Ladders = ladders, Mult = mult, Major = add, Cap = Events.LuckCap, Last = #Zones.List })"""
+	Potion = Shop.LuckPotion, Train = Shop.TrainBoost, Boost = Shop.MoneyBoost, Bundles = Shop.Bundles, Ladders = ladders, Mult = mult, Winds = winds, Major = add, Cap = Events.LuckCap, Last = #Zones.List })"""
 
 READ = LUCK + """
 local r = { Roll = luckOf(__LAST__), Unix = workspace:GetServerTimeNow() }
-for _, k in { 'PenPerSec', 'TrainRate', 'EffectiveLuck', 'BagCapacity', 'MaxPedestals', 'CatchReach', 'VIP', 'PassesOwned', 'Stardust', 'WingPower', 'PetCount', 'WingTier', 'EquippedWingTier', 'Training', 'ActiveState', 'AutoFly' } do
+for _, k in { 'PenPerSec', 'TrainRate', 'EffectiveLuck', 'BagCapacity', 'MaxPedestals', 'CatchReach', 'VIP', 'PassesOwned', 'Stardust', 'WingPower', 'PetCount', 'WingTier', 'EquippedWingTier', 'BestZone', 'Training', 'ActiveState', 'AutoFly' } do
 	r[k] = p:GetAttribute(k)
 end
 return Http:JSONEncode(r)"""
@@ -485,7 +486,7 @@ def boosts_end(within=9999):
     C, d = S["C"], S.pop("during")
     time.sleep(max(0, d["Ends"] - read()["Unix"]) + 2.2)
     r = read()
-    line("The last visit's 2x Luck, and it ends", d["Roll"], r["Roll"], near(d["Roll"] - r["Roll"], C["Potion"]["LuckAdd"], 0.03), "luck of a roll")
+    line("The last visit's 2x Luck, and it ends", d["Roll"], r["Roll"], near(d["Roll"], r["Roll"] * (1 + C["Potion"]["LuckAdd"]), 0.03), "luck of a roll")
     line("The last visit's 2x Money, and it ends", d["PenPerSec"], r["PenPerSec"], near(d["PenPerSec"], r["PenPerSec"] * C["Money"]), "money a second")
     line("The last visit's 2x Training, and it ends", d["TrainRate"], r["TrainRate"], near(d["TrainRate"], r["TrainRate"] * C["Train"]["Mult"]), "Wing Power a second")
 
@@ -525,8 +526,8 @@ def pass_case():
         free()
         train()
     boosts_end(12)
-    one(["LuckyWings"], "Roll", lambda v: v + C["Perks"]["Lucky"]["LuckAdd"], "Lucky Wings")
-    one([], "Roll", lambda v: v - C["Perks"]["Lucky"]["LuckAdd"], "Lucky Wings: gone with the pass")
+    one(["LuckyWings"], "Roll", lambda v: v * (1 + C["Perks"]["Lucky"]["LuckAdd"]), "Lucky Wings")
+    one([], "Roll", lambda v: v / (1 + C["Perks"]["Lucky"]["LuckAdd"]), "Lucky Wings: gone with the pass")
     one(["SkyMagnet"], "CatchReach", lambda v: C["Perks"]["Magnet"]["Reach"], "Sky Magnet")
     boosts_end(12)
     a = read()  # VIP: luck, and a pen place more that really earns
@@ -536,7 +537,7 @@ def pass_case():
     time.sleep(1.4)
     v = read()
     line("VIP: a pen place more", a["MaxPedestals"], v["MaxPedestals"], v["MaxPedestals"] == a["MaxPedestals"] + C["Perks"]["Vip"]["Pedestals"] and no.get("Ok") is False and v["VIP"] is True, "pen places")
-    line("VIP: luck", a["Roll"], v["Roll"], near(v["Roll"] - a["Roll"], C["Perks"]["Vip"]["LuckAdd"], 0.03), "luck of a roll")
+    line("VIP: luck", a["Roll"], v["Roll"], near(v["Roll"], a["Roll"] * (1 + C["Perks"]["Vip"]["LuckAdd"]), 0.03), "luck of a roll")
     yes = act("SetPedestals", spare)
     time.sleep(1.4)
     w = read()
@@ -623,10 +624,10 @@ def flights():
     time.sleep(0.3)
     line("Always Save All 3, bought after the choice: the other two come back", a["PetCount"], read()["PetCount"], len(got.get("Saved") or []) == 2 and read()["PetCount"] == a["PetCount"] + 2, "pets")
     line("2x Money: a landing", pay1.get("Money", 0), pay2.get("Money", 0), near(pay1.get("Money", 0), 1, 0.02) and near(pay2.get("Money", 0), C["Money"], 0.02), "times its plain pay")
-    rings = [f.get("Paid", 0) / max(1, f.get("Plain", 0)) for f in (fly1, fly2)]
-    line("2x Money: the golden rings", *rings, near(rings[0], 1, 0.03) and near(rings[1], C["Money"], 0.03), "times their plain pay")
+    for f in (fly1, fly2):
+        line("The golden rings: the run's luck", f.get("Rule", 0), f.get("Luck", 0), near(f.get("Luck", 0), f.get("Rule", 0), 0.02), "times his luck by the rule, and told")
     line("2x Money: a pet that does not fit into the bag", full1, full2, near(full1, full) and near(full2, full * C["Money"]), f"its plain pay is {show(full)}")
-    line("2x Wing Power: a flight", pay1.get("Power", 0), pay2.get("Power", 0), near(pay1.get("Power", 0), 1, 0.04) and near(pay2.get("Power", 0), C["Power"], 0.04), "times its plain Wing Power")
+    line("2x Wing Power: a flight", pay1.get("Power", 0), pay2.get("Power", 0), near(pay1.get("Power", 0), 1, 0.04) and near(pay2.get("Power", 0), 1, 0.04), "times its plain Wing Power: the pass multiplies the training alone")
     home()
 
     # 3: Always Save All 3 bought with the choice open
@@ -702,7 +703,7 @@ def products():
     rid, _, ends, ok = timed("LuckPotion15", "Potion", C["Potion"]["Seconds"])
     time.sleep(1.2)
     b = read()
-    line("2x Luck", a["Roll"], b["Roll"], near(b["Roll"], min(C["Cap"], a["Roll"] + C["Potion"]["LuckAdd"])) and ok, f"luck of a roll, for {C['Potion']['Seconds']} s")
+    line("2x Luck", a["Roll"], b["Roll"], near(b["Roll"], a["Roll"] * (1 + C["Potion"]["LuckAdd"])) and ok, f"luck of a roll, for {C['Potion']['Seconds']} s")
     receipt("LuckPotion15", rid)
     _, was, now, ok = timed("LuckPotion15", "Potion", C["Potion"]["Seconds"])
     line("2x Luck: bought again it adds its time and no luck, a receipt sent twice nothing", was, now, ok and was == ends and near(read()["Roll"], b["Roll"]), "ends at")
@@ -763,8 +764,8 @@ def products():
     receipt("ServerSkyEvent")
     time.sleep(1.3)
     b, now = read(), J("World")
-    more = C["Major"].get(now.get("Event") or "", 0) - C["Major"].get(was.get("Event") or "", 0)
-    line("Server Sky Event", was.get("Event") or "none", now.get("Event") or "none", bool(now.get("Event")) and near(b["Roll"], min(C["Cap"], a["Roll"] + more)) and now["Ends"] > max(was.get("Ends") or 0, b["Unix"]) + 60,
+    more = (1 + C["Major"].get(now.get("Event") or "", 0)) / (1 + C["Major"].get(was.get("Event") or "", 0))
+    line("Server Sky Event", was.get("Event") or "none", now.get("Event") or "none", bool(now.get("Event")) and near(b["Roll"], a["Roll"] * more) and now["Ends"] > max(was.get("Ends") or 0, b["Unix"]) + 60,
          f"luck of a roll {show(a['Roll'])} -> {show(b['Roll'])}, for {now.get('Ends', 0) - b['Unix']:.0f} s")
     free(40)
 
@@ -784,10 +785,10 @@ def tree():
     server(TEST_PET.replace("__PET__", S["pets"]["pen"][4]))
     line("Bag: a gift that does not fit", n, read()["PetCount"], n < a["BagCapacity"] or read()["PetCount"] == n, "pets")
     want = {"Income": lambda lv: a["PenPerSec"] * L["Income"][lv] / L["Income"][first["Income"]],
-            "Luck": lambda lv: min(C["Cap"], a["Roll"] + L["Luck"][lv] - L["Luck"][first["Luck"]])}
+            "Luck": lambda lv: a["Roll"] * L["Luck"][lv] / L["Luck"][first["Luck"]]}
     key_of = {"Income": "PenPerSec", "Luck": "Roll"}
-    rate = C["Mult"][a["EquippedWingTier"] - 1] * (C["Power"] if "DoubleWingPower" in (a["PassesOwned"] or "") else 1) * (C["Train"]["Mult"] if (J("Snap").get("Train") or 0) > a["Unix"] + 60 else 1)
-    line("Training: the wings, the passes and the boost", rate, a["TrainRate"], near(a["TrainRate"], rate), "Wing Power a second by the rule, and read")
+    rate = C["Mult"][a["EquippedWingTier"] - 1] * C["Winds"][max(a["BestZone"], 1) - 1] * (C["Power"] if "DoubleWingPower" in (a["PassesOwned"] or "") else 1) * (C["Train"]["Mult"] if (J("Snap").get("Train") or 0) > a["Unix"] + 60 else 1)
+    line("Training: the wings, the wind, the passes and the boost", rate, a["TrainRate"], near(a["TrainRate"], rate), "Wing Power a second by the rule, and read")
     while True:
         up = [k for k in L if at[k] < len(L[k]) - 1]
         if not up:

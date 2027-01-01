@@ -73,7 +73,10 @@ def screens(label):
     time.sleep(1)
     shot(f"{label}_buy")
     client("p:SetAttribute('QAOpenScreen', '') task.wait(0.3) p:SetAttribute('QAOpenScreen', 'Frost') return 1")
-    time.sleep(4)
+    time.sleep(1.5)
+    at = re.search(r"AT (-?\d+) (-?\d+)", client("local b = p.PlayerGui.Screens:FindFirstChild('Tab_Rewards', true) return string.format('AT %d %d', b.AbsolutePosition.X + b.AbsoluteSize.X / 2, b.AbsolutePosition.Y + b.AbsoluteSize.Y / 2)"))
+    C.tap(int(at[1]), int(at[2]))
+    time.sleep(3)
     shot(f"{label}_frost")
     probe = studio.run(ui_sweep.PROBE, "Client")
     print(label, "probe", probe.split("UIPROBE ", 1)[-1][:900], flush=True)
@@ -100,16 +103,17 @@ def main():
             one = receipt("WinterEgg1", "qa1")
             time.sleep(12)
             print("  he stands again:", client("local h = p.Character:FindFirstChildOfClass('Humanoid') return tostring(not h.PlatformStand) .. ' camera ' .. workspace.CurrentCamera.CameraType.Name"))
+            time.sleep(14)  # the egg's last picture waits for its button, ten seconds at most
             again = receipt("WinterEgg1", "qa1")
             time.sleep(1)
             three = receipt("WinterEgg3", "qa3")
-            time.sleep(13)
+            time.sleep(26)
             full = server("local s, p = game:GetService('ServerStorage'), game:GetService('Players'):GetPlayers()[1] local cap = tonumber(p:GetAttribute('BagCapacity')) or 50 "
                           "for _ = 1, 200 do if (p:GetAttribute('PetCount') or 0) >= cap then break end s:SetAttribute('TestPet', '') task.wait() s:SetAttribute('TestPet', 'CloudPuppy:Normal') task.wait() end "
                           "return 'full: ' .. tostring(p:GetAttribute('PetCount')) .. ' of ' .. cap")
             print(full, flush=True)
             ten = receipt("WinterEgg10", "qa10")
-            time.sleep(15)
+            time.sleep(28)
             good = one == (1, True) and again == (0, False) and three == (3, True) and ten == (10, True)
             print("RECEIPTS", "PASS" if good else "FAIL", one, again, three, ten, flush=True)
         for label, dev in DEV.items():

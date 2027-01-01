@@ -63,7 +63,7 @@ RS.WorldEventUpdate.OnClientEvent:Connect(function(s) p:SetAttribute('ATEvent', 
     say("Training: 4", attr("Workshop").startswith("4,4,4"), f"{attr('Workshop')}, {now('Training')}")
     put("WingPower", "500")
     say("WingPower: 500 (with every level of his wings there, none of it is spent at once)", attr("WingPower") == "500", f"{attr('WingPower')}, {now('WingPower')}")
-    for row, text, want in (("Snowflakes", "1,200", "1.2K"), ("SaveAll", "3", "3"), ("Pen", "3", "3 of 8"), ("Tree", "2", "2 of 8")):
+    for row, text, want in (("Snowflakes", "1,200", "1.2K"), ("SaveAll", "3", "3"), ("Pen", "3", "3 of 8"), ("Tree", "2", "2 of 16")):
         put(row, text)
         say(f"{row}: {text}", now(row) == want, now(row))
     was = float(attr("EffectiveLuck"))

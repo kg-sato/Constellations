@@ -22,7 +22,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local WingsConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("WingsConfig"))
-local WorkshopConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("WorkshopConfig"))
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local LuckMath = require(Shared:WaitForChild("LuckMath"))
@@ -30,6 +29,7 @@ local Impact = require(script.Parent:WaitForChild("Impact"))
 local TierScene = require(script.Parent:WaitForChild("TierScene"))
 local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
 local PopScene = require(script.Parent:WaitForChild("PopScene"))
+local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 local FXKit = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("FXKit"))
 local TierMoments = require(script.Parent:WaitForChild("TierMoments"))
 
@@ -287,12 +287,16 @@ local COLUMN = { UDim2.fromScale(0.8, 0.36), UDim2.fromScale(0.8, 0.555), UDim2.
 
 local function statInfo(tier, worn)
 	local a, b = WingsConfig.List[worn or tier - 1] or WingsConfig.List[1], WingsConfig.List[tier] or WingsConfig.List[2]
+	local trained, pct = Kit.Trained(), Kit.SpeedPct()
+	local function flies(t)
+		return (select(2, LuckMath.FlightBudget(t, 1, trained, pct)))
+	end
 	return {
 		{ Label = "SPEED", From = a.Speed, To = b.Speed, Text = function(v)
 			return string.format("%d", math.round(v))
 		end },
-		-- how far each pair flies when it is trained, not how long: a flight takes about as long with any wings since the warp launch (2026-12-25)
-		{ Label = "DISTANCE", From = LuckMath.Flies(a.Tier, a.Tier), To = LuckMath.Flies(b.Tier, b.Tier), Text = function(v)
+		-- how far each pair flies, trained as he is now, not how long: a flight takes about as long with any wings since the warp launch (2026-12-25)
+		{ Label = "DISTANCE", From = flies(a.Tier), To = flies(b.Tier), Text = function(v)
 			return UITheme.fmtShort(v, true)
 		end },
 		{ Label = "WING POWER", From = a.WingPowerMult, To = b.WingPowerMult, Solo = true, Text = function(v)

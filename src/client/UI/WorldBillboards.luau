@@ -4,7 +4,8 @@
 -- Owner, 2026-12-21: floating text only, and only what the player needs. A pet = its name in its rarity colour, "GIANT x2.5
 -- - GOLDEN x2" and "$N/s"; a plot = its owner's face, name and "$N/s"; a free plot, an empty and a locked space show
 -- nothing. WingShop = next wing + cost, the player's own Workshop = "+N / COIN", DailyChest = timer or "READY!", Index =
--- found count. ProximityPromptService.PromptTriggered opens the matching screen. Pet income is read from the pedestal Part
+-- found count. What a place does (go) is asked for by the big button of the place he stands at (UI/PromptUI; its word and price: look), by the
+-- E key and by a tap on the place's own sign. Pet income is read from the pedestal Part
 -- attribute IncomePerSec (live, ~1/s), never from the PlotSlots snapshot.
 -- Owner, 2026-12-26: the pen's next level is sold at a real sign at its gate, whose writing is UI/PenBoard's; the Sky Tree in the hub stands as
 -- far as its player has grown it (Flight/HubTree).
@@ -20,7 +21,7 @@
 -- so the camera never flies through it at take-off; attribute / signal listeners, no per-frame work.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local ProximityPromptService = game:GetService("ProximityPromptService")
+local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -36,6 +37,7 @@ local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig"))
 local LuckMath = require(Shared:WaitForChild("LuckMath"))
 local PenBoard = require(script.Parent:WaitForChild("PenBoard"))
+local PromptUI = require(script.Parent:WaitForChild("PromptUI"))
 local HubTree = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("HubTree"))
 
 local WorldBillboards = {}
@@ -338,7 +340,7 @@ end
 local ghostWatched = setmetatable({}, { __mode = "k" }) -- pedestal signs already listening to their pedestal's Ghost
 
 -- Day 17: the local prompt on one own pen space (made, retitled or removed from the 2 Hz sign pass). Short reach so the
--- nests along the fences do not all call out at once; the closest prompt wins (ProximityPrompt OnePerButton).
+-- nests along the fences do not all call out at once; the closest one wins (UI/PromptUI).
 local function penPrompt(ped, on, filled)
 	local pr = ped:FindFirstChild("PenPrompt")
 	if not on then
@@ -353,11 +355,12 @@ local function penPrompt(ped, on, filled)
 		pr.HoldDuration = 0
 		pr.MaxActivationDistance = 7
 		pr.RequiresLineOfSight = false
-		pr.Style = Enum.ProximityPromptStyle.Custom -- PromptUI draws it (touch: "TAP TO ADD A PET!")
+		pr.Style = Enum.ProximityPromptStyle.Custom
 		pr:SetAttribute("Station", "PenSlot")
 		pr.Parent = ped
+		PromptUI.Add(pr)
 	end
-	local text = if filled then "REMOVE PET" else "ADD A PET"
+	local text = if filled then "Remove Pet" else "Add a Pet"
 	if pr.ActionText ~= text then
 		pr.ActionText = text
 	end
@@ -372,6 +375,128 @@ local function openPen(ped)
 		opts.OpenScreen("Pets", { Select = uid })
 	else
 		opts.OpenScreen("Pets", { PlaceSlot = k })
+	end
+end
+
+-- what the big button says at a place: its word, its price (green when he can pay), its picture; nil = this one is not his
+local function look(prompt)
+	local lp, station = Players.LocalPlayer, prompt:GetAttribute("Station")
+	local has = tonumber(lp:GetAttribute("Stardust")) or 0
+	local function sells(text, icon, cost)
+		return { Text = text, Icon = icon, Price = if cost then "$" .. UITheme.fmtShort(cost) else nil, Kind = if cost and has < cost then "Slate" else "Lime" }
+	end
+	if station == "WingShop" then
+		local nextWing = WingsConfig.List[(tonumber(lp:GetAttribute("WingTier")) or 1) + 1]
+		return sells("New Wings", "icon_wings", nextWing and nextWing.Cost)
+	elseif station == "SkyTree" then
+		local _, _, cost = ShopConfig.LadderValue("Luck", ctxRef.State.Profile.Levels)
+		return sells(Kit.Upgrade("Luck", 0).Name, Kit.Upgrade("Luck", 0).Icon, cost)
+	elseif station == "PenIncome" then
+		local _, _, cost = ShopConfig.LadderValue("Income", ctxRef.State.Profile.Levels)
+		return if cost and prompt:GetAttribute("PlotIndex") == myPlot() then sells(Kit.Upgrade("Income", 0).Name, Kit.Upgrade("Income", 0).Icon, cost) else nil -- (not at the top, nor at another's pen)
+	elseif station == "DailyChest" then
+		local left = (tonumber(ctxRef.State.Profile.LastDailyClaimUnix) or 0) + EventsConfig.Daily.CooldownHours * 3600 - workspace:GetServerTimeNow()
+		return if left <= 0 then { Text = "Claim", Icon = "icon_daily", Kind = "Lime" } else { Text = "Daily Gift", Icon = "icon_daily", Price = UITheme.fmtClock(left), Kind = "Sky" }
+	elseif station == "PenSlot" then
+		return { Text = prompt.ActionText, Icon = "icon_paw", Kind = if prompt.ActionText == "Add a Pet" then "Lime" else "Slate" }
+	elseif station == "FrostStall" then
+		return { Text = "Frostfall", Icon = "icon_frost", Kind = "Sky" }
+	elseif station == "Airship" then
+		return { Text = "Airship", Icon = "icon_ship_sails", Kind = "Sky" }
+	elseif station == "Train" then
+		return { Text = "Train", Icon = "icon_wingpower", Kind = "Lime" }
+	elseif station == "LaunchPad" then
+		return { Text = "Fly!", Icon = "icon_wings", Kind = "Lime" }
+	end
+	return nil
+end
+
+-- what a place does. The ring and the launch pad begin by themselves once he stands on them: there the button puts him
+local function go(station, prompt)
+	local open = opts.OpenScreen
+	local root = Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+	if station == "WingShop" then
+		open("Wings")
+	elseif station == "PenIncome" then
+		PenBoard.Buy()
+	elseif station == "SkyTree" then
+		-- Day 23: the Sky Tree's short arrival scene, then its screen (SkyTreeScreen.Arrive)
+		local ok, sky = pcall(require, script.Parent:FindFirstChild("SkyTreeScreen"))
+		if ok and sky.Arrive then
+			sky.Arrive(ctxRef, open)
+		else
+			open("SkyTree")
+		end
+	elseif station == "DailyChest" then
+		open("Daily")
+	elseif station == "FrostStall" then
+		open("Frost")
+	elseif station == "Airship" then
+		open("Airship")
+	elseif station == "PenSlot" then
+		openPen(prompt.Parent)
+	elseif station == "LaunchPad" and root then
+		local at = WorldConfig.Hub.LaunchPad + Vector3.new(0, 3.5, 0)
+		root.CFrame = CFrame.lookAt(at, at - Vector3.zAxis)
+	elseif station == "Train" and root and myPlot() then
+		root.CFrame = WorldConfig.TrainSpot(myPlot()) + Vector3.new(0, 3.2, 0)
+		task.delay(0.25, function() -- he may have stood in the ring already
+			if Players.LocalPlayer:GetAttribute("Training") ~= true then
+				opts.HubAction("Train", { On = true })
+			end
+		end)
+	end
+end
+
+-- the places without a prompt in the built world: his training ring and the launch pad
+local function ownPlaces()
+	local lp, foot = Players.LocalPlayer, {}
+	local function spot(station, reach)
+		local p = Instance.new("Part")
+		p.Name, p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Transparency, p.Size = "Place" .. station, true, false, false, false, 1, Vector3.one
+		local pr = Instance.new("ProximityPrompt")
+		pr.Name, pr.HoldDuration, pr.MaxActivationDistance, pr.RequiresLineOfSight, pr.Style = "Prompt", 0, reach, false, Enum.ProximityPromptStyle.Custom
+		pr:SetAttribute("Station", station)
+		pr.Parent = p
+		PromptUI.Add(pr)
+		foot[station] = p
+		return p
+	end
+	local pad = spot("LaunchPad", 30) -- (its own screen comes at 18)
+	pad.Position = WorldConfig.Hub.LaunchPad
+	pad.Parent = workspace
+	local ring = spot("Train", 13)
+	local function pen()
+		local plot = myPlot()
+		if plot then
+			ring.CFrame = WorldConfig.TrainSpot(plot) + Vector3.new(0, 3, 0)
+		end
+		ring.Parent = if plot then workspace else nil
+	end
+	lp:GetAttributeChangedSignal("AssignedPlotIndex"):Connect(pen)
+	pen()
+end
+
+-- a tap on a place's own sign, from near by
+local SIGNS = { WingShop = true, SkyTree = true, DailyChest = true, FrostStall = true, Train = true, LaunchPad = true }
+local SIGN_REACH, AROUND = 45, 12 -- studs from him; px a finger may miss it by
+local function tapSign(at)
+	local cam, char = workspace.CurrentCamera, Players.LocalPlayer.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if not (cam and root and opts.Ready()) then
+		return
+	end
+	for sign, info in signs do
+		local part = if info and SIGNS[info.Kind] and sign.Enabled then partOf(sign) else nil
+		if part and sign:IsA("BillboardGui") and (part.Position - root.Position).Magnitude < SIGN_REACH then
+			local p, seen = cam:WorldToScreenPoint(part.Position + sign.StudsOffsetWorldSpace + cam.CFrame:VectorToWorldSpace(sign.StudsOffset))
+			local off, half = Vector2.new(math.abs(at.X - p.X), math.abs(at.Y - p.Y)), sign.AbsoluteSize / 2
+			if seen and off.X < half.X + AROUND and off.Y < half.Y + AROUND then
+				UITheme.sfx("click")
+				go(info.Kind)
+				return
+			end
+		end
 	end
 end
 
@@ -489,6 +614,9 @@ local function refreshPadSigns()
 end
 
 local function consider(d)
+	if d:IsA("ProximityPrompt") and d:GetAttribute("Station") then
+		PromptUI.Add(d)
+	end
 	if (d:IsA("BillboardGui") or d:IsA("SurfaceGui")) and d.Name == "Sign" then
 		signs[d] = classify(d) or false
 	end
@@ -543,11 +671,13 @@ function WorldBillboards.Tick()
 	end
 end
 
--- ctx = ClientBootstrap ctx; o = { OpenScreen = fn(name, args), HubAction = fn(action, payload) }
+-- ctx = ClientBootstrap ctx; o = { OpenScreen = fn(name, args), HubAction = fn(action, payload), Hud = the HUD's gui, Ready = fn: nothing covers the hub }
 function WorldBillboards.Init(ctx, o)
 	ctxRef = ctx
 	opts = o or {}
-	require(script.Parent:WaitForChild("PromptUI")).Init() -- Day 14: the custom press-E look for every station prompt
+	PromptUI.Init({ Hud = opts.Hud, Ready = opts.Ready, Look = look, Do = function(prompt)
+		go(prompt:GetAttribute("Station"), prompt)
+	end })
 	PenBoard.Init(opts.HubAction)
 	local lp = Players.LocalPlayer
 	for _, name in { "HubIsland", "Plots" } do
@@ -570,36 +700,15 @@ function WorldBillboards.Init(ctx, o)
 			end
 		end)
 	end
-	ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
-		if player == lp and prompt.Name == "PenPrompt" and opts.OpenScreen then
-			openPen(prompt.Parent)
-			return
+	ownPlaces()
+	UserInputService.TouchTap:Connect(function(at, used)
+		if at[1] and not used then
+			tapSign(at[1])
 		end
-		if player ~= lp or prompt.Name ~= "Prompt" then
-			return
-		end
-		local station = prompt:GetAttribute("Station")
-		local open = opts.OpenScreen
-		if station == "WingShop" and open then
-			open("Wings")
-		elseif station == "PenIncome" then
-			PenBoard.Buy()
-		elseif station == "SkyTree" and open then
-			-- Day 23: the Sky Tree's short arrival scene, then its screen (SkyTreeScreen.Arrive)
-			local ok, sky = pcall(require, script.Parent:FindFirstChild("SkyTreeScreen"))
-			if ok and sky.Arrive then
-				sky.Arrive(ctxRef, open)
-			else
-				open("SkyTree")
-			end
-		elseif station == "DailyChest" and open then
-			open("Daily")
-		elseif station == "Index" and open then
-			open("Index")
-		elseif station == "FrostStall" and open then
-			open("Frost")
-		elseif station == "Airship" and open then
-			open("Airship")
+	end)
+	UserInputService.InputBegan:Connect(function(input, used)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 and not used then
+			tapSign(input.Position)
 		end
 	end)
 end

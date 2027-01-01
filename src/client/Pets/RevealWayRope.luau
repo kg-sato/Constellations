@@ -447,7 +447,6 @@ return function(K: any): any
 
 	function W.Open(): number
 		sfx(0, "BedStorm", 0.9)
-		sfx(0, "CueForge", 0.9, 1, { Land = 12, FadeIn = 0.8 })
 		cue(0.5, { Do = function() -- a crack, and there it hangs
 			env.Veil(0)
 			r.flash = 0.7

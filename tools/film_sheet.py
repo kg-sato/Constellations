@@ -1,9 +1,8 @@
 """Films the fall (src/client/Pets/FallFilm.luau) in Play and cuts it into contact sheets with every shot at its first, middle and
 last tenth (docs/FILM_PLAN.md section 5). One Play; starts and stops it.
-    python tools/film_sheet.py [device label] [whole] [short] [calm] [skip] [wing=N] [open=N] [end=N] [out=<folder>]     (default: pc_16x9 whole short)
+    python tools/film_sheet.py [device label] [whole] [short] [calm] [skip] [wing=N] [out=<folder>]     (default: pc_16x9 whole short)
 whole = a first landing, short = a later landing, calm = the whole one under Reduced Motion, skip = a second landing, the
 whole film with a real click that skips it. A case may name its section: short@3.
-open= / end= force the opening and the ending of every case (Pets/FallOpenings, FallEndings; 1 = FallFilm's own); without them they take turns.
 The landings come through the Studio seam QAReveal, the path every landing takes on the client, out of the section's own sky and light
 (seam QASection) as in a flight; a flight's own landing is tools/pick_probe.py.
 Prints each shot's measured length beside the film's own list, the total, frame times and streaming particles, and the session's script
@@ -20,7 +19,6 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 CASES = [a for a in sys.argv[1:] if a.partition("@")[0] in ("whole", "short", "calm", "skip")] or ["whole", "short"]
 DEV = next((d for d in ui_sweep.DEVICES if d[0] in sys.argv[1:]), ui_sweep.DEVICES[0])
 OUT = pathlib.Path(next((a[4:] for a in sys.argv[1:] if a.startswith("out=")), ROOT / "qa" / "fall_film"))
-PART = {k: next((int(a.split("=")[1]) for a in sys.argv[1:] if a.startswith(k + "=")), "nil") for k in ("open", "end")}
 WING = next((int(a[5:]) for a in sys.argv[1:] if a.startswith("wing=")), 3)
 SAVE = f'{{"WingPower": 4200, "WingTier": {WING}, "EquippedWingTier": {WING}, "Stardust": 88000, "TotalFlights": 12, "TutorialDone": true, "IntroDone": true, "FtueStep": 6}}'
 CLOUDS = [("SkyChick", "Common", 1, 9.5), ("CloudPuppy", "Rare", 3, 64), ("GoldenRobin", "Epic", 4, 280)]
@@ -183,8 +181,7 @@ def seed(save):
 
 
 def landing(n, zone):
-    force = f"p:SetAttribute('QAFallOpening', {PART['open']}) p:SetAttribute('QAFallEnding', {PART['end']}) "
-    return force + START % landing_json(f"film{n}{int(time.time()) % 1000}", n, 50, CLOUDS).replace('"ZoneId": 1', f'"ZoneId": {zone}')
+    return START % landing_json(f"film{n}{int(time.time()) % 1000}", n, 50, CLOUDS).replace('"ZoneId": 1', f'"ZoneId": {zone}')
 
 
 def section(zone):

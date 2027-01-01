@@ -5,7 +5,7 @@ import concurrent.futures as cf, functools, pathlib, re, subprocess, tempfile, o
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 LUAU = ROOT.parents[1] / "Vendor" / "luau" / "luau.exe"
-SHARED = ("LuckMath", "SpawnPlan", "CorridorMath")
+SHARED = ("LuckMath", "SpawnPlan", "CorridorMath", "FrostTrade")
 SHIM = r"""
 local function values(names)
 	local mt = {}

@@ -160,7 +160,7 @@ end
 return WingStage.New({
 	Slot = "Glass", Tier = 12, Build = build, Quake = false,
 	Light = AIR.Light, Haze = AIR.Haze, Grade = AIR.Grade, Cloud = rgb(208, 240, 242), SkyTurn = 270,
-	Bed = "BedGlass", Cue = "CueGlass", Dust = PALE,
+	Bed = "BedGlass", Dust = PALE,
 	Sound = { land = "GlassStep", grab = "CrystalRing", answer = false, grow = false },
 	Arrive = function(u)
 		return CF(RAY[1]:Lerp(RAY[2], u))

@@ -81,7 +81,7 @@ A card is about 0.2 of the picture wide and 0.17 high; keep it between 0.16 and 
 **Sounds.** A key that is not there is silent, so write the planned ones in now; `Opts = { Land = s }` aims the sound's hit s seconds later, `Volume`, `Pitch`, `For`.
 There are: HitSub HitBoom HitBraam HitMetal HitGlass HitThunder1 HitThunder2 HitCrater HitMagic Whack WhooshFast WhooshBig WhooshLow WhooshBy WhipPan RiserShort RiserLong RiserReverse Hush(a held breath: `For`, `To`) WingFlap WingFlapBig WingUnfurl WingSlam WingJet WingCrystal FeatherFlutter ClothRush
 RockDebris ChainRattle StoneRise BodyThud Heartbeat BreathIn Charge Whirl StormGust WindHiss CloudCrackle CloudShatter EggCrack SpeedRush GlideShimmer SparkleRise ChoirHit ChoirSwell HarpGliss BellToll CrystalRing RingChime TimeStop TimeResume FireWings Fanfare LaunchWhoosh LandingBoom PetYelp PetJoy
-Loops: BedStorm BedSky BedTemple BedVoid RainLoop EmbersLoop. Each film's own are listed with its story; a film has one Bed and one Cue (its music; `Land` puts its big moment on yours).
+Loops: BedStorm BedSky BedTemple BedVoid RainLoop EmbersLoop. Each film's own are listed with its story; a film has one Bed and no music of its own (since 2027-01-01, docs/SOUND_MIX.md: the tune that plays goes on; where a story below names a Cue, it is gone).
 
 ## 4. The skeleton
 

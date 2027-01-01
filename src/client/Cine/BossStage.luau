@@ -463,11 +463,21 @@ function BossStage.Puppet(w, name)
 	for j, a in b.axis do
 		a[1] = (a[1] - b.at[j]).Unit
 	end
+	table.sort(solid, function(x, y) -- (the game hands them out in any order: the same hair in every film)
+		return x[1].Name < y[1].Name
+	end)
+	local nth, joints = {}, 0
 	for _, q in solid do
 		local p, kind, joint = q[1], q[2], q[3]
-		local rel = CF(-b.at[joint]) * w.Space:ToObjectSpace(p.CFrame)
+		if not nth[joint] then
+			nth[joint], joints = joints, joints + 1
+		end
+		local n = nth[joint] -- what hangs on one joint lies a hair off what hangs on the next: turned against each other their faces often met in one plane
+		local rel = CF(0.04 * (n * 3 % 7 - 3), 0.04 * (n * 5 % 7 - 3), 0.04 * (n * 6 % 7 - 3)) * CF(-b.at[joint]) * w.Space:ToObjectSpace(p.CFrame)
 		table.insert(b.list[joint], p)
-		b.list[joint][p] = { pos = rel.Position, rot = rel.Rotation, size = p.Size, k = 1 }
+		local grow = if joint == "Jaw" then 0.978 else 1 + 0.003 * (n % 4) + (if kind == "GlowEyes" or kind == "Crown" then 0.003 else 0)
+		p.Size *= grow
+		b.list[joint][p] = { pos = rel.Position * grow, rot = rel.Rotation, size = p.Size, k = 1 }
 		if kind ~= "P" then
 			table.insert(if kind == "GlowEyes" then b.eyes elseif kind == "GlowCrown" then b.crown else b.rest, p)
 		else
@@ -691,9 +701,9 @@ function BossStage.New(d)
 		end
 
 		---------------------------------------------------------------- what is heard: the stage's part; d.Sounds has other keys for it, false = none
-		local snd = setmetatable(d.Sounds or {}, { __index = { bed = "BedStorm", cue = "CueDread", wake = "CrystalRing", choir = "ChoirSwell", light = "WhooshBig", voice = "VoiceDragon", home = "BedIce", reveal = "RevealSecret" } })
+		local snd = setmetatable(d.Sounds or {}, { __index = { bed = "BedStorm", wake = "CrystalRing", choir = "ChoirSwell", light = "WhooshBig", voice = "VoiceDragon", home = "BedIce", reveal = "RevealSecret" } })
 		sound(0, snd.bed, 0.5)
-		sound(0, snd.cue, if gentle then 0.4 else nil)
+		cue(0, { Sfx = "MusicReveal", Opts = { Land = K.roar } })
 		sound(0.3, "StormGust", 0.35)
 		sound(K.wake, snd.wake, 0.4, 0.55)
 		sound(K.wake + 0.1, snd.choir, 0.35, 0.8)
@@ -714,7 +724,8 @@ function BossStage.New(d)
 		sound(K.word, snd.reveal, 0.6)
 
 		---------------------------------------------------------------- the words, in the air over its head: rarity, name, then money and chance side by side
-		local chance = if tonumber(pet.OneIn) and not def.Exclusive then "1 in " .. LuckMath.CardOneIn(LuckMath.ShownOneIn(tonumber(pet.OneIn), pet)) else d.Chance -- (one that is sold says so in its place)
+		local chance = if pet.CountLater then nil -- (Pets/RevealFilm counts up to it after the entrance)
+			elseif tonumber(pet.OneIn) and not def.Exclusive then "1 in " .. LuckMath.CardOneIn(LuckMath.ShownOneIn(tonumber(pet.OneIn), pet)) else d.Chance -- (one that is sold says so in its place)
 		for _, h in EventsConfig.WinterEgg.Hatch do
 			if h.Id == Id then
 				chance = EventsConfig.WinterEggPercent(h.Parts)
@@ -727,6 +738,13 @@ function BossStage.New(d)
 		local rows = { { "Rarity", string.upper(def.Rarity), "gold", 0.093, 0.046, 0.5, 0.5 }, { "Name", string.upper(name), "white", 0.156, 0.092, 0.86, 0.5 }, { "Money", money, "cash", 0.225, 0.052, 0.2, if chance then 0.435 else 0.5 } }
 		if chance then -- (one that no egg holds has none)
 			table.insert(rows, { "Chance", chance, "sky", 0.225, 0.052, 0.2, 0.565 })
+		end
+		if def.Exclusive then -- what it can do, as on the cards of the other event pets (UI/PetCard)
+			local perks = {}
+			for k, perk in PetsConfig.Perks(def) do
+				perks[k] = perk.Title
+			end
+			table.insert(rows, { "Perks", table.concat(perks, "     "), "gold", 0.281, 0.042, 0.7, 0.5 })
 		end
 		for i, q in rows do
 			cue(K.word + 0.12 * (i - 1), { Keep = true, Sfx = if i > 1 then "RevealPop" else nil, Opts = { Volume = 0.3, Pitch = 0.85 + 0.08 * i }, Do = function()

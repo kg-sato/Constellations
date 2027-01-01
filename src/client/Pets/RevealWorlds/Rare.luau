@@ -92,7 +92,7 @@ function World.Prepare(env: any)
 		end
 	end
 	r.pool = set:Piece("Pool", { Scale = 1.12 })
-	r.net = Hero.Floor(set, { "Net1", "Net2", "Net3", "Net4" }, RGB(122, 156, 200), RGB(210, 246, 255), 0.3, 0.09) -- the light water throws on the stones
+	r.net = Hero.Floor(set, { "Net1", "Net2", "Net3", "Net4" }, RGB(122, 156, 200), RGB(210, 246, 255), 0.3, 0.085) -- the light water throws on the stones
 	r.ripples = { set:Piece("Ripple", { World = "Floors", Color = FOAM }), set:Piece("Ripple", { World = "Floors", Color = FOAM }) }
 	local half = if env.Phone then 2 else 3
 	for i = 1, half * 2 do
@@ -206,7 +206,6 @@ function World.Film(env: any, short: boolean)
 			end, Gaze = function()
 				return (r.petAt or P) + V(0, 1, 0)
 			end },
-			{ "leap", 0.05, Stay = true, Sfx = "CueWonder" },
 			{ "leap", 0.3, Sfx = "PetJoy" },
 			{ "leap", 0.8, Sfx = "WhooshBy" },
 			{ "leap", 1, Do = function()
@@ -340,7 +339,7 @@ function World.Step(env: any, film: any, dt: number)
 		local u = ((w - land) / 2.8 + i / 2) % 1
 		if p.Part and w > land + 0.1 and not env.Calm then
 			set:Size(p, V(0.12 + 1.3 * u, 1, 0.12 + 1.3 * u))
-			set:Put(p, CFrame.new(P + V(0, 0.135, 0)))
+			set:Put(p, CFrame.new(P + V(0, 0.15, 0)))
 			p.Part.Transparency = 0.25 + 0.75 * u
 		else
 			set:Hide(p)

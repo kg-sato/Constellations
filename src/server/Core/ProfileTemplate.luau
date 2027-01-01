@@ -15,7 +15,7 @@ return {
 	-- wings (deterministic tiers 1..6): WingTier = highest owned, EquippedWingTier = flown with (<= WingTier)
 	WingTier = 1,
 	EquippedWingTier = 1,
-	-- Wing Workshop: levels 0..16 bought with Wing Power; each is capped at the equipped wing tier where it is read
+	-- Wing Workshop: levels 0..16 bought with Wing Power
 	Workshop = { WingSize = 0, TopSpeed = 0, Glide = 0 },
 	WorkshopFxOff = {}, -- [effectId] = true: a WorkshopConfig.Effects effect the player switched off
 
@@ -55,10 +55,10 @@ return {
 	SeenZone = 0, -- the farthest section ever flown into, landed or not (its film plays once)
 	BestDistance = 0,
 	SpeedPctBonus = 0, -- permanent (Section 4: +10)
-	LuckAddBonus = 0, -- permanent additive luck (Section 6: +0.25)
+	LuckAddBonus = 0, -- the sections' luck rewards added up (Section 6: +0.25), read by LuckMath.MilestoneX: each is one more on its times number
 	Trails = {}, -- [trailId] = true; Snow = Frostfall's Snow Trail: false while its owner has switched it off
 	UpgradesBought = {}, -- [upgradeKey] = true: the two single upgrades of Day 1 to 10, read once into Levels
-	Levels = {}, -- [ladderKey] = level bought (ShopConfig.Ladders); V2 = 1: counted in the eight big levels of 2027-01-01
+	Levels = {}, -- [ladderKey] = level bought (ShopConfig.Ladders); V2 = 1: counted in the eight big levels of 2027-01-01, V2 = 2: the tree has 16
 	TotalFlights = 0,
 
 	-- FTUE / retention
@@ -85,17 +85,15 @@ return {
 
 	-- Frostfall (EventsConfig.Frost, FrostServer)
 	Snowflakes = 0,
-	FrostCycle = 0, -- the visit of Boreas (FrostState.Cycle) FrostEarned counts for
-	FrostEarned = 0, -- Snowflakes this visit's flights paid
-	FrostGift = 0, -- the visit whose free gift was taken last
+	FrostGift = 0, -- the visit of Boreas (FrostState.Cycle) whose free gift was taken last
 	FrostBought = {}, -- [reward Id] = the visit it was bought in last
-	GodLuck = 0, -- Olympus Potions drunk and not used by a rescue yet (0 or 1)
+	GodLuck = 0, -- Olympus Potions drunk and not used by a rescue yet: one a rescue
 	FrostSeen = 0, -- the visit (FrostState.Cycle) in which the season's film played for him
 
 	-- the pet airship (AirshipConfig, AirshipServer): where it sails, the pets aboard, when the trip under way began (unix), the crates in
 	-- its hold ({ T = their trip, C = what the crew carried }), its three levels, [Id] = true for a treasure found, whether its card has
 	-- stood before him (UI/AirshipCard)
-	Airship = { Trip = "Money", Crew = {}, Since = 0, Hold = {}, Speed = 1, Cargo = 1, Cabin = 1, Treasures = {}, Boosts = {}, Seen = false }, -- Boosts = { { M, L? } }: the flights to come
+	Airship = { Trip = "Money", Crew = {}, Since = 0, Hold = {}, Speed = 1, Cargo = 1, Cabin = 1, Treasures = {}, Boosts = {}, Seen = false }, -- Boosts = { { M, a perk? } }: the flights to come
 
 	-- settings (client-requested, server-stored)
 	Settings = {}, -- [key] = value, SettingsConfig (ProfileManager fills in what is missing)

@@ -1,102 +1,102 @@
 {
  "Celestial": {
-  "assetId": "115454172026888",
-  "md5": "53817bfcf1ffbac14ce794cf64c86600",
+  "assetId": "95897843388508",
+  "md5": "c5f147a138a939b0b6c21a5600cc0cf2",
   "staged": true
  },
  "Cosmic": {
-  "assetId": "91621250212853",
-  "md5": "ed5536fe6d05a161672d166281103d02",
+  "assetId": "71516504506500",
+  "md5": "9196eaa15f35a9b69aad5090a57bb6ef",
   "staged": true
  },
  "Divine": {
-  "assetId": "128493109939300",
-  "md5": "cdb59dbeb79c1a9998b0fafb3066ada1",
+  "assetId": "74044365789141",
+  "md5": "7a88d5a231d308b1056213693c83a733",
   "staged": true
  },
  "Epic": {
-  "assetId": "80894038447687",
-  "md5": "f721092d38097f89f036f53b42f7179c",
+  "assetId": "83807612032364",
+  "md5": "ca8a52be1e407dd86a9fb30b81ef91ea",
   "staged": true
  },
  "Eternal": {
-  "assetId": "99276460872705",
-  "md5": "848c2efdddedbfecf7ed007cfcb65174",
+  "assetId": "74062155547477",
+  "md5": "386f358fe65da83ad66531c86a6e36cf",
   "staged": true
  },
  "Legendary": {
-  "assetId": "80765061816605",
-  "md5": "031d2e68e8e4861bfca09c73d180d2e5",
+  "assetId": "131928271193906",
+  "md5": "0044b254b0cf8a294b1803c01280401a",
   "staged": true
  },
  "Mythic": {
-  "assetId": "96950049826911",
-  "md5": "6c21e2b497eaade6109dd8f9afa42440",
+  "assetId": "104196360975737",
+  "md5": "0b70d21083ab2211d43575a5fd84b9bc",
   "staged": true
  },
  "Rare": {
-  "assetId": "99644020501328",
-  "md5": "1502a3a6b3371d74c1394e315f6dfb8c",
+  "assetId": "98951538633626",
+  "md5": "3d7a726d1a7e3abe7132f32296061dae",
   "staged": true
  },
  "Sacred": {
-  "assetId": "72856870768824",
-  "md5": "aa0f90a6f9d270950946304e0aba9687",
+  "assetId": "135640443990021",
+  "md5": "9f4cc9b91c528e6e762c0e147968e5dc",
   "staged": true
  },
  "Secret": {
-  "assetId": "114169464836093",
-  "md5": "541eef07c162f577db74651a752eac16",
+  "assetId": "96677922455997",
+  "md5": "bb25d061faeb153ceab6234047b765db",
   "staged": true
  },
  "Shared": {
-  "assetId": "103573099028198",
-  "md5": "357914ad5fe148ac705ead3ff881deb7",
+  "assetId": "86251305272724",
+  "md5": "1dda6e7a291650473d23814f0e7b0f4b",
   "staged": true
  },
  "Stage": {
-  "assetId": "81200530214975",
-  "md5": "bc185fdb968735e03d60969ceab12f0b",
+  "assetId": "96556519615092",
+  "md5": "7702ee4d2d23d5de3789ca30008633a0",
   "staged": true
  },
  "Supreme": {
-  "assetId": "92432307313005",
-  "md5": "54daf9ca0bba97c35d68ae4869835d4a",
+  "assetId": "140593956554799",
+  "md5": "a0568715629973c1f5c4a5bbe54865bd",
   "staged": true
  },
  "Uncommon": {
-  "assetId": "134238389259044",
-  "md5": "fa3fd30761f648d3555a515a49cb2585",
+  "assetId": "114713250318372",
+  "md5": "ac39bf07f5f7916e91832ae194f95842",
   "staged": true
  },
  "TierBits": {
-  "assetId": "82469899781419",
-  "md5": "a6d046488dd36c4cce307135f4740aa7",
+  "assetId": "95742186416669",
+  "md5": "8cf3c8eb518439fcf6045f008c761065",
   "staged": true
  },
  "Floors": {
-  "assetId": "91690347100657",
-  "md5": "909e5c67c02891d1bdcaf7accd3e2cfd",
+  "assetId": "89761830257416",
+  "md5": "831aa5549e22bad6d02a53ab84284c17",
   "staged": true
  },
  "Storm": {
-  "assetId": "81165153672560",
-  "md5": "d6eeccebe6bf322518306634ca3ec5ec",
+  "assetId": "109568013007911",
+  "md5": "20f0d657ec232f14caafe17bf4460198",
   "staged": true
  },
  "Ascended": {
-  "assetId": "131457872159149",
+  "assetId": "114163103077379",
   "md5": "4730841689a8b2143c1649402f9cee87",
   "staged": true
  },
  "Primordial": {
-  "assetId": "92645808124117",
-  "md5": "0418f14066fab8cbfce1815c42f15847",
+  "assetId": "80375110960224",
+  "md5": "aea3b552af4e0cf223f369d4812f243b",
   "staged": true
  },
  "Eye": {
-  "assetId": "121470300653237",
-  "md5": "f7544adccb83052ef0a0387b69241cf6",
+  "assetId": "114582485407316",
+  "md5": "4d1d36cd934a2b41f19a592f7e9ded90",
   "staged": true
  }
 }

@@ -12,7 +12,7 @@
 -- (create.roblox.com/docs/production/monetization/paid-random-items), and this card is the only place that shows them. The numbers are
 -- EventsConfig.WinterEgg's, the ones the server rolls with, printed as they are and never rounded; the line says that luck does not touch them.
 -- The owner, 2026-12-29: "Make sure players are able ti get the winter eggs via saving up in events too": one egg has a second price, in
--- Snowflakes (EventsConfig.Frost.Rewards "Egg", HubAction FrostBuy), which only flights with Boreas and his gifts bring.
+-- Snowflakes (EventsConfig.Frost.Rewards "Egg", HubAction FrostBuy), which only the frosty pets he trades in and Boreas' gifts bring.
 --   Shown() -> boolean                  only while Frostfall runs, and in the published game not before all three products exist on the site
 --                                       (ShopConfig's Ids)
 --   Mount(parent, rect, w, h, o)        w, h = the card in px. o = { Bag, IsCurrent, TapPx = the least height of a button, Body and Dims = the
@@ -28,6 +28,7 @@ local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("U
 local EventsConfig = require(Config:WaitForChild("EventsConfig"))
 local PetsConfig = require(Config:WaitForChild("PetsConfig"))
 local ShopConfig = require(Config:WaitForChild("ShopConfig"))
+local LuckMath = require(ReplicatedStorage.Shared:WaitForChild("LuckMath"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 local TierScene = require(script.Parent:WaitForChild("TierScene"))
 local PetInfo = require(script.Parent:WaitForChild("PetInfo"))
@@ -48,7 +49,7 @@ local PACKS = {
 	{ Key = "WinterEgg10", Text = "10 Eggs", Art = "icon_eggs_10", Size = 1.48, Pair = { Color3.fromHex("#FFEA6E"), Color3.fromHex("#FF9A1F") }, Best = true },
 }
 
-local FLAKES = nil -- one egg's price in Snowflakes
+local FLAKES = 0 -- one egg's price in Snowflakes
 for _, reward in EventsConfig.Frost.Rewards do
 	FLAKES = if reward.Id == "Egg" then reward.Price else FLAKES
 end
@@ -248,40 +249,46 @@ function EggCard.Mount(parent, rect, w, h, o)
 		count:SetAttribute("SculptGlow", true)
 		-- its price; the single egg has two side by side, Robux and Snowflakes
 		local two = i == 1 and paid
-		local each = if two then (tw - 0.02) / 2 else tw
+		local each, cost = if two then 0.4 * (tw - 0.02) else tw, LuckMath.WholeOneIn(FLAKES)
+		local face = cost
+		if two and 0.9 * 0.6 * (tw - 0.02) * pw / (0.42 * ph) < 0.8 * (0.92 + UITheme.wide(cost, 0.86)) then -- 2,000 would be too small to read: 2K, and both halves alike
+			face, each = UITheme.fmtShort(FLAKES), 0.5 * (tw - 0.02)
+		end
 		local price, holder = Kit.button(b, { Name = "Price", Text = "", Kind = "LimeTSR", TSR = true, Corner = 0.34, Rect = { x0 + each / 2, 0.73, each, 0.42 }, ZIndex = bz + 7 })
 		price.Label.Size = UDim2.fromScale(0.94, 0.86)
 		price.Active, price.Selectable = false, false -- the whole offer is the button
 		holder.Visible = paid
 		if i == 1 then
-			local x = x0 + tw - each / 2
-			local snow = Kit.button(b, { Name = "Flakes", Text = "", Kind = "Slate", TSR = true, Corner = 0.34, Rect = { x, 0.73, each, 0.42 }, ZIndex = bz + 7 })
+			local own = if two then tw - 0.02 - each else tw -- four digits need more room than the Robux
+			local x = x0 + tw - own / 2
+			local snow = Kit.button(b, { Name = "Flakes", Text = "", Kind = "Slate", TSR = true, Corner = 0.34, Rect = { x, 0.73, own, 0.42 }, ZIndex = bz + 7 })
 			snow.Active, snow.Selectable = false, false
 			local function enough()
 				return (tonumber(Kit.Profile().Snowflakes) or 0) >= FLAKES
 			end
+			-- the picture right beside the number, the two in the button's middle
+			local a = own * pw / (0.42 * ph)
+			local k = math.min(1, 0.9 * a / (0.92 + UITheme.wide(face, 0.86))) -- both smaller where they would touch the edges
+			local iw, lw = 0.92 * k / a, UITheme.wide(face, 0.86) * k / a
 			local function paint()
 				if snow.Parent then
-					Kit.setButton(snow, UITheme.fmt(FLAKES), if enough() then "Sky" else "Slate")
+					Kit.setButton(snow, face, if enough() then "Sky" else "Slate")
 				end
 			end
-			-- the picture right beside the number, the two in the button's middle
-			local a = each * pw / (0.42 * ph)
-			local iw, lw = 0.92 / a, math.min(UITheme.wide(UITheme.fmt(FLAKES), 0.86) / a, 0.94 - 0.92 / a)
-			UITheme.icon(snow, "icon_snowflake", { Name = "BtnIcon", Size = UDim2.fromScale(iw, 0.92), Position = UDim2.fromScale(0.5 - lw / 2, UITheme.LABEL_Y), ZIndex = snow.ZIndex + 4 })
-			snow.Label.Size, snow.Label.Position = UDim2.fromScale(1.5 * lw, 0.86), UDim2.fromScale(0.5 + iw / 2, UITheme.LABEL_Y) -- (room for the plain letters under the drawn ones, which are broader: too narrow a box shrank both)
+			UITheme.icon(snow, "icon_snowflake", { Name = "BtnIcon", Size = UDim2.fromScale(iw, 0.92 * k), Position = UDim2.fromScale(0.5 - lw / 2, UITheme.LABEL_Y), ZIndex = snow.ZIndex + 4 })
+			snow.Label.Size, snow.Label.Position = UDim2.fromScale(1.5 * lw, 0.86 * k), UDim2.fromScale(0.5 + iw / 2, UITheme.LABEL_Y) -- (room for the plain letters under the drawn ones, which are broader: too narrow a box shrank both)
 			paint()
 			Kit.watch(o.Bag, { "Snowflakes" }, nil, paint)
 			local hit = Instance.new("TextButton") -- its half of the offer, as high as all of it; over the offer's own tap area (Kit.tapCard, + 40)
 			hit.Name, hit.Text, hit.BackgroundTransparency, hit.ZIndex, hit.AnchorPoint = "FlakesHit", "", 1, bz + 42, Vector2.new(0.5, 0.5)
-			hit.Position, hit.Size, hit.Parent = UDim2.fromScale(if two then x + 0.01 else 0.5, 0.5), UDim2.fromScale(if two then each + 0.03 else 1, 1), b
+			hit.Position, hit.Size, hit.Parent = UDim2.fromScale(if two then x + 0.01 else 0.5, 0.5), UDim2.fromScale(if two then own + 0.03 else 1, 1), b
 			local function buy()
 				Kit.HubAction("FrostBuy", { Id = "Egg" })
 			end
 			hit.Activated:Connect(function()
 				Kit.Sfx("UIClick")
 				if enough() then -- saved up for long: it asks first
-					Kit.confirm(o.Body, o.Dims, `Hatch a Winter Egg for {UITheme.fmt(FLAKES)} Snowflakes?`, "HATCH", buy, "Lime")
+					Kit.confirm(o.Body, o.Dims, `Hatch a Winter Egg for {cost} Snowflakes?`, "HATCH", buy, "Lime")
 				else
 					buy() -- the server says what is missing
 				end

@@ -337,7 +337,6 @@ function EventEclipse.Play(c)
 	local function sound(t, name, opts)
 		cue(t, { Sfx = name, Opts = opts })
 	end
-	sound(0.02, "CueWonder", { Land = K, FadeIn = 0.4 })
 	sound(0.3, "SwellRush")
 	wings(PLAY, "ride")
 	wings(BIRD, "flare")

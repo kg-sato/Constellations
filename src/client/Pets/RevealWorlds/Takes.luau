@@ -110,9 +110,9 @@ local ENDS: { any } = {
 	-- the dancer: ole, sways with the ticks, turns on his toes, is stuck in mid-step, and lets go
 	{ Name = "joy", Hero = { "danceOle", Pet = "perk" }, Count = { "danceSway", Up = true }, Race = { "spinRound", Up = true }, Stop = { "danceStuck", Mark = "sweat" }, Land = { "danceDisco", Pet = "hop", PetMark = "hearts" } },
 	-- the tired one: stretches, holds a hand out to it, nods off on his feet, and has found his pillow
-	{ Name = "hug", Near = 2, Side = -1, Hero = { "tiredYawn", Pet = "perk" }, Count = { "reachToPet", Pet = "nuzzle" }, Race = { "tiredNod", Up = true }, Land = { "hugPet", Low = "hugSmall", Near = 0.8, Pet = "nuzzle", PetMark = "hearts" } },
+	{ Name = "hug", Near = 2.8, Side = -1, Hero = { "tiredYawn", Pet = "perk" }, Count = { "reachToPet", Pet = "nuzzle" }, Race = { "tiredNod", Up = true }, Land = { "hugPet", Low = "hugSmall", Near = 2.3, Pet = "nuzzle", PetMark = "hearts" } },
 	-- the clumsy one: trips over his feet, dusts himself off as if nothing had been, jumps after the number, and is bowled over
-	{ Name = "bowled", Near = 1.8, Small = true, Hero = { "clumsyTrip", Pet = "perk" }, Count = { "dustOff", Pet = "lean" }, Race = { "reachUpTiptoe", Up = true }, Land = { "bowledOver", Leap = true, Pet = "hop", Mark = "stars" } },
+	{ Name = "bowled", Near = 3, Small = true, Hero = { "clumsyTrip", Pet = "perk" }, Count = { "dustOff", Pet = "lean" }, Race = { "reachUpTiptoe", Up = true }, Land = { "bowledOver", Leap = true, Pet = "hop", Mark = "stars" } },
 	-- the one who has to sit down: fans himself, his heart, his head goes round, and his legs give way
 	{ Name = "relief", Side = -1, Hero = { "reliefFan", Pet = "perk" }, Count = { "chestPat", Up = true }, Race = { "dizzy", Up = true }, Stop = { nil, Mark = "sweat" }, Land = { "kneesGiveWay", Pet = "hop" }, Then = { "wipeEyes", After = 1.6, Pet = "nuzzle", PetMark = "hearts" } },
 	-- the proud one: hands on his hips, polishes his nails, waits with folded arms, drops them all, and leaps after all
@@ -210,30 +210,12 @@ end
 
 -- the ending -----------------------------------------------------------------------------------------------------------------
 
--- how far a pet reaches to him once it has turned to him: he holds its body, its tail or fan and its wings are behind it
-local TO_HIM = V(math.cos(0.8), 0, -math.sin(0.8)) -- in its own space
-local function reach(env: any): number
-	local home: CFrame, far = env.Pet:GetPivot(), 0
-	for _, part in env.Pet:GetDescendants() do
-		if part:IsA("BasePart") and part.Transparency < 1 then
-			local behind = part.Name:find("^Tail") or part.Name:find("^Wing") and env.SpeciesId ~= "ZephyrDragonfly" -- (its wings lie level, at his height)
-			if not behind then
-				local at = home:ToObjectSpace(part.CFrame)
-				far = math.max(far, at.Position:Dot(TO_HIM) + 0.5 * at:VectorToObjectSpace(TO_HIM):Abs():Dot(part.Size))
-			end
-		end
-	end
-	return far
-end
-
--- `near` studs beside the pet. At arm's length he stands right by it, else a step behind it with his chest half to the lens, as an
--- actor does: his face shows, and both hands
+-- `near` studs beside the pet, a step behind it with his chest half to the lens, as an actor does: his face shows, and both hands. Its real box counts, wings and tail
+-- and all, as it stands and as it turns to him (owner, 2027-01-01: "the character clips into some of the pets"): an arm is 2.2 studs long
 local function spot(env: any, near: number): CFrame
 	local s, p = env.PetSize, env.Marks.Pet
-	local by = near < 1.4
-	local half = 0.5 * math.max(s.X, s.Z)
-	local at = p + V(-(if by then math.min(half, reach(env)) else half) - near, 0, if by then 0 else -1.2)
-	return CFrame.lookAt(at, at + V(1, 0, if by then 0.3 else 0.7))
+	local at = p + V(-math.max(0.5 * s.X, 0.35 * s.X + 0.36 * s.Z) - near, 0, -1.2)
+	return CFrame.lookAt(at, at + V(1, 0, 0.7))
 end
 
 function M.Dress(Kit: any, env: any, o: any)
@@ -347,7 +329,7 @@ function M.Step(env: any, dt: number)
 	if take.Turn then -- it turns to him, or crouches for a tenth of a second and is in his arms
 		take.Turn = math.min(1, take.Turn + dt / 0.42)
 		local u = math.clamp((take.Turn - 0.24) / 0.76, 0, 1)
-		take.PetAt = env.Marks.Pet + (if take.Leap then V(-1.5 * u, 6.8 * u * (1 - u), 0.3 * u) else Vector3.zero)
+		take.PetAt = env.Marks.Pet + (if take.Leap then V(-0.7 * u, 6.8 * u * (1 - u), 0.3 * u) else Vector3.zero)
 		env.PetAt(CFrame.lookAt(take.PetAt, take.PetAt + V(-math.sin(0.8 * u), 0, math.cos(0.8 * u))))
 	end
 end

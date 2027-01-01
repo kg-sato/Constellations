@@ -341,7 +341,6 @@ function EventStorm.Play(c)
 		cue(t, { Sfx = key, Opts = opts })
 	end
 	local dry = nil -- the arrival's rain, while the eye of the storm holds it back
-	sound(0.02, "CueThunder", { Land = K, FadeIn = 0.4 })
 	sound(0.06, "FeatherFlutter", { Volume = 0.6 })
 	cue(0.3, { Do = function() FlightFilm.Light(DUSK, K - 1) end })
 	sound(TORN - 0.08, "WhooshBy")

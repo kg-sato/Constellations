@@ -167,6 +167,15 @@ function Obj:ScaleTo(k)
 	end
 	self._.Scale = k
 end
+function Obj:GetBoundingBox()
+	local lo, hi = v3(1e9, 1e9, 1e9), v3(-1e9, -1e9, -1e9)
+	for _, p in self._.Kids do
+		local c, s = p.CFrame.p, p.Size
+		lo, hi = v3(math.min(lo.X, c.X - s.X / 2), math.min(lo.Y, c.Y - s.Y / 2), math.min(lo.Z, c.Z - s.Z / 2)), v3(math.max(hi.X, c.X + s.X / 2), math.max(hi.Y, c.Y + s.Y / 2), math.max(hi.Z, c.Z + s.Z / 2))
+	end
+	return CFrame.new((lo + hi) * 0.5), hi - lo
+end
+function Obj:GetExtentsSize() return select(2, self:GetBoundingBox()) end
 function Obj:GetScale() return self._.Scale or 1 end
 function Obj:Clone() local n = part(self._.Name) for _, k in { "Size", "CFrame", "Color", "Transparency", "Material", "MeshSize" } do n[k] = self._[k] end return n end
 function Obj:Destroy() self.Parent = nil self._.Dead = true end
@@ -192,7 +201,7 @@ local RS = obj("RS", "RS")
 do -- the Winter Egg: one block of its size, its foot at 0
 	local pets = obj("Folder", "Pets", {})
 	rawset(pets, "FindFirstChild", function(_, n)
-		if n:sub(1, 6) ~= "Winter" then return nil end
+		if not n or n:sub(1, 6) ~= "Winter" then return nil end
 		local egg = obj("Model", n, {})
 		egg._.Pivot = CFrame.new()
 		egg._.Kids = { part("Egg", { Size = v3(5, 7, 5), CFrame = CFrame.new(0, 3.5, 0), Color = Color3.fromRGB(90, 130, 230) }) }
@@ -270,6 +279,9 @@ function w.Prop(n, c, k, up)
 		table.insert(m._.Kids, p)
 	end
 	if k then m:ScaleTo(k) end
+	PROPS = (PROPS or 0) + 1 -- as in Cine/Sets, w.Prop
+	local hair = 0.016 * math.clamp(2 * (if type(k) == "number" then k else 1), 0.2, 1)
+	m._.Pivot = m:GetPivot() * CFrame.new(hair * (PROPS * 2 % 11 - 5), hair * (PROPS * 4 % 11 - 5), hair * (PROPS * 7 % 11 - 5))
 	m:PivotTo(space * c)
 	m.Parent = up or SET
 	return m

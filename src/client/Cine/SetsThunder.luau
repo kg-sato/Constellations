@@ -221,7 +221,7 @@ end
 return WingStage.New({
 	Slot = "Thunder", Tier = 3, Build = build,
 	Light = NIGHT, Haze = AIR.Haze, Cloud = rgb(150, 144, 184), Grade = AIR.Grade,
-	Bed = "BedStorm", Cue = "CueThunder", Dust = rgb(176, 166, 200),
+	Bed = "BedStorm", Dust = rgb(176, 166, 200),
 	Sound = { grab = "CloudCrackle", answer = "HitThunder1" },
 	Pose = { arrive = "thunderThrown", land = "thunderKneel", walkA = "thunderLeanA", walkB = "thunderLeanB", reach = "thunderTouch", mine = "thunderNip", hang = "thunderHang" },
 	Walk = { FROM, V(0, 0, 6) }, WalkStep = 0.26, Touch = CF(TOUCH), Floor = V(0, 0, -6), Hang = V(0, 22, -10),

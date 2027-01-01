@@ -1,7 +1,7 @@
 --!strict
 -- Flight/GodGlow (2026-12-24, docs/FROSTFALL.md): whoever has drunk the OLYMPUS POTION shines softly gold until their next rescue, in
 -- the hub and in flight, for every player to see: a warm light on the back with the wings and one on the front, and a few gold motes
--- that rise off them. The server says who: the player attribute GodLuck (0 / 1).
+-- that rise off them. The server says who: the player attribute GodLuck (how many).
 -- The local player's own waits for the gold of Cine/PotionFilm (State.GodLit): the server sets GodLuck before the film begins.
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")

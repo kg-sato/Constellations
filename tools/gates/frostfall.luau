@@ -1,6 +1,6 @@
 -- Frostfall (Edit datamodel, no Play, no saves): python tools/studio.py luau tools/gates/frostfall.luau
 -- FrostServer, PetGachaServer, EventServer and ProfileManager run from their Source with a stand-in clock, player and remotes
--- (docs/FROSTFALL.md): what a flight pays, the gift, every purchase, the Olympus Potion's rescue, and Boreas' visits.
+-- (docs/FROSTFALL.md): what a frosty pet brings, the gift, every purchase, the Olympus Potion's rescue, and Boreas' visits.
 local SSS = game:GetService("ServerScriptService")
 local RS = game:GetService("ReplicatedStorage")
 local tmp = Instance.new("Folder")
@@ -96,6 +96,8 @@ local okAll, err = pcall(function()
 		actions[name] = fn
 	end }, MonetizationServer = { OwnsPass = function(_, key)
 		return passes[key] == true
+	end, PassPerk = function(_, key, field)
+		return if passes[key] then require(tmp.Config.ShopConfig).PassPerks[key][field] else nil
 	end } }
 	local ctx = { Modules = mods, Get = function(name)
 		return mods[name]
@@ -152,21 +154,83 @@ local okAll, err = pcall(function()
 	check("release: its days from that second", not before.Live and first.Live and first.SeasonEnds == HOUR + EventsConfig.Frost.Days * 86400)
 	now = HOUR
 
-	-- what a flight pays
 	join({})
 	check("save: a new one has nothing of the event", data.Snowflakes == 0 and data.GodLuck == 0 and next(data.FrostBought) == nil)
-	check("flight: 10, 1 more a ring or coin, 20 at most", Frost.Land(player, true, 0) == 10 and Frost.Land(player, true, 4) == 14 and Frost.Land(player, true, 99) == 20 and data.Snowflakes == 44)
-	local n = 0
-	for _ = 1, 20 do
-		n += Frost.Land(player, true, 10)
+
+	-- trading frosty pets in
+	local function pet(id, mod, size, more)
+		local p = { SpeciesId = id, Rarity = PetsConfig.ById[id].Rarity, SizeTier = size or "Normal", SizeMult = 1, MutMod = mod or "None" }
+		for k, v in more or {} do
+			p[k] = v
+		end
+		return p
 	end
-	check("flight: a visit pays 150 at most", n == 106 and data.Snowflakes == 150)
-	now = HOUR + 420
-	check("flight: nothing once he has left, but one that began while he was here counts", Frost.Land(player, false, 5) == 0)
-	now = HOUR + 1800
-	check("flight: the next visit pays again, also one that only lands in it", Frost.Land(player, false, 5) == 15)
-	now = HOUR + 1800 + 330
-	check("flight: began during the visit, landed after it", Frost.Land(player, true, 0) == 10)
+	local function trade(...)
+		local flakes, money = data.Snowflakes, data.Stardust
+		local ok, info = actions.FrostTrade(player, { Uids = { ... } })
+		return ok, data.Snowflakes - flakes, data.Stardust - money, info
+	end
+	local chase = nil -- the rarest of section 1
+	for _, def in PetsConfig.List do
+		chase = if def.Section == 1 and (not chase or PetsConfig.Rarities[def.Rarity].Tier > PetsConfig.Rarities[chase.Rarity].Tier) then def else chase
+	end
+	local function bag()
+		join({ PlotSlots = { { PetUid = "inpen", PendingStardust = 0 } }, Airship = { Crew = { "aboard" } }, OwnedPets = {
+			a = pet("SkyChick", "Flurry"), b = pet("SkyChick", "Blizzard", "Big"), c = pet(chase.Id, "Borealis", "Colossal"), plain = pet("SkyChick"), golden = pet("SkyChick", "Golden"),
+			heart = pet("SkyChick", "Flurry", nil, { Locked = true }), number = pet("SkyChick", "Flurry", nil, { Serial = 7 }), inpen = pet("SkyChick", "Flurry"), aboard = pet("SkyChick", "Flurry"), sold = pet("AngelCapybara", "Borealis") } })
+	end
+	bag()
+	local okT, flakesT, moneyT, infoT = trade("a")
+	check("trade: the commonest Flurry, 10 Snowflakes and a minute of its money", okT and flakesT == 10 and moneyT == 300 and infoT.Snowflakes == 10 and infoT.Stardust == 300 and data.OwnedPets.a == nil and attrs.PetCount == 9, flakesT .. " " .. moneyT)
+	okT, flakesT, moneyT = trade("b", "c")
+	check("trade: Blizzard and Big 39, the rarest Borealis and Colossal 3,000, both at once", okT and flakesT == 3039 and moneyT == 60 * (1.5 * 10 + PetsConfig.Rarities[chase.Rarity].IncomeMult * 15 * 25) and not data.OwnedPets.b and not data.OwnedPets.c, flakesT .. " " .. moneyT)
+	flush()
+	check("trade: the player hears of it", sent[player].Snowflakes == 3049 and sent[player].Stardust == data.Stardust and same(sent[player].OwnedPets, data.OwnedPets))
+	bag()
+	local clean, many = true, {}
+	for i = 1, 33 do
+		many[i] = "x" .. i
+		data.OwnedPets[many[i]] = pet("SkyChick", "Flurry")
+	end
+	for what, list in { ["one without an effect"] = { "plain" }, ["a golden one"] = { "golden" }, ["a favourite"] = { "heart" }, ["a numbered one"] = { "number" }, ["one in the pen"] = { "inpen" }, ["one on the airship"] = { "aboard" },
+		["one that is only sold"] = { "sold" }, ["one that is not his"] = { "nobody" }, ["one twice"] = { "a", "a" }, ["a good one and a bad one"] = { "a", "b", "plain" }, ["none"] = {}, ["33 at once"] = many, ["a number"] = { 5 } } do
+		local was = copy(data)
+		okT = trade(table.unpack(list))
+		local right = okT == false and same(was, data)
+		clean = clean and right
+		if not right then
+			check("trade: refuses " .. what, false)
+		end
+	end
+	for _, bad in { false, {}, { Uids = "a" }, { Uids = { a = "b" } } } do
+		clean = clean and actions.FrostTrade(player, if bad then bad else nil) == false
+	end
+	check("trade: refuses what may not go, and then takes none of the list", clean)
+	table.remove(many)
+	okT, flakesT = trade(table.unpack(many))
+	check("trade: 32 at once", okT and flakesT == 320, flakesT)
+	bag()
+	data.OwnedPets.inpen = pet("AuroraWyrm")
+	passes.DoubleStardust = true
+	okT, flakesT, moneyT = trade("a", "b")
+	check("trade: the Aurora Wyrm in the pen brings 50 percent more Snowflakes, 2x Money twice the money", okT and flakesT == 15 + 59 and moneyT == 2 * 60 * (5 + 15), flakesT .. " " .. moneyT)
+	table.clear(passes)
+	bag()
+	workspace:SetAttribute("FrostStart", now - (F.Days + 6) * 86400)
+	check("trade: not when the event is over", trade("a") == false and data.OwnedPets.a ~= nil)
+	workspace:SetAttribute("FrostStart", nil)
+	local cold, worth = 0, 0 -- a pet saved while he is here; what a frosty one of section 8 brings on average
+	local roll, FrostTrade, LuckMath = Random.new(5), require(tmp.Shared.FrostTrade), require(tmp.Shared.LuckMath)
+	for _ = 1, 20000 do
+		cold += if F.Trade.Look[LuckMath.RollMutation(roll, "Frost", 8)] then 1 else 0
+		worth += FrostTrade.Worth({ SpeciesId = LuckMath.Roll(LuckMath.GetZoneTable(8, 100), roll).speciesId, SizeTier = LuckMath.RollSize(roll), MutMod = LuckMath.EventMod(roll, "Frost"), Zone = 8 }, 1.5, 1) / 20000
+	end
+	check("a pet saved while he is here is frosty 60 times in 100, under another event 30", math.abs(cold / 20000 - 0.6) < 0.015 and math.abs(LuckMath.MutationChance("Storm", "Storm") - 0.3) < 1e-9, cold / 200)
+	local price = {}
+	for _, r in F.Rewards do
+		price[r.Id] = r.Price
+	end
+	check("no circle: a Frozen Pet brings less than it costs, and so does any pet he freezes", worth < 0.5 * price.Frozen and worth / 1 < price.Freeze and 22 * 5 * F.Trade.Chase * 1.5 < price.Freeze, string.format("%.0f of %d", worth, price.Frozen))
 
 	-- the free gift
 	join({})
@@ -191,13 +255,13 @@ local okAll, err = pcall(function()
 		check("buy: refuses a bad request", ok == false and data.Snowflakes == 50)
 	end
 	check("buy: not without the price", (buy("Olympus")) == false and data.GodLuck == 0 and data.Snowflakes == 50)
-	join({ Snowflakes = 10000 })
+	join({ Snowflakes = 20000 })
 	local ok, paid = buy("Olympus")
-	check("olympus: 300, and everybody can see it", ok and paid == 300 and data.GodLuck == 1 and attrs.GodLuck == 1)
+	check("olympus: 1,500, and everybody can see it", ok and paid == 1500 and data.GodLuck == 1 and attrs.GodLuck == 1)
 	ok, paid = buy("Olympus")
-	check("olympus: not a second one while it works", not ok and paid == 0 and data.GodLuck == 1)
+	check("olympus: a second one waits behind the first", ok and paid == 1500 and data.GodLuck == 2 and attrs.GodLuck == 2)
 	ok, paid = buy("Luck")
-	check("2x luck: 40 for ten minutes", ok and paid == 40 and data.PotionLuckExpiresUnix == now + 600 and attrs.EffectiveLuck == 2, attrs.EffectiveLuck)
+	check("2x luck: 150 for ten minutes", ok and paid == 150 and data.PotionLuckExpiresUnix == now + 600 and attrs.EffectiveLuck == 2, attrs.EffectiveLuck)
 	ok, paid = buy("Luck")
 	check("2x luck: once a visit", not ok and paid == 0)
 	now += 1800
@@ -210,7 +274,7 @@ local okAll, err = pcall(function()
 	for _, pet in data.OwnedPets do
 		mammoth = if pet.SpeciesId == "FrostMammoth" then pet else mammoth
 	end
-	check("mammoth: 1,500, saved even into a full bag", ok and paid == 1500 and mammoth ~= nil)
+	check("mammoth: 7,500, saved even into a full bag", ok and paid == 7500 and mammoth ~= nil)
 	now += 5 * 1800
 	ok, paid = buy("Mammoth")
 	check("mammoth: once a season", not ok and paid == 0)
@@ -218,11 +282,11 @@ local okAll, err = pcall(function()
 	data.Snowflakes = 1e6
 	for _ = 1, 300 do
 		ok, paid, info = buy("Frozen")
-		if ok and paid == 100 and info.Pet and data.OwnedPets[info.Pet.Uid] and mods3[info.Pet.MutMod] then
+		if ok and paid == 500 and info.Pet and data.OwnedPets[info.Pet.Uid] and mods3[info.Pet.MutMod] then
 			mods3[info.Pet.MutMod] += 1
 		end
 	end
-	check("frozen pet: 100, always with one of the three, always saved", mods3.Flurry + mods3.Blizzard + mods3.Borealis == 300 and mods3.Flurry > mods3.Blizzard and mods3.Blizzard > mods3.Borealis,
+	check("frozen pet: 500, always with one of the three, always saved", mods3.Flurry + mods3.Blizzard + mods3.Borealis == 300 and mods3.Flurry > mods3.Blizzard and mods3.Blizzard > mods3.Borealis,
 		mods3.Flurry .. " " .. mods3.Blizzard .. " " .. mods3.Borealis)
 	local grant = Gacha.GrantFrozen
 	Gacha.GrantFrozen = function()
@@ -256,45 +320,45 @@ local okAll, err = pcall(function()
 		check(r.Id .. ": sold for its price, and the player hears of all of it", ok == true and sent[player].Snowflakes == 0 and #missed == 0, table.concat(missed, " "))
 	end
 
-	join({ Snowflakes = 10000 })
+	join({ Snowflakes = 20000 })
 	ok, paid, info = buy("Leopard")
-	check("snow leopard: 750", ok and paid == 750 and data.OwnedPets[info.Pet.Uid].SpeciesId == "SnowLeopard")
+	check("snow leopard: 3,750", ok and paid == 3750 and data.OwnedPets[info.Pet.Uid].SpeciesId == "SnowLeopard")
 	now += 5 * 1800
 	ok, paid = buy("Leopard")
 	check("snow leopard: once a season", not ok and paid == 0)
-	join({ Snowflakes = 1000, BagCapacity = 1, OwnedPets = { mine = chick() } })
+	join({ Snowflakes = 5000, BagCapacity = 1, OwnedPets = { mine = chick() } })
 	local hatch, bag = {}, {}
 	for _ = 1, 3 do -- two are paid for, the third is not
 		ok, paid, info = buy("Egg")
-		if ok and paid == 400 and #info.Hatched == 1 then
+		if ok and paid == 2000 and #info.Hatched == 1 then
 			table.insert(hatch, info.Hatched[1])
 		end
 	end
 	for _, pet in data.OwnedPets do
 		bag[pet.SpeciesId] = (bag[pet.SpeciesId] or 0) + 1
 	end
-	local kept = #hatch == 2 and not ok and data.Snowflakes == 200
+	local kept = #hatch == 2 and not ok and data.Snowflakes == 1000
 	for _, id in hatch do
 		bag[id] = (bag[id] or 0) - 1
 		kept = kept and bag[id] >= 0 and PetsConfig.ById[id].Rarity == "Starborn"
 	end
-	check("winter egg: 400, as often as he can pay, saved even into a full bag", kept, table.concat(hatch, " "))
-	join({ Snowflakes = 10000 })
+	check("winter egg: 2,000, as often as he can pay, saved even into a full bag", kept, table.concat(hatch, " "))
+	join({ Snowflakes = 20000 })
 	for id, clock in { Money = "MoneyBoostExpiresUnix", Training = "TrainBoostExpiresUnix" } do
 		data[clock] = now + 300
 		ok, paid = buy(id)
-		check(id .. ": 80 for twenty minutes more", ok and paid == 80 and data[clock] == now + 1500)
+		check(id .. ": 400 for twenty minutes more", ok and paid == 400 and data[clock] == now + 1500)
 		ok, paid = buy(id)
 		check(id .. ": once a visit", not ok and paid == 0 and data[clock] == now + 1500)
 		now += 1800
 		ok, paid = buy(id)
-		check(id .. ": again on the next one", ok and paid == 80 and data[clock] == now + 1200)
+		check(id .. ": again on the next one", ok and paid == 400 and data[clock] == now + 1200)
 	end
 	ok, paid = buy("SaveAll")
-	check("save all: 50 for one landing", ok and paid == 50 and data.SaveAllCredits == 1)
+	check("save all: 250 for one landing", ok and paid == 250 and data.SaveAllCredits == 1)
 	ok, paid = buy("SaveAll")
 	check("save all: once a visit", not ok and paid == 0 and data.SaveAllCredits == 1)
-	join({ Snowflakes = 1000 })
+	join({ Snowflakes = 2000 })
 	passes.DoubleStardust, passes.MultiPet = true, true
 	for _, id in { "Money", "SaveAll" } do
 		ok, paid = buy(id)
@@ -308,7 +372,7 @@ local okAll, err = pcall(function()
 	end
 	check("snow trail: no switch before it is his", not switch(true) and data.Trails.Snow == nil and attrs.SnowTrail ~= true)
 	ok, paid = buy("Trail")
-	check("snow trail: 200, and everybody can see it", ok and paid == 200 and attrs.SnowTrail == true)
+	check("snow trail: 1,000, and everybody can see it", ok and paid == 1000 and attrs.SnowTrail == true)
 	check("snow trail: off and on again", switch(false) and attrs.SnowTrail == false and switch(true) and attrs.SnowTrail == true)
 	check("snow trail: refuses a bad request", not switch(nil) and not switch("on") and not switch(1) and attrs.SnowTrail == true)
 	local save = copy(data)
@@ -322,7 +386,7 @@ local okAll, err = pcall(function()
 	check("snow trail: once ever", (buy("Trail")) == false and data.Trails.Snow == true and data.Snowflakes == save.Snowflakes)
 
 	-- Freeze a Pet
-	join({ Snowflakes = 1e6, OwnedPets = { mine = chick(), cold = chick("Flurry"), gone = { SpeciesId = "Nobody", Rarity = "Common", SizeTier = "Normal", MutMod = "None" } } })
+	join({ Snowflakes = 1e7, OwnedPets = { mine = chick(), cold = chick("Flurry"), gone = { SpeciesId = "Nobody", Rarity = "Common", SizeTier = "Normal", MutMod = "None" } } })
 	local other = { mine2 = chick() }
 	profiles[{}] = { Data = { OwnedPets = other } }
 	for what, uid in { ["no pet"] = 0, ["a stranger's pet"] = "mine2", ["a pet that has an effect"] = "cold", ["a pet the game does not know"] = "gone", ["a table"] = { "mine" } } do
@@ -332,7 +396,7 @@ local okAll, err = pcall(function()
 	end
 	ok, paid, info = buy("Freeze", "mine")
 	local became = data.OwnedPets.mine.MutMod
-	check("freeze: 250, and his pet has one of the three", ok and paid == 250 and mods3[became] ~= nil and info.Pet.Uid == "mine" and info.Pet.MutMod == became, became)
+	check("freeze: 1,250, and his pet has one of the three", ok and paid == 1250 and mods3[became] ~= nil and info.Pet.Uid == "mine" and info.Pet.MutMod == became, became)
 	ok, paid = buy("Freeze", "mine")
 	check("freeze: a pet only once", not ok and paid == 0 and data.OwnedPets.mine.MutMod == became)
 	mods3 = { Flurry = 0, Blizzard = 0, Borealis = 0 }
@@ -345,11 +409,19 @@ local okAll, err = pcall(function()
 		mods3.Flurry .. " " .. mods3.Blizzard .. " " .. mods3.Borealis)
 
 	-- the potion's rescue
-	local low, gods, kept, spent = 99, 0, 0, 0
+	local top, gods, kept, spent = 0, 0, 0, 0
 	for i = 1, 200 do
-		join({ Snowflakes = 300, BestZone = 12, PityCounter = 0 })
+		join({ Snowflakes = 1500, BestZone = 12, PityCounter = 0 })
 		buy("Olympus")
-		local info2 = Gacha.OfferLanding(player, 1 + i % 12, 0, "run" .. i)
+		local zone, chaseTier, shown1 = 1 + i % 12, 0, 1
+		for _, r in LuckMath.GetZoneTable(zone, 1) do
+			local d = PetsConfig.Rarities[r.rarity]
+			if d.Tier > chaseTier then
+				chaseTier, shown1 = d.Tier, d.Shown[1]
+			end
+		end
+		local usual = math.max(shown1 / 800 / PetsConfig.SectionLuck[zone], 1) -- the luck of an average flight there
+		local info2 = Gacha.OfferLanding(player, zone, usual, "run" .. i)
 		local god = nil
 		for k, c in offers[player].Candidates do
 			if c.God then
@@ -359,7 +431,7 @@ local okAll, err = pcall(function()
 			end
 		end
 		if god then
-			low = math.min(low, PetsConfig.Rarities[god.Rarity].Tier)
+			top += if PetsConfig.Rarities[god.Rarity].Tier >= chaseTier - 1 then 1 else 0
 		end
 		kept += data.GodLuck -- it lasts until the pets are saved
 		resolve(player, offers[player], { 1 }, "Pick")
@@ -370,12 +442,19 @@ local okAll, err = pcall(function()
 			table.remove(out, i)
 		end
 	end
-	check("potion: exactly one of the three, Mythic or better, used up when a pet is saved", gods == 200 and low >= 6 and kept == 200 and spent == 200, string.format("%d gods, worst tier %d", gods, low))
-	join({ Snowflakes = 300 })
+	check("potion: exactly one of the three, nearly always of the section's two rarest rarities, used up when a pet is saved", gods == 200 and top >= 180 and kept == 200 and spent == 200, string.format("%d gods, %d of the two rarest", gods, top))
+	join({ Snowflakes = 1500 })
 	buy("Olympus")
-	Gacha.OfferLanding(player, 1, 0, "first", PetsConfig.StarterPet)
+	Gacha.OfferLanding(player, 1, 1, "first", PetsConfig.StarterPet)
 	resolve(player, offers[player], { 1 }, "Pick")
 	check("potion: the tutorial's staged rescue does not use it up", data.GodLuck == 1)
+	data.GodLuck = 2 -- one for Snowflakes, one for Robux
+	Gacha.OfferLanding(player, 1, 1, "second")
+	resolve(player, offers[player], { 1 }, "Pick")
+	local one = data.GodLuck
+	Gacha.OfferLanding(player, 1, 1, "third")
+	resolve(player, offers[player], { 1 }, "Pick")
+	check("potion: two of them, one a rescue", one == 1 and data.GodLuck == 0 and attrs.GodLuck == 0)
 
 	-- Boreas' visits: twelve hours, second by second
 	now = HOUR + 700

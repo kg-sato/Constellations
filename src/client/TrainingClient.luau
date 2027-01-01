@@ -9,10 +9,13 @@
 --   a coin flown through is a HubAction "Flap" with no payload, sent at the server's own pace; by himself every third one is. The server
 --   spaces the paid flaps on its clock, counts the row (the Lift), the bar and the Mega and Jackpot Gusts, and pays; "+N", the bar and the
 --   gusts are drawn from its answers. Under it all runs what standing at the station always paid (the server's tick);
---   what he trains for is the next section (TunnelRules.Road): the bar at the foot fills with Wing Power, and as soon as it is full the server gives the
---   next level by itself (HubServer levelUp; 2027-01-01, owner: "The purchasing thing for the training doesnt make sense at all"). "WorkshopUp" tells it:
---   his wings grow on him, and he is shown the section he can reach now (Cine/ReachFilm), then the flight goes on. Where new wings are missing the
---   full bar says so and leads to the Wing Shop.
+--   what he trains for is the next section (TunnelRules.Road): every coin brings his next flight a little nearer to its gate, and that is the bar at the
+--   foot. When he reaches it he is shown that section once (Cine/ReachFilm), the flight goes on, and the full bar is the way to the launch pad. The
+--   levels come by themselves (HubServer levelUp, "WorkshopUp"; 2027-01-01, owner: "The purchasing thing for the training doesnt make sense at all"):
+--   his wings grow on him;
+--   and the wind he trains in is the one of the best section he has landed in (WorkshopConfig.Winds; 2027-01-01, owner: "have something so that newer
+--   sections / higher levels of the trainer give better rewards like the treadmill and trainers in other games"): its name and number greet him, its coins
+--   are richer (Flight/TunnelCoins), and the first visit in a new one says so.
 -- The real character stays on its spot all the time (the server looks at where it stands), where the other players see it held up by a
 -- column of wind. What the player sees of himself is a copy (Cine/FlightDouble).
 local Players = game:GetService("Players")
@@ -28,11 +31,13 @@ local ShopConfig = require(Config:WaitForChild("ShopConfig"))
 local WorldConfig = require(Config:WaitForChild("WorldConfig"))
 local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig"))
 local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
+local WingsConfig = require(Config:WaitForChild("WingsConfig"))
 local LuckMath = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LuckMath"))
 
 local Flight = script.Parent:WaitForChild("Flight")
 local Rules = require(Flight:WaitForChild("TunnelRules"))
 local TunnelBeats = require(Flight:WaitForChild("TunnelBeats"))
+local TunnelCoins = require(Flight:WaitForChild("TunnelCoins"))
 local rig = require(Flight:WaitForChild("PenStations"))
 local WindTunnel = require(Flight:WaitForChild("WindTunnel"))
 local Cine = script.Parent:WaitForChild("Cine")
@@ -68,6 +73,7 @@ local controls = nil -- the PlayerModule's: keys and stick, as the flight reads 
 -- landing at the pen), "film" (the section he reaches now). What waits checks after it that this is still its visit
 local visit = nil
 local visits = 0 -- in this session
+local known = nil -- the number of the wind he has trained in, or would have as he came into the game
 local token = 0
 local bag = {} -- connections of one visit
 local armed = true -- the ring starts training once a visit: step out of it to arm it again
@@ -136,24 +142,41 @@ local function num(name, default)
 	return tonumber(lp:GetAttribute(name)) or default
 end
 
+local function roadAt(trained)
+	return Rules.Road(num("BestZone", 0), num("EquippedWingTier", 1), trained, Kit.SpeedPct())
+end
+
+local film -- below
+
 -- the road to the next section, as the foot of the screen shows it
 local function refresh(v)
 	v.Stale = false
-	local wp, level = num("WingPower", 0), WorkshopConfig.Levels(lp:GetAttribute("Workshop")).Wings
-	local r = Rules.Road(num("EquippedWingTier", 1), num("WingTier", 1), level, wp)
-	TunnelUI.Power(wp)
-	if TunnelUI.Road({ Zone = r.Goal or #ZonesConfig.List, State = r.State, ToGo = r.ToGo, Have = wp, Need = WorkshopConfig.Cost(level + 1),
-		Title = if r.Goal then "NEXT: " .. string.upper(ZonesConfig.List[r.Goal].Name) else "YOU FLY TO THE END!" }) then -- it is full, and new wings are missing
+	local r, wings = roadAt(Kit.Trained()), WingsConfig.List[num("WingTier", 1) + 1]
+	TunnelUI.Power(num("WingPower", 0))
+	local full = TunnelUI.Road({ Zone = r.Goal or #ZonesConfig.List, State = r.State, Share = r.Share, Wings = wings ~= nil and num("Stardust", 0) >= wings.Cost,
+		Title = if r.Goal then "NEXT: " .. string.upper(ZonesConfig.List[r.Goal].Name) else "YOU FLY TO THE END!" })
+	if full and v.Road == "fill" then -- here and now: he reaches it
 		sfx("Notify")
+		TunnelUI.Full()
+		if os.clock() - v.Drawn < 1 then -- (in a minimised window a film would stand still, and he with it)
+			film(v, r.Goal)
+		end
 	end
+	v.Road = r.State
 end
 
--- the row as the server last counted it: the Lift chip, and the sparks that stream off him
+-- the row as the server last counted it: his multiplier, and the sparks that stream off him
 local function refreshRow(v)
 	local lift = ShopConfig.TrainLift(v.Streak)
 	v.Heat = math.clamp((lift - 1) / math.max(T.LiftMax - 1, 1e-9), 0, 1)
-	TunnelUI.Row(lift, (v.Streak % T.LiftStep) / T.LiftStep)
+	TunnelUI.Row(lift * num("TrainX", 1), v.Heat, (v.Streak % T.LiftStep) / T.LiftStep)
 	WindTunnel.Heat(v.Heat)
+end
+
+-- the wind he trains in and the next one, as the screen and the coins show them
+local function windOf(n)
+	local row = WorkshopConfig.Winds[n]
+	return row and { Name = string.upper(row.Name), Mult = row.Mult, Coin = TunnelCoins.Of(n), Grow = (n - 1) / (#WorkshopConfig.Winds - 1) }
 end
 
 ---------------------------------------------------------------------------------------------------- the end of a visit
@@ -200,10 +223,8 @@ local function over()
 		State.CineBusy = nil
 	end
 	syncPrompts()
-	if v.Shop and h.Health > 0 then -- the bar said "Get New Wings!"
-		task.delay(0.2, Kit.goTo, "WingShop", function()
-			State.Signals.OpenScreen:Fire("Wings")
-		end)
+	if v.To and h.Health > 0 then
+		task.delay(0.2, v.To)
 	end
 	if lp:GetAttribute("Training") == true then
 		hub("Train", { On = false })
@@ -234,12 +255,27 @@ end
 
 local leave -- below
 
--- the full bar's button: the way to the wings that come next
-local function press()
+-- a button that leads somewhere: he leaves, and then
+local function go(to)
 	if visit and visit.Phase == "fly" then
-		visit.Shop = true
+		visit.To = to
 		leave()
 	end
+end
+local function toWings()
+	Kit.goTo("WingShop", function()
+		State.Signals.OpenScreen:Fire("Wings")
+	end)
+end
+local function toPad() -- before the launch pad, looking down the sky: the launch card comes up by itself
+	CloudCover.Wind(true)
+	CloudCover.Close(0.2)
+	local char, at = lp.Character, WorldConfig.Hub.LaunchPad + V(0, 3.4, 12)
+	if char and State.FlightState == "Hub" and not visit then
+		char:PivotTo(CFrame.new(at))
+		workspace.CurrentCamera.CFrame = CFrame.lookAt(at + V(0, 6, 13), at + V(0, 2, 0))
+	end
+	task.spawn(CloudCover.Open, 0.3)
 end
 
 -- the server has taken him for gone (a slow line): he asks to go on, and falls out of the wind only when it keeps saying no
@@ -306,8 +342,18 @@ local function into(v)
 	WindTunnel.Room(TunnelUI.Top())
 	v.Hint = if v.First and v.Steered < 8 then os.clock() else nil
 	TunnelUI.Hint(v.Hint ~= nil)
-	task.spawn(ReachFilm.Load, WorkshopConfig.Levels(lp:GetAttribute("Workshop")).Wings + 1)
+	if v.Road == "fill" then
+		task.spawn(ReachFilm.Load, num("BestZone", 0) + 1)
+	end
 	CloudCover.Open(0.7)
+	if v.Greet then -- once, as he comes in
+		local new = v.Greet == "new"
+		v.Greet = nil
+		TunnelUI.Greet(new)
+		if new then
+			WindTunnel.Gust(false)
+		end
+	end
 end
 
 -- back at the pen, behind the closed clouds: he comes down out of them onto his spot
@@ -343,10 +389,8 @@ local function out(v)
 	end)
 end
 
--- the section his new level flies him into: a short look at it in the middle of the flight, which goes on behind it. v.Reach = the newest one: who comes
--- back with much Wing Power gets a level a second, and one look for all of them
-local function film(v, zone)
-	v.Reach = zone
+-- the section he reaches now: a short look at it in the middle of the flight, which goes on behind it
+function film(v, zone)
 	if v.Film then
 		return
 	end
@@ -377,7 +421,6 @@ local function film(v, zone)
 				end
 			end
 		end
-		zone = v.Reach
 		local ready = ReachFilm.Ready(zone)
 		local f = if ready and visit == v then FlightFilm.Run("ReachFilm", { Zone = zone, Double = v.D, Done = function(why)
 			if visit ~= v then
@@ -651,6 +694,7 @@ local function step(dt)
 		v.Told = os.clock()
 		local f, run = WindTunnel.Facts(), v.Run
 		f.Phase, f.Age, f.AimX, f.Steered, f.Hits = v.Phase, os.clock() - v.Born, v.Hand.X, v.Steered, v.Hits
+		f.Road = v.Road
 		f.Idle, f.Queue, f.Part, f.Gauge, f.Dark = run.Idle, run.Queue, run.Part, run.Gauge, os.clock() - v.Drawn > 0.3
 		f.Short = if v.Short and (v.Phase == "in" or v.Phase == "out") then v.Short.Name else nil
 		f.WantX = WindTunnel.Auto(lp:GetAttribute("QATunnelInto"))
@@ -661,7 +705,7 @@ end
 
 ---------------------------------------------------------------------------------------------------- the server's answers
 
--- Flap: info = { Gain, Pay, Streak, Lift, Gauge, Mega, Jackpot, Stars } (HubServer actions.Flap)
+-- Flap: info = { Gain, Pay, Streak, Lift, Mult = Lift x TrainX, Gauge, Mega, Jackpot, Stars } (HubServer actions.Flap)
 local function onFlap(v, ok, info)
 	Rules.Answer(v.Run, ok, info)
 	if not ok then
@@ -694,13 +738,12 @@ local function onFlap(v, ok, info)
 	qaCount.Gain += tonumber(info.Gain) or 0
 end
 
--- WorkshopUp: the server has given the training's next level (HubServer levelUp), here or as soon as he wears the wings his full bar waited for.
--- Level n flies into section n, and never further than the one after the last he has landed in
+-- WorkshopUp: the server has given the training's next level (HubServer levelUp), here or in the hub
 local function onLevel(level)
-	local v, worn, best = visit, num("EquippedWingTier", 1), num("BestZone", 0)
+	local v, worn = visit, num("EquippedWingTier", 1)
 	local effects = WorkshopConfig.Effects
-	local new = #WorkshopConfig.Unlocked(WorkshopConfig.Total({ WingSize = level, TopSpeed = level, Glide = level }, worn))
-	if new > #WorkshopConfig.Unlocked(WorkshopConfig.Total({ WingSize = level - 1, TopSpeed = level - 1, Glide = level - 1 }, worn)) then
+	local new = #WorkshopConfig.Unlocked(3 * level) -- (each of the three stats counts)
+	if new > #WorkshopConfig.Unlocked(3 * level - 3) then
 		task.delay(1, function()
 			while visit and visit.Film do -- the film first
 				task.wait(0.3)
@@ -708,24 +751,16 @@ local function onLevel(level)
 			State.Toast("Reward", { Text = "New wing effect: " .. effects[new].Name .. "!" })
 		end)
 	end
-	local zone = if level >= 2 and level <= best + 1 then ZonesConfig.List[level] else nil
 	if not v or v.Phase ~= "fly" and v.Phase ~= "film" then
-		if zone then
-			State.Toast("Reward", { Text = "You can reach " .. zone.Name .. " now!" })
+		local r = roadAt(Kit.Trained())
+		if r.State == "ready" and roadAt(level - 1).State == "fill" then -- this level did it
+			State.Toast("Reward", { Text = "You can reach " .. ZonesConfig.List[r.Goal].Name .. " now!" })
 		end
 		return
 	end
 	v.Stale = true
-	TunnelUI.Full()
 	WindTunnel.Grow(level)
-	if zone and os.clock() - v.Drawn < 1 then -- (in a minimised window a film would stand still, and he with it)
-		film(v, level)
-		return
-	end
-	local function far(l)
-		return (select(2, LuckMath.FlightBudget(worn, 1, "Good", { WingSize = l, TopSpeed = l, Glide = l }, 0, best)))
-	end
-	TunnelUI.Farther(far(level) - far(level - 1), if WindTunnel.X() < 0 then 1 else -1)
+	TunnelUI.Farther(LuckMath.Flies(worn, level) - LuckMath.Flies(worn, level - 1), if WindTunnel.X() < 0 then 1 else -1)
 end
 
 local asks = 0 -- in a row, for one and the same visit
@@ -807,6 +842,7 @@ local function enter()
 	local calm = reduced()
 	local long = visits == 0 and FilmSpeed.Whole()
 	local speed, jumpPower, jumpHeight = FlightFilm.Stride(h)
+	local _, wind = WorkshopConfig.WindOf(num("BestZone", 0))
 	local v = {
 		Phase = "in", T = 0, Cues = {}, D = D, Hum = h, At = at, Calm = calm, Long = long, First = visits == 0,
 		Hip = h.HipHeight, Walk = speed, JumpPower = jumpPower, JumpHeight = jumpHeight, Turns = h.AutoRotate, Lift = 0,
@@ -815,6 +851,7 @@ local function enter()
 		-- the view he comes from, and the one he goes back to: his own distance, from the plaza
 		Live = cam.CFrame, Rot = cam.CFrame.Rotation, Fov = cam.FieldOfView, Zoom = math.clamp((cam.Focus.Position - cam.CFrame.Position).Magnitude, 8, 24),
 		Focus = math.clamp(cam.Focus.Position.Y - root.Position.Y, 0, 2.5), Dir = (dir - V(0, 0.28 * dir.Magnitude, 0)).Unit,
+		Wind = windOf(wind), Greet = if wind > (known or wind) then "new" else "name",
 		Run = Rules.New(visits < 2, math.random(1, 2 ^ 30)), Streak = 0, PaidAt = 0, Heat = 0, Steered = 0,
 		Hand = Rules.Hand(), Born = os.clock(), Hits = 0,
 	}
@@ -823,7 +860,9 @@ local function enter()
 	local worn = lp.Character and lp.Character:FindFirstChild("ConstellationWings")
 	local deep = if worn and worn:GetAttribute("Skeleton") then 3.8 * worn:GetScale() else 0 -- a folding pair (Flight/WingRig) beats deeper than the old ones
 	v.Rise = math.max(top + 2.2 + deep - v.Stand, 4) -- flat on the wind over the gate's wings: his own pass over them
-	visits, visit = visits + 1, v
+	visits, visit, known = visits + 1, v, wind
+	v.Wind.Next = windOf(wind + 1)
+	TunnelUI.Wind(v.Wind)
 	token += 1
 	qaCount = { Flaps = 0, Megas = 0, Jackpots = 0, Refused = 0, Gain = 0 }
 	eye, fov = v.Live, v.Fov
@@ -834,10 +873,11 @@ local function enter()
 	touchControls(false)
 	syncPrompts()
 	lensAtPen()
+	task.spawn(WindTunnel.Mint, v.Wind.Coin)
 	rig.open(v.First)
 	hands(v)
 	table.insert(bag, h.Died:Connect(cut))
-	for _, name in { "WingPower", "Workshop", "EquippedWingTier", "WingTier" } do
+	for _, name in { "WingPower", "Workshop", "EquippedWingTier", "WingTier", "Stardust" } do
 		table.insert(bag, lp:GetAttributeChangedSignal(name):Connect(function()
 			v.Stale = true
 		end))
@@ -902,7 +942,12 @@ function TrainingClient.Init(ctx)
 	end
 	TunnelUI.Mount(lp:WaitForChild("PlayerGui"), {
 		Leave = leave,
-		Wings = press,
+		Fly = function()
+			go(toPad)
+		end,
+		Wings = function()
+			go(toWings)
+		end,
 	})
 	lp:GetAttributeChangedSignal("Training"):Connect(onTraining)
 	State.Signals.HubActionResult:Connect(onResult)
@@ -925,6 +970,19 @@ function TrainingClient.Start(_ctx)
 		controls = if ok then c else nil
 	end)
 	task.spawn(WindTunnel.Load)
+	task.spawn(function() -- a wind that he reaches from now on is news to him
+		while lp:GetAttribute("DataLoaded") ~= true do
+			lp:GetAttributeChangedSignal("DataLoaded"):Wait()
+		end
+		known = known or select(2, WorkshopConfig.WindOf(num("BestZone", 0)))
+		local function mint()
+			if not visit then
+				WindTunnel.Mint(TunnelCoins.Of((select(2, WorkshopConfig.WindOf(num("BestZone", 0))))))
+			end
+		end
+		lp:GetAttributeChangedSignal("BestZone"):Connect(mint)
+		mint()
+	end)
 	task.spawn(function() -- the own plot's prompts: retry until the plot and its index have arrived
 		for _ = 1, 60 do
 			if syncPrompts() then

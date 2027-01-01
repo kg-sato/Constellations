@@ -12,7 +12,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = ReplicatedStorage:WaitForChild("Config")
 local ShopConfig = require(Config:WaitForChild("ShopConfig") :: ModuleScript) :: any
-local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig") :: ModuleScript) :: any -- the levels and their Wing Power
+local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig") :: ModuleScript) :: any
+local LuckMath = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LuckMath") :: ModuleScript) :: any
 
 export type Item = { T: number, X: number, Y: number } -- T = seconds after its phrase began, when it passes the player
 export type Phrase = { Seconds: number, Coins: { Item }, Storms: { Item } }
@@ -277,31 +278,20 @@ function Rules.Help(aim: number, hand: number, to: number?, storm: number?): num
 end
 
 -- The road to the next section, as the foot of the training shows it (2027-01-01, owner: "The purchasing thing for the training doesnt make sense at all";
--- until then a level was bought, at a gate or at the bar). The bar fills with Wing Power up to the next level, and that comes by itself. Level n
--- flies into section n and needs the wings n. worn, owned = the tiers of the wings on his back and of his best ones, level = his own, power = his Wing Power.
---   Goal   the next section he will reach; nil = he reaches the last one
---   State  "fill" the bar fills, "wings" it is full and waits for the next pair out of the Wing Shop, "wear" for a better pair he has already, "done" = every level
---   ToGo   what comes after the bar he is on, up to the goal: "gate" = one bar more, "wings" = the next pair
-export type Road = { Goal: number?, State: string, ToGo: { string } }
-function Rules.Road(worn: number, owned: number, level: number, power: number): Road
-	if level >= WorkshopConfig.MaxLevel then
-		return { Goal = nil, State = "done", ToGo = {} }
+-- and the same day: no lock any more, so every bit of training brings him nearer and the bar never waits for anything).
+-- best = the last section he has landed in, wingTier = the wings on his back, trained = LuckMath.Trained, speedPct = his speed bonuses in percent
+--   Goal   the section after his best one; nil = he has landed in all of them
+--   Share  0 .. 1, how much of the way to Goal's gate his flight goes now, counted from the gate of his best section (a new player's from where he begins)
+--   State  "fill", "ready" = his flight reaches Goal, "done" = there is none
+export type Road = { Goal: number?, Share: number, State: string }
+function Rules.Road(best: number, wingTier: number, trained: number, speedPct: number): Road
+	if best >= WorkshopConfig.MaxLevel then
+		return { Goal = nil, Share = 1, State = "done" }
 	end
-	local goal, steps, tier = math.max(level + 1, 2), {}, owned -- (with level 1 he still lands in section 1)
-	local state = if level < worn or power < WorkshopConfig.Cost(level + 1) then "fill" elseif level < owned then "wear" else "wings"
-	for n = level + 1, goal do
-		if n > level + 1 then
-			table.insert(steps, "gate")
-		end
-		if n > tier then
-			tier = n
-			table.insert(steps, "wings")
-		end
-	end
-	if state == "wings" then
-		table.remove(steps, 1) -- he is on it
-	end
-	return { Goal = goal, State = state, ToGo = steps }
+	best = math.max(best, 1) -- (the first flight of all ends in section 1, whatever he wears)
+	local from = if best == 1 then LuckMath.Place(1, 0, 0) else best - 1
+	local share = math.clamp((LuckMath.Place(wingTier, trained, speedPct) - from) / (best - from), 0, 1)
+	return { Goal = best + 1, Share = share, State = if share >= 1 then "ready" else "fill" }
 end
 
 return Rules

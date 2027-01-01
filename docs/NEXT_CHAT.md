@@ -122,8 +122,9 @@ What every film looks like in one line each: docs/FILM_LEDGER.md, to read before
 - Aim Assist (a setting, on by default): in flight Flight/FlightAim bends the stick before FlightClient flies with it (its header is the manual;
   after a change of its numbers, of the wings' speeds or of SpawnPlan run `python tools/luau_gate.py flight_aim`, no Studio needed: it prints
   how all 16 pairs fly), in the training TunnelRules and WindTunnel do it
-- wings that fly by themselves (2026-12-26): FlightAim.Auto (0 .. 1 by wings and training levels) and FlightAim.Fly, whenever nobody holds the
-  stick; the Auto-Launch pass, AutoTest and the films fly with Fly at 1
+- wings nobody steers hold a calm line (FlightAim.Fly) round the storm clouds and, from the sixth pair on, drift up to 14 studs aside for near rings
+  (FlightAim.Auto): about 30 of 100 rings with the first five pairs, 50 with the last, since 2027-01-01 always 15 or more under a child's thumb, for the
+  rings are the run's luck; the Auto-Launch pass, AutoTest and the films fly with its pilot
 - Performance Mode (the setting LowEffects): client/PerformanceMode, its header is the manual; it turns down FXKit (SetLow), LightingFx (Shadows) and UITheme (setLow);
   tools/performance_mode.py measures it and plays the slow phone it comes on by itself for
 - captures of windows, notices, flight: tools/text_shots.py; everything at once before a save: tools/ship.py

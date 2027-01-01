@@ -191,7 +191,7 @@ return {
 	SeleneSwan = { -- bows with all four wings closed like a curtain, then opens them at once: a lake of moonlight spreads under her
 		Time = 2.7,
 		Pose = {
-			Body = { { 0.55, -10, 0, 0, -0.05 }, { 0.8, -11, 0, 0, -0.06 }, { 1.05, 9, 0, 0, 0.08 }, { 2.0, 6, 0, 0, 0.05 } },
+			Body = { { 0.55, -10, 0, 0, -0.05 }, { 0.8, -11, 0, 0, -0.06 }, { 1.05, 9, 0, 0, 0.02 }, { 2.0, 6, 0, 0, 0.01 } }, -- (no higher: she stands while she opens them, 0.08 took her feet off the ground for a second)
 			Neck = { { 0.55, -22 }, { 0.8, -24 }, { 1.08, 9 }, { 2.0, 6 } },
 			Head = { { 0.55, -16 }, { 0.8, -18 }, { 1.1, 14 }, { 2.0, 9 } },
 			Jaw = { { 0.95, 0 }, { 1.12, 18 }, { 1.9, 14 } },

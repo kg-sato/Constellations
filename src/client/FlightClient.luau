@@ -5,9 +5,8 @@
 -- replicates smoothly. Never anchored; restored on landing, return and death (runToken guards every async callback).
 -- Flight math: s advances at MaxSpeed (0.4 s ramp), steering (ox, oy) with smoothing + CorridorMath.softClampOffsets,
 -- swept-sphere hits (+-60 studs index window, no per-frame tables) on the SpawnPlan rings/pickups and static clouds,
--- stamina drains 1/s; at 0, past HardMaxS or at the corridor end -> FlightEnded + a 0.45 s Icarus stall in open sky
--- (Day 3: no ground slabs, no landing ray): speed bleeds off and the flyer pitches back, then CutsceneClient.PlayReveal
--- plays the freefall and the pet rescue from the stall point with the PetDropReveal payload. Flight pose: Flight/BodyPose in
+-- stamina drains 1/s; at 0, past HardMaxS or at the corridor end -> FlightEnded, and in the same frame CutsceneClient.BeginFall
+-- has him fall with his pets (Pets/FallFilm); PlayReveal hands it the PetDropReveal payload. Flight pose: Flight/BodyPose in
 -- PreSimulation. Day 10: the body tilts on three springy axes (roll and nose into the turn, nose up in a climb), shared
 -- as State.Tilt with the wings and the pose; position, hits and telemetry never see the tilt.
 -- Timing (CONTRACTS 8): marker t ping-pongs 0 -> 1 in 0.5 s and back; signed offset = cycle time - 0.5 s (< 0 early,
@@ -26,7 +25,8 @@
 -- 2026-12-21 (owner: "Think a whole action movie scene setup"; docs/FILM_PLAN.md rows 8 to 11): the flight's films live in Cine/
 -- (FlightFilm runs them): TakeoffFilm from the press of the button, HorizonFilm at a section's first arrival, OpeningFilm on the first join,
 -- HomecomingFilm after the reveal. While one plays it flies the avatar: Films.Flown gives his speed, the AutoTest autopilot steers him
--- through what lies on the way, storm clouds burst harmlessly, and the stamina drains by the studs flown, so a film costs no flight.
+-- through what lies on the way, storm clouds burst harmlessly, and the stamina drains by the studs flown, so a film costs no flight; its bar
+-- stands still meanwhile (1 January 2027, owner: "the stamina is being used up during the animation itself").
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -82,30 +82,19 @@ local LOW_STAMINA = 0.2
 local GATE_GRACE = 1.5 -- seconds of cloud immunity after each section gate
 local SLOWMO_SCALE = 0.35
 local SLOWMO_SECONDS = 0.7 -- first-time section arrival
--- the Icarus stall (DAY3_CUTSCENE_SPEC Beat 0): speed bleeds off, the flyer pitches back. 0.3 s since 2026-12-19: the
--- after-fall storyboards (qa/canvas/10-motion-storyboards/v2-01) start Aeolus's gust 0.3 s after stamina 0
-local STALL_SECONDS = 0.3
-local STALL_BACK = math.rad(35) -- pitched back this far at the apex
-local STALL_DRAG = 6 -- 1/s: forward speed decay during the stall
-local STALL_LIFT = 3 -- studs of weightless rise at the apex
 local POSE_BLEND = 0.3 -- seconds to blend the flight pose in after the hit-stop
 local REVEAL_WAIT = 8
 local CONFIRM_TIMEOUT = 4 -- "Waiting for the server..." after this many seconds
 local CONFIRM_GIVEUP = 12 -- back to the pad with "Launch failed" after this many
 local AUTO_NOT_ON_PAD = 10
 local INTRO_RESEND = 3 -- s between intro requests while the server still says IntroPending
-local INTRO_LOAD_WAIT = 130 -- s: ask without the loading screen's LoadingReady after this (no loading screen; it waits 30 s, and up to 90 for an ad)
+local INTRO_LOAD_WAIT = 145 -- s: ask without the loading screen's LoadingReady after this (no loading screen; it waits 45 s, and up to 90 for an ad)
 -- Day 21 (owner: "There should be an animation / cutscene whenever the player hits an obstacle", picked the short
 -- tumble): steering locked, forward speed eased to TUMBLE_PACE and back (the stamina drains at the same pace, so a hit
 -- costs no way), his body thrown about, two hard flaps to recover, and the camera swings out and back:
 -- three ways, by turns (MomentsFilm.Storm). With Reduce Shakes the picture does not roll with him.
 local TUMBLE_SECONDS = 1.2
 local TUMBLE_PACE = 0.25
--- Wing Workshop glide-out (board v2-05): from stamina 0 the wings lock open flat and the speed eases from MaxSpeed to
--- GLIDE_END of it (smoothstep, so it averages LuckMath.GLIDE_PACE); a shimmer runs root to tip every GLIDE_SHIMMER s
-local GLIDE_END = 2 * LuckMath.GLIDE_PACE - 1
-local GLIDE_SHIMMER = 0.7
-local GLIDE_SPREAD = 0.45 -- share of BodyPose "belly" (arms out) mixed into the flight pose while gliding
 local AUTO_OFFSET: { [string]: number } = { Perfect = 0, Good = -0.11, Miss = -0.3 }
 local BAND_TIMING: { [string]: string } = { Green = "Perfect", Lime = "Good", Yellow = "Good", Orange = "Miss", Red = "Miss" }
 local REJECT_TEXT: { [string]: string } = {
@@ -167,15 +156,9 @@ local tumbleStart, tumbleUntil, tumbleSide = 0, 0, 1
 local tumbleCam, tumbleRel, tumbleLook, tumbleFov = false, Vector3.zero, Vector3.zero, 70 -- from him: the lens as the flight had it, and what it looked at
 local tumbleWay: any = nil -- how this one goes (MomentsFilm's TUMBLES)
 local wingsHeld = false -- the tumble holds State.CineWings
--- Wing Workshop glide-out: 0..1 through State.Run.GlideSeconds (flight time), the s it ends at, the shimmer
-local gliding = false
-local glideU, glideEnd, glideAt = 0, 0, 0
-local glideFx: { { e: ParticleEmitter, at: number, n: number } } = {}
 
 -- dive / landing
-local diveStart = 0
-local diveP0, diveV0 = Vector3.zero, Vector3.zero -- stall start position and forward velocity at stamina 0
-local stallCF = CFrame.identity -- the character's held pose once the stall ends (until CutsceneClient takes over)
+local stallCF = CFrame.identity -- where the character is held once the flight is over (CutsceneClient moves it: M.SetHold)
 local landed = false
 local landingCF = CFrame.identity
 local revealPayload: any = nil
@@ -193,7 +176,6 @@ local autoPress: string? = nil -- AutoTest presses by itself when the marker com
 -- rarest cloud) and he is put back on the pad. Step Off or the switch ends it; a window that opens makes it wait.
 local Auto: any = {
 	Steer = false, -- the autopilot has the stick on this flight
-	Much = 0, -- how much the wings fly by themselves on this flight, 0 .. 1 (FlightAim.Auto)
 	Home = false, -- back from an automatic flight: onto the pad with him
 	Aims = 0, -- how often he has stepped onto the pad
 	Told = false, -- the ring streak's toast of this visit
@@ -206,7 +188,7 @@ local poseAdd: any, poseMix: any = {}, { Film = {}, Pad = {} }
 local poseStart = 0
 local poseMode = "flight" -- "flight" | "crouch" (Launchpad scene)
 local poseCoil = 0 -- how deep the crouch is, after heat
-local poseFall = 0 -- 0 flying .. 1 the gasp at the end of the stall
+local poseFall = 0 -- 0 flying .. 1 a tumble's own pose
 
 -- Day 3 Launchpad scene (DAY3_CUTSCENE_SPEC Cutscene 1): glide onto the pad, crouch, low 3/4 rear camera, live power
 -- feedback on the pad (neon, sparks, boost ring spin, FOV), walk and jump locked until Step Off or the launch
@@ -384,8 +366,6 @@ local function stepPose(dt: number)
 	local pose = BodyPose.POSES.flight
 	if poseFall > 0 then
 		pose = BodyPose.Mix(pose, BodyPose.Get(if tumbleWay then tumbleWay.Pose else "fallGasp", rig), poseFall, poseMix)
-	elseif gliding then -- Wing Workshop glide-out: the arms spread out beside the locked wings
-		pose = BodyPose.Mix(pose, BodyPose.Get("belly", rig), GLIDE_SPREAD * math.min(1, glideU * 4), poseMix)
 	end
 	if lean then
 		pose = BodyPose.Mix(pose, BodyPose.Get(lean.Name, rig), lean.W, poseMix.Film)
@@ -444,8 +424,7 @@ local function updateDestination()
 			pct += tonumber(st.SpeedPct) or 0
 		end
 	end
-	-- Wing Workshop levels as ProfileManager shows them (FlightBudget counts each up to the tier's cap), glide included
-	local maxSpeed, baseMaxS = LuckMath.FlightBudget(tier, power, "Good", WorkshopConfig.Levels(attr("Workshop")), pct, tonumber(attr("BestZone")) or 0)
+	local maxSpeed, baseMaxS = LuckMath.FlightBudget(tier, power, LuckMath.Trained(WorkshopConfig.Levels(attr("Workshop")).Wings, tonumber(attr("WingPower")) or 0), pct)
 	State.LaunchSpeed = maxSpeed -- TakeoffFilm sets its marks by it before the server has answered
 	uiCall("SetDestination", ZonesConfig.ZoneAt(baseMaxS), baseMaxS)
 end
@@ -957,9 +936,8 @@ local function capS(r: any): number
 	return math.min(r.HardMaxS, CorridorMath.LENGTH)
 end
 
--- Wing Workshop: and the glide-out's studs (r.GlideS) are kept for after the stamina
 local function capStamina(r: any)
-	r.Stamina = math.clamp(r.Stamina, 0, math.max(0, (capS(r) - r.GlideS - s) / math.max(1, r.MaxSpeed)))
+	r.Stamina = math.clamp(r.Stamina, 0, math.max(0, (capS(r) - s) / math.max(1, r.MaxSpeed)))
 end
 
 -- Day 21: the tumble's camera, every frame (CameraController Drive shot): from the chase view out to where its way has the lens
@@ -1036,18 +1014,19 @@ local function costly(c: any): boolean
 	return c.ZoneId >= math.max(bestZoneAtLaunch, tonumber(attr("EquippedWingTier")) or 1)
 end
 
--- how near he must pass an item to have it (CatchReach: the Sky Magnet)
+-- how near he must pass an item to have it (run.Swing: how far fast rings come to him; CatchReach: the Sky Magnet)
 local function reachOf(it: any): number
-	return SpawnPlan.HitRadius(it, (State.Run :: any).MaxSpeed) + (attr("CatchReach") or 0)
+	return SpawnPlan.HitRadius(it) + (if it.Kind == "Ring" then (State.Run :: any).Swing else 0) + (attr("CatchReach") or 0)
 end
 
 local aim = FlightAim.New(items, clouds, collected, reachOf, function(c: any): boolean
 	return (State.Run :: any).MaxSpeed < SpawnPlan.WIND_SPEED and not cloudHit[c.Id] and costly(c) and not attr("QAHit")
 end)
 
--- the stick this frame (`aim` holds where he is): the hand's with its help, or the wings' own (Flight/FlightAim). flown = a film flies him
+-- the stick this frame (`aim` holds where he is): the hand's with its help, or the wings' calm line (Flight/FlightAim). flown = a film flies him
 local function steerInput(flown: boolean, dt: number): (number, number)
 	if RunService:IsStudio() and (attr("QASteerX") or attr("QASteerY")) then -- tools/tilt_probe.py
+		aim.Free = 0
 		return tonumber(attr("QASteerX")) or 0, tonumber(attr("QASteerY")) or 0
 	end
 	local ix, iy = 0, 0
@@ -1059,12 +1038,11 @@ local function steerInput(flown: boolean, dt: number): (number, number)
 	end
 	local k = tonumber(State.Settings.SteerSpeed) or 1
 	ix, iy = math.clamp(ix, -1, 1) * k, math.clamp(iy, -1, 1) * (if State.Settings.InvertY == true then -k else k)
-	if gliding then -- it takes nothing: there is nothing to fly for
-		return ix, iy
-	elseif flown or autoActive or Auto.Steer then -- a film, AutoTest, the Auto-Launch pass
-		return FlightAim.Fly(aim, 1)
+	if flown or autoActive or Auto.Steer then -- a film, AutoTest, the Auto-Launch pass
+		aim.Free = 0
+		return FlightAim.Fly(aim, true)
 	end
-	return FlightAim.Steer(aim, ix, iy, k, State.Settings.AimAssist ~= false, Auto.Much, dt)
+	return FlightAim.Steer(aim, ix, iy, k, State.Settings.AimAssist ~= false, dt)
 end
 
 local function hitCloud(c: any, r: any, now: number)
@@ -1153,93 +1131,15 @@ local function enterZone(z: number, r: any, now: number)
 	end
 end
 
--- Wing Workshop glide-out (docs/superpowers/specs/2026-12-19-wing-workshop-design.md, board v2-05): the end of the glide
--- or of the run takes the shimmer away (stopTumble lets the held wings go)
-local function stopGlide()
-	if gliding then
-		State.PlaySfx("GlideWind", { Stop = true }) -- the loop fades out
-	end
-	gliding, glideU = false, 0
-	for _, f in glideFx do
-		local spot = f.e.Parent
-		f.e:Destroy()
-		if spot and spot.Name == "GlideSpot" then
-			spot:Destroy()
-		end
-	end
-	table.clear(glideFx)
-end
-
--- stamina 0 with a Glide level: the wings lock open flat (WingMotion "lie", held like the tumble's) with a shimmer on
--- every Top-layer segment, inner ones first; stepFlight glides on for GlideSeconds over r.GlideS studs (FlightServer
--- counted them in BaseMaxS) and takes no hits meanwhile
-local function startGlide(r: any)
-	stopTumble()
-	gliding, glideU, glideAt = true, 0, os.clock()
-	glideEnd = math.min(s + r.GlideS, capS(r))
-	wingsHeld = true
-	State.CineWings = "lie"
-	-- board v2-05: no sputter, a soft rising chime and a wind hush that lasts the glide (the flight's WindLoop softens
-	-- by itself with the speed)
-	State.PlaySfx("GlideShimmer", { Volume = 0.25 })
-	State.PlaySfx("GlideWind")
-	local char = player.Character
-	local wing = if char then char:FindFirstChild("ConstellationWings") else nil
-	if not (wing and FXKit.T.twinkle) then
-		return
-	end
-	for _, d in wing:GetDescendants() do
-		local p = if d:IsA("Motor6D") and (d.Name == "Seg" or d.Name == "Flap") then d.Part1 else nil
-		local tip = p and wing:GetAttribute("Skeleton") and p:GetAttribute("Tip")
-		if tip then -- a folding pair: along the arm to the tip, on the bones that carry them there
-			local WingRig = require(FlightFolder:WaitForChild("WingRig", 10) :: ModuleScript) :: any -- (here: this file has as many locals at its top as Luau allows)
-			for i, share in { 0.3, 0.65, 1 } do
-				local a = Instance.new("Attachment")
-				a.Name = "GlideSpot"
-				a.Parent, a.Position = WingRig.Hang(p, tip * p.Size * share)
-				table.insert(glideFx, { at = 0.1 * (i - 1), n = -1, e = FXKit.emitter(a, {
-					tex = FXKit.T.twinkle, book = "loop", life = NumberRange.new(0.45, 0.7), size = FXKit.seq({ 0, 1.3, 0 }, 0.3),
-					alpha = FXKit.fade(0.15, 0.2, 0.6), color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 230, 255)),
-					locked = true, speed = NumberRange.new(0, 1.5), spin = NumberRange.new(-90, 90), zoff = 1, name = "GlideShimmer" }) })
-			end
-		elseif p and (p:GetAttribute("Layer") or "Top") == "Top" then
-			table.insert(glideFx, { at = if p:GetAttribute("Seg") == "Outer" then 0.2 else 0, n = -1, e = FXKit.emitter(p, {
-				tex = FXKit.T.twinkle, book = "loop", life = NumberRange.new(0.45, 0.7), size = FXKit.seq({ 0, 1.3, 0 }, 0.3),
-				alpha = FXKit.fade(0.15, 0.2, 0.6), color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 230, 255)),
-				locked = true, speed = NumberRange.new(0, 1.5), spin = NumberRange.new(-90, 90), zoff = 1, name = "GlideShimmer" }) })
-		end
-	end
-end
-
--- one shimmer pulse a segment every GLIDE_SHIMMER s, the outer segments 0.2 s after the inner ones (root to tip)
-local function stepGlideFx(now: number)
-	for _, f in glideFx do
-		local n = math.floor((now - glideAt - f.at) / GLIDE_SHIMMER)
-		if n > f.n then
-			f.n = n
-			f.e:Emit(FXKit.take(FXKit.Global, math.max(1, math.floor(4 * FXKit.DeviceScale + 0.5))))
-		end
-	end
-end
-
--- stamina 0 -> the glide-out (with a Glide level) -> endFlight -> startDive (the stall) -> touchdown, which hands the
--- fall to CutsceneClient (Aeolus's gust). This is the one hand-over: the after-fall sequence starts when the glide ends.
+local touchdown: () -> ()
+-- the server landed the run, or his stamina is out: the fall begins where he is, in this frame
 local function startDive()
 	Films.Stop("Dive") -- the server landed the run under a film
 	bindFlightKeys(false)
-	stopGlide()
-	stopTumble() -- Day 21: the dive camera is the Flight mode's
+	stopTumble()
 	setPhase("Diving")
 	setAuto("Landing")
-	diveStart = os.clock()
-	local root = rootPart()
-	diveP0 = if root then root.Position else CorridorMath.worldPos(s, ox, oy)
-	diveV0 = CorridorMath.DIR * speedNow
-	landed = false
-	-- board v3-01: out of stamina, the wings sputter and give one weak beat; the storm only comes with the thunder after
-	-- the wild pets fly in (WakeReveal)
-	State.PlaySfx("StaminaSputter")
-	State.PlaySfx("WingFlap", { Volume = 0.3, Pitch = 0.8 })
+	touchdown()
 end
 
 endFlight = function(reason: string)
@@ -1298,6 +1198,7 @@ local function stepFlight(dt: number, now: number)
 	aim.S, aim.Ox, aim.Oy, aim.Vx, aim.Vy, aim.Item, aim.Cloud = s, ox, oy, vx, vy, hitIdx, cloudIdx
 	aim.Speed, aim.SteerX, aim.SteerY = math.max(1, speedNow), steerX, steerX * 0.7
 	local ix, iy = steerInput(pace ~= nil, sdt)
+	r.Swing = SpawnPlan.Swing(r.MaxSpeed) * FlightAim.Pull(aim)
 	-- Day 21: the tumble locks the steering and eases the speed to TUMBLE_PACE and back
 	local tumbleU = if now < tumbleUntil then (now - tumbleStart) / math.max(0.01, tumbleUntil - tumbleStart) else -1
 	local tumbleK = 1
@@ -1308,26 +1209,23 @@ local function stepFlight(dt: number, now: number)
 		stopTumble()
 	end
 	local fwd = speedNow * tumbleK
-	if gliding then -- Wing Workshop glide-out: MaxSpeed easing to GLIDE_END of it over GlideSeconds of flight time
-		glideU = math.min(1, glideU + sdt / math.max(0.05, r.GlideSeconds))
-		fwd = r.MaxSpeed * (1 - (1 - GLIDE_END) * glideU * glideU * (3 - 2 * glideU))
-		speedNow = fwd -- the stall starts from the glide's last speed
-	end
 	local a = 1 - math.exp(-FlightAim.LAG * sdt)
 	vx += (ix * steerX - vx) * a
 	vy += (iy * steerX * 0.7 - vy) * a
 	ox += vx * sdt
 	oy += vy * sdt
 	ox, oy, vx, vy = CorridorMath.softClampOffsets(ox, oy, vx, vy, sdt)
-	s = math.min(s + fwd * sdt, if gliding then glideEnd else capS(r))
+	s = math.min(s + fwd * sdt, capS(r))
 	local pos = CorridorMath.worldPos(s, ox, oy)
-	if not gliding then -- the glide-out takes no hits: no pickups, rings or storm clouds
-		checkHits(prevPos, pos, r, now)
-	end
+	checkHits(prevPos, pos, r, now)
 	prevPos = pos
 
+	local before = r.Stamina
 	r.Stamina -= if r.WarpTo then 0 elseif pace then sdt * pace / math.max(1, r.MaxSpeed) else sdt * tumbleK -- Day 21: a tumble's slow studs cost no more stamina than flown ones (nor do a film's)
 	capStamina(r)
+	if pace and before > 0 then -- the bar stands still under a film: it is measured anew against what is left
+		r.StaminaMax = math.max(r.StaminaMax * r.Stamina / before, 0.01)
+	end
 	if not lowFired and r.Stamina < LOW_STAMINA * r.StaminaMax then
 		lowFired = true
 		State.Signals.StaminaLow:Fire()
@@ -1371,19 +1269,9 @@ local function stepFlight(dt: number, now: number)
 		telemetryAcc = 0
 		remotes.UpdateFlightTelemetry:FireServer(r.RunId, s, r.Stamina)
 	end
-	-- Day 21: capStamina makes these one moment: the stamina is 0 when s reaches the cap. Wing Workshop: with a Glide
-	-- level the run glides on from there, and the stall (endFlight) comes when the glide ends
-	if gliding then
-		stepGlideFx(now)
-		if glideU >= 1 or s >= glideEnd - 0.01 then
-			endFlight("Landed")
-		end
-	elseif r.Stamina <= 0 or s >= capS(r) - 0.01 then
-		if r.GlideS > 0 and s < capS(r) - 0.01 then
-			startGlide(r)
-		else
-			endFlight("Landed")
-		end
+	-- Day 21: capStamina makes these one moment: the stamina is 0 when s reaches the cap
+	if r.Stamina <= 0 or s >= capS(r) - 0.01 then
+		endFlight("Landed")
 	end
 end
 
@@ -1435,13 +1323,14 @@ local function tryHandOff()
 	end)
 end
 
--- The stall is over: hold the flyer in open sky at the stall point and hand off to CutsceneClient, which plays the
--- Icarus freefall and the pet rescue from landingCF (position = stall point, LookVector = -Z flight direction).
-local function touchdown(at: Vector3)
+-- The flight is over: CutsceneClient has him from here on, falling (Pets/FallFilm), whether the pets' data is here or not.
+touchdown = function()
 	landed = true
+	State.Tilt = nil
 	setPhase("Landed")
 	State.PlaySfx("WindLoop", { Stop = true })
 	local root = rootPart()
+	local at = if root then root.Position else CorridorMath.worldPos(s, ox, oy)
 	if root then
 		stallCF = root.CFrame
 		root.AssemblyLinearVelocity = Vector3.zero
@@ -1451,11 +1340,10 @@ local function touchdown(at: Vector3)
 	local cam = module("CameraController")
 	if cam then
 		cam.SetMode("Cutscene")
-		cam.SetCutsceneShot({ Focus = at, Yaw = 0, Distance = 18, Height = 4, LookHeight = 0, Fov = 70, Rate = 3 })
 	end
 	local cs = module("CutsceneClient")
 	if cs and type(cs.BeginFall) == "function" then
-		cs.BeginFall(landingCF) -- Day 10: the fall starts at once, whether the pets' data is here or not
+		cs.BeginFall(landingCF, CorridorMath.DIR * speedNow)
 	end
 	tryHandOff()
 	local token = runToken
@@ -1471,28 +1359,7 @@ local function touchdown(at: Vector3)
 	end)
 end
 
--- Beat 0 of the Icarus fall: forward speed decays, a small weightless rise, the body pitches from the flight lean
--- (forward) to 35 degrees back. No ground anywhere: everything happens at the stall point in the corridor.
-local function stepDive(now: number)
-	local root = rootPart()
-	if not root then
-		return
-	end
-	local t = now - diveStart
-	local u = math.clamp(t / STALL_SECONDS, 0, 1)
-	local e = u * u * (3 - 2 * u)
-	local pos = diveP0 + diveV0 * ((1 - math.exp(-STALL_DRAG * t)) / STALL_DRAG) + Vector3.yAxis * (STALL_LIFT * math.sin(math.pi * 0.5 * u))
-	local pitch = PITCH + (-STALL_BACK - PITCH) * e
-	root.CFrame = CFrame.lookAt(pos, pos + CorridorMath.DIR, CorridorMath.UP) * tiltCF(pitch, 1 - e)
-	poseFall = e
-	root.AssemblyLinearVelocity = diveV0 * math.exp(-STALL_DRAG * t)
-	root.AssemblyAngularVelocity = Vector3.zero
-	if u >= 1 then
-		touchdown(pos)
-	end
-end
-
--- After the stall and through the reveal: keep the character floating in open sky (PlatformStand stays on, so
+-- From the end of the flight through the reveal: keep the character floating in open sky (PlatformStand stays on, so
 -- gravity must be overwritten every frame, or it falls out of the world). CutsceneClient moves it with M.SetHold.
 local function holdLanded()
 	local root = rootPart()
@@ -1517,7 +1384,6 @@ local function abortRun(why: string)
 	end
 	bindFlightKeys(false)
 	bindLaunchKeys(false)
-	stopGlide()
 	stopTumble() -- Day 21 (before the camera goes Default below)
 	poseStop()
 	glideFrom, glideTo = nil, nil
@@ -1547,7 +1413,7 @@ local function abortRun(why: string)
 	setAuto("Failed:" .. why)
 end
 
-local function beginRun(runId: any, seed: any, maxSpeed: any, baseMaxS: any, hardMaxS: any, staminaSeconds: any, intro: any, glideSeconds: any)
+local function beginRun(runId: any, seed: any, maxSpeed: any, baseMaxS: any, hardMaxS: any, staminaSeconds: any, intro: any)
 	if type(runId) ~= "string" or type(seed) ~= "number" or type(maxSpeed) ~= "number" or type(hardMaxS) ~= "number"
 		or type(staminaSeconds) ~= "number" then
 		return
@@ -1564,9 +1430,8 @@ local function beginRun(runId: any, seed: any, maxSpeed: any, baseMaxS: any, har
 	introRun = type(intro) == "table" and intro.Intro == true
 	local warpTo = if type(intro) == "table" and intro.Warp then tonumber(intro.StartS) else nil -- LuckMath.WarpStart
 	Auto.Steer = State.AutoFly == true and not introRun
-	local tier = tonumber(attr("EquippedWingTier")) or 1
-	Auto.Much = if introRun then 0 else FlightAim.Auto(tier, WorkshopConfig.Total(WorkshopConfig.Levels(attr("Workshop")), tier))
 	aim.Free = 2 -- no hand yet: they have him from the first moment
+	aim.Auto = if introRun then 0 else FlightAim.Auto(tonumber(attr("EquippedWingTier")) or 1)
 	local startS = if introRun then math.max(0, tonumber(intro.StartS) or 0) else 0
 	s, ox, oy, vx, vy = startS, if introRun then 0 else math.clamp(padX, -CorridorMath.HALF_WIDTH, CorridorMath.HALF_WIDTH), 0, 0, 0
 	speedNow, flightClock, telemetryAcc = if introRun then maxSpeed else 0, if introRun then LAUNCH_BLEND else 0, 0
@@ -1575,7 +1440,6 @@ local function beginRun(runId: any, seed: any, maxSpeed: any, baseMaxS: any, har
 	end
 	State.Tilt = nil
 	slowUntil, gateGraceUntil = 0, 0
-	stopGlide()
 	stopTumble() -- Day 21
 	lowFired = false
 	runEndedFired = false
@@ -1597,15 +1461,14 @@ local function beginRun(runId: any, seed: any, maxSpeed: any, baseMaxS: any, har
 	table.clear(cloudHit)
 	hitIdx, cloudIdx = 1, 1
 
-	-- Day 21: never more stamina than the run can fly (a budget past the corridor end filled a bar that never emptied).
-	-- Wing Workshop: FlightServer's 8th argument, the glide-out's seconds; its studs come after the stamina's
-	local glide = math.max(0, tonumber(glideSeconds) or 0)
-	local glideS = glide * maxSpeed * LuckMath.GLIDE_PACE
-	local stamina0 = math.min(staminaSeconds, math.max(0, (math.min(hardMaxS, CorridorMath.LENGTH) - glideS - (warpTo or s)) / math.max(1, maxSpeed)))
+	-- the stamina is the whole way the server gave him, and no more (a budget past the corridor end filled a bar that never emptied): the seconds of
+	-- the old glide-out are in it since 2027-01-01, so he falls the moment the bar is empty
+	local stamina0 = math.max(0, (math.min(hardMaxS, CorridorMath.LENGTH) - (warpTo or s)) / math.max(1, maxSpeed))
 	State.Run = {
 		RunId = runId,
 		PickupSeed = seed,
 		MaxSpeed = maxSpeed,
+		Swing = SpawnPlan.Swing(maxSpeed), -- studs that rings near his way come to him now: less while nobody steers (FlightAim.Pull)
 		BaseMaxS = tonumber(baseMaxS) or 0,
 		HardMaxS = hardMaxS,
 		StaminaSeconds = staminaSeconds,
@@ -1620,8 +1483,6 @@ local function beginRun(runId: any, seed: any, maxSpeed: any, baseMaxS: any, har
 		ZoneId = 1,
 		Timing = pendingTiming,
 		Intro = introRun, -- Day 17: TutorialClient shows the steering hint on this run
-		GlideSeconds = glide, -- Wing Workshop glide-out after stamina 0
-		GlideS = glideS,
 	}
 	glideFrom, glideTo = nil, nil
 	lockMove(false)
@@ -1691,19 +1552,13 @@ local function onPickupResult(runId: any, pickupId: any, ok: any, effect: any)
 		if autoActive then
 			player:SetAttribute("AutoTestPickups", autoPickups)
 		end
-		-- Day 21: the Money FlightServer paid for a golden ring floats up by the stamina bar
+		-- Day 21: what a money pickup paid floats up by the stamina bar. A hoop's luck comes as the attribute RunLuckX (DynamicHUDController)
 		local got = if type(effect) == "table" then effect else {}
-		local money = if got.Kind == "Ring" then tonumber(got.Money) or 0 else 0
-		local gain = if got.Kind == "Stardust" then tonumber(got.Amount) or 0 else money
-		local luck = if got.Kind == "RunLuck" then tonumber(got.Amount) else nil
-		local hud = if gain > 0 or luck then module("DynamicHUDController") else nil
-		if luck and State.Run then
-			State.Run.LuckPicks = (State.Run.LuckPicks or 0) + 1 -- HUDController: each is +1x on the luck he sees
-		end
+		local hud = if (tonumber(got.Amount) or 0) > 0 then module("DynamicHUDController") else nil
 		if hud and type(hud.RingPay) == "function" then
-			hud.RingPay(gain, got.Streak, luck)
+			hud.RingPay(got.Amount)
 		end
-		if money > 0 then
+		if got.Kind == "Ring" then
 			Films.Moments.Gold()
 		end
 	end
@@ -1799,8 +1654,6 @@ local function step(dt: number)
 	local now = os.clock()
 	if phase == "Flying" then
 		stepFlight(dt, now)
-	elseif phase == "Diving" then
-		stepDive(now)
 	elseif phase == "Landed" or phase == "Revealing" then
 		holdLanded()
 	elseif phase == "Aiming" or phase == "Timing" then
@@ -1815,7 +1668,7 @@ end
 -- module -------------------------------------------------------------------------------------------------------------
 
 -- CutsceneClient (Day 3 Icarus freefall + rescue): where the held character floats this frame. Only while the flight
--- is in its stall / reveal phases; ignored in the hub.
+-- is over and the reveal runs; ignored in the hub.
 function M.SetHold(cf: CFrame)
 	if phase == "Landed" or phase == "Revealing" then
 		stallCF = cf
@@ -1825,7 +1678,7 @@ end
 -- CutsceneClient, behind the closed clouds after the reveal: the flight home. p = the run's payload, due = os.clock() when he has the stick
 function M.FlyHome(p: any, pets: { any }, due: number)
 	local far, best = math.floor(tonumber(p.FinalS) or 0), tonumber(p.Rewards.PrevBest)
-	Films.Run("HomecomingFilm", { Pets = pets, Cash = p.Rewards.Stardust, Snow = p.Rewards.Snowflakes, Tour = introRun, Due = due,
+	Films.Run("HomecomingFilm", { Pets = pets, Cash = p.Rewards.Stardust, Tour = introRun, Due = due,
 		Far = far, Best = best ~= nil and far > 0 and p.FinalS > best })
 end
 
@@ -1864,7 +1717,6 @@ function M.Init(c: any)
 			-- the reveal finished (CutsceneClient) or another system reset the flight
 			bindFlightKeys(false)
 			bindLaunchKeys(false)
-			stopGlide() -- Wing Workshop: a glide cut short (its held wings go with the tumble's below)
 			if tumbleUntil > 0 or wingsHeld then -- Day 21: a tumble cut short lets go of the wings
 				stopTumble()
 			end
@@ -1879,7 +1731,7 @@ function M.Init(c: any)
 			local row = if revealPayload then tonumber(revealPayload.Rewards.Streak) or 0 else 0
 			if row >= 3 and not Auto.Told then -- once a visit: what the row was good for
 				Auto.Told = true
-				State.Toast("Info", { Text = string.format("%d rings in a row! x%g money and luck", row, 1 + SpawnPlan.StreakBonus(row)) })
+				State.Toast("Info", { Text = string.format("%d rings in a row! x%g luck", row, tonumber(revealPayload.Rewards.RunLuckX) or 1) })
 			end
 			Auto.Home = State.AutoFly == true
 			revealPayload = nil

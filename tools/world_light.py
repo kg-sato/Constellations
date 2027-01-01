@@ -13,7 +13,7 @@ MODELS = ROOT / "assets" / "models"
 LOG = MODELS / "light.json"
 BLENDER = r"C:\Users\kgsat\Documents\Scheduler\build\tools\blender-4.3.2-windows-x64\blender.exe"
 FOLDER = {"SectionWalls": "CorridorProps", "CorridorProps": "CorridorProps", "Vox/corridor": "CorridorProps", "Vox": "Props", "HubProps": "Props",
-          "FilmSets": "FilmSets", "Cutscene": "Cutscene"}
+          "FilmSets": "FilmSets", "Cutscene": "Cutscene", "RevealWorlds": "RevealWorlds"}
 PUT = r"""
 local rows = game:GetService("HttpService"):JSONDecode(__ROWS__)
 local take, out = {}, {}
@@ -26,15 +26,16 @@ for _, r in rows do
 		continue
 	end
 	local function meshes(m) local t = {} for _, p in m:GetDescendants() do if p:IsA("MeshPart") then table.insert(t, p) end end return t end
-	local new, was, bad = meshes(got[1]), meshes(old), nil
+	local new, was, bad, gone = meshes(got[1]), meshes(old), nil, 0
 	local pairs_ = {}
 	for _, q in new do
 		local mine
 		for _, p in was do if p.Name == q.Name or (#new == 1 and #was == 1) then mine = p end end
-		if not mine then bad = "no part " .. q.Name
+		if not mine then gone += 1 -- a model that the game does not use any more
 		elseif (mine.MeshSize - q.MeshSize).Magnitude > 0.02 * mine.MeshSize.Magnitude then bad = q.Name .. " has another size " .. tostring(q.MeshSize) .. " not " .. tostring(mine.MeshSize)
 		else table.insert(pairs_, { mine.MeshId, q }) end
 	end
+	if gone > 0.5 * #new then bad = "only " .. #new - gone .. " of its " .. #new .. " parts are in the game" end
 	if bad then
 		table.insert(out, "REFUSED " .. r.name .. " " .. bad)
 	else
@@ -82,6 +83,8 @@ def bake(args):
     with cf.ThreadPoolExecutor(4) as ex:
         for got in ex.map(blend, lots):
             print("\n".join(got), flush=True)
+    with cf.ThreadPoolExecutor(4) as ex:
+        list(ex.map(lambda f: subprocess.run([sys.executable, str(ROOT / "tools/art/unflicker.py"), str(f)], check=True), files))
     done = rows()
 
     def up(f):

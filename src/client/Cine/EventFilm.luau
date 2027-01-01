@@ -47,14 +47,14 @@ local WHITE = Color3.new(1, 1, 1)
 
 local RGB = Color3.fromRGB
 -- Glow = the light on him; Day = the last daylight on his face; Beats = seconds of the film at which the sky lights him up;
--- Cue = the music. The far lens looks up the valley between the sections' walls, and everything in it stands in one line: Mm, Up =
+-- The far lens looks up the valley between the sections' walls, and everything in it stands in one line: Mm, Up =
 -- how many degrees over the light's middle he hangs (the rainbow road reaches up to 6 under it), Mid = the same for the middle of the
 -- picture. Dusk = the land's light until the hit, New = after it, until he is home. Act = what he does as the sky begins to change (one of
 -- BodyPose's reactions): at the glare his hands fly to his head. The lens is close before him: only a reaction that leaves his
 -- face free. Eyes = how many degrees his head goes back meanwhile: with his hands at his head it stays level, or the sleeves lie
 -- over his eyes
 local LOOK = {
-	Solar = { Act = "handsOnHead", Eyes = -10, Glow = RGB(255, 190, 96), Day = RGB(255, 238, 208), Beats = { 1.15, 1.55 }, Cue = "CueEpic", Mm = 46, Up = -4.2, Mid = 0.6,
+	Solar = { Act = "handsOnHead", Eyes = -10, Glow = RGB(255, 190, 96), Day = RGB(255, 238, 208), Beats = { 1.15, 1.55 }, Mm = 46, Up = -4.2, Mid = 0.6,
 		Dusk = { Brightness = 1.5, OutdoorAmbient = RGB(146, 108, 96), Ambient = RGB(108, 82, 80) }, New = { Brightness = 2.3, OutdoorAmbient = RGB(178, 134, 104), Ambient = RGB(128, 94, 76) } },
 }
 
@@ -460,7 +460,6 @@ function EventFilm.Play(o)
 	local jump = if level then FlightFilm.Quake(foot, { 4.4, 7 }, 2.1, 1.2, foot + side * room) else function() end
 	local land = if level then FlightFilm.Quake(foot, { 4, 6.4 }, 2, 0.8, view.Position) else function() end
 
-	cue(0.02, { Sfx = look.Cue, Opts = { Land = K, FadeIn = 0.4 } })
 	cue(0.3, { Sfx = "ClothRush", Opts = { Volume = 0.45 } })
 	wings(0.3, "flare")
 	wings(BACK, "charge")

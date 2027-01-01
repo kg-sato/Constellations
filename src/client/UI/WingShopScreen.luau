@@ -16,8 +16,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = ReplicatedStorage:WaitForChild("Config")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local WingsConfig = require(Config:WaitForChild("WingsConfig"))
-local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig"))
-local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
+local LuckMath = require(Shared:WaitForChild("LuckMath"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
 local SectionLook = require(script.Parent:WaitForChild("SectionCard")).LOOK
@@ -92,9 +91,9 @@ function WingShopScreen.Build(body, _args, api)
 		local stroke = UITheme.outline(card, { LightAlpha = 0.55, Share = 0.004 }) -- Day 21: dark band + light line (was a black 0.02 stroke)
 		UITheme.gloss(card, 0.12)
 		Kit.text(card, { Name = "Title", Text = def.Name, Rect = { T[8], T[1], T[9], T[2] }, Stroke = 0.1 })
-		-- one word, where they lead (owner, 2026-12-29: players of any age should see at once what to buy; until then the speed, this and the Wing
-		-- Power): since 2027-01-01 the section whose training they open (LuckMath.REACH)
-		Kit.text(card, { Name = "Sub", Text = "Opens " .. ZonesConfig.List[tier].Name, Color = C.Gold, Rect = { T[8], (T[3] + T[5]) / 2, T[9], T[4] * 1.45 }, Stroke = 0.12 })
+		-- one number, how far he would fly with them now, trained as he is (owner, 2026-12-29: players of any age should see at once what to buy; until
+		-- then the speed, this and the Wing Power)
+		local flies = Kit.text(card, { Name = "Sub", Text = "", Color = C.Gold, Rect = { T[8], (T[3] + T[5]) / 2, T[9], T[4] * 1.45 }, Stroke = 0.12 })
 		-- Day 25 v4 (owner, 2026-12-19: "the wing ones look excellent too. Make sure to put more effort into those"): the
 		-- kit's halo behind the wings (Kit.halo), of which their light and the feathers that drift off them stay, more of them
 		-- with each tier, in the section's own light colour
@@ -129,7 +128,7 @@ function WingShopScreen.Build(body, _args, api)
 				end
 			end,
 		})
-		cards[tier] = { Card = card, Stroke = stroke, Button = btn, Mode = nil, Action = nil }
+		cards[tier] = { Card = card, Flies = flies, Stroke = stroke, Button = btn, Mode = nil, Action = nil }
 	end
 
 	fitCanvas()
@@ -235,8 +234,10 @@ function WingShopScreen.Build(body, _args, api)
 		for tier, def in WingsConfig.List do
 			best = if tier > owned and dust >= def.Cost then tier else best
 		end
+		local trained, pct = Kit.Trained(), Kit.SpeedPct()
 		for tier, c in cards do
 			local def = WingsConfig.List[tier]
+			c.Flies.Text = "Flies " .. LuckMath.WholeOneIn((select(2, LuckMath.FlightBudget(tier, 1, trained, pct)))) .. " m"
 			c.Action = nil
 			if tier == equipped then
 				setMode(c, "Equipped", "EQUIPPED", "Slate", true)
@@ -256,7 +257,7 @@ function WingShopScreen.Build(body, _args, api)
 			-- Day 21: UITheme.outline keeps the band's pixel width; the equipped card only changes its colour
 		end
 	end
-	Kit.watch(bag, nil, { "Stardust", "WingTier", "EquippedWingTier" }, refresh)
+	Kit.watch(bag, nil, { "Stardust", "WingTier", "EquippedWingTier", "Workshop", "WingPower" }, refresh)
 
 	-- open with the pair to buy in view: the best he can pay for, else the next one (the last cards when all are owned)
 	local first = math.clamp(Kit.Num("WingTier", 1), 1, nWings) - 1

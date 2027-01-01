@@ -23,8 +23,8 @@
 -- no coach line, toasts under the tunnel's counter.
 -- Day 17 (owner): Pets moved into the left column (UI/Sidebar), so the right column holds Rested only; the event line
 -- became Tap Simulator REBORN's boost capsule at the top centre (round discs with their time left, see events).
--- 2027-01-01 (owner: "The top bar becomes 2 rows way too fast"): the capsule keeps what belongs to the server (the events, the Surge,
--- Frostfall), in one row; what the player himself has on stands in a bar of its own (UI/EffectsBar) at the right of the top.
+-- 2027-01-01 (owner: "The top bar becomes 2 rows way too fast"; "in the top island just it has a literal vertical pipe like thing | that splits
+-- between them"): one row, what belongs to the server (the events, the Surge, Frostfall), then what the player himself has on (UI/EffectsBar).
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local GuiService = game:GetService("GuiService")
@@ -80,6 +80,7 @@ local lastMt = nil
 local right = {}
 local events = { Shown = {}, Bottom = 0 } -- Day 17: the boost capsule (see events)
 local layout -- forward: updateEvents re-runs the layout pass when the capsule gains or loses a disc
+local calm -- forward: the hub with nothing over it (Init)
 local worldEvent = nil
 local hubRemote = nil
 local hudMode = "Hub" -- "Hub" | "Launch" | "Flight" (DynamicHUDController, from FlightState)
@@ -89,8 +90,7 @@ local welcome = {} -- Rested welcome card: Group, Body, Sub, On
 -- lower corners; between them, under the boost pill, is the stage: the offer card or the luck banner, one at a time, as near to the
 -- middle as it fits. While one stands there, or CALL THEM BACK or an open boost tip does, the right column slides away. Notices go under
 -- all of it; where there is no room for a stack (flight, launch, training, a window) one at a time.
-local stageFrom, stageTo, ASIDE = 0, 0.985, { 1.15, 3 } -- the stage's edges, shares of the width; ASIDE = off the screen at the right
-local barLeft = 1 -- where the bar of effects begins (share of the width): on a phone the side cards stand left of it, popups end at it
+local stageFrom, STAGE_TO, ASIDE = 0, 0.985, { 1.15, 3 } -- the stage's edges, shares of the width; ASIDE = off the screen at the right
 
 -- on a phone these come first; the offers and the banners after them
 local function phoneBusy()
@@ -194,7 +194,7 @@ local function layoutRight(mt)
 	local y4 = y3 + (if restedOn then restH + gap else 0) -- the grown levels' top
 	local rh = (if grown then y4 + gh elseif restedOn then y3 + restH else 0) + rim
 	local top = (if t then 0.04 else 0.47 - restH / 2) - rim
-	local x1 = math.min(1 - UITheme.ux(mt, EDGE - rim), if t then barLeft - UITheme.ux(mt, gap) else 1)
+	local x1 = 1 - UITheme.ux(mt, EDGE - rim)
 	local xr = rw - rim
 	g.Size = UDim2.fromScale(rw, rh)
 	UITheme.placeU(right.Rested, rw, rh, xr - restW / 2, y3 + restH / 2, restW, restH)
@@ -266,26 +266,29 @@ local function layoutWelcome(mt)
 	end
 end
 
--- the luck he sees (LuckMath.ShownLuck). In flight it climbs: times the section he is in, one more for every luck pickup, and
--- the Surge while he is in its section
-local function luckText()
+-- the luck he sees, the one the rolls use (LuckMath.EffectiveLuck). In flight it climbs: times the run's own (RunLuckX: hoops, start, airship), the
+-- section he is in (PetsConfig.SectionLuck) and the Surge while he is in its section
+function HUDController.LuckNow()
 	local v = tonumber(Players.LocalPlayer:GetAttribute("LuckShown")) or 1
 	local run = ctxRef and ctxRef.State and ctxRef.State.Run
 	if run then
-		v *= (tonumber(run.ZoneId) or 1) + (run.LuckPicks or 0)
+		v *= (tonumber(Players.LocalPlayer:GetAttribute("RunLuckX")) or 1) * PetsConfig.SectionLuck[tonumber(run.ZoneId) or 1]
 		local st = worldEvent
 		if type(st) == "table" and st.surgeZoneId and tonumber(st.surgeZoneId) == run.ZoneId and (tonumber(st.surgeEndsAtUnix) or 0) > workspace:GetServerTimeNow() then
 			v *= EventsConfig.Surge.LuckX
 		end
 	end
-	return M.UIText.luck(v)
+	return v
+end
+function HUDController.LuckWords(v)
+	return if v < 10 then string.format("x%g", math.floor(10 * v + 0.5) / 10) else M.UIText.luck(v) -- in flight: one digit behind the point, it runs
 end
 
 local function updateLuck()
 	if not right.LuckLabel then
 		return
 	end
-	right.LuckLabel.Text = luckText() -- Day 16: Snipe's luck row shows the number alone next to its clover
+	right.LuckLabel.Text = M.UIText.luck(HUDController.LuckNow()) -- Day 16: Snipe's luck row shows the number alone next to its clover
 end
 
 -- the friend boost in the money stack: the luck of the friends in this server (attribute FriendsHere, FriendServer)
@@ -385,7 +388,7 @@ local EVENT_SLOT = { Storm = 1, Frost = 4, Solar = 5, Eclipse = 6 }
 local SLOT_ORDER = { 4, 5, 1, 6, 2, 3 }
 -- the timed boosts saved on the profile (playtime gifts, the Shop, the Daily gift), by the key that says when it ends; Add = the key of its luck
 local SAVED_BOOSTS = {
-	Training = { Key = "TrainBoostExpiresUnix", Sign = "pat_wing", Color = Color3.fromRGB(86, 186, 255), Title = "2x Training", X = ShopConfig.TrainBoost.Mult, Words = "Wing Power" },
+	Training = { Key = "TrainBoostExpiresUnix", Sign = "pat_wing", Color = Color3.fromRGB(86, 186, 255), Title = "2x Training", X = ShopConfig.TrainBoost.Mult, Words = "Training" },
 	Money = { Key = "MoneyBoostExpiresUnix", Sign = "pat_money", Color = Color3.fromRGB(92, 214, 84), Title = "2x Money", X = 2, Words = "money" },
 	Luck = { Key = "PotionLuckExpiresUnix", Sign = "pat_luck", Color = Color3.fromRGB(64, 214, 92), Title = "2x Luck", X = 1 + ShopConfig.LuckPotion.LuckAdd, Words = "luck" },
 	Daily = { Key = "DailyLuckExpiresUnix", Sign = "pat_luck", Color = C.Gold, Title = "Daily Luck", Add = "DailyLuckAdd", Words = "luck" },
@@ -495,6 +498,20 @@ local function pillTop(mt, w)
 	return if minis.AbsolutePosition.X + minis.AbsoluteSize.X > x + (mt.W - wide) / 2 - 8 then ISLAND_TOP else row
 end
 
+-- how wide the pill may get: in the top bar row, and under it
+local function pillRoom(mt)
+	local minis = M.Sidebar and M.Sidebar.Minis()
+	local all = 0.94 * mt.W / mt.H
+	if not minis or Players.LocalPlayer:GetAttribute("Training") == true then
+		return all, all
+	end
+	local x = hud.AbsolutePosition.X
+	if mt.Touch then
+		return (minis.AbsolutePosition.X - (minis.Parent :: any).AbsolutePosition.X - 16) / mt.H, (STAGE_TO - stageFrom - 0.035) * mt.W / mt.H
+	end
+	return (mt.W - 2 * (minis.AbsolutePosition.X + minis.AbsoluteSize.X + 8 - x)) / mt.H, all
+end
+
 local function layoutEvents(mt)
 	local g = events.Group
 	if not g then
@@ -505,18 +522,26 @@ local function layoutEvents(mt)
 	local s = if mt.Touch then math.clamp(TOUCH_TEXT_PX / (0.4 * DISC * mt.H), 1, 2) else 1 -- the value text stays readable
 	local d, gap, pad = DISC * s, DISC_GAP * s, PILL_SIDE * s
 	local w, h = 2 * pad + math.max(0, n * (d + gap) - gap), PILL_H * s
+	local own, mine = M.EffectsBar, 0
+	if own then
+		local only = if Players.LocalPlayer:GetAttribute("Training") == true then "Training" else nil
+		local row, under = pillRoom(mt)
+		mine = own.Fit(row - w, d, n == 0, only) or own.Fit(under - w, d, n == 0, only) or 0
+	end
+	w += mine
+	events.Inner.Visible = n > 0 or mine > 0
 	-- 2026-12-26 (owner: "When there is a popup on the screen, make the pill place above the popup instead of below"): the pill keeps
 	-- its place, the offer card and the luck banner come in right under it (layoutCoach, layout)
 	local top, middle = pillTop(mt, w)
 	-- the pill springs to its new width (TSR's island grows and shrinks as boosts come and go)
-	local rim = math.max(0.005, 3 / mt.H) -- the group it fades in clips: room for the pill's edge
+	local rim = math.max(0.005, 3 / mt.H, if mt.Touch then (44 / mt.H - h) / 2 else 0) -- the group it fades in clips: room for the pill's edge, and for a finger
 	local target = UDim2.fromScale(w + 2 * rim, h + 2 * rim)
 	if events.Inner.Visible and g.Size ~= target and not (UITheme.Motion and UITheme.Motion.reduced) and g.Size.X.Scale > 0.02 then
 		TweenService:Create(g, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = target }):Play()
 	else
 		g.Size = target
 	end
-	local cx = middle or UITheme.laneX(if mt.Touch then { stageFrom + 0.035, stageTo } else nil, UITheme.ux(mt, w)) -- a phone's long pill stays off the money and the "+$" beside it
+	local cx = middle or UITheme.laneX(if mt.Touch then { stageFrom + 0.035, STAGE_TO } else nil, UITheme.ux(mt, w)) -- a phone's long pill stays off the money and the "+$" beside it
 	g.Position = UDim2.fromScale(cx, top - rim)
 	UITheme.placeU(events.Inner, w + 2 * rim, h + 2 * rim, w / 2 + rim, h / 2 + rim, w, h)
 	for i, slot in list do
@@ -524,13 +549,18 @@ local function layoutEvents(mt)
 		-- reach 1.055 d together, and the pair is centred in the pill
 		UITheme.placeU(slot.Frame, w, h, pad + d / 2 + (i - 1) * (d + gap), h / 2 - 0.0275 * d, d, d)
 	end
+	events.Rest = if own then own.Place(mt, pad + math.max(0, n * (d + gap) - gap), w, h) else nil
+	if events.Rest then -- the effects that did not fit, opened: under their "+3", at the pill's right end
+		local half = UITheme.ux(mt, events.Rest.Size.X.Scale) / 2
+		events.Rest.Position = UDim2.fromScale(math.min(cx + UITheme.ux(mt, w / 2) - half, 0.99 - half), top + h + 0.012)
+	end
 	local r = right.Rect
-	if mt.Touch and n > 0 and r and right.Rested.Visible and cx + UITheme.ux(mt, w / 2 + gap) > r[1] then -- a phone's long pill reaches the Rested card, which goes under it
+	if mt.Touch and events.Inner.Visible and r and right.Rested.Visible and cx + UITheme.ux(mt, w / 2 + gap) > r[1] then -- a phone's long pill reaches the Rested card, which goes under it
 		local drop = math.max(0, top + h - r[2])
 		r[2], r[4] = r[2] + drop, r[4] + drop
 	end
 	events.S, events.W = s, w
-	events.Bottom = if n > 0 and events.Inner.Visible and hudMode == "Hub" then top + h else 0
+	events.Bottom = if events.Inner.Visible and hudMode == "Hub" then top + h else 0
 	events.Height = h
 	events.Top = top
 	if Players.LocalPlayer:GetAttribute("IslandBottom") ~= events.Bottom then
@@ -558,7 +588,7 @@ local function placeTip()
 	if not tip then
 		return
 	end
-	local info = frame and events.Info[frame]
+	local info = frame and not (M.EffectsBar and M.EffectsBar.InRest(frame)) and events.Info[frame]
 	if not info or not frame.Visible then
 		tip.Visible, events.TipShown = false, nil
 		clearTipWorld()
@@ -629,15 +659,14 @@ local function placeTip()
 	local cx = math.clamp((fa.X + fs.X / 2 - par.AbsolutePosition.X) / pa.X, half + from, 1 - half - 0.01)
 	tip.Size = UDim2.fromScale(w * s, h * s)
 	local ty = (events.Top or ISLAND_TOP) + (events.Height or 0.08) + 0.014
-	if info.Bar then -- beside the bar of effects, level with the one it tells of
-		cx = math.max(math.min(cx, barLeft - 0.012 - half), half + from)
-		ty = math.clamp((fa.Y - par.AbsolutePosition.Y) / pa.Y, math.max(0.01, events.Bottom + 0.012), 0.97 - h * s)
-	end
 	tip.Position = UDim2.fromScale(cx, ty)
 	tip.Visible = true
 end
 
 local function showTip(frame)
+	if frame and M.EffectsBar and not M.EffectsBar.InRest(frame) then
+		M.EffectsBar.Shut() -- one thing under the pill at a time
+	end
 	events.TipFor = frame
 	placeTip()
 	if lastMt then
@@ -683,7 +712,7 @@ local function hookTip(frame, icon)
 	end)
 end
 
--- What the player himself has on, for the bar of effects (UI/EffectsBar.Set): id -> data. nil while the Olympus Potion's film hides the HUD
+-- What the player himself has on, for the pill's second part (UI/EffectsBar.Set): id -> data. nil while the Olympus Potion's film hides the HUD
 local function ownEffects(now)
 	local profile = ctxRef.State.Profile
 	if ctxRef.State.CineBusy == "Potion" then
@@ -695,8 +724,8 @@ local function ownEffects(now)
 		want[id] = { Key = if b.Key and ShopConfig.Pausable[b.Key] then b.Key else nil, Sign = b.Sign, Color = b.Color, Title = b.Title, Value = x .. "x", When = shortTime(left),
 			Left = left, Ends = now + left, Paused = paused, Rows = { { "x" .. x, b.Words } } }
 	end
-	local function once(id, color, sign, title, value, when, count, rows)
-		want[id] = { Once = true, Count = count, Color = color, Sign = sign, Title = title, Value = value, When = when, Rows = rows }
+	local function once(id, color, sign, title, value, count, rows) -- for the next flight or landing, or the next few
+		want[id] = { Once = true, Count = count, Color = color, Sign = sign, Title = title, Value = value, When = if count > 1 then "Next " .. count else "Next", Rows = rows }
 	end
 	local paused = if type(profile.PausedBoosts) == "table" then profile.PausedBoosts else {}
 	for id, b in SAVED_BOOSTS do
@@ -713,32 +742,30 @@ local function ownEffects(now)
 	local rest = tonumber(paused.SaveAllCredits)
 	local saves = rest or tonumber(profile.SaveAllCredits) or 0 -- an owner of the pass always saves all three
 	if saves > 0 and not string.find("," .. (Players.LocalPlayer:GetAttribute("PassesOwned") or "") .. ",", ",MultiPet,", 1, true) then
-		once("SaveAll", Color3.fromHex("#FF6FA8"), "pat_paw", "Save All 3", "ALL 3", "NEXT\nLANDING", saves, { { "All 3 pets", if saves == 1 then "next landing" else "next " .. saves .. " landings" } })
+		once("SaveAll", Color3.fromHex("#FF6FA8"), "pat_paw", "Save All 3", "ALL 3", saves, { { "All 3 pets", if saves == 1 then "next landing" else "next " .. saves .. " landings" } })
 		want.SaveAll.Key, want.SaveAll.Paused = "SaveAllCredits", rest ~= nil
 	end
 	if (tonumber(profile.GodLuck) or 0) > 0 then
 		local x = LuckMath.WholeOneIn(EventsConfig.Frost.LuckMult)
-		once("Potion", C.Gold, "pat_luck", "Olympus Potion", x .. "x", "NEXT\nRESCUE", 1, { { "x" .. x, "luck, next rescue" } })
+		local n = profile.GodLuck -- one a rescue
+		once("Potion", C.Gold, "pat_luck", "Olympus Potion", x .. "x", n, { { "x" .. x, if n == 1 then "luck, next rescue" else "luck, next " .. n .. " rescues" } })
 	end
 	local ship = profile.Airship
 	local waiting = if type(ship) == "table" and type(ship.Boosts) == "table" then ship.Boosts else {}
 	if waiting[1] then -- the next flight that counts uses the first of them
-		local x, luck, rows = tonumber(waiting[1].M) or 1, tonumber(waiting[1].L), {}
-		table.insert(rows, { "x" .. x, "money, next flight" })
-		if luck then
-			table.insert(rows, { "x" .. luck, "luck, next rescue" })
-		end
+		local x, rows = tonumber(waiting[1].M) or 1, {}
+		table.insert(rows, { "x" .. x, "luck, next flight" })
 		for _, perk in AirshipConfig.PerksIn(waiting[1]) do
 			table.insert(rows, perk.Row)
 		end
 		if #waiting > 1 then
 			table.insert(rows, { tostring(#waiting - 1), if #waiting == 2 then "more boost" else "more boosts" })
 		end
-		once("Airship", C.Gold, "pat_money", "Airship Boost", x .. "x", "NEXT\nFLIGHT", #waiting, rows)
+		once("Airship", C.Gold, "pat_luck", "Airship Boost", x .. "x", #waiting, rows)
 	end
 	for id, data in want do
 		local b = events.Own[id]
-		data.Bar, data.Icon = true, b.Icon
+		data.Icon = b.Icon
 		events.Info[b.Button] = data
 	end
 	if events.Drunk and want.Potion then -- the film is over: the potion comes into the bar and says what it does
@@ -786,7 +813,7 @@ local function updateEvents(inLayout)
 	if here or early or (frost.Live and frost.NextAt < frost.SeasonEnds) then
 		want[4] = { World = "Frost", Color = majorById("Frost").Color, Ends = if frost.Active then frost.EndsAt elseif here then shown elseif early then frost.SeasonStarts else frost.NextAt, Soon = not here, Title = if early then "FROSTFALL" else "BOREAS", Wide = 0.5,
 			Full = if here then F.ActiveSeconds elseif early then nil else F.CycleSeconds - F.ActiveSeconds,
-			Rows = { { string.format("%d-%d", F.Snow.PerRun, F.Snow.PerRun + F.Snow.PerClaim * F.Snow.MaxClaims), "Snowflakes a flight" }, { "Flurry, Blizzard, Borealis", "pets" } } }
+			Rows = { { "Flurry, Blizzard, Borealis", "pets" }, { "Trade them", "for Snowflakes" } } }
 	end
 	if here ~= events.Here then
 		if events.Here ~= nil then -- he comes or goes
@@ -825,11 +852,13 @@ local function updateEvents(inLayout)
 				and not (M.SectionCard and M.SectionCard.Shown()))
 			key ..= M.EffectsBar.State()
 		end
+		if M.EffectsBar.Late() then
+			key ..= "shut"
+		end
 	end
 	if events.TipFor then
 		placeTip()
 	end
-	events.Inner.Visible = #shown > 0 -- while training too: the training counter stands under the pill (attribute IslandBottom)
 	if lastMt and events.W then
 		key ..= if pillTop(lastMt, events.W) == ISLAND_TOP then "_" else "" -- the top bar row lost or gained the room for it
 	end
@@ -860,7 +889,7 @@ local function buildEvents(parent)
 		hookTip(slot.Frame, slot.Icon)
 	end
 	if M.EffectsBar then
-		events.Own = M.EffectsBar.Mount(parent, { Color = NIGHT, Disc = boostDisc, Tip = hookTip, Toggle = function(key, on)
+		events.Own = M.EffectsBar.Mount(inner, parent, { Color = NIGHT, Disc = boostDisc, Tip = hookTip, Toggle = function(key, on)
 			hubAction("PauseBoost", { Key = key, On = on })
 		end, Changed = function()
 			if lastMt then
@@ -1006,6 +1035,8 @@ local function successText(action, i)
 		return nil
 	elseif action == "FrostGift" then
 		return string.format("+%d Snowflakes!", tonumber(i.Snowflakes) or 0)
+	elseif action == "FrostTrade" then
+		return string.format("+$%s and +%s Snowflakes!", UITheme.fmtShort(tonumber(i.Stardust) or 0), LuckMath.WholeOneIn(tonumber(i.Snowflakes) or 0))
 	elseif action == "FrostBuy" then
 		if type(i.Pet) == "table" then
 			local pet = PetsConfig.Get(tostring(i.Pet.SpeciesId or ""))
@@ -1172,33 +1203,6 @@ local function showWelcome(secs)
 end
 
 ---------------------------------------------------------------------------------------------------------- layout
--- the bar of the player's own effects, in the upper right corner. On a PC left of Roblox's own list of players (Tab opens it, 170 px wide at
--- the right edge), level with its top bar buttons, down to CALL BACK and the side cards; on a phone under our top bar buttons, down to the
--- jump button (Roblox's sizes: 90 px, on a tablet 210 px over the foot). In the Wind Tunnel it is under the counter and has 2x Training alone
-local LIST_PX = 178
-local function layoutBar(mt)
-	if not M.EffectsBar then
-		return
-	end
-	local lp, inset = Players.LocalPlayer, GuiService:GetGuiInset().Y
-	local rightX, top, foot = 1 - UITheme.ux(mt, EDGE), 0.04, nil
-	local training = lp:GetAttribute("Training") == true
-	if training then
-		top = (tonumber(lp:GetAttribute("CounterFoot")) or 0.25) + 0.015
-		foot = 1
-	elseif mt.Touch then
-		foot = 1 - ((if mt.H + inset < 500 then 90 else 210) + 8) / mt.H
-	else
-		rightX, top = 1 - LIST_PX / mt.W, (BAR_BUTTONS_Y - inset) / mt.H
-		foot = if lp:GetAttribute("CallBack") ~= true then 0.41 elseif lp:GetAttribute("CallBackDocked") == true then 0.29 else 0.38
-	end
-	barLeft = M.EffectsBar.Layout(mt, rightX, top, foot, if training then "Training" else nil) or 1
-	local wide = if mt.Touch and not training then 1 - barLeft else 0 -- CALL THEM BACK stands beside it on a phone (UI/RescueUI)
-	if lp:GetAttribute("EffectsWide") ~= wide then
-		lp:SetAttribute("EffectsWide", wide)
-	end
-end
-
 function layout(mt) -- assigns the forward-declared local
 	lastMt = mt
 	local flight = hudMode == "Flight"
@@ -1225,26 +1229,25 @@ function layout(mt) -- assigns the forward-declared local
 		cf.Visible = not (mt.Touch and hudMode == "Launch") and Players.LocalPlayer:GetAttribute("Training") ~= true
 	end
 	updateEvents(true) -- the boost capsule's discs and the player's own effects
-	layoutBar(mt)
 	layoutRight(mt)
 	-- coach pill: centred, kept between the left block (touch: the money stack beside the column) and the right column
 	local sideEdge = if mt.Touch and cf and cf.Visible then cf.Position.X.Scale + M.Currency.Wide() * mt.H / mt.W else 0
 	stageFrom = sideEdge + 0.012
-	stageTo = if mt.Touch then math.min(0.985, barLeft - 0.008) else 0.985
-	local rightEdge = math.min(if right.Rect then right.Rect[1] else 1, barLeft)
+	local rightEdge = if right.Rect then right.Rect[1] else 1
 	coach.MaxW = 2 * math.max(0.15, math.min(0.5 - sideEdge, rightEdge - 0.5) - 0.012) * mt.W / mt.H
 	layoutEvents(mt) -- the capsule's place; the coach line and the offer card stand under it
 	local lp = Players.LocalPlayer
 	local training, window, callBack = lp:GetAttribute("Training") == true, lp:GetAttribute("UIModalOpen") == true, lp:GetAttribute("CallBack") == true
 	local tip = mt.Touch and events.Tip.Visible
-	local room = stageTo - stageFrom
-	local wide = math.min(0.92, 2 * (barLeft - 0.5) - 0.02) -- a PC's banner and notices, in the middle, end before the bar
-	coach.Lane = if tip then ASIDE elseif mt.Touch then { stageFrom, stageTo } else nil
+	local open = tip or events.Rest ~= nil -- something hangs under the pill: the cards step aside
+	local room = STAGE_TO - stageFrom
+	local wide = 0.92 -- a PC's banner and notices
+	coach.Lane = if open then ASIDE elseif mt.Touch then { stageFrom, STAGE_TO } else nil
 	coach.OfferW = if mt.Touch then room * mt.W / mt.H else nil
 	layoutCoach(mt)
 	-- one popup at a time (owner, 2026-12-27: "make sure that there isn't any overlap when there are popups in the hud so that the ui
 	-- doesnt look cluttered"): while an offer, a banner, a tip or the large CALL THEM BACK! is up, the side cards step aside and the notices wait
-	local popup = coach.Offer or (M.LuckBanner ~= nil and M.LuckBanner.Bottom() > 0) or tip
+	local popup = coach.Offer or (M.LuckBanner ~= nil and M.LuckBanner.Bottom() > 0) or open
 		or (callBack and (mt.Touch or lp:GetAttribute("CallBackDocked") ~= true))
 	welcome.Wait = popup
 	layoutWelcome(mt)
@@ -1252,7 +1255,7 @@ function layout(mt) -- assigns the forward-declared local
 	local capBottom = math.max(events.Bottom, welcome.Bottom or 0) + 0.012 -- Day 17: banners and toasts start under the boost capsule (on a phone under the welcome card)
 	if M.LuckBanner then
 		M.LuckBanner.SetTop(math.max(if mt.Touch then 0.06 else 0.09, 0.03 + pushTop, if mt.Touch then events.Bottom + 0.075 else capBottom), if mt.Touch then math.min(0.62, room - 0.08) else wide,
-			if tip then ASIDE elseif mt.Touch then { stageFrom + 0.07, stageTo - 0.015 } else nil) -- the clover, the sun and the tag stand out of it
+			if open then ASIDE elseif mt.Touch then { stageFrom + 0.07, STAGE_TO - 0.015 } else nil) -- the clover, the sun and the tag stand out of it
 	end
 	local banner = if M.LuckBanner then M.LuckBanner.Bottom() else 0 -- the toasts stack under a banner, never over it
 	local away = popup
@@ -1266,15 +1269,9 @@ function layout(mt) -- assigns the forward-declared local
 			local foot = math.max(banner, welcome.Bottom or 0, if coach.H > 0 then coach.Top + coach.H else 0, if tip then events.Tip.Position.Y.Scale + events.Tip.Size.Y.Scale else 0, if column then r[4] else 0)
 			topY = math.max(topY, foot + 0.034) -- a notice's tap box is taller than the notice
 			alone = alone or hudMode ~= "Hub" or training or callBack
-			lane = if hudMode ~= "Hub" or training or window then { 0.19, 0.81 } else { stageFrom, math.min(stageTo, 1 - 100 / mt.W) } -- they reach down beside the jump button, 95 px from the edge
-			if callBack and hudMode == "Hub" and not training and not window then -- beside CALL THEM BACK, or under it where the bar of effects leaves no room
-				local docked = lp:GetAttribute("CallBackDocked") == true
-				local to = (if docked then 0.73 else 0.66) - (1 - barLeft)
-				if to - stageFrom < 0.3 then
-					topY = math.max(topY, if docked then 0.4 else 0.66)
-				else
-					lane[2] = to
-				end
+			lane = if hudMode ~= "Hub" or training or window then { 0.19, 0.81 } else { stageFrom, math.min(STAGE_TO, 1 - 100 / mt.W) } -- they reach down beside the jump button, 95 px from the edge
+			if callBack and hudMode == "Hub" and not training and not window then -- beside CALL THEM BACK
+				lane[2] = if lp:GetAttribute("CallBackDocked") == true then 0.73 else 0.66
 			end
 			local free = if hudMode == "Launch" and M.LaunchUI then M.LaunchUI.Free() else nil
 			if window then
@@ -1292,7 +1289,7 @@ end
 -- the clusters that DynamicHUDController fades (sidebar, right column, event chips; Day 16: the top bar minis)
 function HUDController.GetChrome()
 	local out = {}
-	for _, g in { M.Sidebar and M.Sidebar.Group(), right.Group, events.Group, M.EffectsBar and M.EffectsBar.Group(), M.Sidebar and M.Sidebar.Minis() } do
+	for _, g in { M.Sidebar and M.Sidebar.Group(), right.Group, events.Group, M.Sidebar and M.Sidebar.Minis() } do
 		if g then
 			table.insert(out, g)
 		end
@@ -1607,12 +1604,15 @@ function HUDController.Init(ctx)
 			end
 		end })
 	end
-	local function free() -- no film, no training, no other window, no other card on its way
+	function calm() -- no film, no training, no other window or card, no pet on its way into the bag
 		local cine = ctx.Get("Cinematics")
-		return hudMode == "Hub" and hud.Enabled and ctx.State.FlightState == "Hub" and not filming() and not (cine and cine.IsPlaying()) and not luckDue
+		return hudMode == "Hub" and hud.Enabled and ctx.State.FlightState == "Hub" and not filming() and not (cine and cine.IsPlaying())
 			and me:GetAttribute("Training") ~= true and me:GetAttribute("UIModalOpen") ~= true
 			and not (M.LuckBanner and M.LuckBanner.IsUp()) and playerGui:FindFirstChild("LoadingScreen") == nil
-			and not (M.AirshipCard and M.AirshipCard.Shown())
+			and not (M.AirshipCard and M.AirshipCard.Shown()) and not (M.SectionCard and M.SectionCard.Shown()) and not (M.PetToBag and M.PetToBag.Busy())
+	end
+	local function free() -- and no luck card due
+		return calm() and not luckDue
 	end
 	if M.AirshipCard then
 		M.AirshipCard.Mount(playerGui, { State = ctx.State, Open = openScreen, HubAction = hubAction, Ready = function()
@@ -1687,6 +1687,7 @@ function HUDController.Init(ctx)
 	end)
 
 	lp:GetAttributeChangedSignal("LuckShown"):Connect(updateLuck)
+	lp:GetAttributeChangedSignal("RunLuckX"):Connect(updateLuck)
 	lp:GetAttributeChangedSignal("FriendsHere"):Connect(updateFriends)
 	lp:GetAttributeChangedSignal("RestedSeconds"):Connect(updateRested)
 	lp:GetAttributeChangedSignal("AwaySeconds"):Connect(updateRested)
@@ -1695,7 +1696,10 @@ function HUDController.Init(ctx)
 	end
 
 	if M.WorldBillboards then
-		M.WorldBillboards.Init(ctx, { OpenScreen = openScreen, HubAction = hubAction })
+		M.WorldBillboards.Init(ctx, { OpenScreen = openScreen, HubAction = hubAction, Hud = hud, Ready = function()
+			return hudMode == "Hub" and hud.Enabled and ctx.State.FlightState == "Hub" and ctx.State.CineBusy == nil and me:GetAttribute("Training") ~= true and not filming()
+				and game:GetService("ProximityPromptService").Enabled and playerGui:FindFirstChild("LoadingScreen") == nil
+		end })
 	end
 
 	updateLuck()
@@ -1708,14 +1712,28 @@ end
 -- A new day's present is the first film of a join (owner, 2026-12-27: "Make it so that the dailies is the first cutscene the player
 -- sees when they login on each day"). It is claimed for him when he stands in the hub; after its film the calendar opens with the day
 -- stamped, and once he has closed that, all else of a join may come: until then State.DailyDue holds back every other film, window and
--- card (Cinematics' queue, EventFilm and FrostIntro, the hub tour, the luck card, the offers, the welcome). A first visit has its tutorial.
+-- card (Cinematics' queue, EventFilm and FrostIntro, the hub tour, the luck card, the offers, the welcome). On a first visit (owner, 2027-01-01:
+-- "day 1 reward should be given instantly") the calendar opens as soon as he stands in the hub after his first flight, and his tap claims day 1.
 local function today(ctx)
 	local lp, cine = Players.LocalPlayer, ctx.Get("Cinematics")
 	local auto = lp:GetAttribute("AutoTest")
-	if not cine or not M.DailyScreen or lp:GetAttribute("DataLoaded") ~= true or lp:GetAttribute("IntroPending") == true
-		or (tonumber(lp:GetAttribute("BestZone")) or 0) < 1 or (type(auto) == "string" and auto ~= "")
+	if not cine or not M.DailyScreen or lp:GetAttribute("DataLoaded") ~= true or (type(auto) == "string" and auto ~= "")
 		or game:GetService("RunService"):IsStudio() and workspace:GetAttribute("FrostShift") ~= nil and workspace:GetAttribute("QADaily") ~= true -- the tools' own Plays (tools/studio.py)
 		or not select(2, M.DailyScreen.State(ctx.State.Profile, workspace:GetServerTimeNow())) then
+		return
+	end
+	if lp:GetAttribute("IntroPending") == true or (tonumber(lp:GetAttribute("BestZone")) or 0) < 1 then
+		local since = nil
+		repeat
+			task.wait(0.1)
+			since = if calm() and ctx.State.CineBusy == nil and (tonumber(lp:GetAttribute("BestZone")) or 0) >= 1 then since or os.clock() else nil
+		until since and os.clock() - since > 0.6
+		if select(2, M.DailyScreen.State(ctx.State.Profile, workspace:GetServerTimeNow())) then
+			openScreen("Daily")
+			repeat -- and the film of what he got
+				task.wait(0.3)
+			until not M.ScreenManager.IsOpen() and not cine.IsPlaying()
+		end
 		return
 	end
 	local how, t0 = nil, os.clock()

@@ -114,7 +114,7 @@ end
 return WingStage.New({
 	Slot = "Lagoon", Tier = 15, Build = build,
 	Light = AIR.Light, Haze = AIR.Haze, Cloud = AIR.Haze, Grade = AIR.Grade,
-	SkyTurn = 90, Bed = "BedLagoon", Cue = "CueLagoon", Dust = rgb(150, 232, 248),
+	SkyTurn = 90, Bed = "BedLagoon", Dust = rgb(150, 232, 248),
 	Arrive = function(u)
 		return CF(-7, -31 + 36 * (1 - u) ^ 1.6, 32 + 5 * (1 - u)) * ANG(rad(-66 * (1 - u)), 0, 0)
 	end,

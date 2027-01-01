@@ -99,11 +99,11 @@ for _, name in { "Score", "Loop", "Bed", "Ambience" } do
 end
 local level = set and master.Score:FindFirstChild("Level")
 local leveller = level and level:FindFirstChildOfClass("CompressorSoundEffect")
-local even = leveller ~= nil and level:FindFirstChild("Music") ~= nil and level:FindFirstChild("Cue") ~= nil
+local even = leveller ~= nil and level:FindFirstChild("Music") ~= nil
 for prop, v in Config.Level do
 	even = even and near((leveller :: any)[prop], v, 0.001)
 end
-check("the music and the cues go through one leveller, inside the slider's group, as set", even)
+check("the music goes through its leveller, inside the slider's group, as set", even)
 for prop, v in Config.Limiter do
 	set = set and near(limiter[prop], v, 1e-4)
 end
@@ -130,146 +130,144 @@ check("an older key's layer follows the call's Volume", thump and ground and nea
 	ground and ground.Volume)
 local chime = live("LandingChime")
 check("and so does its pair", chime and near(chime.Volume, 0.5 * Config.Sounds.LandingChime.Gain * Config.Sounds.LandingChime.Volume, 0.01), chime and chime.Volume)
+quiet()
+task.wait(Config.Fresh) -- what played before this must not count
 sfx("BodyThud", { Volume = 0.35 })
 check("Gain lifts a quiet recording", live("BodyThud") and near(live("BodyThud").Volume, 0.35 * Config.Sounds.BodyThud.Gain, 0.01), live("BodyThud") and live("BodyThud").Volume)
 quiet()
 
 -- From, FadeIn, For, FadeOut on a long sound
-local cue = Config.Films.CueHero
+Config.Sounds.TestLong = { Id = Config.Sounds.MusicSky.Id, Group = "SFX", Kind = "None", Volume = 0.3, MaxSeconds = 999 }
 local since = os.clock()
-while not (voices("CueHero")[1] and voices("CueHero")[1].IsLoaded) and os.clock() - since < 30 do
-	task.wait() -- the films' music loads last
+sfx("TestLong", { Volume = 0.01, For = 0.5 })
+while not voices("TestLong")[2].IsLoaded and os.clock() - since < 30 do
+	task.wait()
 end
+task.wait(1)
 since = os.clock()
-sfx("CueHero", { From = 5, FadeIn = 1.5, For = 3.5, FadeOut = 0.6 }) -- (a cue comes in over the 1.5 s of a crossing)
-local c = begun("CueHero")
+sfx("TestLong", { From = 5, FadeIn = 1.5, For = 3.5, FadeOut = 0.6 })
+local c = begun("TestLong")
 task.wait(0.1)
 check("From starts part way in, and in time", c and near(c.TimePosition, 5 + os.clock() - since, 0.05), c and c.TimePosition - 5 - os.clock() + since)
-local rising = c and c.Volume
-check("FadeIn climbs from nothing", c and rising > 0.02 * cue.Volume and rising < 0.95 * cue.Volume, rising)
+local climbs = c and c.Volume
+check("FadeIn climbs from nothing", c and climbs > 0.006 and climbs < 0.28, climbs)
 task.wait(1.3)
-check("then its full volume", c and near(c.Volume, cue.Volume, 0.01), c and c.Volume)
+check("then its full volume", c and near(c.Volume, 0.3, 0.01), c and c.Volume)
 task.wait(2)
 check("For ends it", c and not sounds(c), c and c.Volume)
+Config.Sounds.TestLong = nil
 
--- the music keeps one level (owner, 2026-12-22): 1 = as set in AudioConfig, two pieces that cross added up
-local function track(state)
-	for _, name in Config.Playlists[state or "Hub"] do
-		local v = live(name)
-		if v and not v.IsPaused then
-			return v
-		end
-	end
-	return nil
-end
-local function lowest(seconds) -- of the music's level over that time
+-- short: a hit is over in its kind's time, and only the crash, a rare pet, a new section and a purchase are big (owner, 2027-01-01)
+quiet()
+sfx("HitBoom")
+task.wait(0.1)
+local small = live("HitBoom") and live("HitBoom").Volume
+task.wait(Config.Kinds.Hit.Long)
+check("a hit is over soon", small and not live("HitBoom"))
+task.wait(0.4)
+sfx("HitBoom", { Big = true })
+task.wait(0.1)
+local big = live("HitBoom") and live("HitBoom").Volume
+task.wait(Config.Kinds.Hit.Long)
+check("a big one is louder and lasts longer", big and small and near(big / small, 10 ^ ((Config.Kinds.Big.Level - Config.Kinds.Hit.Level) / 20), 0.03) and live("HitBoom") ~= nil, big and small and big / small)
+task.wait(1)
+check("but not over two seconds", live("HitBoom") == nil)
+
+-- the tunes: one at a time, every change a crossing at one level (1 = as set in AudioConfig, two that cross added up)
+local function lowest(seconds)
 	local low, till = math.huge, os.clock() + seconds
 	repeat
 		task.wait()
 		local sum = 0
 		for _, v in SoundService:GetChildren() do
-			local def = not before[v] and v:IsA("Sound") and v.IsPlaying and v.IsLoaded and Config.Sounds[string.sub(v.Name, 5)]
-			if def and (def.Group == "Music" or def.Group == "Cue") then
-				sum += (v.Volume / def.Volume * v.SoundGroup.Volume / Config.Groups[def.Group]) ^ 2
+			local def = not before[v] and v:IsA("Sound") and sounds(v) and v.IsLoaded and Config.Sounds[string.sub(v.Name, 5)]
+			if def and def.Group == "Music" then
+				sum += (v.Volume / def.Volume * v.SoundGroup.Volume / Config.Groups.Music) ^ 2
 			end
 		end
 		low = math.min(low, math.sqrt(sum))
 	until os.clock() > till
 	return low
 end
+local function tunes() -- what sounds, by name
+	local found = {}
+	for _, v in SoundService:GetChildren() do
+		if not before[v] and v:IsA("Sound") and sounds(v) and v.SoundGroup and v.SoundGroup.Name == "Music" then
+			table.insert(found, string.sub(v.Name, 5))
+		end
+	end
+	table.sort(found)
+	return table.concat(found, " ")
+end
+local best = tonumber(me:GetAttribute("BestZone")) or 0
+local flying = Config.Tunes.Flight[1]
+for i, first in Config.Chapters do
+	flying = if best >= first then Config.Tunes.Flight[i] else flying
+end
+local CROSSED = Config.Cross + 1.2 -- s: by then a change is over, its wait for the beat too
 quiet()
-task.wait(2.2)
-check("the playlist plays without a cue", track() ~= nil)
+task.wait(1)
+check("the hub's tune plays", tunes() == "MusicHub", tunes())
 sfx("HitBoom")
 sfx("Hush", { For = 0.6 })
 sfx("LaunchThump")
 local low = lowest(1)
 check("the music keeps its level under a hit and a held breath", low > 0.97, low)
-signals.FlightStateChanged:Fire("Launching")
-low = lowest(1.8)
-check("a launch crosses into the flight's music", low > 0.9 and track("Flight") and not track(), low)
-signals.FlightStateChanged:Fire("Revealing")
-task.wait(0.3)
-check("which plays on until the fall's film brings its own", track("Flight") and not track())
-signals.FlightStateChanged:Fire("Hub")
-low = lowest(1.8)
-local piece = track()
-check("and the hub's comes back", low > 0.9 and piece and not track("Flight"), low)
-if piece then
-	piece.TimePosition = piece.TimeLength - 2
-	low = lowest(2.5)
-	local after = track()
-	local from = after and Config.Sounds[string.sub(after.Name, 5)].From or 0
-	check("a track near its end crosses into the next one, past its quiet start", low > 0.9 and after and after ~= piece and after.TimePosition >= from, low)
-end
--- the flight's music grows with the player: a chapter further on it is another one from the next launch, and the one before is not kept
-local function chapters()
-	local found = {}
-	for _, name in Config.Playlists.Flight do
-		local v = voices(name)[1]
-		if v then
-			found[Config.Sounds[name].Chapter] = (found[Config.Sounds[name].Chapter] or 0) + (if v.IsLoaded then 1 else 0)
-		end
-	end
-	return found
-end
-local best = me:GetAttribute("BestZone")
-local far = if (best or 0) >= Config.Chapters[4] then 1 else 4
-me:SetAttribute("BestZone", Config.Chapters[far]) -- (on this client alone)
+local hub = live("MusicHub")
+local leftAt = hub.TimePosition
 since = os.clock()
-while (chapters()[far] or 0) < 2 and os.clock() - since < 30 do
-	task.wait()
-end
 signals.FlightStateChanged:Fire("Launching")
-low = lowest(1.8)
-local flying = track("Flight")
-local kept = 0
-for _ in chapters() do
-	kept += 1
-end
-check("a new chapter's music begins with the launch, and only its own tracks are kept", low > 0.9 and flying and Config.Sounds[string.sub(flying.Name, 5)].Chapter == far and kept == 1, low .. ", " .. kept .. " chapters")
-me:SetAttribute("BestZone", best)
+low = lowest(CROSSED)
+check("a launch crosses into the flight's tune", low > 0.9 and tunes() == flying, low .. " " .. tunes())
+signals.FlightStateChanged:Fire("Revealing")
+low = lowest(1.5)
+check("which plays on through the fall", low > 0.97 and tunes() == flying, tunes())
+sfx("MusicReveal")
+low = lowest(CROSSED)
+local calm = live("MusicReveal")
+check("the pick crosses into the reveals' tune, at its beginning", low > 0.9 and tunes() == "MusicReveal" and calm.TimePosition < Config.Sounds.MusicReveal.From + CROSSED, low .. " " .. tunes())
+me:SetAttribute("FilmShot", 1)
+sfx("HitBoom")
+sfx("FilmEnd")
+low = lowest(1)
+check("a skip leaves it alone", low > 0.97 and live("MusicReveal") == calm, low)
+since = os.clock()
+sfx("MusicReveal", { Land = 2.5 })
+low = lowest(2.5)
+local rise = live("MusicRise")
+check("a rare pet brings its whole orchestra, on the second", rise and near(rise.TimePosition, Config.Sounds.MusicRise.Hit + os.clock() - since - 2.5, 0.06), rise and rise.TimePosition)
+low = math.min(low, lowest(1.4))
+check("and that is a crossing, too", low > 0.85 and tunes() == "MusicRise", low .. " " .. tunes())
+me:SetAttribute("FilmShot", nil)
+low = lowest(2)
+check("it plays on after the film", low > 0.97 and tunes() == "MusicRise", tunes())
 signals.FlightStateChanged:Fire("Hub")
-task.wait(1.8)
--- Boreas (Flight/EventSky) brings his music, into the hub and into the flight, and takes it with him
-sfx("Boreas")
-low = lowest(4.5)
-local festive = track("Frost")
-check("Boreas' music crosses in over the hub's", low > 0.9 and festive and not track(), low)
+low = lowest(CROSSED)
+hub = live("MusicHub")
+check("at home the hub's tune goes on where it was left", low > 0.9 and tunes() == "MusicHub" and hub.TimePosition > leftAt and hub.TimePosition < leftAt + 2 * CROSSED, string.format("%.2f, left at %.1f s, now %.1f s", low, leftAt, hub.TimePosition))
 signals.FlightStateChanged:Fire("Launching")
-low = lowest(1.8)
-check("a launch leaves it alone", low > 0.97 and track("Frost") == festive and not track("Flight"), low)
-sfx("Boreas", { Stop = true })
-low = lowest(4.5)
-check("he goes: the music of where the player is comes back", low > 0.9 and track("Flight") and not track("Frost"), low)
+task.wait(1.3) -- in the middle of the crossing
+leftAt, since = hub.TimePosition, os.clock()
 signals.FlightStateChanged:Fire("Hub")
-lowest(1.8)
-sfx("CueHero")
-low = lowest(0.9)
-check("a cue crosses in over the playlist", low > 0.9 and not track() and live("CueHero"), low)
-sfx("CueDread", { Over = true })
-low = lowest(1)
-check("a second cue replaces the first, also one called over everything", low > 0.9 and live("CueHero") == nil and live("CueDread"), low)
-sfx("CueDread", { Stop = true })
-low = lowest(1.7)
-check("and the playlist crosses back in", low > 0.85 and track() and live("CueDread") == nil, low)
-
--- a cue that never loads, as on a phone with a bad line
-Config.Sounds.TestNever = { Id = "rbxassetid://0", Group = "Cue", Kind = "Cue", Volume = 0.7 }
-sfx("CueDread")
-task.wait(1)
-sfx("TestNever")
-low = lowest(1)
-check("a cue that never loads: the one before it plays on", low > 0.9 and live("CueDread") and not track(), low)
-sfx("CueHero")
-low = lowest(1)
-check("until the next one comes", low > 0.9 and live("CueDread") == nil and live("CueHero"), low)
-sfx("TestNever")
-task.wait(0.3)
-sfx("TestNever", { Stop = true })
-low = lowest(1.7)
-check("or the playlist does", low > 0.85 and track() and live("CueHero") == nil, low)
-Config.Sounds.TestNever = nil
+low = lowest(CROSSED)
+check("there and back at once: nobody notices", low > 0.8 and live("MusicHub") == hub and near(hub.TimePosition, leftAt + os.clock() - since, 0.1), low)
+hub.TimePosition = Config.Sounds.MusicHub.Till - 1
+low = lowest(2.4)
+local round = live("MusicHub")
+check("a tune near its end crosses into its beginning", low > 0.9 and round and round ~= hub and round.TimePosition < Config.Sounds.MusicHub.From + 2.4, low)
+me:SetAttribute("FilmShot", 1)
+sfx("MusicReveal", { Land = 0.3 })
+low = lowest(2)
+check("a rare pet in a film in the hub brings the orchestra", low > 0.8 and tunes() == "MusicRise", low .. " " .. tunes())
+me:SetAttribute("FilmShot", nil)
+low = lowest(1.2 + CROSSED)
+check("and the hub's tune comes back after the film", low > 0.9 and tunes() == "MusicHub", low .. " " .. tunes())
+signals.SettingsChanged:Fire({ MusicVolume = 0, SfxVolume = 1, AmbienceVolume = 1 })
+task.wait(1.5)
+local off0 = tunes()
+signals.SettingsChanged:Fire({ MusicVolume = 1, SfxVolume = 1, AmbienceVolume = 1 })
+task.wait(1.6)
+check("the slider at 0 stops the music, and brings it back", off0 == "" and tunes() == "MusicHub", off0 .. " " .. tunes())
 
 -- what sounds is left to ring: by the next one of its kind, by its part going away, by a stop
 local at, was, again, faded = {}, {}, 0, {} -- per voice: where it was a frame ago, and how loud against its full volume
@@ -293,6 +291,7 @@ local part = Instance.new("Part")
 part.Anchored, part.CanCollide, part.Transparency = true, false, 1
 part.CFrame = workspace.CurrentCamera.CFrame * CFrame.new(0, 0, -8)
 part.Parent = workspace
+task.wait(Config.Fresh)
 sfx("CrystalRing", { At = part })
 task.wait(0.3)
 part:Destroy()
@@ -302,11 +301,11 @@ for _, x in workspace.Terrain:GetDescendants() do
 	spot = if x:IsA("Sound") and x.Name == "Sfx_CrystalRing" and x.IsPlaying then x else spot
 end
 check("a 3D sound rings out when its part is gone", spot ~= nil and spot.TimePosition > 0.4, spot and spot.TimePosition)
-sfx("ChoirSwell", { Within = 1.4 }) -- (alone it sounds for over seven seconds)
-task.wait(0.3)
+sfx("ChoirSwell", { Within = 0.5 })
+task.wait(0.2)
 local swelling = live("ChoirSwell") ~= nil and live("ChoirSwell#2") ~= nil
-task.wait(1.3)
-check("Within ends all parts of a long sound", swelling and not (live("ChoirSwell") or live("ChoirSwell#2")))
+task.wait(0.4)
+check("Within ends all parts of a sound", swelling and not (live("ChoirSwell") or live("ChoirSwell#2")))
 sfx("RainLoop")
 task.wait(0.4)
 local rain = live("RainLoop")
@@ -333,25 +332,6 @@ end
 r = live("RiserLong")
 place = r and os.clock() - asked - (r.TimePosition - (riser.From or 0)) / r.PlaybackSpeed
 check("Land later: it waits", not early and place and near(place, 0.5, 0.05), place)
-quiet()
-
-local epic = Config.Films.CueEpic
-since = os.clock()
-sfx("CueEpic", { Land = 2 })
-local e = begun("CueEpic")
-place = epic.From + (epic.Hit - 2 + os.clock() - since) * (epic.Pitch or 1)
-check("Land on a cue: its build-up comes first, in time", e and near(e.TimePosition, place, 0.05), e and e.TimePosition - place)
-if e then
-	e.TimePosition = epic.Lift[2] - 0.1
-end
-task.wait(0.05)
-local lifted = level.Cue.Volume
-quiet()
-check("a cue's own quiet place is played louder, and only that", near(lifted, Config.Groups.Cue * epic.Lift[3], 0.15) and near(level.Cue.Volume, Config.Groups.Cue, 0.001), lifted)
-sfx("CueEpic", { Land = epic.Lead + epic.Hit + 1 }) -- longer than the part of its build-up that is as loud as the music
-check("before that the playlist plays on", live("CueEpic") == nil and track() ~= nil)
-low = lowest(2.8)
-check("and the cue crosses in where it is loud enough", low > 0.9 and live("CueEpic") and not track(), low)
 quiet()
 
 -- beds: one at a time, and the world's own ambience stands back
@@ -381,6 +361,8 @@ check("Hush runs out by itself", near(shots.Volume, Config.Groups.SFX, 0.02) and
 quiet()
 
 -- one recording under two keys, and a key played again: once and at once
+local fresh = Config.Fresh
+Config.Fresh = 0 -- (or the second would not start)
 signals.Sfx:Fire("HitCrater")
 sfx("HitBraam") -- in the same frame: both have the same deep swell under them
 local swell, twins, loud, both = Config.Films.HitBraam.Layers[3].Id, 0, 0, 0
@@ -395,6 +377,7 @@ for _, v in SoundService:GetChildren() do
 		twins, loud = twins + 1, v.Volume
 	end
 end
+Config.Fresh = fresh
 check("two keys that share a recording play it once, as loud as the two", twins == 1 and near(loud, both, 0.01), loud)
 quiet()
 sfx("CrystalRing")
@@ -428,7 +411,7 @@ task.wait(0.15)
 for _, key in six do
 	table.insert(on6, if live(key) then key else nil)
 end
-check("one sound leads, one supports it, a hit always comes (AudioConfig.Kinds)", live("PetJoy") and live("SparkleRise") and live("HitBoom") and not (live("BellToll") or live("WhooshBig") or live("CloudCrackle")), table.concat(on6, " "))
+check("one sound leads, a pet and a hit always come (AudioConfig.Kinds)", live("PetJoy") and live("SparkleRise") and live("HitBoom") and not (live("BellToll") or live("WhooshBig") or live("CloudCrackle")), table.concat(on6, " "))
 task.wait(0.4)
 sfx("BellToll")
 check("and the next moment has room again", live("BellToll") ~= nil)
@@ -456,40 +439,24 @@ sfx("BedStorm")
 sfx("RainLoop")
 sfx("WindHiss")
 sfx("RiserLong")
-sfx("CueDread")
 sfx("HitBoom")
 task.wait(0.5)
 me:SetAttribute("FilmShot", nil)
 task.wait(0.15)
 check("a hit rings on after the film", live("HitBoom") ~= nil)
-task.wait(0.75)
-check("its cue waits for the next film's", live("CueDread") and near(live("CueDread").Volume, Config.Films.CueDread.Volume, 0.01))
-task.wait(0.6)
+task.wait(1.35)
 check("bed, loop and riser end with the film", not (live("BedStorm") or live("RainLoop") or live("WindHiss") or live("RiserLong")))
-low = lowest(1.6)
-check("then the playlist takes over from the cue", low > 0.9 and track() and not live("CueDread"), low)
-me:SetAttribute("FilmShot", 1)
-sfx("CueDread")
-local dread = begun("CueDread")
-dread.TimePosition = Config.Films.CueDread.Till - 2
-low = lowest(2.4)
-check("a film longer than its cue hears it once more", low > 0.9 and live("CueDread") and not sounds(dread) and not track(), low)
-sfx("CueHero")
-task.wait(0.9)
-me:SetAttribute("FilmShot", nil)
-task.wait(0.8)
-me:SetAttribute("FilmShot", 1)
-low = lowest(1.6)
-check("the next film keeps the cue until its own", low > 0.97 and live("CueHero") and not track(), low)
 quiet() -- the last film's hit still rings, as it should
 me:SetAttribute("FilmShot", 3)
 sfx("BedStorm")
-sfx("HitBoom")
-sfx("WhooshBig", { Land = 1.6 }) -- would start 0.75 s from now
-task.wait(0.4)
+sfx("HitBoom", { Big = true })
+sfx("WhooshBig", { Land = 1.9 }) -- would start a second from now
+task.wait(0.8) -- (by now the hit dies away by itself, for a second more)
 sfx("FilmEnd")
-task.wait(0.5)
-check("FilmEnd fades out all of it, and what still waits does not start", not (live("BedStorm") or live("HitBoom") or live("WhooshBig")))
+task.wait(0.3)
+local gone = not (live("BedStorm") or live("HitBoom"))
+task.wait(0.8)
+check("FilmEnd fades out all of it in 0.3 s, and what still waits does not start", gone and not live("WhooshBig"))
 sfx("BedStorm")
 task.wait(0.7)
 sfx("BedSky") -- the next film's first cue, just before its first picture
@@ -511,7 +478,7 @@ check("without a film they sound, and end by themselves", on and not (live("Rain
 	and near(loops.Volume, Config.Groups.Loop, 0.02))
 
 -- a phone loads the longer sounds when they are first played: this track is in no key, so it has not been loaded
-Config.Sounds.TestLate = { Id = "rbxassetid://9048112554", Group = "SFX", Kind = "Action", Volume = 0.2, From = 3, MaxSeconds = 999 }
+Config.Sounds.TestLate = { Id = "rbxassetid://9048112554", Group = "SFX", Kind = "None", Volume = 0.2, From = 3, MaxSeconds = 999 }
 since = os.clock()
 sfx("TestLate")
 local lateVoice = voices("TestLate")[1]
@@ -527,7 +494,7 @@ sfx("TestLate", { Stop = true, FadeOut = 0.05 })
 Config.Sounds.TestLate = nil
 
 -- stopped before it could sound (a film skipped at once): nothing may go on with it afterwards, or its next play begins somewhere inside
-Config.Sounds.TestGone = { Id = "rbxassetid://1836058127", Group = "SFX", Kind = "Action", Volume = 0.2, From = 3, MaxSeconds = 999 }
+Config.Sounds.TestGone = { Id = "rbxassetid://1836058127", Group = "SFX", Kind = "None", Volume = 0.2, From = 3, MaxSeconds = 999 }
 local function off() -- plays it: how far it is from where it should be
 	task.wait(0.5)
 	sfx("TestGone")
@@ -563,40 +530,49 @@ end
 table.sort(keys)
 local window = Config.Fresh
 Config.Fresh = 0 -- one right after the other: here the rule of lead and support (checked above) would turn most of them away
-for _, key in keys do
-	local def = Config.Sounds[key]
-	sfx(key)
-	local t0 = os.clock()
-	local last = 0
-	for _, layer in def.Layers or {} do
-		last = math.max(last, layer.Wait or 0)
-	end
-	local names = { key }
-	for n in def.Layers or {} do
-		table.insert(names, key .. "#" .. n + 1)
-	end
-	local heard = {}
-	while os.clock() - t0 < last + 1 do
-		local all = true
-		for _, name in names do
-			local v = live(name)
-			if v and v.IsLoaded and v.TimeLength > 0 then
-				heard[name] = true
-			end
-			all = all and heard[name]
+local function heardNow(id) -- two keys with one recording at the same place share a voice
+	for _, v in SoundService:GetChildren() do
+		if not before[v] and v:IsA("Sound") and v.SoundId == id and sounds(v) and v.IsLoaded and v.TimeLength > 0 then
+			return true
 		end
-		if all then
-			break
-		end
-		task.wait()
 	end
-	for _, name in names do
+	return false
+end
+table.sort(keys, function(a, b) -- the beds first: only one of them sounds at a time
+	local x, y = Config.Sounds[a].Group == "Bed", Config.Sounds[b].Group == "Bed"
+	return if x == y then a < b else x
+end)
+local i = 1
+while i <= #keys do
+	local wait, last = {}, if Config.Sounds[keys[i]].Group == "Bed" then i else math.min(i + 11, #keys)
+	for k = i, last do
+		local def = Config.Sounds[keys[k]]
+		wait[keys[k]] = def.Id
+		for n, layer in def.Layers or {} do
+			wait[keys[k] .. "#" .. n + 1] = if layer.Wait and layer.Wait > 0.5 then nil else layer.Id -- (a late one may be left out: its kind's time is over)
+		end
+		signals.Sfx:Fire(keys[k])
+	end
+	for _ in wait do
 		parts += 1
-		if not heard[name] then
-			table.insert(bad, name .. " did not play")
+	end
+	local t0 = os.clock()
+	while next(wait) and os.clock() - t0 < 1.5 do
+		task.wait()
+		for name, id in wait do
+			if heardNow(id) then
+				wait[name] = nil
+			end
 		end
 	end
-	sfx(key, { Stop = true, FadeOut = 0.03 })
+	for name in wait do
+		table.insert(bad, name .. " did not play")
+	end
+	for k = i, last do
+		signals.Sfx:Fire(keys[k], { Stop = true, FadeOut = 0.03 })
+	end
+	task.wait(0.05)
+	i = last + 1
 end
 Config.Fresh = window
 check(#keys .. " keys (" .. parts .. " sounds) play", #bad == 0, table.concat(bad, ", "))

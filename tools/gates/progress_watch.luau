@@ -75,12 +75,8 @@ end)
 local FREE = { ClaimDaily = "daily reward", ClaimChest = "chest", ClaimPlaytime = "playtime gift", ClaimIndexReward = "index reward", ClaimRestedBonus = "welcome back", FrostBuy = "Frostfall shop" }
 R.HubActionResult.OnClientEvent:Connect(function(action, ok, info)
 	if ok and action == "AirshipOpen" then -- (the airship's notes as econ_sim writes them)
-		local money = 0
-		for _, g in info.Got do
-			money += g.Money
-		end
 		from, fromAt = "airship crates", os.clock()
-		note("free", "airship crates", { money = money, n = #info.Got })
+		note("free", "airship crates", { n = #info.Got })
 	elseif ok and action == "AirshipUpgrade" then
 		note("ship", "airship " .. info.Key, { cost = Ship.Upgrades[info.Key].Cost[info.Level], n = info.Level })
 	end

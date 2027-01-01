@@ -1,8 +1,8 @@
 --!strict
--- FrostServer (owner, 2026-12-24: "a 2 week limited event with rewards"; docs/FROSTFALL.md): the Snowflakes of Frostfall, the free
--- gift of every visit of Boreas and what the Snowflakes buy (EventsConfig.Frost). His visits themselves are EventServer's, the
--- pets with his modifiers and the pet of the Olympus Potion PetGachaServer's. No action here yields, so a purchase is made whole
--- or not at all.
+-- FrostServer (owner, 2026-12-24: "a 2 week limited event with rewards"; docs/FROSTFALL.md): the Snowflakes of Frostfall: the
+-- frosty pets that are traded in for them, the free gift of every visit of Boreas, and what they buy (EventsConfig.Frost). His visits
+-- themselves are EventServer's, the pets with his modifiers and the pet of the Olympus Potion PetGachaServer's. No action here yields, so a
+-- trade or a purchase is made whole or not at all.
 -- HubServer loads it, as OfflineServer: ServerBootstrap's frozen ORDER does not list it.
 local Players = game:GetService("Players")
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
@@ -13,7 +13,9 @@ local Config = ReplicatedStorage:WaitForChild("Config", 10) :: Instance
 local EventsConfig = require(Config:WaitForChild("EventsConfig", 10) :: ModuleScript) :: any
 local PetsConfig = require(Config:WaitForChild("PetsConfig", 10) :: ModuleScript) :: any
 local ShopConfig = require(Config:WaitForChild("ShopConfig", 10) :: ModuleScript) :: any
-local LuckMath = require((ReplicatedStorage:WaitForChild("Shared", 10) :: Instance):WaitForChild("LuckMath", 10) :: ModuleScript) :: any
+local Shared = ReplicatedStorage:WaitForChild("Shared", 10) :: Instance
+local LuckMath = require(Shared:WaitForChild("LuckMath", 10) :: ModuleScript) :: any
+local FrostTrade = require(Shared:WaitForChild("FrostTrade", 10) :: ModuleScript) :: any
 
 local F = EventsConfig.Frost
 local BOUGHT = { "PotionLuckExpiresUnix", "MoneyBoostExpiresUnix", "TrainBoostExpiresUnix", "SaveAllCredits", "PausedBoosts", "Trails" } -- what a purchase can change
@@ -46,34 +48,34 @@ local function move(player: Player, data: any, n: number, sku: string)
 	end
 end
 
--- the most that a pet in his pen adds to the Snowflakes of a flight (PetDef.Snow)
-local function snowPerk(data: any): number
-	local most = 0
-	for _, rec in data.PlotSlots do
-		local pet = data.OwnedPets[rec.PetUid]
-		local def = pet and PetsConfig.ById[pet.SpeciesId]
-		most = math.max(most, def and def.Snow or 0)
+-- Trade in frosty pets, all of the list or none: money and Snowflakes for each (Shared/FrostTrade), as long as the sleigh stands in the hub
+local function trade(player: Player, payload: any): (boolean, Info?)
+	local data = pm.GetData(player)
+	local uids = if type(payload) == "table" then payload.Uids else nil
+	if type(uids) ~= "table" or #uids == 0 or #uids > FrostTrade.MOST then
+		return no("Bad request")
+	elseif not EventsConfig.FrostState(os.time()).Live then
+		return no("Frostfall is over")
 	end
-	return most
-end
-
--- FlightServer at a paid landing. frost = the flight began while Boreas was here. Returns the Snowflakes it paid.
-function FrostServer.Land(player: Player, frost: boolean, claims: number): number
-	local data, now = pm.GetData(player), EventsConfig.FrostState(os.time())
-	if not data or not (frost or now.Active) then
-		return 0
+	local bonus = FrostTrade.Bonus(data)
+	local moneyX = shop and shop.PassPerk(player, "DoubleStardust", "StardustMult") or 1
+	local seen, flakes, money = {}, 0, 0
+	for _, uid in uids do
+		if type(uid) ~= "string" or seen[uid] or not FrostTrade.Can(data, uid) then
+			return no("One of these pets can't be traded")
+		end
+		seen[uid] = true
+		local f, m = FrostTrade.Worth(data.OwnedPets[uid], bonus, moneyX)
+		flakes, money = flakes + f, money + m
 	end
-	if data.FrostCycle ~= now.Cycle then
-		data.FrostCycle, data.FrostEarned = now.Cycle, 0
+	for uid in seen do
+		data.OwnedPets[uid] = nil
 	end
-	local S, more = F.Snow, 1 + snowPerk(data)
-	local n = math.min(math.floor(more * (S.PerRun + S.PerClaim * math.clamp(claims, 0, S.MaxClaims))), math.floor(more * S.MaxPerVisit) - data.FrostEarned)
-	if n <= 0 then
-		return 0
-	end
-	data.FrostEarned += n
-	move(player, data, n, "BoreasFlight")
-	return n
+	pm.PushSnapshot(player, { "OwnedPets" })
+	pm.AddStardust(player, money, "Gameplay", "FrostTrade")
+	move(player, data, flakes, "FrostTrade")
+	pm.SyncAttributes(player) -- PetCount
+	return true, { Pets = #uids, Snowflakes = flakes, Stardust = money }
 end
 
 local function gift(player: Player, _: any): (boolean, Info?)
@@ -84,8 +86,8 @@ local function gift(player: Player, _: any): (boolean, Info?)
 		return no("Already opened")
 	end
 	data.FrostGift = now.Cycle
-	move(player, data, F.Snow.Gift, "BoreasGift")
-	return true, { Snowflakes = F.Snow.Gift }
+	move(player, data, F.Gift, "BoreasGift")
+	return true, { Snowflakes = F.Gift }
 end
 
 -- the season's film (Cine/FrostIntro) has begun for him
@@ -123,14 +125,12 @@ local function buy(player: Player, payload: any): (boolean, Info?)
 		return no(if r.Once == "Visit" then "Back in stock when Boreas comes" else "You have it already")
 	elseif r.Pass and shop and shop.OwnsPass(player, r.Pass) then
 		return no("Your pass already does this")
-	elseif r.Id == "Olympus" and data.GodLuck > 0 then
-		return no("Save a pet first, the potion still works")
 	elseif data.Snowflakes < r.Price then
 		return no("Not enough Snowflakes")
 	end
 	local got: Info = { Id = r.Id, Name = r.Name, Minutes = r.Minutes }
 	if r.Id == "Olympus" then
-		data.GodLuck = 1
+		data.GodLuck += 1
 	elseif r.Boost then
 		ShopConfig.AddBoost(data, r.Boost, r.Minutes * 60, os.time())
 	elseif r.Id == "SaveAll" then
@@ -213,6 +213,7 @@ function FrostServer.Init(c: any)
 	pm, gacha, analytics, shop = c.Get("ProfileManager"), c.Get("PetGachaServer"), c.Get("AnalyticsManager"), c.Get("MonetizationServer")
 	local hub = c.Get("HubServer")
 	hub.RegisterAction("FrostGift", gift)
+	hub.RegisterAction("FrostTrade", trade)
 	hub.RegisterAction("FrostBuy", buy)
 	hub.RegisterAction("FrostTrail", trail)
 	hub.RegisterAction("FrostSeen", seen)

@@ -10,14 +10,14 @@ local EventsConfig = {}
 EventsConfig.Surge = { CycleSeconds = 180, ActiveSeconds = 60, LuckAdd = 0.5, LuckX = 2, StardustMult = 2, Ref = "REF-171" }
 
 -- Major Sky Events: one every 15..30 min, lasting DurationSeconds. While active: +LuckAdd luck for everyone and each rolled
--- pet has ModifierRollChance to get the event mutation (PetsConfig.Mutations[Id]; Frost: one of its Mods, by Share).
+-- pet has ModifierRollChance (or the event's own Roll) to get the event mutation (PetsConfig.Mutations[Id]; Frost: one of its Mods, by Share).
 -- Frost is Boreas, Frostfall's half-hour visit (EventsConfig.Frost below): never drawn (Weight 0), EventServer starts it by the clock.
 EventsConfig.MajorIntervalMin = 15 * 60
 EventsConfig.MajorIntervalMax = 30 * 60
 EventsConfig.MajorDurationSeconds = 180
 EventsConfig.ModifierRollChance = 0.30 -- owner, 2026-12-23: "increase odds for other mutations" (was 0.20)
 EventsConfig.Major = {
-	{ Id = "Frost", Name = "BOREAS", Mult = 25, LuckAdd = 0, Color = Color3.fromRGB(110, 205, 255), Weight = 0,
+	{ Id = "Frost", Name = "BOREAS", Mult = 25, LuckAdd = 0, Color = Color3.fromRGB(110, 205, 255), Weight = 0, Roll = 0.6, -- his frosty pets are what the Snowflakes come from
 		Mods = { { Id = "Borealis", Share = 0.05 }, { Id = "Blizzard", Share = 0.25 }, { Id = "Flurry", Share = 0.7 } } },
 	{ Id = "Solar", Name = "SOLAR FLARE", Mult = 6, LuckAdd = 0.25, Sky = "REF-022", Shader = "REF-164", Color = Color3.fromRGB(255, 170, 40), Weight = 50 },
 	{ Id = "Storm", Name = "ZEUS STORM", Mult = 12, LuckAdd = 0.40, Sky = "REF-023", Shader = "REF-165", Color = Color3.fromRGB(60, 220, 255), Weight = 35 },
@@ -28,30 +28,38 @@ EventsConfig.Major = {
 -- Winter Egg goes with it: "Event and egg together"). One of the rewards is "something similar to
 -- the heavenly potion in sols rng which dramatically boosts the games luck", and "a event that occurs every 30 min because of
 -- the LTM"; docs/FROSTFALL.md). For Days days from StartUnix, Boreas, the winged god of the north wind, comes to every server at
--- every full and half hour (UTC) and stays ActiveSeconds. A flight that starts or lands while he is there pays Snowflakes
--- (PerRun, PerClaim more for each ring or pickup up to MaxClaims, at most MaxPerVisit a visit) and can give one of his three
--- modifiers. Every visit brings one free gift, and the Snowflakes buy the Rewards. They are never sold for Robux: the potion
--- and the two that freeze are random items.
+-- every full and half hour (UTC) and stays ActiveSeconds. A pet saved on a flight that starts or lands while he is there can have one of
+-- his three modifiers, and such a frosty pet is traded in at his sleigh for money and Snowflakes (owner, 2027-01-01: "the earning snowflakes
+-- thing doesnt quite make sense. it should be like trading in pets with the snow / frozen modifier and you could sell those for money and
+-- snowflakes. make the rewards / shop for that more expensive"). Every visit brings one free gift, and the Snowflakes buy the Rewards. They
+-- are never sold for Robux: the egg, the potion and the two that freeze are random items.
 EventsConfig.Frost = {
 	Name = "FROSTFALL",
 	StartUnix = 0, -- 0 = on release day, by itself (FrostServer): the first player who is no friend of the owner starts it (owner, 2026-12-31, asked whether it starts on the day he publishes: yes). Else a day in Unix time, UTC seconds
 	Days = 21,
 	CycleSeconds = 1800, ActiveSeconds = 300,
-	Snow = { PerRun = 10, PerClaim = 1, MaxClaims = 10, MaxPerVisit = 150, Gift = 25 },
+	Gift = 25, -- Snowflakes, once a visit
+	-- what a frosty pet brings (Shared/FrostTrade): Snowflakes = Look x Size x its rung among its section's rarities (the lowest 1, the rarest
+	-- Chase); money = Seconds of what it earns in the pen, as much as a pet pays that finds the bag full (three times that bought the next wings of section 2 in one visit)
+	Trade = {
+		Look = { Flurry = 10, Blizzard = 30, Borealis = 150 },
+		Size = { Normal = 1, Big = 1.3, Large = 1.6, Huge = 2, Massive = 2.5, Gigantic = 3, Gargantuan = 3.6, Titan = 4.3, Colossal = 5 },
+		Chase = 4, Seconds = 60,
+	},
 	LuckMult = 1000, -- the Olympus Potion: the next rescue holds one pet rolled with this many times the section's true odds
 	Rewards = { -- HubAction "FrostBuy" { Id, Uid = the pet to freeze }. Once = "Season", "Visit" or "Ever": how often it can be had.
 		-- Boost = the save's clock that Minutes are added to. Pass = the pass whose owners have it always
-		{ Id = "Olympus", Name = "Olympus Potion", Price = 300 },
-		{ Id = "Mammoth", Name = "Frost Mammoth", Price = 1500, Pet = "FrostMammoth", Once = "Season" },
-		{ Id = "Leopard", Name = "Snow Leopard", Price = 750, Pet = "SnowLeopard", Once = "Season" },
-		{ Id = "Frozen", Name = "Frozen Pet", Price = 100 }, -- a pet of the best section, always with one of the three modifiers
-		{ Id = "Freeze", Name = "Freeze a Pet", Price = 250 }, -- a pet of his own without a modifier gets one of the three for good
-		{ Id = "Trail", Name = "Snow Trail", Price = 200, Once = "Ever" }, -- snow off his wings (client/Flight/WorkshopFx); HubAction "FrostTrail" { On } switches it
-		{ Id = "Money", Name = "2x Money", Price = 80, Boost = "MoneyBoostExpiresUnix", Minutes = 20, Once = "Visit", Pass = "DoubleStardust" },
-		{ Id = "Training", Name = "2x Training", Price = 80, Boost = "TrainBoostExpiresUnix", Minutes = 20, Once = "Visit" },
-		{ Id = "Luck", Name = "2x Luck", Price = 40, Boost = "PotionLuckExpiresUnix", Minutes = 10, Once = "Visit" },
-		{ Id = "SaveAll", Name = "Save All 3", Price = 50, Once = "Visit", Pass = "MultiPet" },
-		{ Id = "Egg", Name = "Winter Egg", Price = 400 }, -- the same egg as for Robux, on its own card (UI/EggCard): about four visits (owner, 2026-12-29: "Make sure players are able ti get the winter eggs via saving up in events too")
+		{ Id = "Olympus", Name = "Olympus Potion", Price = 1500 },
+		{ Id = "Mammoth", Name = "Frost Mammoth", Price = 7500, Pet = "FrostMammoth", Once = "Season" },
+		{ Id = "Leopard", Name = "Snow Leopard", Price = 3750, Pet = "SnowLeopard", Once = "Season" },
+		{ Id = "Frozen", Name = "Frozen Pet", Price = 500 }, -- a pet of the best section, always with one of the three modifiers
+		{ Id = "Freeze", Name = "Freeze a Pet", Price = 1250 }, -- a pet of his own without a modifier gets one of the three for good
+		{ Id = "Trail", Name = "Snow Trail", Price = 1000, Once = "Ever" }, -- snow off his wings (client/Flight/WorkshopFx); HubAction "FrostTrail" { On } switches it
+		{ Id = "Money", Name = "2x Money", Price = 400, Boost = "MoneyBoostExpiresUnix", Minutes = 20, Once = "Visit", Pass = "DoubleStardust" },
+		{ Id = "Training", Name = "2x Training", Price = 400, Boost = "TrainBoostExpiresUnix", Minutes = 20, Once = "Visit" },
+		{ Id = "Luck", Name = "2x Luck", Price = 150, Boost = "PotionLuckExpiresUnix", Minutes = 10, Once = "Visit" },
+		{ Id = "SaveAll", Name = "Save All 3", Price = 250, Once = "Visit", Pass = "MultiPet" },
+		{ Id = "Egg", Name = "Winter Egg", Price = 2000 }, -- the same egg as for Robux, on its own card (UI/EggCard) (owner, 2026-12-29: "Make sure players are able ti get the winter eggs via saving up in events too")
 	},
 }
 
@@ -118,8 +126,8 @@ function EventsConfig.FrostHad(reward: any, bought: any, state: any): boolean
 		or (reward.Once == "Ever" and at > 0)
 end
 
--- LuckX (2026-12-27, owner: luck "like 2x, 4x, 5x" that "ramps up without changing the core rng numbers"): the times number players
--- read for a free boost (LuckMath.ShownLuck). The odds use LuckAdd. A boost that Robux can buy has no LuckX: it shows 1 + LuckAdd.
+-- LuckX (2026-12-27, owner: luck "like 2x, 4x, 5x"): the times number of a free boost, read and counted (LuckMath.EffectiveLuck). Where there
+-- is none it is 1 + LuckAdd. (DailyLuckAdd in the save stands for the day whose LuckX counts: EventsConfig.DailyLuckX.)
 
 -- Creator Rewards curve: personal "Lucky Gust" boosts at these session seconds (GDD 6A: minute 7-8 and minute 11).
 EventsConfig.PersonalBoosts = {
@@ -149,10 +157,10 @@ end
 -- section after the player's best.
 -- 2026-12-28 (owner: "The day 1-7 ones should only have pets on 2,3, 5, and 7. Give other rewards for the other days").
 -- 2026-12-30 (owner: "the rewards are too generous. have it give 1 per day"): one Save All 3 a day where it was two and three.
--- FirstMinutes (owner, 2027-01-01: "Make sure that the 6 hour and daily rewards arent reloaded at the start of the playthrough and only given
--- later on"): how long after his very first join a player gets day 1; the island chests start their own time then (HubServer onLoaded).
+-- FirstMinutes (owner, 2027-01-01, after his second playtest: "day 1 reward should be given instantly"): how long after his very first join a player
+-- gets day 1; the island chests start their own time then (HubServer onLoaded: "the 6 hour and daily rewards arent reloaded at the start").
 EventsConfig.Daily = {
-	FirstMinutes = 20,
+	FirstMinutes = 0,
 	GraceHours = 48,
 	CooldownHours = 20,
 	Rewards = {
@@ -268,13 +276,14 @@ end
 -- every one also Stardust[zoneId] (2026-12-25: 9-12 lowered, or section 11's alone paid for the last wings).
 EventsConfig.IndexReward = { SpeedPct = 10, Stardust = { 1000, 8000, 80000, 800000, 6e6, 4e7, 5e8, 6e9, 3e10, 1e11, 4e11, 1.5e12, 5e12, 1.6e13, 5e13, 1.6e14 } }
 
--- Rested Bonus: offline time banks RestedSeconds (cap 24 h); ClaimRestedBonus pays pedestal income for
+-- Rested Bonus: offline time banks RestedSeconds (cap 4 h; 24 until 2027-01-01: a night's money bought three pairs of wings at once and he flew over
+-- sections he had never seen, which no lock forbids any more: tools/pace.py --sessions 30); ClaimRestedBonus pays pedestal income for
 -- RestedSeconds x RestedRate (positively framed, never a penalty).
 -- 2026-12-23 (owner: "ours should also slightly upgrade the tree aswell as training while theyre offlone too"): the same time,
 -- banked as AwaySeconds, also pays TrainShare of the training, and TreeShare of that money grows the Sky Tree (OfflineServer).
 EventsConfig.Rested = {
-	CapSeconds = 24 * 3600, Rate = 0.25,
-	TrainShare = 0.02, -- a night is about 11 minutes of training; 10 % paid the Wing Workshop two or three wings ahead (simulated)
+	CapSeconds = 4 * 3600, Rate = 0.25,
+	TrainShare = 0.02, -- four hours are about 5 minutes of training; 10 % paid the Wing Workshop two or three wings ahead (simulated)
 	TreeShare = 0.5, TreeLevels = 2, -- the most levels one absence gives; at most the price of the next one stays saved
 	WindowSeconds = 10 * 60, -- away at least this long: the window opens by itself after joining
 	AfkSeconds = 5 * 60, -- a player who only stands in the lobby this long counts as away
@@ -301,6 +310,6 @@ EventsConfig.PityMinRarityTier = 5 -- Legendary; Day 17: the rolls use PetsConfi
 
 EventsConfig.RollHistoryCap = 50
 EventsConfig.ReceiptOrderCap = 100
-EventsConfig.LuckCap = 10 -- EffectiveLuck never exceeds this (UI shows luck boosts Disabled at cap)
+EventsConfig.LuckCap = 1e9 -- EffectiveLuck never exceeds this: a guard for the numbers, nobody gets near it (it was 10 until 2027-01-01)
 
 return EventsConfig

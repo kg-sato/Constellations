@@ -84,8 +84,8 @@ local function onLeave(player: Player)
 	end
 end
 
-function FriendServer.LuckFor(player: Player): number
-	return EventsConfig.FriendLuckAdd * (tonumber(player:GetAttribute("FriendsHere")) or 0)
+function FriendServer.LuckFor(player: Player): number -- a times number
+	return 1 + EventsConfig.FriendLuckAdd * (tonumber(player:GetAttribute("FriendsHere")) or 0)
 end
 
 function FriendServer.Init(c: any)

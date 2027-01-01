@@ -20,7 +20,7 @@
 -- gem flicker (will it climb?), LadderLock(i) settles on the pet's rarity, LadderHide(). Flash(color) is a short
 -- rarity-coloured screen tint at the catch (never above 0.3 opacity; off with Reduce Shakes).
 -- Day 10 wake-up (Pets/WakeReveal sets these every frame): Veil(alpha, color?, storm?) a full-screen cover, Lids(open) the eyelids
--- (0 shut .. 1 gone), ShowOdds(pet, seconds, count?) / HideOdds(seconds) the rarity and "1 in N" fading in at the top (it counts up),
+-- (0 shut .. 1 gone), ShowOdds(pet, seconds, count?) / HideOdds(seconds) the rarity and "1 in N" fading in at the top (it counts up in `count` seconds, also with Reduce Shakes),
 -- TapSkips(on) a tap anywhere also skips. HoldSkip(on) neither, for as long as another button takes the taps.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -107,6 +107,7 @@ end
 local petCard = nil -- PetCard.Make; el.Card is its frame. Several pets at once have the cards of Pets/AllOfThem
 local lastMt = nil
 local filmSpot = false -- FilmSpot: the reveal films' place for the odds and the size word
+local longOdds = false -- a number from a thousand millions on: the rarest pets' would have the smallest letters there, so it goes up over the pet and gets most of the width
 
 local function build()
 	-- continue catcher (summary only, under everything)
@@ -165,9 +166,7 @@ local function build()
 	el.SumAmounts = {
 		Stardust = amount("Stardust", "icon_cash", { Color3.fromHex("#8CFF4F"), Color3.fromHex("#1FB83A") }, 0.27), -- the HUD's Stardust green
 		Wing = amount("WingPower", "icon_wingpower", { Color3.fromHex("#4FE0FF"), Color3.fromHex("#1F6BFF") }, 0.73),
-		Snow = amount("Snowflakes", "icon_snowflake", { Color3.fromHex("#FFFFFF"), Color3.fromHex("#7CCBFF") }, 0.55), -- Frostfall's, under the best roll
 	}
-	el.SumAmounts.Snow.Row.Position = UDim2.fromScale(0.55, 0.72)
 	el.SumBest = UITheme.label(panel, { Name = "Best", Text = "", Size = UDim2.fromScale(0.86, 0.12), Position = UDim2.fromScale(0.5, 0.7), ZIndex = 10, Stroke = 0.12 })
 	el.SumBest.Visible = false
 
@@ -292,6 +291,10 @@ local function layout(mt)
 		local x = 0.5 + math.clamp(0.5 - UITheme.ux(mt, fw / 2 + 0.03), 0, 0.31)
 		local up = if mt.Touch then 0.08 else 0 -- a phone's card is taller: its NEW! sign stood behind the number
 		el.OddsLine.Position = UDim2.fromScale(x, 0.24 - up)
+		if longOdds then
+			el.OddsLine.Size = UDim2.fromScale(1.7 * fw, 0.34 * 1.2 * fw)
+			el.OddsLine.Position = UDim2.fromScale(0.985 - UITheme.ux(mt, 0.85 * fw), 0.165 - 0.245 * fw) -- (the number's own middle at 0.165)
+		end
 		el.SizeWord.Size = UDim2.fromScale(fw, fw / 3.6)
 		el.SizeWord.Position = UDim2.fromScale(x, 0.36 - up)
 	end
@@ -517,17 +520,6 @@ function RevealUI.ShowSummary(rewards, breakthroughReward, newIndexIds, rolled)
 	-- count-ups and no boost chips; one line, the rarest roll's rarity and its "1 in N", where the amounts were
 	for _, a in el.SumAmounts do
 		a.Row.Visible = false
-	end
-	local snow = tonumber(rewards.Snowflakes) or 0 -- Frostfall: the one amount that still counts up here
-	if snow > 0 then
-		task.delay(0.55, function()
-			if summaryToken == tok and inSummary then
-				local a = el.SumAmounts.Snow
-				a.Row.Visible = true
-				UITheme.pop(a.Row, 0.5, 0.3)
-				UITheme.countTo(a.Amount, 0, snow, 0.7, { Prefix = "+" })
-			end
-		end)
 	end
 	el.SumBest.Visible = false
 	el.SumBest.Position = UDim2.fromScale(0.5, 0.47)
@@ -852,7 +844,7 @@ local function oddsFade(seconds, a0, a1)
 	end)
 end
 
--- the rarity's name and the roll's real odds fade in; the number counts up to its value (not with Reduced Motion)
+-- the rarity's name and the roll's real odds fade in; the number counts up to its value
 -- (bare: the number alone; the reveal films' card already names the rarity). onStep: UI/OddsCount's, at every number seen
 -- -> true when it counts
 function RevealUI.ShowOdds(pet, seconds, count, bare, onStep)
@@ -870,9 +862,16 @@ function RevealUI.ShowOdds(pet, seconds, count, bare, onStep)
 		img.Visible = rar.Tier >= 3
 	end
 	local n = tonumber(pet.OneIn)
-	local climb = n ~= nil and not pet.Guaranteed and count ~= nil and count > 0 and not reduced()
+	local climb = n ~= nil and count ~= nil and count > 0
+	local long = n ~= nil and LuckMath.ShownOneIn(n, pet) >= 1e9
+	if long ~= longOdds then
+		longOdds = long
+		if lastMt then
+			layout(lastMt)
+		end
+	end
 	el.OddsNumber.Frame.Visible = n ~= nil
-	if climb then -- Day 21: no GUARANTEED: a placed pet shows its real odds without the climb
+	if climb then
 		el.OddsNumber.Count(LuckMath.ShownOneIn(n, pet), count, function(i, all, v, wait)
 			if i == all and el.OddsLine.Visible then -- it lands: the camera takes a hit by the rarity, and the light behind it flares
 				Impact.Hit(0.1 + 0.5 * (rar.Tier - 1) / 6, rar.Color)

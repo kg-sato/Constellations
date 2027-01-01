@@ -81,7 +81,7 @@ function Unbox.Brief(st)
 	if gui and #pets > 0 and not st.reveals then
 		local c, a = PetCard.Make(gui, "GiftPetCard"), gui.AbsoluteSize
 		local high = math.min(0.27, 0.9 * a.X / math.max(a.Y, 1) / PetCard.R)
-		c.Card.Size, c.Card.Position = UDim2.fromScale(high * PetCard.R, high), UDim2.fromScale(0.5, 0.95)
+		c.Card.Size, c.Card.Position = UDim2.fromScale(high * PetCard.R, high), UDim2.fromScale(0.5, if st.Ask then 0.84 else 0.95) -- (the two buttons stand under it)
 		st.own(function()
 			PetCard.Clear(c)
 			c.Card:Destroy()
@@ -92,10 +92,16 @@ function Unbox.Brief(st)
 			PetCard.Fill(c, p, i, #pets)
 			st.sfx(if i == #pets then "PetJoy" else "RevealPop", { Volume = 0.6 })
 			if not st.wait(SHOWN) then
-				return
+				break
 			end
 		end
+		if st.Ask and st.stop ~= "abort" then
+			st.Ask()
+		end
 		c.Card.Visible = false
+		if not st.alive() then
+			return
+		end
 	end
 	if #tiles > 0 then
 		st.cine.Pop({ Title = st.data.Title or "GIFT!", Icon = if st.data.Skin == "Grand" then "icon_chest" else "icon_gift", Tiles = tiles }, { Alive = st.alive })
@@ -238,7 +244,12 @@ function Merge.Brief(st)
 	if Merge.Film then
 		Merge.Film.Words(st, UNDER_HUD)
 	end
-	st.wait(2.2)
+	st.wait(1)
+	if st.Ask and st.stop ~= "abort" then
+		st.Ask()
+	else
+		st.wait(1.2)
+	end
 	st.cine.HideTitle()
 end
 

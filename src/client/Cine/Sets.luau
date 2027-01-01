@@ -1679,10 +1679,21 @@ local function world(st, F, short)
 	function w.P(x, y, z)
 		return space * Vector3.new(x, y, z)
 	end
+	local made = 0
 	function w.Prop(name, cf, scale, parent)
 		local m = (assets():FindFirstChild(name) or ReplicatedStorage.Assets.CorridorProps:FindFirstChild(name)):Clone() -- the sections' own walls, arches and rocks too
 		if scale and scale ~= 1 then
 			m:ScaleTo(scale)
+		end
+		-- models are built on one raster, so the faces of two that touch often lay in one plane and flickered (owner, 2027-01-01): each has its origin a hair aside,
+		-- up to 0.08 studs, no two of eleven in a row alike in any direction; it keeps that wherever the film moves it
+		made += 1
+		local hair = 0.016 * math.clamp(2 * (scale or 1), 0.2, 1)
+		local aside = CFrame.new(hair * (made * 2 % 11 - 5), hair * (made * 4 % 11 - 5), hair * (made * 7 % 11 - 5))
+		if m.PrimaryPart then
+			m.PrimaryPart.PivotOffset *= aside
+		else
+			m.WorldPivot *= aside
 		end
 		m:PivotTo(space * cf)
 		m.Parent = parent or b.Folder
@@ -1869,6 +1880,9 @@ function Sets.Run(st, F, short)
 	end
 	local film, step, late, broken = nil, nil, nil, false
 	local times, worst, sum, frames = {}, 0, 0, 0
+	-- a film that brings a pet: its last picture stands until he has pressed one of the two buttons (st.Ask, Cinematics), and while the number of its card counts
+	-- (w.Counting, from scene second w.Count on) no tap and no watchdog ends it: a skip lands at the count's start
+	local asks, asked, asking, askAt = st.Ask ~= nil and not goesOn, false, false, math.huge
 	local hitches, part = {}, "door" -- Studio only: "<part>@<scene second>:<ms>" of every frame over a tenth of a second
 	local function frame(dt)
 		film:Step(dt)
@@ -1916,6 +1930,10 @@ function Sets.Run(st, F, short)
 		local shot, t0, hold, tapped = 0, os.clock(), nil, false
 		while f.T < f.Length and not broken do
 			task.wait()
+			if asking or w.Counting then
+				hold, limit = hold and os.clock() + 2.4, os.clock() + 6
+				st.stop = if st.stop == "skip" then nil else st.stop
+			end
 			local n = f:Shot()
 			if n ~= shot then
 				shot = n
@@ -1925,11 +1943,14 @@ function Sets.Run(st, F, short)
 				break
 			elseif st.stop == "skip" then
 				st.stop, tapped = nil, true
-				if not onSkip or o.Cut or hold then
-					break
+				if not (onSkip and hold and asks) then -- (else the buttons are on their way)
+					if not onSkip or o.Cut or hold then
+						w.Sfx("FilmEnd")
+						break
+					end
+					hold = os.clock() + 2.4 -- the longest closing cloud (Hall) takes 2.2 s
+					onSkip(f)
 				end
-				hold = os.clock() + 2.4 -- the longest closing cloud (Hall) takes 2.2 s
-				onSkip(f)
 			elseif hold and os.clock() > hold then
 				break
 			elseif os.clock() - f.Held > limit then
@@ -2053,6 +2074,7 @@ function Sets.Run(st, F, short)
 		goesOn = true
 	elseif st.stop ~= "abort" and not (skipped and o.Cut) then
 		me.Track, me.key, me.Look, me.Grounded = o.Track, 0, nil, true
+		askAt = length - 0.6
 		o.Space, o.Late = w.Space, F.Late
 		if o.Start then
 			o.Start()
@@ -2060,6 +2082,20 @@ function Sets.Run(st, F, short)
 		function o.Step(f, dt)
 			F.Step(w, f, dt)
 			w.Wander(f.T)
+			if asks and not asked and not w.Counting and f.T >= askAt then
+				asked, asking = true, true
+				task.spawn(function()
+					local ok, err = pcall(st.Ask)
+					asking = false
+					if not ok then
+						warn("[Sets] " .. F.Slot .. " buttons: " .. tostring(err))
+					end
+				end)
+			end
+			if asking or w.Counting then
+				length = math.max(length, f.T + 0.55)
+				f.Length = length
+			end
 			-- the painted sky turns too, slower than the clouds, and stands as it was staged in the last picture
 			filmSky.SkyboxOrientation = Vector3.new(0, skyTurn - 0.5 * (length - f.T), 0)
 			local out = (f.T - length + 0.52) / 0.5 -- the next cloud closes over the last half second
@@ -2068,7 +2104,8 @@ function Sets.Run(st, F, short)
 		end
 		local function settle(f)
 			w.Sfx("FilmEnd")
-			f:Jump(o.Settle)
+			f:Jump(w.Count or o.Settle)
+			askAt = f.T + 0.3
 		end
 		if skipped then -- he tapped on the way up: the film opens on its end
 			table.insert(o.Cues, { At = 0, Do = settle })

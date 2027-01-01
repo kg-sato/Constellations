@@ -469,13 +469,13 @@ local function petsButton()
 	return if b and b:IsA("GuiButton") then b else nil
 end
 
--- the selected pet card's pen button in the Pets window (PetsScreen "Pen", label PLACE IN PEN / SWAP INTO PEN)
+-- the selected pet card's pen button in the Pets window (PetsScreen "Pen", label PLACE IN PEN)
 local function penButton()
 	local pg = lp:FindFirstChildOfClass("PlayerGui")
 	local sg = pg and pg:FindFirstChild("Screens")
 	local b = sg and sg:FindFirstChild("Pen", true)
 	local l = b and b:IsA("GuiButton") and b.Visible and b:FindFirstChild("Label")
-	return if l and l:IsA("TextLabel") and (l.Text == "Place In Pen" or l.Text == "Swap Into Pen") then b else nil
+	return if l and l:IsA("TextLabel") and l.Text == "Place In Pen" then b else nil
 end
 
 -- Day 19, the intro flight's opening (an overlay: FlightClient flies the flight as before): letterbox bars at take-off,

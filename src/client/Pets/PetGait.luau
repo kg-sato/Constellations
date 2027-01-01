@@ -38,6 +38,7 @@ export type Limb = {
 	fz: number,
 	wz: number, -- where it steps about while it walks: the middle of the left and the right foot, on the ground, so that a paw set forward or raised at rest does not limp
 	wy: number,
+	lone: boolean, -- drawn lifted beside one that stands: it is put down too
 	toe: number, -- half its foot's length
 	L1: number,
 	L2: number, -- 0 = a one-part leg
@@ -62,6 +63,8 @@ export type Limb = {
 	b: number,
 	turn: CFrame,
 	turnLo: number,
+	w: number, -- how much it walks
+	deep: number, -- how far the whole of it is let down, so that its feet are on the ground
 }
 export type Actor = {
 	species: string,
@@ -92,6 +95,7 @@ export type Actor = {
 	sit: number, -- 0 stand, 1 sit, 2 lie
 	loose: boolean, -- a trick plays: the legs go with the body
 	calm: boolean, -- Reduced Motion: poses only, no steps, hops or sway
+	film: boolean?, -- it stands in a film, seen from near: it breathes deeper, shifts its weight more often, its spread wings and its head are never still
 	look: boolean, -- the head follows lookY / lookP (radians against the pet's own front)
 	lookY: number,
 	lookP: number,
@@ -169,9 +173,9 @@ function M.New(species: string, h: number, joints: { [number]: any }, parts: { B
 			local l: Limb = {
 				up = i, lo = if sj then shin else nil, front = front, side = if hip.X >= 0 then 1 else -1, key = tag,
 				heel = hip.Y - f.Y < 0.14 * h and not sj,
-				out = 0, hip = hip, knee = hip, fx = f.X, fy = f.Y, fz = f.Z, wz = f.Z, wy = f.Y, toe = 0,
+				out = 0, hip = hip, knee = hip, fx = f.X, fy = f.Y, fz = f.Z, wz = f.Z, wy = f.Y, lone = false, toe = 0,
 				L1 = 1, L2 = 0, up0 = 0, lo0 = 0, bend = 1,
-				q = 0, m = 0, rise = 0, shift = 0, tilt = 0, roll = 0, ua = 0, ub = 0, quick = 1, ty = f.Y, tz = f.Z, free = 0, a = 0, b = 0, turn = IDENT, turnLo = 0,
+				q = 0, m = 0, rise = 0, shift = 0, tilt = 0, roll = 0, ua = 0, ub = 0, quick = 1, ty = f.Y, tz = f.Z, free = 0, a = 0, b = 0, turn = IDENT, turnLo = 0, deep = 0, w = 0,
 			}
 			if sj then
 				two = true
@@ -219,9 +223,16 @@ function M.New(species: string, h: number, joints: { [number]: any }, parts: { B
 			backY = math.min(backY, l.fy)
 		end
 	end
-	local low = math.min(frontY, backY)
+	local low, flipper = math.min(frontY, backY), false
 	for _, l in limbs do
 		l.wy = low
+		local pair = if l.front then frontY else backY
+		l.lone = pair < low + 0.05 * h and l.fy > low + 0.006 * h -- (a pair that hangs, as of one that sits up, goes on hanging)
+		local long = math.abs(l.fz - l.hip.Z)
+		if l.lone and l.L2 == 0 and long > l.hip.Y - l.fy then -- a flipper that lies behind it turns about its root: its tip comes down further than its middle
+			flipper = true
+			l.wy = l.fy - (l.fy - low) * long / (long + parts[l.up].Size.Z / 2)
+		end
 	end
 	local hangs = (frontY < h and frontY > 0.05 * h) or (backY < h and backY > 0.05 * h)
 	-- the parts decide where it is at home, whatever the table says: without legs it hovers or lies on the ground, with legs and no wings it
@@ -272,6 +283,8 @@ function M.New(species: string, h: number, joints: { [number]: any }, parts: { B
 		sink[g], fit[g] = most, part
 	end
 	return {
+		-- 2027-01-01 (owner: "floating on their feet instead of being planted"): where a tail, a wing or a belly is drawn lower than the feet, the ground is under the feet all the same
+		ground = if n == 0 or home == "hover" then 0 else clamp(low, -0.04 * h, 0.06 * h), down = 0, pawAt = 4 + 5 * math.random(), paw = -1,
 		species = species, h = h, plan = P, limbs = limbs, up = up, lo = lo, L = L, sink = sink, fit = fit,
 		legs = if n == 0 then 0 elseif side then 5 elseif two then 4 elseif n >= 4 then 3 else 2,
 		frontZ = frontZ, backZ = backZ, wide = wide, belly = if bodyI then math.max(0, offsets[bodyI].Position.Y - parts[bodyI].Size.Y / 2) else 0,
@@ -280,7 +293,7 @@ function M.New(species: string, h: number, joints: { [number]: any }, parts: { B
 		g = walk, old = walk, mix = 1, ph = 0, seed = math.random() * 10, w = 0, k = 0, turn = 0, v = 0, sitW = 0, lieW = 0, looseW = 0,
 		acc = 0, was = 0, bx = 0, by = 0, bz = 0, jolt = 0, flap = 0, flapV = 0, power = 0, stroke = math.random() * PI2, squash = 1, lastY = 0,
 		sy = 0, vy = 0, sr = 0, vr = 0, sp = 0, vp = 0, lx = 0, vx = 0, live = 0.35, gallop = math.random(), rest = 1, restAt = 0, phWas = 0, beat = math.random(), glide = 0, beats = 0,
-		lean = 0, perk = 0, nuz = 0, wantLean = 0, wantPerk = 0, wantNuz = 0, poseSec = 0.4, leanDeg = 28, hopT = -1,
+		lean = 0, perk = 0, nuz = 0, wantLean = 0, wantPerk = 0, wantNuz = 0, poseSec = 0.4, leanDeg = if flipper then 1 else 28, hopT = -1,
 	} :: any
 end
 
@@ -472,13 +485,13 @@ function M.Step(a: Actor, dt: number, now: number): CFrame
 		a.sp, a.vp = spring(a.sp, a.vp, rad(12 * P.Acc) * a.acc * (1 - air) + rad(P.Chest) * (1 - 0.5 * w), P.Quick * 0.7, 0.5, sdt)
 		a.restAt -= dt
 		if a.restAt <= 0 then
-			a.rest, a.restAt = -math.sign(a.rest) * (0.5 + 0.5 * math.random()), 2.6 + 4.5 * math.random()
+			a.rest, a.restAt = -math.sign(a.rest) * (0.5 + 0.5 * math.random()), if a.film then 1.5 + 2 * math.random() else 2.6 + 4.5 * math.random()
 		end
 		a.lx, a.vx = spring(a.lx, a.vx, a.rest, 3.2, 0.7, sdt)
 		local breath = sin(t * 1.9 / sqrt(math.max(0.6, H / 6)))
-		y += a.sy + 0.009 * H * breath * still
+		y += a.sy + (if a.film then 0.014 else 0.009) * H * breath * still
 		roll += a.sr
-		pitch += a.sp + rad(0.8) * breath * still
+		pitch += a.sp + rad(if a.film then 1.7 else 0.8) * breath * still
 		if #a.limbs > 0 and a.legs ~= 5 then
 			x += 0.02 * H * a.lx * still
 			roll -= rad(2.3) * a.lx * still
@@ -582,13 +595,13 @@ function M.Step(a: Actor, dt: number, now: number): CFrame
 	end
 	local body = CFrame.new(x, y, z) * CFrame.Angles(pitch, yaw, roll)
 	if lean > 0 then
-		local deg = -rad(a.leanDeg) * lean
+		local deg = -rad(math.min(a.leanDeg, if a.legs == 5 then 3 elseif #a.limbs >= 4 then 9 else 10)) * lean -- (28 degrees put the feet of most into the ground, and the chin of a low one)
 		local about = if air > 0.5 then CFrame.new(0, 0.5 * H, 0) else CFrame.new(0, 0, a.frontZ)
 		body = about * CFrame.Angles(deg, 0, 0) * about:Inverse() * body
 		pitch += deg
 	end
 	if nuz > 0 then
-		body *= CFrame.Angles(-rad(6) * nuz, 0, 0)
+		body *= CFrame.Angles(-rad(if a.legs == 5 then 2 else 6) * nuz, 0, 0)
 	end
 
 	-- a pet without legs squashes and stretches instead
@@ -600,6 +613,15 @@ function M.Step(a: Actor, dt: number, now: number): CFrame
 	-- the legs
 	a.looseW = toward(a.looseW, if a.loose then 1 else 0, dt * 7)
 	local free = math.max(air, smooth(a.looseW), tuck)
+	-- a paw that is drawn lifted stands on the ground like the others, and is lifted again now and then, for a moment (a model's raised paw that never came down read as a toy)
+	a.pawAt -= dt
+	if a.pawAt <= 0 then
+		a.paw, a.pawAt = if a.film then -1 else 0, 6 + 6 * math.random() -- (in a film all its feet stay on the ground)
+	end
+	a.paw = if a.paw >= 0 and a.paw < 1 then a.paw + dt / 0.8 else -1
+	local stood = 1 - (if a.paw >= 0 and not a.calm then sin(PI * clamp(a.paw, 0, 1)) ^ 0.7 else 0)
+	local deep = a.ground * (1 - air)
+	a.down = deep
 	for _, l in a.limbs do
 		local own_ = if g.hop and w > 0 then hopTurn(g, l, a.ph) * w * lively else 0
 		if g.hop then
@@ -609,9 +631,12 @@ function M.Step(a: Actor, dt: number, now: number): CFrame
 			l.tz += (if l.front then 0.6 else 0.15) * L * lie
 		end
 		-- over its heel as it comes down, over its toes as it leaves
-		l.roll += (math.abs(sin(clamp(l.tilt, -0.7, 0.7))) * l.toe * w - l.roll) * math.min(1, dt * 14)
-		l.ty += l.fy + (l.wy - l.fy) * w + l.roll
-		l.tz = l.fz + (l.wz - l.fz) * w - l.tz
+		-- (toes up: its heel would go into the ground, and a forepaw has hardly any behind the leg; toes down: the toes)
+		l.roll += ((if l.tilt > 0 then (if l.front then 0.4 else 0.8) else -1) * sin(clamp(l.tilt, -0.7, 0.7)) * l.toe * (1 - air) - l.roll) * math.min(1, dt * 14)
+		local set = if l.lone then math.max(w, stood) else w
+		l.ty += l.fy + (l.wy - l.fy) * set + l.roll - deep
+		l.tz = l.fz + (l.wz - l.fz) * set - l.tz
+		l.deep, l.w = deep, w
 		l.free, l.a, l.b, l.quick = free, 0, 0, 1 - math.exp(-26 * dt)
 		if g.hop and w > 0 then
 			local planted = if a.ph < g.duty then smooth(clamp((lively - 0.4) / 0.5, 0, 1)) else 0 -- its feet stay where they came down, the body is held over them
@@ -641,7 +666,7 @@ function M.Step(a: Actor, dt: number, now: number): CFrame
 	a.jolt = clamp((y - a.lastY) / dt / H, -3, 3)
 	a.lastY, a.bx, a.by, a.bz = y, pitch, yaw, roll
 	a.perkW, a.nuzW, a.sits = perk, nuz, sit
-	return if a.calm and air <= 0 and lean <= 0 and sit <= 0 then IDENT else body
+	return CFrame.new(0, -deep, 0) * (if a.calm and air <= 0 and lean <= 0 and sit <= 0 then IDENT else body)
 end
 
 -- the hip and knee turns that put the foot where it is wanted; body = the parent part's frame, so the foot stays where it is while the body moves
@@ -665,7 +690,7 @@ function M.Solve(l: Limb, body: CFrame)
 		return
 	end
 	if l.heel then
-		l.turn = CFrame.Angles(l.a * l.free - 1.2 * (l.ty - l.fy), 0, 0) + (p - Vector3.new(l.fx, l.fy, l.fz)) * k -- toes down while the foot is up
+		l.turn = CFrame.Angles(l.a * l.free - 1.2 * (l.ty + l.deep - l.fy), 0, 0) + (p - Vector3.new(l.fx, l.fy, l.fz)) * k -- toes down while the foot is up
 		l.turnLo = 0
 		return
 	end
@@ -686,8 +711,9 @@ function M.Solve(l: Limb, body: CFrame)
 		-- a foot is one piece with its shin: a shin that leans much would stand on its heel or its toes. So it leans no more than a foot rolls,
 		-- and the hip slides for it inside the body, as a shoulder blade does
 		local lean = lo - l.lo0
-		local up_ = 0.32 * clamp((l.ty - l.wy - l.roll) / l.L1, 0, 0.8)
-		local want = clamp(lean, -rad(16) - 3 * up_, rad(11))
+		local up_ = 0.32 * clamp((l.ty + l.deep - l.wy - l.roll) / l.L1, 0, 0.8)
+		local nose = math.asin(clamp(body.LookVector.Y, -1, 1)) -- against the ground, not against a body that leans or bows
+		local want = clamp(lean + nose, -rad(4 + 12 * l.w) - 3 * up_, rad(4 + 7 * l.w)) - nose -- (standing, a foot lies flat)
 		-- the knee over such a shin; it stays below the hip, or a high step would throw the thigh over (a spider's is above it anyway)
 		local least = math.min(0.4, cos(l.up0) - 0.1) * L1
 		local kx, ky = p.Z + L2 * sin(l.lo0 + want), p.Y + L2 * cos(l.lo0 + want)
@@ -703,7 +729,7 @@ function M.Solve(l: Limb, body: CFrame)
 	end
 	-- no joint snaps: where the knee would jump from one side to the other it takes a few frames, the foot keeps its place all the same
 	local f = l.free
-	l.tilt = ua + ub
+	l.tilt = ua + ub + math.asin(clamp(body.LookVector.Y, -1, 1))
 	l.ua += (ua + (l.a - ua) * f - l.ua) * l.quick
 	l.ub += (ub + (l.b - ub) * f - l.ub) * l.quick
 	local turn = CFrame.Angles(l.ua, 0, 0)

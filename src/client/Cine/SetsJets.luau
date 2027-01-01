@@ -164,7 +164,7 @@ end
 return WingStage.New({
 	Slot = "Jets", Tier = 4, Build = build,
 	Light = AIR.Light, Haze = AIR.Haze, Cloud = rgb(170, 184, 232), Grade = AIR.Grade,
-	Bed = "BedHangar", Cue = "CueJets", Dust = STEAM,
+	Bed = "BedHangar", Dust = STEAM,
 	Sound = { land = "HitMetal", grab = "CountBeep", answer = "RobotArm", grow = false },
 	Pose = { arrive = "jetsLift", land = "jetsStop", walkA = "jetsMarchA", walkB = "jetsMarchB", reach = "jetsPress", mine = "jetsReady", grow = "jetsReady", hang = "jetsHang" },
 	Walk = { LIFT, V(0, 0.15, 3) }, WalkStep = 0.24, Touch = CF(0, 0, -1.4), Floor = V(0, 0.2, 6), Hang = V(0, 18, 2), Leap = 10,

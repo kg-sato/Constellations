@@ -63,7 +63,7 @@ local function flower(w, long)
 	end
 	function out.Set(at, open, lit)
 		for i, petal in ipairs(out) do
-			WingStage.Put(petal.Petal, at * ANG(0, i * math.pi / 3, 0) * CF(0, 0.03 * long * (i % 2), 0.28 * long) * ANG(rad(-17 + 97 * open), 0, 0), k)
+			WingStage.Put(petal.Petal, at * ANG(0, i * (math.pi / 3 + 0.02), 0) * CF(0, 0.03 * long * (i % 2) + 0.007 * long * i, 0.28 * long) * ANG(rad(-17 + 97 * open), 0, 0), k)
 			petal.Petal.p.Color = rgb(196, 226, 176):Lerp(if i % 2 == 0 then rgb(255, 250, 240) else rgb(244, 222, 206), lit) -- its tones are painted; every second one lies a little deeper
 		end
 		for _, key in { "TintFoot", "Heart", "GlowGrain" } do
@@ -125,7 +125,7 @@ end
 return WingStage.New({
 	Slot = "Grove", Tier = 14, Build = Build,
 	Light = AIR.Light, Haze = AIR.Haze, Cloud = rgb(140, 196, 170), Grade = AIR.Grade,
-	Bed = "BedGrove", Cue = "CueGrove", Dust = MOSS,
+	Bed = "BedGrove", Dust = MOSS,
 	Arrive = function(u)
 		return CF(TOPS[1] + UP * (15 * (1 - u * u)))
 	end,

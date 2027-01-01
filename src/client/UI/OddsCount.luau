@@ -6,10 +6,11 @@
 --   local line = OddsCount.New(parent, { Name, Size, Position, ZIndex, Stroke, Glow, Pair, Swell, Lift })      Swell: how far the last number may swell (1.4); Lift: ems the line rises before it (0.34)
 --   line.Show(n)                    the number, at once
 --   line.Count(n, seconds, onStep)  counts up to it; onStep(i, all, v, wait) at every number that is seen: the i-th of `all`, the
---                                   seconds until the next. The last one is the landing. Reduced Motion: the number at once
---                                   and one onStep
+--                                   seconds until the next. The last one is the landing. Where it seems to stop the line swells
+--                                   and trembles, the second time more. Reduced Motion: the count alone, nothing moves with it
 --   line.Stop()  line.Alpha(a)  line.Color(c)  line.Frame      (Alpha: 0 shown .. 1 gone)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme") :: ModuleScript) :: any
 local LuckMath = require(Shared:WaitForChild("LuckMath") :: ModuleScript) :: any
@@ -98,8 +99,18 @@ function OddsCount.New(parent: Instance, o: any): any
 		text = s
 	end
 
+	local running: RBXScriptConnection? = nil
+	local function halt()
+		if running then
+			running:Disconnect()
+			running = nil
+		end
+	end
+	local scale = Instance.new("UIScale")
+	scale.Name, scale.Parent = "PopScale", frame -- (UITheme.pop's own, so that the landing's swell goes on from here)
+
 	function line.Show(n: number)
-		UITheme.animate(frame, 0, function() end) -- a count still running stops
+		halt()
 		lift, last = 0, LuckMath.WholeOneIn(n)
 		write(last, 0)
 		table.clear(hop)
@@ -117,12 +128,15 @@ function OddsCount.New(parent: Instance, o: any): any
 		line.Show(1)
 		last = LuckMath.WholeOneIn(n)
 		measure()
-		local at, was = 1, 0
-		local whole = seconds + 0.45
-		UITheme.animate(frame, whole, function(u: number)
-			local t = u * whole
-			local dt = t - was
-			was = t
+		local at, t = 1, 0
+		local still = UITheme.Motion ~= nil and UITheme.Motion.reduced == true
+		local swell, tremble = 0, 0
+		running = RunService.Heartbeat:Connect(function(dt: number)
+			t += dt
+			if not frame.Parent then
+				halt()
+				return
+			end
 			for k, h in hop do
 				hop[k] = h * math.exp(-dt * 16)
 			end
@@ -132,7 +146,7 @@ function OddsCount.New(parent: Instance, o: any): any
 				seen = true
 			end
 			if seen then
-				write(LuckMath.WholeOneIn(steps[at].N), if at == #steps then 0 else 0.16)
+				write(LuckMath.WholeOneIn(steps[at].N), if at == #steps or still then 0 else 0.16)
 				if at == #steps then -- it swells and settles; a long one only as far as the edge of the screen
 					local cam = workspace.CurrentCamera :: Camera
 					local room = cam.ViewportSize.X - frame.AbsolutePosition.X - frame.AbsoluteSize.X / 2
@@ -140,12 +154,27 @@ function OddsCount.New(parent: Instance, o: any): any
 				end
 			end
 			local s = t - seconds
-			if s < 0 then
+			if s >= 0.45 then
+				halt()
+			end
+			if at < #steps then
+				local from = steps[at].At / all * seconds
+				local wait = steps[at + 1].At / all * seconds - from
+				local held = if wait > 0.4 and at > 2 and not still then (t - from) / wait else 0
+				swell += (held * (0.05 + 0.1 * at / #steps) - swell) * math.min(1, dt * 14)
+				scale.Scale = 1 + swell
+				tremble = 0.5 * swell * math.sin(47 * t)
+			else
+				tremble = 0
+			end
+			if still then
+				lift = 0
+			elseif s < 0 then
 				local up = math.clamp((s + RISE + FALL) / RISE, 0, 1)
 				local down = math.clamp((s + FALL) / FALL, 0, 1)
-				lift = (o.Lift or 0.34) * (up * (2 - up)) * (1 - down * down)
+				lift = (o.Lift or 0.34) * (up * (2 - up)) * (1 - down * down) + tremble
 			else
-				lift = if u >= 1 then 0 else -0.16 * math.exp(-11 * s) * math.cos(30 * s)
+				lift = if s >= 0.45 then 0 else -0.16 * math.exp(-11 * s) * math.cos(30 * s)
 			end
 			place()
 			if seen and onStep then
@@ -154,8 +183,8 @@ function OddsCount.New(parent: Instance, o: any): any
 		end)
 	end
 	function line.Stop()
-		UITheme.animate(frame, 0, function() end)
-		lift = 0
+		halt()
+		lift, scale.Scale = 0, 1
 		table.clear(hop)
 		place()
 	end

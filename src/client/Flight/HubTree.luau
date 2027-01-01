@@ -1,8 +1,9 @@
 --!nocheck
 -- HubTree (2027-01-01, owner: "is tehre a way to differentiate them so that theyre both unique?"): the Sky Tree in the hub stands as far as its player
 -- has grown it (ShopConfig's ladder "Luck"), on his own screen: a small tree without a level, a little bigger with every one, and a star
--- fruit more in its boughs (Assets.Props.HubStarFruit, as on its screen). A new level shows as soon as no window covers the hub: the tree
--- grows, and its star pops out with a burst. Its boughs keep their sway (Flight/HubAmbience), and the stars on them sway along.
+-- fruit in its boughs for every two (Assets.Props.HubStarFruit, as on its screen): a small one first, then it is ripe. A new level shows as soon as
+-- no window covers the hub: the tree grows, and its star pops with a burst. Its boughs keep their sway (Flight/HubAmbience), and the stars on them
+-- sway along.
 --   HubTree.Tick(level)   UI/WorldBillboards, twice a second and at once after a buy
 --   HubTree.At(p)         a place on the tree as it was built (Cine/TreeFilm's space: the stand's floor), where it is on the tree as it stands now
 local Players = game:GetService("Players")
@@ -21,6 +22,7 @@ local STAND = WorldConfig.StationCFrame("SkyTree")
 local FOOT = V(0, 0.6, 5.6) -- where the trunk stands on its deck
 local SMALL = 0.78 -- how big the tree is without a level
 local MAX = #ShopConfig.LadderByKey.Luck.Costs
+local YOUNG = 0.62 -- how big a star is at its first level of two
 -- the stars on the full-grown tree: where its stem ends, in the stand's space (-Z the plaza), how big, and the bough that carries it
 local STARS = {
 	{ V(5.3, 6.6, 4.5), 1, "HubSkyTreeWingL" }, { V(-5.3, 6.6, 4.5), 1, "HubSkyTreeWingR" },
@@ -31,7 +33,7 @@ local STARS = {
 local lp = Players.LocalPlayer
 
 local parts = nil -- { { Part, Size, At (in the stand's space) } }, the tree without its deck
-local stars = {} -- [level] = { Part, Size, Stem (from the star's middle to the end of its stem) }
+local stars = {} -- [its place in STARS] = { Part, Size, Stem (from the star's middle to the end of its stem) }
 local shown = nil -- the level it stands at
 local scale = 1
 local busy = false
@@ -109,30 +111,38 @@ end
 local function sizeAt(level)
 	return SMALL + (1 - SMALL) * level / MAX
 end
+-- star n of the tree at a level: 0 not there, YOUNG, 1 ripe
+local function starAt(n, level)
+	local k = level * #STARS * 2 / MAX - 2 * (n - 1)
+	return if k < 1 then 0 elseif k < 2 then YOUNG else 1
+end
 
 local function grow(from, level)
 	busy = true
-	for l = from + 1, level do
-		addStar(l)
-		if stars[l] then
-			stars[l].Grow = 0.01
+	local new, last = {}, 1
+	for n in STARS do
+		local was, is = starAt(n, from), starAt(n, level)
+		if is > was then
+			addStar(n)
+			if stars[n] then
+				new[n], last = { was, is }, n
+				stars[n].Grow = math.max(was, 0.01)
+			end
 		end
 	end
 	local a, b, t0, popped = sizeAt(from), sizeAt(level), os.clock(), false
 	while true do
 		local t = os.clock() - t0
 		local u = math.clamp(t / 0.7, 0, 1) - 1
-		for l = from + 1, level do
-			if stars[l] then
-				local x = math.clamp((t - 0.45) / 0.45, 0, 1) - 1
-				stars[l].Grow = math.max(1 + 2.7 * x ^ 3 + 1.7 * x ^ 2, 0.01)
-			end
+		local x = math.clamp((t - 0.45) / 0.45, 0, 1) - 1
+		for n, s in new do
+			stars[n].Grow = math.max(s[1] + (s[2] - s[1]) * (1 + 2.7 * x ^ 3 + 1.7 * x ^ 2), 0.01)
 		end
 		place(a + (b - a) * (1 + 2.7 * u ^ 3 + 1.7 * u ^ 2)) -- a little past it and back
 		if t > 0.5 and not popped then
 			popped = true
 			burst = burst or FXKit.burst(workspace, "TreeGrows", FXKit.layers(FXKit.recipe.twinkles(10), FXKit.recipe.embers(12, 16)))
-			FXKit.play(burst, STAND * CFrame.new(at(STARS[level][1] - V(0, 1.5, 0.8), b)), Color3.fromRGB(206, 130, 255), 1, false, FXKit.Global)
+			FXKit.play(burst, STAND * CFrame.new(at(STARS[last][1] - V(0, 1.5, 0.8), b)), Color3.fromRGB(206, 130, 255), 1, false, FXKit.Global)
 		end
 		if t > 1 then
 			break
@@ -171,12 +181,16 @@ function HubTree.Tick(level)
 		return
 	end
 	shown = level
-	for l = 1, MAX do
-		if l <= level then
-			addStar(l)
-		elseif stars[l] then
-			stars[l].Part:Destroy()
-			stars[l] = nil
+	for n in STARS do
+		local is = starAt(n, level)
+		if is > 0 then
+			addStar(n)
+			if stars[n] then
+				stars[n].Grow = is
+			end
+		elseif stars[n] then
+			stars[n].Part:Destroy()
+			stars[n] = nil
 		end
 	end
 	place(sizeAt(level))

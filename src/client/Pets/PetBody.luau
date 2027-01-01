@@ -200,7 +200,7 @@ function M.New(species: string, rig: any, seed: number): any
 		end
 	end
 	B = { P = P, rows = rows, gait = gait, h = h, neck = neck, turn = {} :: { [number]: CFrame }, R = Random.new(seed), t = seed % 7, tick = 0,
-		lookY = 0, lookP = 0, toY = 0, toP = 0, goY = 0, goP = 0, lookAt = 0, headY = 0, vHeadY = 0, headX = 0, vHeadX = 0, neckY = 0, vNeckY = 0, wasBx = 0, wasBz = 0, wasBy = 0, wx = 0, wy = 0, wz = 0,
+		lookY = 0, lookP = 0, toY = 0, toP = 0, goY = 0, goP = 0, lookAt = 0, headY = 0, vHeadY = 0, headX = 0, vHeadX = 0, goZ = 0, headZ = 0, vHeadZ = 0, neckY = 0, vNeckY = 0, wasBx = 0, wasBz = 0, wasBy = 0, wx = 0, wy = 0, wz = 0,
 		fold = if gait.home == "ground" or gait.home == "both" or gait.home == "air" then P.Wing.fold else 0, vFold = 0, ruffle = -1, ruffleAt = 3 + seed % 5, flick = -1, flickAt = 1 + seed % 3, ear = 1, snap = -1, snapAt = 4 + seed % 6, held = 0 }
 	return B
 end
@@ -243,10 +243,15 @@ function M.Step(B: any, dt: number, now: number, how: any): { [number]: CFrame }
 		if R:NextNumber() < 0.3 then
 			B.goY, B.goP = 0, 0
 		end
+		if a.look then -- it looks at somebody: the next small turn of its head comes sooner
+			B.lookAt = 0.5 + 1.3 * R:NextNumber()
+			B.goZ = rad(11) * (2 * R:NextNumber() - 1)
+		end
 	end
 	local toY, toP = B.goY, B.goP
 	if a.look then
-		toY, toP = clamp(a.lookY, -0.87, 0.87), clamp(a.lookP, -0.61, 0.61)
+		-- (2027-01-01, owner: "our pets being extremely rigid": a head held on one point stood as still as a statue's. It keeps to him, by a little here and a little there, and tilts)
+		toY, toP = clamp(a.lookY + clamp(0.4 * B.goY, -0.2, 0.2), -0.87, 0.87), clamp(a.lookP + clamp(0.5 * B.goP, -0.13, 0.13), -0.61, 0.61)
 	elseif tame or calm then
 		toY, toP = 0, 0
 	end
@@ -255,6 +260,7 @@ function M.Step(B: any, dt: number, now: number, how: any): { [number]: CFrame }
 	B.headY, B.vHeadY = spring(B.headY, B.vHeadY, toY, P.LookW, 0.72, dt)
 	B.headX, B.vHeadX = spring(B.headX, B.vHeadX, toP, P.LookW, 0.8, dt)
 	B.neckY, B.vNeckY = spring(B.neckY, B.vNeckY, toY, 0.62 * P.LookW, 0.8, dt)
+	B.headZ, B.vHeadZ = spring(B.headZ, B.vHeadZ, if a.look and not tame then B.goZ else 0, 0.6 * P.LookW, 0.8, dt)
 	-- the head's own beat in the walk: it dips with the forelegs; a bird's stays where it is, then darts after the body
 	local front, ph2 = 0, (2 * a.ph) % 1
 	for _, l in a.limbs do
@@ -321,7 +327,7 @@ function M.Step(B: any, dt: number, now: number, how: any): { [number]: CFrame }
 				aside = rad(7) * sin(0.7 * t * far + 2.1 * r.k)
 				x += rad(4) * sin(0.9 * t * far + 1.3 * r.k)
 			end
-			local cf = CFrame.fromEulerAnglesYXZ(x, s * y + wave + aside, s * (-a.bz * level + 0.25 * (a.nuzW or 0)) + 0.16 * s * y)
+			local cf = CFrame.fromEulerAnglesYXZ(x, s * y + wave + aside, s * (-a.bz * level + 0.25 * (a.nuzW or 0) + B.headZ) + 0.16 * s * y)
 			if kind == "head" and held ~= 0 then
 				cf += Vector3.new(0, 0, held)
 			end
@@ -408,13 +414,16 @@ function M.Step(B: any, dt: number, now: number, how: any): { [number]: CFrame }
 			local shake = if B.ruffle >= 0 and air < 0.1 then sin(math.pi * B.ruffle) * sin(PI2 * 4.5 * B.ruffle) else 0
 			r.z, r.vz = spring(r.z, r.vz, clamp(-0.05 * jolt, -0.12, 0.12) - 0.05 * side * wz + 0.012 * breath * (1 - air), 12 * far, 0.35, dt)
 			local lift = rad(beat) * open + r.z + rad(7) * shake * (if side > 0 then 1 else -1) ^ 2
+			if a.film and open > 0 and air < 1 then -- spread while it stands: they rise and sink with its breath, and are stretched now and then
+				lift += rad(5 * sin(1.5 * t * far - 3 * late) + 9 * shake * shake + 7 * math.max(0, sin(0.47 * t + 1)) ^ 6) * open * (1 - air)
+			end
 			local cf = XYZ(rad(twist) * open, 0, side * lift)
 			if r.angle then
 				cf = CFrame.fromAxisAngle(r.axis, r.angle * (if r.fingers then clamp(1.4 * f - 0.4, -0.1, 1.05) else f)) * cf
 			end
 			out[r.i] = cf
 			-- (closed and quiet, its joints stay as they are)
-			local quiet = air <= 0 and shut > 0 and math.abs(B.fold - shut) < 0.01 and math.abs(B.vFold) < 0.03
+			local quiet = air <= 0 and shut > 0 and not a.film and math.abs(B.fold - shut) < 0.01 and math.abs(B.vFold) < 0.03
 			if r.bones and not (quiet and r.quiet) then
 				r.quiet = quiet
 				-- the beat runs out along the wing: each joint does what the one before it did a moment ago, so the tip comes last and bends most.

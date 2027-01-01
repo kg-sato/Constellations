@@ -186,7 +186,6 @@ return function(K: any): any
 	function W.Open(): number
 		sfx(0, "BedStorm", 0.3, 0.8)
 		sfx(0, "EmbersLoop", 0.8)
-		sfx(0, "CueStars", 0.9, 1, { Land = 12, FadeIn = 1.5 })
 		-- one small light in the dark
 		shot({ At = 0, Mm = { 32, 36 }, Cam = { at(-9, 3, 46), at(-5, 2.6, 31) }, Look = { at(0, 7.4, 0), at(0, 5.6, 0) },
 			Grade = { Tint = RGB(230, 236, 255), Contrast = 0.08, Saturation = 0, In = 0.05 } })

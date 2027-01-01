@@ -29,7 +29,7 @@ def sim(minutes, players, visit):
     for skill, name in KINDS.items():
         runs = []
         for k in range(players):  # one a call: a diary is long, and the MCP cuts its reply at about 100,000 characters
-            opt = dict(P.TIMES, minutes=minutes, players=1, freebies=True, seed=1000 + k, curveStep=5, workshop=True, diary=True, skills={skill: P.SKILLS[skill]})
+            opt = dict(P.TIMES, minutes=minutes, players=1, freebies=True, seed=1000 + k, curveStep=5, diary=True, skills={skill: P.SKILLS[skill]})
             if visit:
                 opt["sessions"] = visit
             out = studio.run(src.replace("= OPTIONS --", "= " + P.lua(opt) + " --", 1).replace("\tOVERRIDE\n", "\n", 1).replace("\tLATE\n", "\n", 1))
@@ -105,8 +105,9 @@ def bot(minutes, seed=1, film=None, dev=None, calm=False):
         sk = P.SKILLS["average"]
         if film:
             began = rec.start()
-            hand = re.search(r'CHILD = """(.*?)"""', (ROOT / "tools" / "flight_wind.py").read_text(encoding="utf-8"), re.S).group(1).replace("FORGE", "false").replace("HALF", "false")
-            studio.run(f"local s = Instance.new('LocalScript') s.Name = 'WatchChild' s.Source = {studio.lstr(hand)} s.Parent = game:GetService('Players').LocalPlayer.PlayerScripts return 1", "Client")
+        # a child's hands steer, filmed or not: the rings are his luck, and the test's own pilot would have them all
+        hand = re.search(r'CHILD = """(.*?)"""', (ROOT / "tools" / "flight_wind.py").read_text(encoding="utf-8"), re.S).group(1).replace("FORGE", "false").replace("HALF", "false")
+        studio.run(f"local s = Instance.new('LocalScript') s.Name = 'WatchChild' s.Source = {studio.lstr(hand)} s.Parent = game:GetService('Players').LocalPlayer.PlayerScripts return 1", "Client")
         code = (B.ROOT / "tools" / "gates" / "playtest_bot.luau").read_text(encoding="utf-8")
         print(studio.run(code.replace("= OPTIONS --", "= " + P.lua(dict(minutes=minutes, seed=seed, perfect=sk["perfect"], miss=sk["miss"], train=60, full=bool(film))) + " --", 1), "Client").strip()[-20:], flush=True)
         shown = [0]

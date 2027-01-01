@@ -15,8 +15,8 @@
 -- three, PetDropReveal carries its masked copy as a 7th argument, and the player rescues some with HubAction
 -- "ChooseRescue". The automatic return waits for the offer to be settled (a pick, Save All 3, ReturnToHub or the
 -- timeout here), then gives the reveal its time; every way a run ends settles an open offer first.
--- Day 21 (owner): each golden ring the server accepts pays Money (SpawnPlan.RING_PAY_STUDS); the attribute FlightRings
--- counts them (WingMotion shows everybody's rings by it). The watchdog waits while the client still sends live telemetry
+-- 2027-01-01 (owner: "instead of money"): each golden ring the server accepts adds to the run's luck (SpawnPlan.RingLuck), the player
+-- attribute RunLuckX, which multiplies the landing's rolls; the attribute FlightRings counts them (WingMotion shows everybody's rings by it). The watchdog waits while the client still sends live telemetry
 -- with stamina left (obstacle tumbles, slow frames).
 -- 2026-12-25 (owner: "care less about being good at the minigame", "speed it up"): the budget alone decides the distance (rings,
 -- clouds and the timing never do), and a launch starts just before the section it will reach (LuckMath.WarpStart).
@@ -35,6 +35,7 @@ local EventsConfig = require(Config:WaitForChild("EventsConfig", 10) :: ModuleSc
 local AirshipConfig = require(Config:WaitForChild("AirshipConfig", 10) :: ModuleScript) :: any
 local ShopConfig = require(Config:WaitForChild("ShopConfig", 10) :: ModuleScript) :: any
 local PetsConfig = require(Config:WaitForChild("PetsConfig", 10) :: ModuleScript) :: any
+local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig", 10) :: ModuleScript) :: any
 local LuckMath = require(Shared:WaitForChild("LuckMath", 10) :: ModuleScript) :: any
 local SectionAhead = require(script.Parent:WaitForChild("SectionAhead", 10) :: ModuleScript) :: any
 local SpawnPlan = require(Shared:WaitForChild("SpawnPlan", 10) :: ModuleScript) :: any
@@ -79,7 +80,7 @@ local PERFECT_SHARE = 0.8 -- more than this share of Perfect launches in a full 
 local INTRO_START_S = 60 -- past the hub edge: the first frame is open sky
 local INTRO_END_S = 440 -- stops short of the Rainbow Cloudlands gate (450): section 1 only
 local INTRO_STAMINA = 6 -- seconds before the dive (+0.4 s a ring, never past INTRO_END_S)
-local INTRO_WAIT = 45 -- s after the load: a client that never asks gets the pad, and the pet on its first paid landing
+local INTRO_WAIT = 90 -- s after the load, longer than the loading screen's LONGEST: a client that never asks gets the pad, and the pet on its first paid landing
 local STARTER_PET = PetsConfig.StarterPet -- a Legendary of section 1: strong at the start, far below what section 2 on rolls
 
 type Run = {
@@ -92,7 +93,11 @@ type Run = {
 	StaminaSeconds: number,
 	StartClock: number,
 	Claimed: { [string]: boolean },
-	RunLuck: number,
+	Start: number, -- the luck it starts with: the launch's timing (LuckMath.START_LUCK)
+	Ship: number, -- times the luck of the airship's boost that waits for this flight (1 = none)
+	Points: number, -- its hoops so far (SpawnPlan.RingPoints) and how many lie on its way
+	RingsAhead: number,
+	PickLuck: number, -- what the luck pickups added
 	Pickups: number,
 	PickupStardust: number,
 	PickupCarry: number,
@@ -110,12 +115,11 @@ type Run = {
 	Intro: boolean, -- Day 17: the first-session intro flight
 	Milestone: number, -- seconds of the landing's first-time section card (0 without one): part of the reveal's time
 	Rings: number, -- golden rings accepted this flight (attribute FlightRings)
-	RingStardust: number, -- Day 21: Money the golden rings paid this flight
-	LastRing: number, -- 2026-12-25: the number of the last ring he took, how many in a row, and the longest row (SpawnPlan.StreakBonus)
+	LastRing: number, -- 2026-12-25: the number of the last ring he took, how many in a row, and the longest row
 	Streak: number,
 	BestStreak: number,
-	Auto: boolean, -- the Auto-Launch pass flies it: no streaks
-	Frost: boolean, -- 2026-12-24: launched while Boreas was here (EventsConfig.Frost): it pays and rolls as his even if he has left
+	Auto: boolean, -- the Auto-Launch pass flies it: no streaks, and at most SpawnPlan.AUTO_LUCK
+	Frost: boolean, -- 2026-12-24: launched while Boreas was here (EventsConfig.Frost): its pets roll his modifiers even if he has left
 	GlideS: number, -- Wing Workshop: the glide-out's studs (glideSeconds x MaxSpeed x GLIDE_PACE), part of BaseMaxS
 	GlideUntil: number?, -- os.clock() the glide-out must be over by, once the client reports stamina 0
 }
@@ -232,7 +236,7 @@ end
 -- Signed offset (seconds from the Green band centre) -> band name; same windows as FlightClient's fallback bar.
 local function timingFrom(v: any): string?
 	if type(v) == "string" then
-		return if LuckMath.TIMING_BONUS[v] then v else nil
+		return if LuckMath.START_LUCK[v] then v else nil
 	end
 	if type(v) ~= "number" or v ~= v then
 		return nil
@@ -254,13 +258,31 @@ local function speedPctFor(player: Player, data: any): number
 	return pct
 end
 
--- Surge luck/Stardust of the landing zone only: LuckFor(player, 0) is already inside EffectiveLuck (RecomputeLuck).
+-- Surge luck/Stardust of the landing zone only (times numbers): LuckFor(player, 0) is already inside EffectiveLuck (RecomputeLuck).
 local function surgeFor(player: Player, zoneId: number): (number, number)
-	local ok, luckAdd, mult = call("EventServer", "LuckFor", player, zoneId)
+	local ok, luck, mult = call("EventServer", "LuckFor", player, zoneId)
 	if not ok then
-		return 0, 1
+		return 1, 1
 	end
-	return math.max(0, num(luckAdd, 0)), math.max(0, num(mult, 1))
+	return math.max(1, num(luck, 1)), math.max(0, num(mult, 1))
+end
+
+-- The run's own luck as a times number, the one he sees climb in the flight (attribute RunLuckX): what the launch's timing gave, what the
+-- hoops and the luck pickups added, all times the airship's boost.
+local function runLuck(run: Run): number
+	local x = run.Start + SpawnPlan.RingLuck(run.Points, run.RingsAhead) - 1 + run.PickLuck
+	return (if run.Auto then math.min(x, SpawnPlan.AUTO_LUCK) else x) * run.Ship
+end
+local function showLuck(player: Player, run: Run): number
+	local x = math.floor(runLuck(run) * 100 + 0.5) / 100
+	player:SetAttribute("RunLuckX", x)
+	return x
+end
+
+-- his training for a flight (LuckMath.Trained), from the save
+local function trainedOf(data: any): number
+	local w = if type(data) == "table" then data.Workshop else nil
+	return if type(w) == "table" then LuckMath.Trained(math.min(num(w.WingSize, 0), num(w.TopSpeed, 0), num(w.Glide, 0)), num(data.WingPower, 0)) else 0
 end
 
 local function zoneDef(zoneId: number): any
@@ -304,6 +326,7 @@ local function returnToHub(player: Player)
 	if player.Parent ~= Players then
 		return
 	end
+	player:SetAttribute("RunLuckX", 1)
 	streamHub(player)
 	local char = player.Character
 	if char and alive(player) then
@@ -318,6 +341,7 @@ local function forfeit(player: Player)
 	if runs[player] then
 		runs[player] = nil
 		bump(player)
+		player:SetAttribute("RunLuckX", 1)
 		call("PetGachaServer", "ResolveOffer", player, "Skip")
 	end
 end
@@ -404,26 +428,20 @@ local function land(player: Player, run: Run, claimedS: number)
 	-- 2026-12-19: the best before this run, so the after-fall summary knows a NEW BEST (BestDistance moves on just below)
 	local prevBest = if type(data) == "table" then num(data.BestDistance, 0) else 0
 	-- PenPerSec (HubServer) holds the 2x money pass already
-	local streak = SpawnPlan.StreakBonus(run.BestStreak)
-	local bonus = streak + (LuckMath.TIMING_BONUS[run.Timing] or 0) -- skill only adds: a good start and rings in a row
-	-- the rings of the sections the warp skipped, paid only for a flight that counts (a launch alone would be a money tap)
-	local skipped = if paid and not run.Intro then SpawnPlan.WarpPay(run.StartS) * (if hasPass(player, "DoubleStardust") then 2 else 1) else 0
-	-- the same for the landing itself: one that does not count is paid only for what he flew, not for the way the warp took
+	-- a landing that does not count (a launch alone would be a money tap) is paid only for what he flew, not for the way the warp took
 	local payS = if paid then finalS else math.max(0, finalS - run.StartS)
 	local sail: any = nil -- the airship's boost (AirshipServer): a flight that counts uses one
 	if paid and not run.Intro then
 		local okS, got = call("AirshipServer", "TakeBoost", player)
 		sail = if okS and type(got) == "table" then got else nil
 	end
-	local landingStardust = math.floor((if sail then num(sail.M, 1) else 1) * (1 + bonus) * LuckMath.LandingPay(payS * num(zone.StardustPerStud, 0) * stardustMult, num(player:GetAttribute("PenPerSec"), 0) * surgeMult, payS, prevBest))
-	local landingLuck = run.RunLuck + surgeLuck + bonus
-	if sail and sail.L then
-		landingLuck += (num(sail.L, 1) - 1) * (num(player:GetAttribute("EffectiveLuck"), 1) + landingLuck)
-	end
+	run.Ship = if sail then num(sail.M, 1) else 1
+	local landingStardust = LuckMath.LandingPay(payS * num(zone.StardustPerStud, 0) * stardustMult, num(player:GetAttribute("PenPerSec"), 0) * surgeMult, payS, prevBest)
+	local flown = showLuck(player, run)
 	-- Day 14: the boosts that raised this run, listed on the rewards card like the "x2" tags in Snipe for Baddies
 	local boosts = {}
 	if sail then
-		table.insert(boosts, { Text = "x" .. num(sail.M, 1) .. " Airship", Kind = "Gold", Icon = "icon_ship_sails" })
+		table.insert(boosts, { Text = "x" .. run.Ship .. " Luck", Kind = "Gold", Icon = "icon_ship_sails" })
 		for _, perk in AirshipConfig.PerksIn(sail) do
 			if perk.Kind ~= "Perfect" then -- that one stands there as any perfect start
 				table.insert(boosts, { Text = perk.Name, Kind = "Sky", Icon = perk.Icon })
@@ -434,32 +452,17 @@ local function land(player: Player, run: Run, claimedS: number)
 		table.insert(boosts, { Text = "x" .. (math.floor(stardustMult * 10 + 0.5) / 10) .. " Money", Kind = "Lime", Icon = "icon_cash" })
 	end
 	if run.Timing == "Perfect" then
-		table.insert(boosts, { Text = "Perfect x" .. 1 + LuckMath.TIMING_BONUS.Perfect, Kind = "Gold", Icon = "icon_luck" })
+		table.insert(boosts, { Text = "Perfect x" .. LuckMath.START_LUCK.Perfect, Kind = "Gold", Icon = "icon_luck" })
 	end
 	if type(data) == "table" then
 		local wing = WingsConfig.List[math.clamp(math.floor(num(data.EquippedWingTier, 1)), 1, #WingsConfig.List)]
-		local pass = ShopConfig.TrainTimes(function(key: string): boolean
-			return hasPass(player, key)
-		end)
+		-- some seconds of standing in the training, without its passes: those multiply the training alone
 		local pet = 1 + num(equipStats(data).WingPowerPct, 0) / 100
-		wingPower = math.max(0, math.floor(payS * num(zone.WingPowerPerStud, 0) * num(wing.WingPowerMult, 1) * pass * pet))
-		wingPower = if pm then math.min(wingPower, pm.WingPowerRoom(player)) else wingPower
-		if pass > 1 then
-			table.insert(boosts, { Text = "x" .. pass .. " Wing Power", Kind = "Gold", Icon = "icon_wingpower" })
-		end
+		wingPower = math.floor(WorkshopConfig.LANDING_SECONDS * num(wing.WingPowerMult, 1) * WorkshopConfig.WindOf(num(data.BestZone, 0)).Mult * pet * payS / math.max(finalS, 1))
 		if pet > 1 then
 			table.insert(boosts, { Text = "+" .. math.floor((pet - 1) * 100 + 0.5) .. "% Pet", Kind = "Sky", Icon = "icon_paw" })
 		end
 		if pm then
-			if skipped > 0 then
-				pm.AddStardust(player, skipped, "Gameplay", "WarpRings")
-				run.RingStardust += skipped
-			end
-			local more = if sail and sail.Rings then math.floor(run.RingStardust * (num(sail.Rings, 1) - 1)) else 0 -- the airship's perk
-			if more > 0 then
-				pm.AddStardust(player, more, "Gameplay", "AirshipRings")
-				run.RingStardust += more
-			end
 			pm.AddStardust(player, landingStardust, "Gameplay", "FlightLanding")
 			pm.AddWingPower(player, wingPower, "FlightLanding")
 		end
@@ -511,7 +514,7 @@ local function land(player: Player, run: Run, claimedS: number)
 		-- The first landing of a new profile (grantStarter's rule) gets the tutorial's offer around STARTER_PET.
 		local first = (run.Intro or paid) and type(data) == "table" and data.IntroDone == false
 		if first or paid then
-			local okO, masked = call("PetGachaServer", "OfferLanding", player, zoneId, landingLuck, run.RunId,
+			local okO, masked = call("PetGachaServer", "OfferLanding", player, zoneId, runLuck(run) * surgeLuck, run.RunId,
 				if first then STARTER_PET else nil, forced, run.Frost, sail)
 			offer = if okO and type(masked) == "table" then masked else nil
 		end
@@ -520,7 +523,7 @@ local function land(player: Player, run: Run, claimedS: number)
 		if starter then
 			okR, r, n = true, { starter }, if starter.IsNew then { starter.SpeciesId } else {}
 		elseif paid then
-			okR, r, n = call("PetGachaServer", "RollLanding", player, zoneId, landingLuck, nil)
+			okR, r, n = call("PetGachaServer", "RollLanding", player, zoneId, runLuck(run) * surgeLuck, nil)
 		end
 		if okR then
 			rolled = if type(r) == "table" then r else {}
@@ -531,11 +534,7 @@ local function land(player: Player, run: Run, claimedS: number)
 		end
 	end
 
-	local okF, flakes = false, 0
-	if paid then
-		okF, flakes = call("FrostServer", "Land", player, run.Frost, run.Pickups)
-	end
-	local totalStardust = landingStardust + run.PickupStardust + run.RingStardust -- Day 21: the rings' Money in the summary
+	local totalStardust = landingStardust + run.PickupStardust
 	local runsDone = (sessionRuns[player] or 0) + 1
 	sessionRuns[player] = runsDone
 	player:SetAttribute("LastRunFinalS", math.floor(finalS * 10 + 0.5) / 10)
@@ -556,10 +555,9 @@ local function land(player: Player, run: Run, claimedS: number)
 			WingPower = wingPower,
 			LandingStardust = landingStardust,
 			PickupStardust = run.PickupStardust,
-			RingStardust = run.RingStardust, -- Day 21: already paid ring by ring, part of Stardust
+			RunLuckX = flown, -- what this flight's hoops, start, luck pickups and airship boost made of his luck
 			Boosts = boosts,
-			Snowflakes = if okF and num(flakes, 0) > 0 then flakes else nil, -- Frostfall (FrostServer.Land), paid already
-			Streak = if streak > 0 then run.BestStreak else nil,
+			Streak = if run.BestStreak > 1 then run.BestStreak else nil,
 			PrevBest = prevBest, -- 2026-12-19: the after-fall summary's NEW BEST is FinalS above this
 		}, table.unpack({ offer })) -- the masked offer as a 7th argument; without one, no 7th argument at all, as before
 	end
@@ -700,12 +698,12 @@ local function onLaunch(player: Player, powerPct: any, timing: any)
 
 	local power = math.clamp(powerPct, 0.10, 1.0)
 	local wingTier = math.floor(num(if type(data) == "table" then data.EquippedWingTier else player:GetAttribute("EquippedWingTier"), 1))
-	-- Wing Workshop: the saved levels (FlightBudget counts each up to this wing tier's cap); the budget includes the glide-out
-	local workshop = if type(data) == "table" then data.Workshop else nil
-	local maxSpeed, baseMaxS, staminaSeconds, glideSeconds = LuckMath.FlightBudget(wingTier, power, timingName, workshop, speedPctFor(player, data), num(player:GetAttribute("BestZone"), 0))
+	-- his training counts to the last bit of Wing Power; the budget includes the glide-out
+	local maxSpeed, baseMaxS, staminaSeconds, glideSeconds = LuckMath.FlightBudget(wingTier, power, trainedOf(data), speedPctFor(player, data))
 	-- the warp launch: over the sections he knows (SeenZone), to just before the one these wings reach
 	local seen = math.max(num(player:GetAttribute("SeenZone"), 0), num(player:GetAttribute("BestZone"), 0))
 	local from = LuckMath.WarpStart(maxSpeed, baseMaxS, seen)
+	staminaSeconds -= from / maxSpeed -- a dash costs none: it is full when he comes out of it
 	task.spawn(SectionAhead.Flight, player, from, baseMaxS)
 	beginRun(player, data, root, maxSpeed, baseMaxS, baseMaxS, staminaSeconds, glideSeconds, timingName, power, false, from)
 end
@@ -730,7 +728,11 @@ beginRun = function(player: Player, data: any, root: BasePart, maxSpeed: number,
 		StaminaSeconds = staminaSeconds,
 		StartClock = now,
 		Claimed = {},
-		RunLuck = 0,
+		Start = LuckMath.START_LUCK[timingName] or 1,
+		Ship = 1,
+		Points = 0,
+		RingsAhead = 0,
+		PickLuck = 0,
 		Pickups = 0,
 		PickupStardust = 0,
 		PickupCarry = 0,
@@ -748,7 +750,6 @@ beginRun = function(player: Player, data: any, root: BasePart, maxSpeed: number,
 		Intro = intro,
 		Milestone = 0,
 		Rings = 0,
-		RingStardust = 0,
 		LastRing = 0,
 		Streak = 0,
 		BestStreak = 0,
@@ -756,7 +757,13 @@ beginRun = function(player: Player, data: any, root: BasePart, maxSpeed: number,
 		Frost = EventsConfig.FrostState(os.time()).Active,
 		GlideS = glideSeconds * maxSpeed * LuckMath.GLIDE_PACE,
 	}
+	run.RingsAhead = SpawnPlan.RingsOn(run.Seed, startS, baseMaxS - run.GlideS)
+	if not intro then
+		local okN, boost = call("AirshipServer", "NextBoost", player)
+		run.Ship = if okN and type(boost) == "table" then num(boost.M, 1) else 1
+	end
 	runs[player] = run
+	showLuck(player, run)
 	local token = bump(player)
 	call("HubServer", "WearBought", player) -- wings are never changed on a flying character
 	setState(player, "Flying")
@@ -883,27 +890,17 @@ local function onPickup(player: Player, runId: any, pickupId: any)
 	run.Pickups += 1
 	local effect: any = nil
 	if item.Kind == "Ring" then
-		-- Day 21 (owner: "make sure players are being rewarded for hitting the golden rings"): Money worth RING_PAY_STUDS
-		-- of the ring's section (x2 with the DoubleStardust pass, as pickups)
-		local zone = zoneDef(item.ZoneId)
+		-- 2027-01-01 (owner: "make it so that it gives luck multipliers for the run instead of money")
 		local n = tonumber(string.sub(pickupId, 2)) or 0
 		run.Streak = if run.Auto then 0 elseif n == run.LastRing + 1 then run.Streak + 1 else 1
 		run.LastRing, run.BestStreak = n, math.max(run.BestStreak, run.Streak)
-		local times = math.clamp(run.Streak, 1, SpawnPlan.STREAK_PAY)
-		local money
-		money, run.PickupCarry = SpawnPlan.payPickup(num(SpawnPlan.RING_PAY_STUDS, 0) * num(zone.StardustPerStud, 0) * times * (if hasPass(player, "DoubleStardust") then 2 else 1), run.PickupCarry)
-		local pm = module("ProfileManager")
-		if pm and money > 0 then
-			pm.AddStardust(player, money, "Gameplay", "GoldenRing")
-		end
-		run.RingStardust += money
+		run.Points += SpawnPlan.RingPoints(run.Streak)
 		run.Rings += 1
 		player:SetAttribute("FlightRings", run.Rings)
-		effect = { Kind = "Ring", NewMaxS = run.CurrentMaxS, Money = money, Streak = run.Streak }
+		effect = { Kind = "Ring", NewMaxS = run.CurrentMaxS, Luck = showLuck(player, run), Streak = run.Streak }
 	elseif item.Effect == "RunLuck" then
-		local amount = math.max(0, num(item.Amount, 0))
-		run.RunLuck += amount
-		effect = { Kind = "RunLuck", Amount = amount, NewMaxS = run.CurrentMaxS }
+		run.PickLuck += math.max(0, num(item.Amount, 0))
+		effect = { Kind = "RunLuck", NewMaxS = run.CurrentMaxS, Luck = showLuck(player, run) }
 	else
 		-- "Doubles all Stardust gains" (ShopConfig DoubleStardust) covers pickups too
 		local amount
@@ -951,7 +948,7 @@ local function onReturnToHub(player: Player, _payload: any): (boolean, any)
 end
 
 -- HubAction "AutoFly" { On } (2026-12-25): the switch of the Auto-Launch pass on the launch screen. FlightClient does the flying; the
--- attribute tells the next runs that they earn no streaks.
+-- attribute tells the next runs that they earn no streaks and little luck.
 local function onAutoFly(player: Player, payload: any): (boolean, any)
 	local on = type(payload) == "table" and payload.On == true
 	if on and not hasPass(player, "AutoLaunch") then
@@ -1127,7 +1124,7 @@ function FlightServer.Init(c: any)
 		if player:GetAttribute("DataLoaded") ~= true or type(data) ~= "table" then
 			return nil, nil
 		end
-		local maxSpeed, baseMaxS = LuckMath.FlightBudget(math.floor(num(data.EquippedWingTier, 1)), 1, "Perfect", data.Workshop, speedPctFor(player, data), num(data.BestZone, 0))
+		local maxSpeed, baseMaxS = LuckMath.FlightBudget(math.floor(num(data.EquippedWingTier, 1)), 1, trainedOf(data), speedPctFor(player, data))
 		local seen = math.max(num(player:GetAttribute("SeenZone"), 0), num(player:GetAttribute("BestZone"), 0))
 		return LuckMath.WarpStart(maxSpeed, baseMaxS, seen), baseMaxS, type(data.Settings) == "table" and data.Settings.LowEffects == true
 	end)

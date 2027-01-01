@@ -3,7 +3,7 @@ UI/PenBoard.luau, Flight/PenStations.luau, Flight/HubTree.luau). Starts and stop
 qa/.play_lock is held, and holds the lock while it plays; --wait polls every 20 s until both are free). Play starts on a known save
 (ServerStorage TestOldSave): past the intro, with money, no level. Parts, all of them or the named:
   trip     a real click on each offer card: he lands at his pen, which is built, and at the tree, whose window opens
-  looks    the tree's window with 0, 2, 5 and 8 levels (QASkyTreeTest: nothing is bought) on 16:9, and 2 on the 20:9 phone
+  looks    the tree's window with 0, 3, 8, 12 and 16 levels (QASkyTreeTest: nothing is bought) on 16:9 and on the 20:9 phone
   open     the window opened six times: its longest frame, the time in frames over 25 ms and when those came (s after the call)
   clicks   16:9, Studio's own mouse, films off: how many BuyLevel reach the server and how many levels the tree shows after clicks on a later star,
            the next one, its price and BUY, quick ones, and with no money
@@ -11,7 +11,7 @@ qa/.play_lock is held, and holds the lock while it plays; --wait polls every 20 
   buy      a buy, one picture every half second; then the window shut and the tree in the hub that has grown
   sign     the pen's sign from close by, and both offer cards, on 16:9 and on the phone
   pen      eight levels of the pen bought at its sign with Studio's own mouse, one picture of every pen, and the building of levels 1 and 2 in steps
-  hub      the tree in the hub at every second level
+  hub      the tree in the hub at levels 1, 2, 4, 8, 12 and 16
 UIValidate and the UI probe run on the open tree, and the session's script errors are listed.
     python tools/sky_tree_shots.py [part ...] [--wait]   (writes qa/sky_tree/*.png and report.json)"""
 import json, os, pathlib, queue, re, shutil, subprocess, sys, threading, time, traceback
@@ -98,7 +98,7 @@ STATE = LP + """local g = p.PlayerGui:FindFirstChild('Screens')
 local tree = g and g:FindFirstChild('Tree', true)
 if not tree then return 'shut' end
 local out, stars = { 'money ' .. tostring(p:GetAttribute('Stardust')) }, {}
-for l = 1, 8 do stars[l] = tostring(tree['Star' .. l]:GetAttribute('State')) .. ' ' .. tree['Star' .. l].Body.Times.Text end
+for l = 1, 16 do stars[l] = tostring(tree['Star' .. l]:GetAttribute('State')) .. ' ' .. tree['Star' .. l].Body.Times.Text end
 table.insert(out, table.concat(stars, ', '))
 for _, n in { 'Next', 'Bought', 'Held' } do table.insert(out, n .. ' ' .. tostring(tree:GetAttribute(n))) end
 for _, n in { 'LadderName', 'Now', 'After', 'Line', 'Buy', 'Total' } do
@@ -111,7 +111,7 @@ return table.concat(out, ' | ')"""
 FITS = LP + """local tree = p.PlayerGui.Screens:FindFirstChild('Tree', true)
 local a, s = tree.AbsolutePosition, tree.AbsoluteSize
 local all, bad, least, words = {}, {}, 9999, 9999
-for l = 1, 8 do table.insert(all, tree['Star' .. l]) least = math.min(least, tree['Star' .. l].AbsoluteSize.X) words = math.min(words, tree['Star' .. l].Body.Times.AbsoluteSize.Y) end
+for l = 1, 16 do table.insert(all, tree['Star' .. l]) least = math.min(least, tree['Star' .. l].AbsoluteSize.X) words = math.min(words, tree['Star' .. l].Body.Times.AbsoluteSize.Y) end
 if tree.Price.Visible then table.insert(all, tree.Price) end
 for i, c in all do
 	local p0, p1 = c.AbsolutePosition, c.AbsolutePosition + c.AbsoluteSize
@@ -119,8 +119,8 @@ for i, c in all do
 	for j = i + 1, #all do
 		local o = all[j]
 		local d = (p0 + p1) / 2 - (o.AbsolutePosition + o.AbsoluteSize / 2)
-		local room = (c.AbsoluteSize + o.AbsoluteSize * (if o.Name == 'Price' then 1 else 0.86)) / 2 - (if o.Name == 'Price' then c.AbsoluteSize * 0.14 else Vector2.zero)
-		if math.abs(d.X) < room.X and math.abs(d.Y) < room.Y and not (o.Name == 'Price' and c.ZIndex > 62) then table.insert(bad, c.Name .. '/' .. o.Name) end
+		local room = (c.AbsoluteSize + o.AbsoluteSize) / 2 - c.AbsoluteSize * 0.14 -- a star's own corners are empty
+		if (if o.Name == 'Price' then math.abs(d.X) < room.X and math.abs(d.Y) < room.Y and c.ZIndex <= 62 else d.Magnitude < 0.43 * (c.AbsoluteSize.X + o.AbsoluteSize.X)) then table.insert(bad, c.Name .. '/' .. o.Name) end
 	end
 end
 return string.format('FITS %s smallest star %d px, its number %d px high, window %dx%d %s', if #bad == 0 then 'PASS' else 'FAIL', least, words, s.X, s.Y, table.concat(bad, ', '))"""
@@ -418,7 +418,7 @@ def series(name, n, gap):
 
 
 def looks(rep):
-    for dev, name, levels in ((PC, "pc", (0, 2, 5, 8)), (PHONE, "phone", (0, 2, 8))):
+    for dev, name, levels in ((PC, "pc", (0, 3, 8, 12, 16)), (PHONE, "phone", (0, 3, 8, 12, 16))):
         tree_open(dev, 2.0)
         for n in levels:
             attr("QASkyTreeTest", str(n))
@@ -426,6 +426,9 @@ def looks(rep):
             shot(f"look_{n}_{name}")
             say(rep, f"look {n} {name}", last(STATE))
             checks(rep, f"look {n} {name}")
+        say(rep, f"first star {name}", last(LP + """local s = p.PlayerGui.Screens:FindFirstChild('Star1', true)
+local at = (s.AbsolutePosition + s.AbsoluteSize / 2 + game:GetService('GuiService'):GetGuiInset()) / workspace.CurrentCamera.ViewportSize
+return string.format('MARK %.3f %.3f (SkyTreeScreen play(): where the film of the first visit ends)', at.X, at.Y)"""))
         attr("QASkyTreeTest", "")
 
 
@@ -575,9 +578,9 @@ def hub(rep):
     attr("QAOpenScreen", "")
     last(TO_HUT)
     last(AT_TREE)
-    for n in range(1, 9):
+    for n in range(1, 17):
         last(LP + "game:GetService('ReplicatedStorage').Remotes.HubAction:FireServer('BuyLevel', { Key = 'Luck' }) task.wait(2.5) return 1")
-        if n % 2 == 0:
+        if n in (1, 2, 4, 8, 12, 16):
             shot(f"hub_{n}")
     last(CAM_FREE)
 

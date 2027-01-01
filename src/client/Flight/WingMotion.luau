@@ -1530,7 +1530,7 @@ local function step(rawDt: number)
 				-- Wing Workshop effects: which ones this player shows (re-read twice a second), then their moments
 				if now >= rig.fxAt then
 					rig.fxAt = now + 0.5
-					local list = WorkshopFx.For(plr, tierNum, false)
+					local list = WorkshopFx.For(plr, false)
 					local key = table.concat(list, ",")
 					if key ~= rig.fxKey then
 						rig.fxKey = key

@@ -3,13 +3,14 @@
 -- Sky Tree, the tree beside the Wing Shop (WorldConfig.Hub.SkyTree, Hub.luau buildSkyTree). The tree is presentation only: costs and effects are
 -- ShopConfig's (the ladder "Luck"), a buy is HubAction "BuyLevel" { Key, Level }, which the server checks (HubServer).
 -- 2027-01-01 (owner: "The pen upgrade aswell as tree upgrades are both like the same type of upgrades. is tehre a way to differentiate them so that
--- theyre both unique?" and "The upgrades for the pen and skill tree are wayy too often"): the tree is only luck for rarer pets now, eight big levels,
--- each a star fruit on its one trunk, from the foot to the top (SkyTreeLayout; the pictures: tools/art/tree_wood.py, tree_nodes.py). His are
+-- theyre both unique?" and "The upgrades for the pen and skill tree are wayy too often"): the tree is only luck for rarer pets now, one level for every
+-- section ("8 upgrades is too low for the sky tree. make it like around the amount of regions we have"), each a star fruit on its one trunk, from the
+-- foot to the top (SkyTreeLayout; the pictures: tools/art/tree_wood.py, tree_nodes.py). His are
 -- bright in full leaves and twinkle, the next one is bigger, glows and has the only price there is, later ones are dark. No zoom, no drag: every
 -- screen shows the whole tree. The card beside it says what he has, what he gets, and has the button. A press on the next star, on its price
 -- or on the button buys; one anywhere else shows where the next one is.
 --   A buy is held for HOLD seconds: the star fills with light, its leaves spring out, the card says YOURS! and counts up, and a light runs up the
---   trunk to the next star, which wakes. The eighth one turns the tree's sign gold.
+--   trunk to the next star, which wakes. The last one turns the tree's sign gold.
 --   Reduced Motion: nothing travels, sways or twinkles; the states change in place.
 --   SkyTreeScreen.Arrive(ctx, open): the tree's prompt (WorldBillboards). It wakes as the hero walks up (Cine/TreeFilm: whole before his first level,
 --   later 1.3 s), then the screen opens; where that film may not play it opens at once.
@@ -41,7 +42,6 @@ SkyTreeScreen.Window = { Look = "TSR", Size = { 0.97, 0.8 }, Side = { Aspect = K
 local KEY = "Luck"
 local LADDER = ShopConfig.LadderByKey[KEY]
 local MAX = #LADDER.Costs
-local FRUITS = Layout.Fruits()
 local LINE = "You find rarer pets"
 
 local C = UITheme.Colors
@@ -50,7 +50,7 @@ local LIGHT, FULL = rgb(238, 210, 255), rgb(186, 84, 255) -- the star's light an
 local DARK = rgb(70, 62, 130) -- the clover on a dark star
 local GREEN = rgb(125, 255, 60) -- what an upgrade gives
 local HOLD = 1.5 -- seconds a buy is shown before the next one can be bought
-local PILL_PX, STAR_PX = 24, 50 -- the least the price is high and a star is wide on the screen (px), a star at most a fifth bigger for it
+local PILL_PX, STAR_PX = 26, 46 -- the least the price is high and a star is wide on the screen (px), a star as far as there is room
 local STAR = { his = { 0, 0, 320, 320 }, later = { 324, 0, 320, 320 } } -- tree_nodes (tools/art/tree_nodes.py)
 local CELL = 320 / 291 -- how many times as wide as its star a cell is
 local WOOD = { 0, 0, 1020, 578 } -- tree_trunk, the picture of Layout.Box
@@ -125,8 +125,8 @@ local function makeStar(parent, name, z)
 	local gem = cell(body, "Star", "tree_nodes", nil, 1)
 	gem.Size = UDim2.fromScale(CELL, CELL)
 	local clover = cell(body, "Icon", LADDER.Icon, nil, 2)
-	clover.Size, clover.Position = UDim2.fromScale(0.46, 0.46), UDim2.fromScale(0.5, 0.43)
-	local times = style(UITheme.label(body, { Name = "Times", Text = "", Size = UDim2.fromScale(0.86, 0.35), Position = UDim2.fromScale(0.5, 0.74), ZIndex = 4, Stroke = 0.14, Glow = true }), "Name")
+	clover.Size, clover.Position = UDim2.fromScale(0.44, 0.44), UDim2.fromScale(0.5, 0.38)
+	local times = style(UITheme.label(body, { Name = "Times", Text = "", Size = UDim2.fromScale(0.96, 0.43), Position = UDim2.fromScale(0.5, 0.72), ZIndex = 4, Stroke = 0.14, Glow = true }), "Name")
 	return { Frame = f, Body = body, Times = times, Set = function(state)
 		local lit = state ~= "later"
 		aim(gem, if lit then STAR.his else STAR.later, false)
@@ -223,14 +223,14 @@ local function moneyPill(d, bag)
 end
 SkyTreeScreen.MoneyPill = moneyPill -- the Wings window wears it too
 
--- how much of the tree has grown, beside the money: a heap of leaves and "3/8". It turns gold at the end
+-- how much of the tree has grown, beside the money: a heap of leaves and "3/16". It turns gold at the end
 local function treePill(d, bag, money)
 	local pill = { Set = function() end, Fit = function() end }
 	if not (d.TabsArea and d.Tabs and d.Tabs.W and d.Tabs.H) then
 		return pill
 	end
 	local W, H = d.Tabs.W, d.Tabs.H * 0.92
-	local w = 3 * H
+	local w = 3.4 * H
 	local f = Kit.slab(d.TabsArea, { Name = "SkyTreeCount", Rect = { 0.5, 0.5, w / W, 0.92 }, Pair = { rgb(168, 92, 246), rgb(96, 36, 190) }, Foot = false, Corner = 0.5, Light = 0.3, ZIndex = d.TabsArea.ZIndex + 1 })
 	f.OutlineDark.Color = UITheme.Look.Edge
 	bag.add(function()
@@ -339,7 +339,7 @@ local function play(o, ended)
 	end
 	local st, running = Kit.State(), nil
 	o.Mark = starAt -- before the window's first opening: measured on it at 16:9 and on a phone (ScreenManager's rule for a small one)
-		or (if UserInputService.TouchEnabled and workspace.CurrentCamera.ViewportSize.Y < 600 then Vector2.new(0.496, 0.755) else Vector2.new(0.476, 0.778))
+		or (if UserInputService.TouchEnabled and workspace.CurrentCamera.ViewportSize.Y < 600 then Vector2.new(0.446, 0.817) else Vector2.new(0.417, 0.787))
 	o.Done = function(why)
 		if not running then -- it failed as it started
 			return
@@ -427,6 +427,8 @@ function SkyTreeScreen.Build(body, _args, api)
 	------------------------------------------------------------------------------------- the tree
 	local B, U = Layout.Box, Layout.U
 	local u = math.min(Vw / (B[3] - B[1]), Vh / (B[4] - B[2])) -- px a unit; the tree stands on the window's foot, in its middle
+	local spread = math.clamp(Vw / u / (B[3] - B[1]), 1, 1.25) -- a phone's window is broad and low: the tree spreads its boughs, and its stars have room to be bigger
+	local FRUITS = Layout.Fruits(spread)
 	local function at(p)
 		return UDim2.fromScale(0.5 + (p.X - (B[1] + B[3]) / 2) * u / Vw, 1 + (p.Y - B[4]) * u / Vh)
 	end
@@ -436,7 +438,7 @@ function SkyTreeScreen.Build(body, _args, api)
 	local Z = { Leaves = 1, Wood = 30, Front = 31, Bank = 60, Halo = 61, Star = 62, Next = 64, Price = 65, Fx = 66 }
 	local wood = bleed(cell(tree, "Wood", "tree_trunk", WOOD, Z.Wood))
 	local woodAt = at(Vector2.new((B[1] + B[3]) / 2, (B[2] + B[4]) / 2))
-	wood.Size, wood.Position = sz(B[3] - B[1], B[4] - B[2]), woodAt
+	wood.Size, wood.Position = sz((B[3] - B[1]) * spread, B[4] - B[2]), woodAt
 	local heaps = Layout.Crown(FRUITS)
 	for i, h in heaps do
 		local l = bleed(cell(tree, "Leaves" .. i, "tree_leaves", nil, if h.Front then Z.Front else Z.Leaves))
@@ -454,7 +456,7 @@ function SkyTreeScreen.Build(body, _args, api)
 		Kit.slide(clouds, 24, { Position = at(Vector2.new(-round / 2, y)) })
 	end
 
-	local wide = U.Fruit * math.clamp(STAR_PX / (U.Fruit * u), 1, 1.2) -- a star of his
+	local wide = U.Fruit * math.clamp(STAR_PX / (U.Fruit * u), 1, 1 + 0.6 * (spread - 1)) -- a star of his
 	local stars = {}
 	for l, f in FRUITS do
 		local s = makeStar(tree, "Star" .. l, Z.Star)
@@ -622,7 +624,7 @@ function SkyTreeScreen.Build(body, _args, api)
 		local q = Layout.Price(FRUITS, goal, pillW, pillH, wide / 2)
 		price.Position = at(q)
 		local left, right = math.min(p.X - U.Next / 2, q.X - pillW / 2), math.max(p.X + U.Next / 2, q.X + pillW / 2)
-		local top, foot = p.Y - U.Next / 2, q.Y + pillH / 2
+		local top, foot = math.min(p.Y - U.Next / 2, q.Y - pillH / 2), math.max(p.Y + U.Next / 2, q.Y + pillH / 2)
 		hit.Position, hit.Size = at(Vector2.new((left + right) / 2, (top + foot) / 2)), sz(right - left, foot - top)
 		if glow then
 			glow.Position = at(p)
@@ -697,13 +699,16 @@ function SkyTreeScreen.Build(body, _args, api)
 
 	-- the light that runs up the trunk from the bought star to the one after it
 	local function climb(from, to, secs)
-		local orb = bleed(UITheme.glow(tree, at(Layout.Path[from]), sz(2.6), LIGHT, 0.95, Z.Fx))
+		local function way(i)
+			return at(Layout.Path[i] * Vector2.new(spread, 1))
+		end
+		local orb = bleed(UITheme.glow(tree, way(from), sz(2.6), LIGHT, 0.95, Z.Fx))
 		if not orb then
 			return
 		end
 		UITheme.animate(orb, secs, function(k)
 			local e = k * k * (3 - 2 * k)
-			orb.Position = at(Layout.Path[math.floor(from + (to - from) * e + 0.5)])
+			orb.Position = way(math.floor(from + (to - from) * e + 0.5))
 			if k >= 1 then
 				orb:Destroy()
 			end
@@ -886,7 +891,7 @@ function SkyTreeScreen.Build(body, _args, api)
 		end)
 		local function later(g, l)
 			g.Visible = false
-			task.delay(0.16 + 0.06 * l, function()
+			task.delay(0.16 + 0.03 * l, function()
 				g.Visible = true
 				UITheme.pop(g, 0.2, 0.35)
 			end)

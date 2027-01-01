@@ -85,7 +85,7 @@ def play(module, tier, short):
     data = {"SetsGift": '{ Skin = "Gift", Title = "GIFT", Pets = { %s, %s, %s }, Tiles = {} }' % (one("CosmicLion", 0), one("ThunderOwl", 0), one("SkyChick", 0)),
             "SetsBundle": '{ Title = "BUNDLE", Pets = { %s }, Tiles = { { Icon = "icon_cash", Text = "x" }, { Icon = "icon_potion", Text = "x" } } }' % one("CosmicLion", 0),
             "SetsCallBack": '{ Pets = { %s, %s }, With = { %s } }' % (one("SkyChick", 0), one("GoldenRobin", 0), one("CloudPuppy", 0)),
-            "SetsEgg": "{ Pets = { %s, %s, %s } }" % (one("CosmicLion", 0), one("ThunderOwl", 0), one("SkyChick", 0))}.get(module, "{ Pets = { %s } }" % one(module, 0) if boss else "{ Tier = %d, Short = %s }" % (tier, str(short).lower()))
+            "SetsEgg": "{ Pets = { %s, %s, %s } }" % (one("RimeWolf", 0), one("KrampusRam", 0), one("SnowOwlKnight", 0))}.get(module, "{ Pets = { %s } }" % one(module, 0) if boss else "{ Tier = %d, Short = %s }" % (tier, str(short).lower()))
     gift = "modules.EventsConfig = (function()\n%s\nend)()\n" % (ROOT / "src/shared/Config/EventsConfig.luau").read_text(encoding="utf-8") if boss or "EventsConfig" in film else ""
     gift += "modules.BossStage = (function()\n%s\nend)()\n" % src("BossStage") if boss else ""
     gift += "modules.SetsGift = (function()\n%s\nend)()" % src("SetsGift") if module in ("SetsBundle", "SetsEgg") else ""

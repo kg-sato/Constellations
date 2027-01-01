@@ -33,6 +33,7 @@ DIRS = [(0, 1), (0, -1), (1, 1), (1, -1), (2, 1), (2, -1)]
 # a Roblox-space direction as studlib.tone wants it (Blender axes: -x, z, y); the camera side +Z counts as the front
 TONE = {(0, 1): (0, 0, 0), (0, -1): (0.1, 0, 0), (1, 1): (0, 0, 1), (1, -1): (0, 0, -1), (2, 1): (0, -1, 0), (2, -1): (0, 1, 0)}
 WORLDS = {}
+OWN_LIGHT = {"Stage", "Shared", "Floors", "Storm", "Uncommon", "Epic", "Legendary"}     # their scripts paint the soft light themselves; the others get it at the export (relight.py)
 
 
 def noise2(shape, cell, seed):
@@ -293,6 +294,12 @@ def export(world):
                               export_vertex_color="ACTIVE")
     with open(os.path.join(OUT, world + ".json"), "w", encoding="utf-8") as f:
         json.dump({"world": world, "pieces": [i for _, _, i in WORLDS[world]]}, f, indent=1)
+    glb = os.path.join(OUT, world + ".glb")
+    import relight
+    if world in OWN_LIGHT:
+        relight.mark(glb)
+    else:
+        relight.relight(glb, glb, 1 if world == "TierBits" else 1.28, 0, True, keep=[i["name"] for _, _, i in WORLDS[world] if i["kind"] != "part"])  # TierBits: many copies of them float in the hub
     print("WORLD %s: %d pieces, %d tris -> %s.glb" % (world, len(obs), sum(i["tris"] for _, _, i in WORLDS[world]), world), flush=True)
     return obs
 

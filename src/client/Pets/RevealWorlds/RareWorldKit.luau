@@ -15,7 +15,7 @@
 --     Act = { pose, seconds, add }, Gaze = point | fn | false, Light = { values, seconds }, Sky = name, Flash = { color, k },
 --     Only = "Whole" | "Short", Loose = true (a Do that a skip may lose), Ahead = 0.1 (seconds before its moment: a new sky shows
 --     5 to 18 frames after it is asked for, so one that comes with a cut goes ahead of it, or behind something that hides it)
---     Bed = the sound under it all, Music = { "CueWonder", "open", 1.25 } the film's music, its payoff on that second
+--     Bed = the sound under it all, Music = { "open", 1.25 } the second on which the reveals' tune brings its whole orchestra
 --     Cards = the shot on which the name appears; 0.65 s later the odds set off, and the size waits until they have landed
 --     Exits + Arrive: see Exits.luau. What the two do with each other in `hero` and `two` is not in a world: Takes puts it in
 --     Faces = true: the face goes with every pose (awe, wince, laugh, else calm). Without it the copy of the player keeps the eyes
@@ -290,7 +290,7 @@ function Plan.Film(self: any, env: any, short: boolean, o: any): any
 		table.insert(cues, { At = 0.02, Sfx = o.Bed })
 	end
 	if o.Music then
-		table.insert(cues, { At = 0.04, Sfx = o.Music[1], Real = true, Opts = { Land = real(self:Time(o.Music[2], o.Music[3], short) :: number) } })
+		table.insert(cues, { At = 0.04, Sfx = "MusicReveal", Real = true, Opts = { Land = real(self:Time(o.Music[1], o.Music[2], short) :: number) } })
 	end
 	if o.Cards then
 		local at = (if short then self.AtShort[o.Cards] else self.At[o.Cards]) + 0.15

@@ -149,9 +149,7 @@ end
 
 ------------------------------------------------------------------------------------------------ the money, one number
 
--- snow = the Snowflakes the flight brought while Boreas was here (Frostfall): over the money, where only sky is
--- (his face is under it), and a part of its number
-local function moneyNumber(cash, seconds, snow)
+local function moneyNumber(cash, seconds)
 	local pg = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	if not pg or cash <= 0 then
 		return nil
@@ -167,10 +165,6 @@ local function moneyNumber(cash, seconds, snow)
 	UITheme.countTo(l, 0, cash, seconds, { Prefix = "+$", Format = function(n)
 		return if n >= 1e5 then UITheme.fmtShort(n) else UITheme.fmt(math.floor(n))
 	end })
-	if snow > 0 then
-		local _, _, v = UITheme.iconLabel(l, "icon_snowflake", { Name = "Snow", Text = "+0", Size = UDim2.fromScale(0.3, 0.62), Position = UDim2.fromScale(0.5, -0.26), Ratio = 3, ZIndex = 5 })
-		UITheme.countTo(v, 0, snow, seconds, { Prefix = "+" })
-	end
 	UITheme.pop(l, 1.9, 0.3)
 	return g
 end
@@ -225,7 +219,7 @@ local WAYS = 4
 local last = math.random(WAYS) -- the version that ran last
 local STANDINS = { { SpeciesId = "SkyChick" }, { SpeciesId = "WindBunny" }, { SpeciesId = "GoldenRobin" } } -- for a test (QAHome) without a run
 
--- o: { Pets = { pet data } the run saved, Cash = the run's money, Snow = its Snowflakes or nil, Tour = true: the look round the hub follows,
+-- o: { Pets = { pet data } the run saved, Cash = the run's money, Tour = true: the look round the hub follows,
 --      Due = the os.clock() at which he has the stick (nil in a test: the film at its full length), Far = how far he flew, Best = it is his record }
 function HomecomingFilm.Play(o)
 	local cut = tonumber(Players.LocalPlayer:GetAttribute("QAHome")) -- a test in Studio asks for a version, 1 to WAYS
@@ -517,7 +511,7 @@ function HomecomingFilm.Play(o)
 	local LAST = L
 	local cues = {
 		{ At = K + 0.1, Keep = true, Do = function() -- a skip still shows what the run paid
-			counter = moneyNumber(cash, 0.45, tonumber(o.Snow) or 0)
+			counter = moneyNumber(cash, 0.45)
 			if counter then
 				State.PlaySfx("CoinGain")
 				FlightFilm.Emit("HomeCoins", CFrame.new(h(0, 5.5, 0)), nil, 1)
@@ -556,7 +550,6 @@ function HomecomingFilm.Play(o)
 		cue({ At = K + 0.12 + late({ i = 1 }), Sfx = "BodyThud", Opts = { Volume = 0.4 } }) -- the pets beside him
 		cue({ At = K + 0.35, Do = function() State.CineWings = nil end })
 	end
-	cue({ At = FROM + 0.02, Sfx = "CueHome", Opts = { FadeIn = 0.3 } })
 	cue({ At = K + (if n == 4 then 0.2 elseif n == 1 and not o.Tour then 0.78 else 0.45), Do = function()
 		if pets[2] then
 			State.PlaySfx("CrowdPets", { Volume = 0.6 })

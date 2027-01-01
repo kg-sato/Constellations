@@ -131,7 +131,8 @@ function M.Run(env: any, set: any, floor: any, w: number, up: number)
 			continue
 		end
 		if floor.Up ~= up then
-			set:Put(p, CFrame.new(0, floor.Flat or 0.05 + 0.035 * i - 1.7 * (1 - up), 0)) -- no two parts' tops in one plane: they would flicker
+			-- no two parts in one plane, nor in one with the paving (up to 0.07) or the puddles (from 0.165): they would flicker
+			set:Put(p, CFrame.new(0, if floor.Flat then floor.Flat + 0.015 * (i - 1) else 0.05 + (floor.Step or 0.025) * i - 1.7 * (1 - up), 0))
 			p.Part.Transparency = if floor.Flat then 1 - up else 0
 		end
 		local u = 0.5 + 0.5 * math.sin(2 * math.pi * ((if env.Calm then 0.2 else w * floor.Rate) - (i - 1) / #floor.List))

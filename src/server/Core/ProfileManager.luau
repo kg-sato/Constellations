@@ -3,7 +3,7 @@
 -- Player_<UserId>; Studio uses an isolated store, ProfileStore falls back to its in-memory mock without API access).
 -- Load outcomes: Ready (session started -> migrate -> Reconcile -> sanitise), Locked / Failed (no session -> friendly
 -- kick; ProfileStore never writes defaults over a save it could not read). Also: CONTRACTS 5 attributes, batched
--- ProfileSnapshot deltas (CONTRACTS 6), additive EffectiveLuck, fail-closed PolicyService, Rested Bonus banking and
+-- ProfileSnapshot deltas (CONTRACTS 6), EffectiveLuck, fail-closed PolicyService, Rested Bonus banking and
 -- SaveNow for receipts. API (CONTRACTS 7): GetData, WaitForData, Runtime, AddStardust, SpendStardust, AddWingPower,
 -- SyncAttributes, PushSnapshot, RecomputeLuck, SaveNow, Loaded, Releasing; Wave 2 addition: MaxPedestals (saved + VIP);
 -- Wing Workshop: SpendWingPower.
@@ -77,7 +77,7 @@ local DATA_ATTRIBUTES = {
 local DEFAULT_ATTRIBUTES: { [string]: any } = {
 	Stardust = T.Stardust, WingPower = T.WingPower, WingTier = T.WingTier, EquippedWingTier = T.EquippedWingTier,
 	MultiPetTier = T.MultiPetTier, BagCapacity = T.BagCapacity, MaxPedestals = T.MaxPedestals,
-	EffectiveLuck = 1, LuckShown = 1, AssignedPlotIndex = 0, ActiveState = "Hub",
+	EffectiveLuck = 1, LuckShown = 1, RunLuckX = 1, TrainX = 1, AssignedPlotIndex = 0, ActiveState = "Hub",
 	PityCounter = 0, RestedSeconds = 0, AwaySeconds = 0, BestZone = 0, SeenZone = 0, FtueStep = 0, PetCount = 0, EquippedPetSpecies = "",
 	EquippedPetScale = 1, EquippedPetMut = "None", Training = false, VIP = false, GodLuck = 0,
 }
@@ -264,8 +264,8 @@ local function sanitize(data: any): number
 	data.OverdriveCharge, data.OverdriveRemaining = nil, nil -- the charge of saves from before 2026-12-24
 	data.PityCounter = math.min(math.floor(data.PityCounter), EventsConfig.PityMax)
 	data.GuaranteedMinTier = math.min(math.floor(data.GuaranteedMinTier), #PetsConfig.RarityOrder)
-	data.RestedSeconds = math.min(data.RestedSeconds, EventsConfig.Rested.CapSeconds)
-	data.AwaySeconds = math.min(data.AwaySeconds, EventsConfig.Rested.CapSeconds)
+	data.RestedSeconds = math.min(data.RestedSeconds, 24 * 3600) -- (the cap was a day until 2027-01-01: what an older save has banked stays his)
+	data.AwaySeconds = math.min(data.AwaySeconds, 24 * 3600)
 	data.OfflineDoubles = math.floor(data.OfflineDoubles)
 	data.PetUidCounter = math.floor(data.PetUidCounter)
 	data.SaveAllCredits = math.floor(data.SaveAllCredits) -- the loop above already made it finite and not negative
@@ -275,16 +275,20 @@ local function sanitize(data: any): number
 	end
 	data.Landings = math.floor(data.Landings)
 	data.Snowflakes = math.floor(data.Snowflakes)
-	data.GodLuck = math.min(math.floor(data.GodLuck), 1)
+	data.GodLuck = math.floor(data.GodLuck)
 
 	for _, f in MAP_FIELDS do
 		stringKeys(data[f])
 	end
 	-- the pen's and the tree's levels: whole and in range. A save from before 2027-01-01 had 15 and 13 small steps (and ladders for training, bag
-	-- and space, which are gone): it keeps the last of the new ones that gives no more than it had
+	-- and space, which are gone): it keeps the last of the new ones that gives no more than it had. V2 = 1: the tree had 8 levels, one of them is
+	-- two of the 16 it has now (V2 = 2)
 	local levels = data.Levels
 	local old = if levels.V2 == nil then levels else nil
-	data.Levels = { V2 = 1 }
+	if levels.V2 == 1 then
+		levels.Luck = 2 * finiteNonNeg(levels.Luck, 0)
+	end
+	data.Levels = { V2 = 2 }
 	for _, l in ShopConfig.Ladders do
 		local n = math.floor(finiteNonNeg(levels[l.Key], 0))
 		if old then
@@ -297,7 +301,7 @@ local function sanitize(data: any): number
 		data.Levels[l.Key] = math.min(n, #l.Costs)
 	end
 	data.BagCapacity = math.max(data.BagCapacity, ShopConfig.PenBag(data.Levels.Income))
-	-- Wing Workshop: whole levels 0..16 (a level over the wing tier's cap stays; its readers clamp it). Everything ever
+	-- Wing Workshop: whole levels 0..16. Everything ever
 	-- earned is at least the balance, so a save from before the lifetime total starts it at its balance.
 	for _, stat in WorkshopConfig.Stats do
 		data.Workshop[stat] = math.min(math.floor(finiteNonNeg(data.Workshop[stat], 0)), WorkshopConfig.MaxLevel)
@@ -604,7 +608,7 @@ end
 function ProfileManager.BankAway(data: any, now: number): number
 	local away = if data.LastLogoutUnix > 0 then math.max(0, now - data.LastLogoutUnix) else 0
 	for _, bank in { "RestedSeconds", "AwaySeconds" } do
-		data[bank] = math.min(data[bank] + away, EventsConfig.Rested.CapSeconds)
+		data[bank] = math.max(data[bank], math.min(data[bank] + away, EventsConfig.Rested.CapSeconds))
 	end
 	data.LastLogoutUnix = now
 	return away
@@ -655,28 +659,12 @@ function ProfileManager.SpendStardust(player: Player, n: number, txType: string,
 	return true
 end
 
--- It fills the bar of the next level and waits there for new wings: nobody trains several sections ahead (owner, 2027-01-01: "the user has
--- to train to get to the next section but cant skip"). How much still fits; whoever shows a pay beforehand asks here
-function ProfileManager.WingPowerRoom(player: Player): number
-	local data = ProfileManager.GetData(player)
-	if not data then
-		return 0
-	end
-	local w = data.Workshop
-	local level = math.min(w.WingSize, w.TopSpeed, w.Glide) + 1
-	return if level > WorkshopConfig.MaxLevel then math.huge else math.max(0, WorkshopConfig.Cost(level) - data.WingPower)
-end
-
 function ProfileManager.AddWingPower(player: Player, n: number, sku: string?): number
 	local data = ProfileManager.GetData(player)
 	if not data then
 		return 0
 	end
 	if not positive(n) then
-		return data.WingPower
-	end
-	n = math.min(n, ProfileManager.WingPowerRoom(player))
-	if n == 0 then
 		return data.WingPower
 	end
 	data.WingPower += n
@@ -767,7 +755,8 @@ function ProfileManager.PushSnapshot(player: Player, keys: { string }?)
 	end
 end
 
--- EffectiveLuck = 1 + every active additive part, clamped by LuckMath to [1, LuckCap]; sets the attribute.
+-- His luck at home: every boost that runs as a times number, all multiplied (LuckMath.EffectiveLuck); sets the attributes. In a flight
+-- RunLuckX and the section's own luck come on top (FlightServer, PetsConfig.SectionLuck).
 function ProfileManager.RecomputeLuck(player: Player): number
 	local data = ProfileManager.GetData(player)
 	if not data then
@@ -778,27 +767,21 @@ function ProfileManager.RecomputeLuck(player: Player): number
 	local pet = equippedPet(data)
 	local vip = tonumber(callOptional("MonetizationServer", "PassPerk", player, "VIP", "LuckAdd")) or 0
 	local wings = tonumber(callOptional("MonetizationServer", "PassPerk", player, "LuckyWings", "LuckAdd")) or 0
-	local parts = {
-		equippedPetLuck = if pet then PetsConfig.EquipStatsFor(pet.SpeciesId, pet.SizeTier, pet.MutMod).Luck else 0,
-		skyEventLuck = tonumber(callOptional("EventServer", "LuckFor", player, 0)),
-		dailyLuck = if data.DailyLuckExpiresUnix > now then data.DailyLuckAdd else 0,
-		passLuck = vip + wings,
-		potionLuck = if data.PotionLuckExpiresUnix > now then ShopConfig.LuckPotion.LuckAdd else 0,
-		friendLuck = tonumber(callOptional("FriendServer", "LuckFor", player)),
-		personalBoostLuck = if (tonumber(rt.PersonalBoostUntil) or 0) > now then tonumber(rt.PersonalBoostLuck) else 0,
-		milestoneLuck = data.LuckAddBonus,
-		charmLuck = (ShopConfig.LadderValue("Luck", data.Levels)),
-		wingPowerLuck = LuckMath.WingPowerLuck(data.WingPowerLifetime), -- Wing Workshop: spending never lowers luck
-	}
-	local luck = LuckMath.EffectiveLuck(parts)
+	local luck = LuckMath.EffectiveLuck({
+		Pet = if pet then 1 + PetsConfig.EquipStatsFor(pet.SpeciesId, pet.SizeTier, pet.MutMod).Luck else 1,
+		SkyEvent = tonumber(callOptional("EventServer", "LuckFor", player, 0)) or 1,
+		Daily = if data.DailyLuckExpiresUnix > now then EventsConfig.DailyLuckX(data.DailyLuckAdd) else 1,
+		Vip = 1 + vip,
+		LuckyWings = 1 + wings,
+		Potion = if data.PotionLuckExpiresUnix > now then 1 + ShopConfig.LuckPotion.LuckAdd else 1,
+		Friends = tonumber(callOptional("FriendServer", "LuckFor", player)) or 1,
+		Gust = if (tonumber(rt.PersonalBoostUntil) or 0) > now then tonumber(rt.PersonalBoostX) or 1 else 1,
+		Sections = LuckMath.MilestoneX(data.LuckAddBonus),
+		Tree = (ShopConfig.LadderValue("Luck", data.Levels)),
+		WingPower = LuckMath.WingPowerLuck(data.WingPowerLifetime), -- Wing Workshop: spending never lowers luck
+	})
 	player:SetAttribute("EffectiveLuck", luck)
-	player:SetAttribute("LuckShown", LuckMath.ShownLuck(parts, {
-		dailyLuck = EventsConfig.DailyLuckX(parts.dailyLuck),
-		passLuck = (1 + vip) * (1 + wings),
-		personalBoostLuck = tonumber(rt.PersonalBoostX),
-		milestoneLuck = LuckMath.MilestoneX(data.LuckAddBonus),
-		charmLuck = ShopConfig.CharmX(parts.charmLuck),
-	}))
+	player:SetAttribute("LuckShown", luck) -- the same number under the name the screens read
 	return luck
 end
 

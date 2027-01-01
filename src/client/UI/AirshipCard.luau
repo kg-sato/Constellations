@@ -72,7 +72,7 @@ local function facts(ship)
 	local minutes = math.ceil(AirshipConfig.At(ship, "Speed", "Seconds") / 60)
 	return {
 		{ "icon_pets", "Crew", AirshipConfig.At(ship, "Cabin", "Slots") .. " pets you do not use", 2 },
-		{ "icon_crate", "Flight Perks", `money, luck, big pets and more, every {minutes} minutes`, 2 },
+		{ "icon_crate", "Lucky Flights", `luck, big pets and more, every {minutes} minutes`, 2 },
 		{ "icon_tre_crown", "Treasures", #AirshipConfig.Treasures .. " to find", 1 },
 	}
 end
@@ -182,7 +182,7 @@ function AirshipCard.Mount(playerGui, opts)
 	deck.ClipsDescendants = true
 	el.Title = UITheme.label(deck, { Name = "Title", Text = "Airship Unlocked!", ZIndex = 31, Stroke = 0.15, Glint = true })
 	UITheme.gradText(el.Title, "Gold")
-	el.Line = UITheme.label(deck, { Name = "Line", Text = "Your pets bring boosts for your flights!", ZIndex = 31, Stroke = 0.13, Glow = true })
+	el.Line = UITheme.label(deck, { Name = "Line", Text = "Your pets bring luck for your flights!", ZIndex = 31, Stroke = 0.13, Glow = true })
 	UITheme.gradText(el.Line, "White")
 	el.Tiles = {}
 	for i, pair in TILES do

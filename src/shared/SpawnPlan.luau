@@ -24,11 +24,11 @@ export type Item = {
 local SpawnPlan = {}
 
 -- 2026-12-22 (owner: "Make sure that as top speed upgrades increases, its still playable for the average child"): what the
--- wind of fast wings does. Rings near his way swing in to him, from tier 3's speed on and up to RING_SWING studs at
--- tier 12's, and from WIND_SPEED (tier 7) on the storm clouds before him are blown apart and cost nothing. FlightServer asks with
+-- wind of fast wings does. Rings near his way swing in to him (less while nobody steers, FlightAim.Pull), from the second pair on (the third
+-- until 2027-01-01: a child had 55 rings of 100 with the fifth) and up to RING_SWING studs at tier 12's, and from WIND_SPEED (tier 7) on the storm clouds before him are blown apart and cost nothing. FlightServer asks with
 -- the speed it gave the run itself, so it never takes the client's word. tools/flight_reach.py shows what it is worth.
 SpawnPlan.WIND_SPEED = 280
-local SWING_FROM, SWING_FULL, RING_SWING = 140, 490, 14
+local SWING_FROM, SWING_FULL, RING_SWING = 60, 490, 14
 function SpawnPlan.Swing(speed: number): number
 	return RING_SWING * math.clamp((speed - SWING_FROM) / (SWING_FULL - SWING_FROM), 0, 1)
 end
@@ -54,29 +54,30 @@ SpawnPlan.PICKUPS_PER_ZONE = 3 -- Day 3: 2 -> 3 with the 1.5x sections (same pac
 SpawnPlan.STATIC_CLOUD_SEED = 2700
 SpawnPlan.MAX_OX = CorridorMath.HALF_WIDTH * 0.55
 SpawnPlan.MAX_OY = CorridorMath.HALF_HEIGHT * 0.55
--- Day 21 (owner: "make sure players are being rewarded for hitting the golden rings"): FlightServer pays each golden ring
--- what this many studs of landing distance pay in the ring's section (zone StardustPerStud), about 2-3 % of a section's
--- landing pay; a first number for the pre-launch balance pass.
-SpawnPlan.RING_PAY_STUDS = 15
 
--- 2026-12-25 (owner: "steering"): steering has to pay.
--- A streak: rings taken one after the other, none left out. A ring pays its money as many times as the streak is long, up to
--- STREAK_PAY, and the longest streak of a flight adds STREAK_STEP for each of its rings, up to STREAK_RINGS of them, to the
--- landing's money and to its luck. FlightServer counts it; the autopilot of the Auto-Launch pass gets none.
-SpawnPlan.STREAK_PAY = 5
-SpawnPlan.STREAK_STEP, SpawnPlan.STREAK_RINGS = 0.05, 10
-function SpawnPlan.StreakBonus(best: number): number
-	return if best >= 2 then SpawnPlan.STREAK_STEP * math.min(best, SpawnPlan.STREAK_RINGS) else 0
+-- The luck of a run out of its hoops (owner, 2027-01-01: "to encourage players trying to do well and go through the hoops in the minigame make
+-- it so that it gives luck multipliers for the run instead of money"). A hoop counts RingPoints: one, and a quarter more for every one
+-- taken right before it, up to two from the fifth in a row on. RingLuck(points, total): x1 with none, x2.5 for about a third of the hoops on his way,
+-- x4 for half of them here and there, x10 for (nearly) all. FlightServer counts; AUTO_LUCK = the most the autopilot of the pass gets.
+SpawnPlan.RING_LUCK, SpawnPlan.AUTO_LUCK = 10, 3
+function SpawnPlan.RingPoints(streak: number): number
+	return 1 + 0.25 * (math.clamp(streak, 1, 5) - 1)
 end
--- The rings of the sections a warp launch skips (LuckMath.WarpStart): each pays its plain money once, about what an average
--- player took from them when he flew past.
-function SpawnPlan.WarpPay(startS: number): number
-	local pay = 0
-	for _, zone in ZonesConfig.List do
-		local studs = math.clamp(startS, zone.StartS, zone.EndS) - zone.StartS
-		pay += studs / (SpawnPlan.RING_SPACING * zone.RingGapMult) * SpawnPlan.RING_PAY_STUDS * zone.StardustPerStud
+function SpawnPlan.RingLuck(points: number, total: number): number
+	local all = 0
+	for k = 1, math.min(total, 5) do
+		all += SpawnPlan.RingPoints(k)
 	end
-	return math.floor(pay)
+	all += 2 * math.max(total - 5, 0)
+	return 1 + (SpawnPlan.RING_LUCK - 1) * math.clamp(points / math.max(0.95 * all, 1), 0, 1)
+end
+-- the hoops of a run between two places of the corridor
+function SpawnPlan.RingsOn(seed: number, from: number, to: number): number
+	local n = 0
+	for _, it in (SpawnPlan.Build(seed)) do
+		n += if it.Kind == "Ring" and it.S > from and it.S <= to then 1 else 0
+	end
+	return n
 end
 -- A fork: from section FORK_FROM on, a little behind each gate, the rings make way for two lanes too far apart to have both:
 -- luck on the left (the Prism Stars of section 2), money on the right (the Golden Feathers of section 1). A feather there pays
@@ -117,8 +118,9 @@ function SpawnPlan.Build(seed: number): ({ Item }, { [string]: Item })
 	end
 	local rng = Random.new(key)
 	local items: { Item } = {}
-	-- Star Rings: a gentle random walk so each ring is reachable from the last.
-	local ox, oy = 0, 0
+	-- Star Rings: a gentle random walk so each ring is reachable from the last. It begins beside the middle: a first flight that nobody steers must not have
+	-- half of its few rings (tools/gates/flight_aim.luau)
+	local ox, oy = (rng:NextInteger(0, 1) * 2 - 1) * 20, 0
 	local s = SpawnPlan.FIRST_RING_S
 	local n = 0
 	while s < CorridorMath.LENGTH - 20 do

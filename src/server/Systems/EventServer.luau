@@ -1,10 +1,10 @@
 --!strict
 -- EventServer (S1, Wave 2): server-wide sky events and personal engagement boosts (CONTRACTS 4, 7; GDD 2, 6A).
 -- Reachable Surge: every Surge.CycleSeconds one zone in 1 .. min(#Zones, max(1, lowest BestZone of loaded players) + 1) is
--- boosted for Surge.ActiveSeconds: landings there get +Surge.LuckAdd luck and x Surge.StardustMult flight Stardust
+-- boosted for Surge.ActiveSeconds: landings there get x Surge.LuckX luck and x Surge.StardustMult flight Stardust
 -- (FlightServer asks LuckFor(player, zoneId) at landing).
 -- Major Sky Events: one every MajorIntervalMin..Max seconds after the previous one ends, picked by Weight, lasting
--- MajorDurationSeconds: +LuckAdd luck for everyone (RecomputeLuck asks LuckFor(player, 0)) and the event mutation
+-- MajorDurationSeconds: x (1 + LuckAdd) luck for everyone (RecomputeLuck asks LuckFor(player, 0)) and the event mutation
 -- chance on every roll (PetGachaServer asks ActiveMajor). StartMajor(id?, seconds?) serves the Server Sky Event
 -- product: it stacks onto a running event instead of replacing it.
 -- Frostfall (EventsConfig.Frost, 2026-12-24): Boreas is the event "Frost", started by the clock at every full and half hour of its
@@ -237,17 +237,17 @@ function EventServer.GetState(): Info
 	return stateFor(nil)
 end
 
--- zoneId 0: (running Major LuckAdd or 0, 1) for RecomputeLuck. zoneId >= 1: (Surge.LuckAdd, Surge.StardustMult) when
--- it is the live Surge zone, else (0, 1), for FlightServer at landing. The two never count the same boost twice.
+-- Both answers are times numbers. zoneId 0: (the running Major's luck or 1, 1) for RecomputeLuck. zoneId >= 1: (Surge.LuckX,
+-- Surge.StardustMult) when it is the live Surge zone, else (1, 1), for FlightServer at landing. The two never count the same boost twice.
 function EventServer.LuckFor(_player: Player, zoneId: number): (number, number)
 	if zoneId == 0 then
-		local luck = if majorLive() then major.LuckAdd else 0
+		local luck = if majorLive() then 1 + major.LuckAdd else 1
 		return luck, 1
 	end
 	if surgeLive() and zoneId == surgeZone then
-		return SURGE.LuckAdd, SURGE.StardustMult
+		return SURGE.LuckX, SURGE.StardustMult
 	end
-	return 0, 1
+	return 1, 1
 end
 
 function EventServer.ActiveMajor(): string?

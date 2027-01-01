@@ -118,7 +118,7 @@ end
 	Slot, Tier, Once                 as in every film of Cine/Sets
 	Build(w) -> S                    the set (w.Set)
 	Light, Haze, Cloud, Grade        its light and air, the colour of the clouds at its doors, the grade of the first picture
-	Bed, Cue                         the bed under it; the music, whose peak falls on K.up
+	Bed                              the bed under it
 	Dust                             the colour of what flies up under his feet; false = nothing does
 	Arrive(u, T) -> CFrame           set space, u = 0 to 1 until he lands at Walk[1]
 	Walk = { from, to }              V, V: how he goes towards the big thing
@@ -219,7 +219,6 @@ function WingStage.New(d)
 
 		---------------------------------------------------------------- what is heard, and what flies
 		sound(0, d.Bed)
-		sound(0, d.Cue, { Land = K.up })
 		cue(K.land, { Sfx = snd.land or nil, Opts = { Volume = 0.5 }, Shake = { 0.35, 0.25 }, Do = function()
 			puff(d.Walk[1], 14, 18)
 		end })

@@ -3,7 +3,7 @@
 -- They play many times a minute, so everything is built once, a moment costs a few dozen particles, nothing runs between two of
 -- them, and the middle of the picture, where the way is, stays free.
 --   Ring()            through a star ring: vapour is thrown off all round him and the air tears off behind, his wings light up
---   Gold()            FlightServer has paid a ring. Every fourth rings like a bell: a light races ahead of him down the way, sparks
+--   Gold()            FlightServer has counted a ring (it gives luck). Every fourth rings like a bell: a light races ahead of him down the way, sparks
 --                     where it goes by, and he plays for joy (Spin, FlightClient's body): once round, head over heels, or a wave
 --                     with both wings, by turns
 --   Storm(seconds) -> way   a storm cloud: two strokes of lightning, the edges of the picture go dark, and which way it throws him

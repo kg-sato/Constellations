@@ -3,6 +3,8 @@
 -- Usage: python tools/studio.py luau tools/gates/zfight_scan.luau   -> "ZFIGHT n=<count>" + up to 40 pairs.
 -- Checks Part (Block shape) and SpawnLocation faces in workspace; skips invisible parts. Rotated parts are handled
 -- (plane key = rounded world normal + plane distance; overlap = 2D separating-axis test in the plane).
+-- The sets of the films do not stand in the workspace: they are measured while their film plays, with the faces of their real meshes:
+-- python tools/film_lab.py <you> <case> scan=1, then python tools/film_scan.py report <case> z (tools/gates/film_scan.luau writes down where all of it stood).
 local EPS_D = 0.01 -- plane distance tolerance (studs)
 local MIN_AREA = 0.05 -- ignore slivers
 

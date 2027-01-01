@@ -41,7 +41,6 @@ type PlayerState = {
 	trainStats: { [string]: number }, -- this training visit, for analytics
 	lastEquip: number, -- os.clock() of the last equip change (EQUIP_COOLDOWN)
 	lastPen: number, -- os.clock() of the last pen change (PEN_COOLDOWN, Day 17)
-	collectAcc: number, -- seconds since the last pedestal payout
 	lastTeleport: number, -- os.clock() of the last TeleportTo
 	newWings: { boolean }?, -- the pair he has bought and does not wear yet (BuyWing); each purchase has a table of its own
 	conns: { RBXScriptConnection }, -- character connections, disconnected on leave
@@ -52,7 +51,6 @@ type PlayerState = {
 local HubServer = {}
 
 local PEDESTALS: number = WorldConfig.PEDESTALS_PER_PLOT -- 10 per plot; MaxPedestals never exceeds it
-local AUTO_COLLECT_SECONDS = 5 -- pedestal Stardust is banked this often while the owner is in the hub (Day 9)
 local MAX_TICK_DT = 3 -- a server hitch never pays more than this many seconds at once
 local CLOSEST_UPGRADE_FRACTION = 0.8
 local FTUE_DONE_STEP = 5
@@ -538,9 +536,8 @@ function HubServer.AttachWing(player: Player)
 	model:SetAttribute("Tier", tier) -- which pair this is: a bought one is on his back a moment later than EquippedWingTier says (BuyWing)
 	-- Wing Workshop: Wing Size grows the wings about the Root before they are placed and jointed. Model:ScaleTo sizes and
 	-- moves every part; the Pivot / Hinge attributes read below are Root-space positions, so they take the same factor.
-	-- A stored level over the tier's cap (a lower tier equipped later) counts as the cap.
 	local ws = data and data.Workshop
-	local scale = WorkshopConfig.Value("WingSize", if ws then math.min(ws.WingSize, WorkshopConfig.Cap(tier)) else 0).Scale or 1
+	local scale = WorkshopConfig.Value("WingSize", if ws then ws.WingSize else 0).Scale or 1
 	if scale ~= 1 then
 		model:ScaleTo(model:GetScale() * scale) -- relative, as tools/art/wingspike/stage.luau: a template may not sit at 1
 	end
@@ -860,6 +857,44 @@ actions.PlaceBest = function(player: Player, _p: any): (boolean, Info?)
 		commit(player, data, { "PlotSlots" })
 	end
 	return true, { Placed = math.min(n, #list) }
+end
+
+-- 2027-01-01 (owner: "add a button whenever you gain a new pet to immediately equip it and make sure that when its maxed it just says oen is full
+-- instead of swapping the pets"): { Uids } puts pets into free spaces, in their order, as many as there is room for. It never takes one out; with no
+-- space free it is refused
+actions.PutInPen = function(player: Player, p: any): (boolean, Info?)
+	local data = pm.GetData(player)
+	local uids = p and p.Uids
+	if type(uids) ~= "table" then
+		return fail("Bad request")
+	end
+	local placed, changed, why = 0, false, nil :: string?
+	for _, uid in uids do
+		local slot: number?, no: string? = nil, "That pet is on your airship"
+		if not aboard(data, uid) then
+			slot, no = PedestalPlan.Place(data.PlotSlots, data.OwnedPets, data.EquippedPets[1], maxPed(player), uid, nil)
+		end
+		if not slot then
+			why = why or no
+			continue
+		end
+		if data.PlotSlots[slot].PetUid ~= uid then
+			if not changed and not penReady(player) then
+				return fail("Slow down a little")
+			end
+			data.PlotSlots[slot].PetUid = uid
+			changed = true
+		end
+		placed += 1
+	end
+	if placed == 0 then
+		return fail(why or "Bad request")
+	end
+	if changed then
+		funnel(player, "FirstPedestalEquip")
+		commit(player, data, { "PlotSlots" })
+	end
+	return true, { Placed = placed }
 end
 
 -- Day 17 (owner: "Pets shouldnt automatically go into the pen, players should add it themselves"): { Uid, Slot? } puts
@@ -1282,16 +1317,18 @@ actions.ClaimPlaytime = function(player: Player, p: any): (boolean, Info?)
 	return true, { Opened = opened }
 end
 
--- Wing Power a second while Flap Training: the wings x the best training pass (tick and Flap). Day 15: declared
--- above BuyLevel, which calls it (below it the call hit a nil global and the in-training UPGRADE threw after buying)
--- Day 22: x the timed 2x Training boost (ShopConfig.TrainBoost, product TrainBoost15) while it runs
-local function trainRate(player: Player, data: any): number
+-- Wing Power a second of standing in the training: the wings x the wind of his best section (2027-01-01, WorkshopConfig.Winds). Time away and
+-- the airship's crates pay by this too.
+local function trainRate(data: any): number
 	local wing = WingsConfig.List[math.clamp(data.EquippedWingTier, 1, #WingsConfig.List)]
-	local passMult = ShopConfig.TrainTimes(function(key: string): boolean
+	return wing.WingPowerMult * WorkshopConfig.WindOf(data.BestZone).Mult
+end
+-- The multiplier of the training itself (owner, 2027-01-01: "2x training shouldnt be 2x wing power but 2x multiplier in the training minigame"):
+-- the best training pass x the timed 2x Training boost. Only what the tick and the flaps pay is multiplied. Player attribute TrainX.
+local function trainX(player: Player, data: any): number
+	return ShopConfig.TrainTimes(function(key: string): boolean
 		return hasPass(player, key)
-	end)
-	local boostMult = if data.TrainBoostExpiresUnix > os.time() then ShopConfig.TrainBoost.Mult else 1
-	return wing.WingPowerMult * passMult * boostMult
+	end) * (if data.TrainBoostExpiresUnix > os.time() then ShopConfig.TrainBoost.Mult else 1)
 end
 
 -- One level more of a ShopConfig.Ladders upgrade that has a next one, and all that follows from a level: for a bought one
@@ -1334,12 +1371,12 @@ actions.BuyLevel = function(player: Player, p: any): (boolean, Info?)
 end
 
 -- The training's next level, all three stats at once, as soon as its Wing Power is there (2027-01-01, owner: "The purchasing thing for the training
--- doesnt make sense at all"): nobody buys it, the tick below gives it in the hub. It must lie within the equipped wings' cap. The client hears
+-- doesnt make sense at all"): nobody buys it, the tick below gives it in the hub, whatever his wings are. The client hears
 -- HubActionResult "WorkshopUp" { Level, WingPower }; other clients read the Workshop attribute (ProfileManager.SyncAttributes).
 local function levelUp(player: Player, data: any): boolean
 	local w = data.Workshop
 	local level = math.min(w.WingSize, w.TopSpeed, w.Glide) + 1
-	if level > WorkshopConfig.Cap(data.EquippedWingTier) or not inHub(player) then -- never on a flying character: a level re-attaches the wings
+	if level > WorkshopConfig.MaxLevel or not inHub(player) then -- never on a flying character: a level re-attaches the wings
 		return false
 	end
 	if pm.SpendWingPower(player, WorkshopConfig.Cost(level), "WorkshopWings") ~= true then
@@ -1357,9 +1394,8 @@ end
 -- Switches an unlocked Workshop effect off or on again (saved in WorkshopFxOff, which other clients read as an attribute).
 actions.WorkshopFx = function(player: Player, p: any): (boolean, Info?)
 	local data = pm.GetData(player)
-	local id, on, w, cap = p and p.Id, p and p.On, data.Workshop, WorkshopConfig.Cap(data.EquippedWingTier)
-	-- the levels count up to the equipped wing's cap, as WorkshopFx.For counts them
-	if type(on) ~= "boolean" or not table.find(WorkshopConfig.Unlocked(math.min(w.WingSize, cap) + math.min(w.TopSpeed, cap) + math.min(w.Glide, cap)), id) then
+	local id, on = p and p.Id, p and p.On
+	if type(on) ~= "boolean" or not table.find(WorkshopConfig.Unlocked(WorkshopConfig.Total(data.Workshop)), id) then
 		return fail("Bad request")
 	end
 	data.WorkshopFxOff[id] = if on then nil else true
@@ -1395,7 +1431,7 @@ local function setTraining(player: Player, st: PlayerState, on: boolean)
 	st.trainAcc, st.flapAcc, st.trainStreak, st.trainGust, st.trainMegas = 0, 0, 0, 0, 0
 	st.trainStats = { Start = os.clock(), Flaps = 0, Megas = 0, Best = 0, Gain = 0 }
 	local data = pm.GetData(player)
-	player:SetAttribute("TrainRate", if on and data then trainRate(player, data) else 0)
+	player:SetAttribute("TrainRate", if on and data then trainRate(data) * trainX(player, data) else 0)
 	player:SetAttribute("Training", on)
 end
 
@@ -1423,9 +1459,9 @@ end
 -- client sends counts (the payload is not read): the server's own clock spaces the paid flaps (ShopConfig.Training:
 -- FlapRate a second; flapNext is when the next one is due, FlapSlack forgives network jitter, and flapNext is never
 -- reset, so neither a burst nor toggling Train buys a flap) and its own counters hold the row (Lift), the GUST gauge
--- and the Mega and Jackpot Gusts. Pay is in seconds of trainRate; the ceiling is proved beside ShopConfig.Training.
+-- and the Mega and Jackpot Gusts. Pay is in seconds of trainRate x trainX; the ceiling is proved beside ShopConfig.Training.
 -- Answer: Gain = whole Wing Power banked now, Pay = this flap's exact worth (fractions carry over in flapAcc), Streak,
--- Lift, Gauge (flaps in the gauge after this one), Mega, Jackpot, Stars (Mega Gusts toward the next Jackpot).
+-- Lift, Mult (Lift x trainX: the multiplier the training shows), Gauge (flaps in the gauge after this one), Mega, Jackpot, Stars (Mega Gusts toward the next Jackpot).
 actions.Flap = function(player: Player, _p: any): (boolean, Info?)
 	local st = state[player]
 	if not st then
@@ -1464,7 +1500,8 @@ actions.Flap = function(player: Player, _p: any): (boolean, Info?)
 			pay += T.JackpotPay
 		end
 	end
-	local worth = trainRate(player, data) * pay * lift
+	local mult = lift * trainX(player, data)
+	local worth = trainRate(data) * pay * mult
 	st.flapAcc += worth
 	local gain = math.floor(st.flapAcc)
 	if gain >= 1 then
@@ -1472,7 +1509,7 @@ actions.Flap = function(player: Player, _p: any): (boolean, Info?)
 		stats.Gain += gain
 		pm.AddWingPower(player, gain, "TrainFlap")
 	end
-	return true, { Gain = gain, Pay = worth, Streak = st.trainStreak, Lift = lift, Gauge = st.trainGust, Mega = mega, Jackpot = jackpot, Stars = st.trainMegas % T.JackpotEvery }
+	return true, { Gain = gain, Pay = worth, Streak = st.trainStreak, Lift = lift, Mult = mult, Gauge = st.trainGust, Mega = mega, Jackpot = jackpot, Stars = st.trainMegas % T.JackpotEvery }
 end
 
 -- Monotonic, at most +1 per call (repeats are harmless). Reaching step 5 the first time ends the tutorial with some 2x Luck.
@@ -1579,14 +1616,14 @@ local function onLoaded(player: Player, data: any)
 		return
 	end
 	normalize(data)
-	if data.TotalFlights == 0 and data.LastDailyClaimUnix == 0 and next(data.IslandChestClaims) == nil then -- his first join: nothing to claim yet
+	if data.TotalFlights == 0 and data.LastDailyClaimUnix == 0 and next(data.IslandChestClaims) == nil then -- his first join: day 1 of the calendar waits (EventsConfig.Daily.FirstMinutes), no chest yet
 		local now = os.time()
 		for key in EventsConfig.Chests do
 			data.IslandChestClaims[key] = now
 		end
 		data.LastDailyClaimUnix = now - EventsConfig.Daily.CooldownHours * 3600 + EventsConfig.Daily.FirstMinutes * 60
 	end
-	local st: PlayerState = { plot = nil, closest = {}, training = false, trainAcc = 0, trainStreak = 0, trainGust = 0, trainMegas = 0, flapNext = 0, flapAt = 0, flapAcc = 0, trainStats = {}, lastEquip = -math.huge, lastPen = -math.huge, collectAcc = 0, lastTeleport = -math.huge, conns = {}, giftStart = workspace:GetServerTimeNow(), gifts = {} }
+	local st: PlayerState = { plot = nil, closest = {}, training = false, trainAcc = 0, trainStreak = 0, trainGust = 0, trainMegas = 0, flapNext = 0, flapAt = 0, flapAcc = 0, trainStats = {}, lastEquip = -math.huge, lastPen = -math.huge, lastTeleport = -math.huge, conns = {}, giftStart = workspace:GetServerTimeNow(), gifts = {} }
 	state[player] = st
 	takeGifts(data, st)
 	player:SetAttribute("GiftStart", st.giftStart - studioSessionOffset())
@@ -1707,7 +1744,8 @@ local function tickPlayer(player: Player, st: PlayerState, dt: number, nowUnix: 
 	if not data or not player.Parent then
 		return
 	end
-	-- plot income: accrues all the time, banked every AUTO_COLLECT_SECONDS in the hub (so a run pays out on return)
+	-- plot income: accrues all the time, banked every second in the hub (owner, 2027-01-01: "our money is to be incremented per second"); a
+	-- run pays out on return. UI/Currency runs the number on between two of these
 	local pct, indexCount, mult, more = incomeContext(player, data)
 	local penPerSec = 0
 	for k = 1, maxPed(player) do
@@ -1721,12 +1759,11 @@ local function tickPlayer(player: Player, st: PlayerState, dt: number, nowUnix: 
 	end
 	setIf(player, "PenPerSec", math.floor(penPerSec * 10 + 0.5) / 10)
 	setIf(player, "GiftMult", stardustMult(player)) -- DailyScreen shows the gifts as the claim pays them
-	st.collectAcc += dt
-	if st.collectAcc >= AUTO_COLLECT_SECONDS and inHub(player) then
-		st.collectAcc = 0
+	if inHub(player) then
 		collect(player, data, 1, PEDESTALS)
 	end
-	-- Flap Training: trainRate per second, and the next level as soon as it is paid
+	-- Flap Training: trainRate x trainX per second, and the next level as soon as it is paid
+	setIf(player, "TrainX", trainX(player, data))
 	if levelUp(player, data) then
 		reply(player, "WorkshopUp", true, { Level = math.min(data.Workshop.WingSize, data.Workshop.TopSpeed, data.Workshop.Glide), WingPower = data.WingPower })
 	end
@@ -1734,7 +1771,7 @@ local function tickPlayer(player: Player, st: PlayerState, dt: number, nowUnix: 
 		if not atTrainSpot(player, st.plot) or not inHub(player) then
 			setTraining(player, st, false)
 		else
-			local rate = trainRate(player, data)
+			local rate = trainRate(data) * trainX(player, data)
 			setIf(player, "TrainRate", rate)
 			st.trainAcc += rate * dt
 			local whole = math.floor(st.trainAcc)
@@ -1798,8 +1835,8 @@ function HubServer.RunAction(player: Player, action: string, payload: any): (boo
 	return ok == true, info
 end
 
--- What the player makes a second right now: Stardust in the pen, Wing Power in the training, both without the
--- timed boosts (OfflineServer pays a share of both for time away; the training looks at a view of the save in which none runs).
+-- What the player makes a second right now: Stardust in the pen without the timed boosts, Wing Power standing in the training without its
+-- passes and boosts (OfflineServer pays a share of both for time away).
 function HubServer.Rates(player: Player): (number, number)
 	local data = pm.GetData(player)
 	local pct, indexCount, mult, more = incomeContext(player, data)
@@ -1811,7 +1848,7 @@ function HubServer.Rates(player: Player): (number, number)
 	for k = 1, maxPed(player) do
 		pen += slotRate(data, k, pct, indexCount, mult, more)
 	end
-	return pen, trainRate(player, setmetatable({ TrainBoostExpiresUnix = 0 }, { __index = data }))
+	return pen, trainRate(data)
 end
 
 function HubServer.InPen(data: any, uid: string): boolean

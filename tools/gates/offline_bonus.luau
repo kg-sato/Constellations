@@ -62,8 +62,6 @@ local okAll, err = pcall(function()
 		return passes[key] == true
 	end, PassUnknown = function()
 		return unsure
-	end, TrainUnknown = function()
-		return unsure
 	end, PassPerk = function()
 		return 0
 	end } }
@@ -86,9 +84,8 @@ local okAll, err = pcall(function()
 	local function join(save, pets)
 		save = save or {}
 		save.OwnedPets, save.PlotSlots = {}, {}
-		save.Workshop = { WingSize = 10, TopSpeed = 10, Glide = 10 } -- a bar with room: a full one takes no more Wing Power (AddWingPower)
 		if save.Levels then
-			save.Levels.V2 = 1 -- today's levels, not an older save's (ProfileManager)
+			save.Levels.V2 = 2 -- today's levels, not an older save's (ProfileManager)
 		end
 		for i, species in pets or {} do
 			save.OwnedPets["p" .. i] = { Uid = "p" .. i, SpeciesId = species, SizeTier = "Normal", MutMod = "None", Level = 1 }
@@ -133,13 +130,13 @@ local okAll, err = pcall(function()
 	end
 
 	-- banking
-	check("numbers: 25 % money as before, 24 h, 2 % training, half the money for the tree, 2 levels, 10 min, 5 min", R.CapSeconds == 86400 and R.Rate == 0.25
+	check("numbers: 25 % money as before, 4 h, 2 % training, half the money for the tree, 2 levels, 10 min, 5 min", R.CapSeconds == 14400 and R.Rate == 0.25
 		and R.TrainShare == 0.02 and R.TreeShare == 0.5 and R.TreeLevels == 2 and R.WindowSeconds == 600 and R.AfkSeconds == 300)
 	join({ RestedSeconds = 500 })
 	check("save: one from before the bonus loads with its rested time, and with nothing for the new banks", data.RestedSeconds == 500 and data.AwaySeconds == 0
 		and data.TreeFund == 0 and data.OfflineDoubles == 0)
 	join({ AwaySeconds = 1e9, TreeFund = 0 / 0, OfflineDoubles = -4 })
-	check("save: bad numbers are repaired (cap, NaN, negative)", data.AwaySeconds == R.CapSeconds and data.TreeFund == 0 and data.OfflineDoubles == 0)
+	check("save: bad numbers are repaired (cap, NaN, negative)", data.AwaySeconds == 24 * 3600 and data.TreeFund == 0 and data.OfflineDoubles == 0)
 	join()
 	check("bank: a first visit was never away", PM.BankAway(data, 5e8) == 0 and data.RestedSeconds == 0 and data.AwaySeconds == 0 and data.LastLogoutUnix == 5e8)
 	away(720)
@@ -148,7 +145,11 @@ local okAll, err = pcall(function()
 	check("bank: a quick second join adds its own 3 s, never the 12 minutes again", again == 3 and data.RestedSeconds == 723 and data.AwaySeconds == 723)
 	check("bank: a clock that jumped back gives nothing and takes nothing", PM.BankAway(data, data.LastLogoutUnix - 5000) == 0 and data.AwaySeconds == 723)
 	away(30 * 3600)
-	check("bank: 30 hours away stop at the 24 hour cap", data.RestedSeconds == 86400 and data.AwaySeconds == 86400)
+	check("bank: 30 hours away stop at the 4 hour cap", data.RestedSeconds == 14400 and data.AwaySeconds == 14400)
+	data.RestedSeconds, data.AwaySeconds = 80000, 80000 -- banked when the cap was a day
+	sanitize(data)
+	PM.BankAway(data, data.LastLogoutUnix + 3600)
+	check("bank: what an older save has banked above it stays, and nothing is added", data.RestedSeconds == 80000 and data.AwaySeconds == 80000)
 
 	-- a claim
 	join({ WingTier = 4, EquippedWingTier = 4, Levels = { Income = 2 }, TreeFund = 5000 }, { commons[1], commons[2] })
@@ -166,7 +167,7 @@ local okAll, err = pcall(function()
 	check("offer: it says how long, and that this absence opens the window", offer.Seconds == 10800 and offer.Away >= R.WindowSeconds and offer.Afk == 0)
 	check("offer: asking changes nothing", data.RestedSeconds == 10800 and data.AwaySeconds == 10800 and data.TreeFund == 5000 and data.Stardust == 0)
 	passes.DoubleWingPower = true
-	check("offer: the 2x Wing Power pass counts, as in the training", Offline.Offer(player).Power == math.floor(train * 2 * 10800 * 0.02))
+	check("offer: a training pass multiplies the training alone, no time away (2027-01-01)", Offline.Offer(player).Power == offer.Power)
 	passes = {}
 	data.MoneyBoostExpiresUnix = os.time() + 900
 	local lent = Offline.Offer(player).Money
@@ -242,9 +243,9 @@ local okAll, err = pcall(function()
 		and data.TreeFund == luck[3] and data.Levels.Luck == 2, data.TreeFund)
 	check("tree: the player's money only got the bonus", data.Stardust == money + info.Stardust)
 	join({ TreeFund = 100, Levels = { Luck = 3 } }, {})
-	away(8 * 3600) -- the pen is empty: 3,600 of growth
+	away(8 * 3600) -- the pen is empty: 1,800 of growth out of the 4 hours that count
 	ok, info = claim()
-	check("tree: what does not reach stays saved and is the bar toward the next level", #info.Grown == 0 and near(data.TreeFund, 3700) and info.Next == "Luck" and info.NextLevel == 4
+	check("tree: what does not reach stays saved and is the bar toward the next level", #info.Grown == 0 and near(data.TreeFund, 1900) and info.Next == "Luck" and info.NextLevel == 4
 		and info.Cost == luck[4] and info.Fund == data.TreeFund, data.TreeFund)
 	join({ TreeFund = 1e15, Levels = { Luck = #luck } }, { commons[1] })
 	away(3600)
@@ -270,7 +271,7 @@ local okAll, err = pcall(function()
 	sanitize(older)
 	local once = older.Levels.Income .. " " .. older.Levels.Luck
 	sanitize(older)
-	check("save: an older save's levels are turned into the new ones, once, and it keeps its bag, spaces and money", once == "3 2" and older.Levels.Income .. " " .. older.Levels.Luck == once and older.Levels.Training == nil and older.Levels.Bag == nil
+	check("save: an older save's levels are turned into the new ones, once, and it keeps its bag, spaces and money", once == "3 4" and older.Levels.Income .. " " .. older.Levels.Luck == once and older.Levels.Training == nil and older.Levels.Bag == nil
 		and older.BagCapacity == 200 and older.MaxPedestals == 7 and older.Stardust == 123 and ShopConfig.LadderValue("Income", older.Levels) <= 3.5, once)
 
 	-- standing around (AFK)

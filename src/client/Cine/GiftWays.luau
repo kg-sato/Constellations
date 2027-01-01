@@ -146,7 +146,6 @@ end
 -- the prompt, as in SetsGift: as many presses, as long
 local function ask(w, cue, at) -- at = where on the screen, else as in SetsGift
 	local K, PULL = w.K, w.kit.PULL
-	cue(0, { Sfx = "CueGift", Real = true, Opts = { Land = K.pull + K.burst - w.hold + PULL * FilmSpeed.Rate() } }) -- as if nobody pressed; it is aimed again when the ribbon gives
 	cue(K.pull, { Sfx = "RibbonUnwrap", Do = function(film)
 		local g = w.tug
 		g.from = film.Real
@@ -178,9 +177,6 @@ local function haul(w, film, each)
 				w.Sfx("RibbonUnwrap")
 				if math.abs(film.Real + left - g.peak) > 0.3 then
 					w.Sfx("RiserReverse", { Land = left, Volume = 0.6 })
-				end
-				if q.Value >= 0.999 then -- it gives sooner than the music was told
-					w.Sfx("CueGift", { Land = left })
 				end
 			else -- a skip, or a frame so long that it slept through it
 				q:Stop()

@@ -136,7 +136,7 @@ function World.Film(env: any, short: boolean)
 		Cards = if short then "hero" else "roar",
 		Faces = true,
 		Bed = "BedVoid",
-		Music = { "CueLegendary", "nova", 1.3 },
+		Music = { "nova", 1.3 },
 		Shots = {
 			drift = { Cam = { A + V(9, 0.7, 11), A + V(6.4, 2.6, 10) }, Look = { A + V(0.8, 2.4, 1), A + V(0.4, 8.9, 0) }, Mm = 26, Roll = { 0, 13 }, Soft = 0.2 },
 			tear = { Cam = { V(-14, 14, 84), V(-4, 52, 112) }, Look = { V(-3, 8, -10), V(-3, 22, -40) }, Mm = 21, Roll = { -7, 9 }, Hand = 0.2 },

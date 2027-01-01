@@ -2,7 +2,7 @@
 -- OfflineServer (owner, 2026-12-23: "Also add a afk / offline bonus similar to other games, but ours should also slightly upgrade
 -- the tree aswell as training while theyre offlone too"): works out and pays what the time away earned (EventsConfig.Rested).
 --   Money     Rate of the pen's income for RestedSeconds, as since Day 9; with an empty pen that time stays banked
---   Training  TrainShare of what the training pays without boosts, for AwaySeconds
+--   Training  TrainShare of what the training pays without boosts and passes, for AwaySeconds
 --   Sky Tree  TreeShare of that money, for AwaySeconds, goes into TreeFund, which pays for the cheapest next level, TreeLevels a
 --             claim; what is left stays saved, up to the price of the next one (a full bar)
 -- ProfileManager.BankAway banks the time offline when the save loads. Tick (HubServer, once a second) banks the time of a player
@@ -63,7 +63,7 @@ local function offer(player: Player, data: any): Info
 	return {
 		Seconds = math.floor(math.max(data.RestedSeconds, away)),
 		Money = money * times, NoPet = pen <= 0, MoneySeconds = math.floor(data.RestedSeconds),
-		Power = math.min(math.floor(train * away * R.TrainShare) * times, pm.WingPowerRoom(player)),
+		Power = math.floor(train * away * R.TrainShare) * times,
 		Growth = growth, Grown = grown, FundBefore = data.TreeFund, Fund = fund, Next = key, NextLevel = level, Cost = cost,
 		Times = times,
 	}
@@ -106,7 +106,7 @@ function OfflineServer.Offer(player: Player): Info?
 end
 
 function OfflineServer.Claim(player: Player): (boolean, Info)
-	if shop and (shop.PassUnknown(player, ShopConfig.MoneyBoost.Pass) or shop.TrainUnknown(player) or shop.PassUnknown(player, "VIP")) then -- its owner would be paid half for good; the time stays banked
+	if shop and (shop.PassUnknown(player, ShopConfig.MoneyBoost.Pass) or shop.PassUnknown(player, "VIP")) then -- its owner would be paid half for good; the time stays banked
 		return false, { reason = "Try again in a moment" }
 	end
 	local data = pm.GetData(player)
