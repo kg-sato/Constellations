@@ -113,7 +113,7 @@ local LOGO_Y, LOGO_MY, LOGO_SX, LOGO_SY = 0.205, 490, 330, 60 -- its middle on t
 -- the mascot, in screen heights: the camera sits at the origin and looks down -z; a point at depth d shows at
 -- (A/2 + x/d, HY - y/d), as if the page were a window
 local HY = 0.5
-local STUDS = 25 -- studs a screen height: so big that it stands 0.3 screen heights tall in front and half that behind the name
+local STUDS = 29 -- studs a screen height: so big that it stands 0.3 screen heights tall in front and half that behind the name
 local DEEP, NEARER = 1.75, 0.5 -- the depth of the orbit's middle (the name's), and how much nearer and farther it goes
 local ORBIT_Y, ORBIT_H, TILT = 0.29, 0.185, 0.03 -- its middle, its half height, and how much higher it is on the right
 local ROUND, HURRY = 4.6, 1.9 -- s once round, and how much quicker when the load is done
@@ -127,7 +127,7 @@ local EDGE_DIRS = { Vector2.new(1, 0), Vector2.new(-1, 0), Vector2.new(0, 1), Ve
 
 -- a part of the mascot hangs from another by its joint: where = that one * a * its turn * b
 type Joint = { part: number, from: number, a: CFrame, b: CFrame, name: string, side: number }
-type Rig = { world: WorldModel, parts: { BasePart }, cfs: { CFrame }, joints: { Joint }, lids: { BasePart }, edges: { { BasePart } } }
+type Rig = { world: WorldModel, parts: { BasePart }, cfs: { CFrame }, joints: { Joint }, lids: { BasePart }, edges: { { BasePart } }, edged: { number } }
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
@@ -451,7 +451,7 @@ end
 local function rigOf(model: Model, world: WorldModel): Rig
 	local c = model:Clone()
 	local root = c:FindFirstChild("Root") :: BasePart
-	local rig: Rig = { world = world, parts = { root }, cfs = { CFrame.identity }, joints = {}, lids = {}, edges = {} }
+	local rig: Rig = { world = world, parts = { root }, cfs = { CFrame.identity }, joints = {}, lids = {}, edges = {}, edged = {} }
 	local index: { [string]: number } = { Root = 1 }
 	local grew = true
 	while grew do -- a part comes after the one it hangs from
@@ -476,17 +476,22 @@ local function rigOf(model: Model, world: WorldModel): Rig
 		end
 	end
 	c.Parent = world
+	for k, p in rig.parts do -- what lies on a larger part or glows has no edge of its own: the boss has 33,000 triangles, and there are four of these copies
+		if not (string.match(p.Name, "Glow$") or string.match(p.Name, "Face$") or string.match(p.Name, "^Eye") or string.match(p.Name, "^Lid") or p.Name == "Root") then
+			table.insert(rig.edged, k)
+		end
+	end
 	for i = 1, #EDGE_DIRS do
 		rig.edges[i] = {}
-		for k, p in rig.parts do
-			local e = p:Clone()
+		for n, k in rig.edged do
+			local e = rig.parts[k]:Clone()
 			e.Size *= BEHIND
 			e.Color, e.Material = INK, Enum.Material.SmoothPlastic
 			if e:IsA("MeshPart") then
 				e.TextureID = "" -- it hides the colour
 			end
 			e.Parent = world
-			rig.edges[i][k] = e
+			rig.edges[i][n] = e
 		end
 	end
 	return rig
@@ -495,10 +500,13 @@ end
 -- the turns of its joints this frame, in degrees (fly() sets them): how far the wings are lifted and swept back; the fore and the hind
 -- legs forward, and how they bend; the head
 local WING, FORE, HIND, KNEE, HEAD = 0, 0, 0, 0, Vector3.zero
+local LAG = { 0, 0 } -- where the second and the third pair of wings are: they follow the first
 local function turnOf(j: Joint, t: number): CFrame
 	local n, s = j.name, j.side
-	if n == "WingL" or n == "WingR" then
-		return CFrame.Angles(0, 0, s * math.rad(WING)) * CFrame.Angles(0, -s * math.rad(SWEEP), 0)
+	local pair = string.match(n, "^Wing(%d?)[LR]$")
+	if pair then -- it has three pairs (the boss, 2026-12-31): each one behind beats a moment later and not so far
+		local k = (tonumber(pair) or 1) - 1
+		return CFrame.Angles(0, 0, s * math.rad(if k == 0 then WING else LAG[k] * (1 - 0.12 * k))) * CFrame.Angles(0, -s * math.rad(SWEEP), 0)
 	elseif string.match(n, "^Leg") then
 		return CFrame.Angles(math.rad((if string.match(n, "F") then FORE else HIND) + 9 * math.sin(t * 7 + s * 1.3)), 0, 0)
 	elseif string.match(n, "^Shin") then
@@ -523,8 +531,8 @@ local function pose(rig: Rig, rootCF: CFrame, t: number, e: number)
 	for i, copy in rig.edges do
 		local aside = Vector3.new(EDGE_DIRS[i].X, EDGE_DIRS[i].Y, 0) * e
 		local far = {}
-		for k, cf in cfs do
-			far[k] = cf + cf.Position * (BEHIND - 1) + aside * BEHIND
+		for n, k in rig.edged do
+			far[n] = cfs[k] + cfs[k].Position * (BEHIND - 1) + aside * BEHIND
 		end
 		rig.world:BulkMoveTo(copy, far, Enum.BulkMoveMode.FireCFrameChanged)
 	end
@@ -916,6 +924,8 @@ local function fly(now: number, H: number, F: number, dt: number)
 		WING = (-8 + 30 * f) * (1 - duck) + duck * (30 - 62 * io(cl(s / 0.4)) + 40 * io(cl((s - 0.45) / 0.5)))
 		FORE, HIND, KNEE = 30 - 20 * duck + 62 * out, -48 + 84 * duck - 100 * out, -26 - 30 * duck + 44 * out
 	end
+	LAG[1] += (WING - LAG[1]) * (1 - math.exp(-dt * 15))
+	LAG[2] += (LAG[1] - LAG[2]) * (1 - math.exp(-dt * 15))
 	rotS = if rotS then rotS:Lerp(rot, 1 - math.exp(-dt * (if F > 0 then 11 else 9))) else rot
 	rot = rotS :: CFrame
 	local d = -pos.Z

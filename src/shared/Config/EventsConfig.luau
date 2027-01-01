@@ -34,7 +34,7 @@ EventsConfig.Major = {
 -- and the two that freeze are random items.
 EventsConfig.Frost = {
 	Name = "FROSTFALL",
-	StartUnix = 1798606800, -- 30 December 2026, 0:00 in Toronto (owner, 2026-12-28: "Make the frostfall event start on 30th"); Unix time in UTC seconds. 0 = on release day, by itself (FrostServer)
+	StartUnix = 0, -- 0 = on release day, by itself (FrostServer): the first player who is no friend of the owner starts it (owner, 2026-12-31, asked whether it starts on the day he publishes: yes). Else a day in Unix time, UTC seconds
 	Days = 21,
 	CycleSeconds = 1800, ActiveSeconds = 300,
 	Snow = { PerRun = 10, PerClaim = 1, MaxClaims = 10, MaxPerVisit = 150, Gift = 25 },

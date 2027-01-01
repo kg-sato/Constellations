@@ -98,8 +98,8 @@ for i = 1, 60 * 40 do
 	local root = gui and gui:FindFirstChild("Root")
 	if TAP and t >= TAP and root then TAP = nil root.InputBegan:Fire({{ UserInputType = Enum.UserInputType.MouseButton1 }}) end
 	local tip = root and root.TipCard:FindFirstChild("Tip")
-	if tip and not first and tip.TextTransparency < 0.1 then first = t end
-	if first and not gone and (not tip or root.TipCard.Position.Y.Scale > 0.8 or tip.TextTransparency > 0.5) then gone = t end
+	if tip and not first and (tip.TextTransparency or 0) < 0.1 then first = t end
+	if first and not gone and (not tip or root.TipCard.Position.Y.Scale > 0.8 or (tip.TextTransparency or 0) > 0.5) then gone = t end
 	if marks[k] and t >= marks[k] and gui then DUMP(string.format("%.2f", marks[k])) if seen then pose(string.format("%.2f", marks[k])) end k += 1 end
 	if not shut and LP:GetAttribute("LoadingReady") then shut = t end
 	if not root then print(string.format("first tip from %.2f to %.2f s, LoadingReady at %.2f, screen gone at %.2f", first or -1, gone or t, shut or -1, t)) break end

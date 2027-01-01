@@ -67,7 +67,6 @@ local HIT_MOMENT: { [string]: number } = { Perfect = 0.34, Good = 0.3, Miss = 0.
 local HIT_CALM, HIT_FREEZE, PAD_LIGHT = 0.15, 0.08, 0.28
 local FOV_PUNCH = 0.04 -- GDD 6B: 70 -> 66 in 40 ms during the hit-stop, then CameraController eases out to 80+
 local PITCH = math.rad(55) -- forward lean in flight
-local DIVE_PITCH = math.rad(90) -- head first at touchdown (REF-153)
 -- Day 10 tilt: target at full input, hard cap, spring stiffness and damping per axis (under 1 = a small overshoot)
 local TILT = {
 	Roll = { max = math.rad(16), cap = math.rad(20), w = 9, z = 0.55 },
@@ -214,9 +213,11 @@ local poseFall = 0 -- 0 flying .. 1 the gasp at the end of the stall
 -- feedback on the pad (neon, sparks, boost ring spin, FOV), walk and jump locked until Step Off or the launch
 local PAD_GLIDE = 0.25
 local REENTER_COOLDOWN = 1.5
-local SCENE_CAM = Vector3.new(5.5, 2.2, 11.5) -- camera, relative to the pad centre
-local SCENE_LOOK = Vector3.new(0, 4.5, -18)
-local SCENE_TOUCH_X = 0.84 -- touch: the power card sits top-left and the launch bar beside it, so slide the camera sideways (same angle) until the avatar stands at this screen x
+local SCENE = { -- one table: this script is near the limit of 200 locals, which Studio counts sooner than the live game
+	Cam = Vector3.new(5.5, 2.2, 11.5), -- camera, relative to the pad centre
+	Look = Vector3.new(0, 4.5, -18),
+	TouchX = 0.84, -- touch: the power card sits top-left and the launch bar beside it, so slide the camera sideways (same angle) until the avatar stands at this screen x
+}
 local CROUCH_DROP = 0.2 -- bent knees lift the feet a little: the root sits this much lower
 local glideFrom: CFrame? = nil
 local glideTo: CFrame? = nil
@@ -599,13 +600,13 @@ local function sceneShot()
 	local c = padCentre()
 	local u = math.clamp((power - 0.1) / 0.9, 0, 1)
 	local fov = 66 - 6 * u - 4 * heat
-	local pos, look = c + SCENE_CAM, c + SCENE_LOOK
+	local pos, look = c + SCENE.Cam, c + SCENE.Look
 	local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize
 	if UserInputService.TouchEnabled and vp and vp.Y > 0 then
 		local fwd = (look - pos).Unit
 		local right = fwd:Cross(Vector3.yAxis).Unit
 		local rel = c + Vector3.new(0, 3, 0) - pos -- the crouched body's middle
-		local want = (2 * SCENE_TOUCH_X - 1) * rel:Dot(fwd) * math.tan(math.rad(fov / 2)) * vp.X / vp.Y
+		local want = (2 * SCENE.TouchX - 1) * rel:Dot(fwd) * math.tan(math.rad(fov / 2)) * vp.X / vp.Y
 		local shift = right * (rel:Dot(right) - want)
 		pos += shift
 		look += shift
