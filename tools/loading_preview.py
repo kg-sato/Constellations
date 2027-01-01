@@ -50,7 +50,7 @@ end
 
 
 def shots(size, touch, at, load=6, tap="nil", calm=False):
-    plain = 'game:GetService("ReplicatedFirst"):SetAttribute("SeasonOver", true)\n' if PLAIN else ""
+    plain = 'script = MAKE("LocalScript", { Name = "LoadingScreen" })\n' + ('script:SetAttribute("SeasonOver", true)\n' if PLAIN else "")
     source = f"{plain}SCREEN_SCRIPT = function()\n" + SRC.replace("--!strict", "", 1) + "\nend\n"
     return ui_paint.run(source + drive(at, load, tap), size, touch, calm)
 

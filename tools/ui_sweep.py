@@ -17,6 +17,7 @@ DEVICES = [
     ("phone_19x9", "iphone_16_pro", 0, 0),
     ("phone_20x9", "samsung_galaxy_s25_ultra", 0, 0),
     ("ultrawide_21x9", None, 2560, 1080),
+    ("trailer", None, 1920, 1080),  # really that many pixels (Studio draws hd_1080 with 2192 x 1232), for tools/studio_wgc.py
 ]
 
 
@@ -26,9 +27,10 @@ def set_device(dev, w, h, dm):
                 f'pcall(function() s:SetOrientationAsync(Enum.ScreenOrientation.LandscapeLeft) end) '
                 f'task.wait(1.5) return tostring(s:GetResolutionAsync())')
     else:
+        name = "constellation_uw" if (w, h) == (2560, 1080) else f"constellation_{w}x{h}"
         code = (f'local s = game:GetService("StudioDeviceSimulatorService") '
-                f'local id for _, d in s:GetDeviceListAsync() do if d == "constellation_uw" then id = d end end '
-                f'if not id then id = s:CreateDeviceAsync({{ Name = "constellation_uw", Width = {w}, Height = {h}, PixelDensity = 110, DeviceForm = Enum.DeviceForm.Desktop }}) end '
+                f'local id for _, d in s:GetDeviceListAsync() do if d == "{name}" then id = d end end '
+                f'if not id then id = s:CreateDeviceAsync({{ Name = "{name}", Width = {w}, Height = {h}, PixelDensity = 110, DeviceForm = Enum.DeviceForm.Desktop }}) end '
                 f's:SetDeviceAsync(id) task.wait(1.5) return tostring(s:GetResolutionAsync())')
     return studio.run(code, dm)
 

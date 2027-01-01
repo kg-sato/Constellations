@@ -106,10 +106,10 @@ HIS = pathlib.Path(__file__).resolve().parents[1] / "qa" / ".graphics"  # the ow
 
 def _graphics(film):
     """2026-12-29: his Studio runs at graphics level 2, where Roblox draws one ViewportFrame a frame: every creature in a menu jerked in the
-    clips ("still looks like 4 fps"). A clip is filmed at level 10, a common PC's, where it draws them all; then he gets his level back,
+    clips ("still looks like 4 fps"). A clip is filmed at level 10, a common PC's (STUDIO_FILM_LEVEL=Level21 = a strong one's, for the trailer), where it draws them all; then he gets his level back,
     at the latest when Play stops, also after a tool that broke off (the level waits in a file)."""
     if film:
-        was = re.search(r"<(\w+)>", run(GRAPHICS % "Level10", "Client"))
+        was = re.search(r"<(\w+)>", run(GRAPHICS % os.environ.get("STUDIO_FILM_LEVEL", "Level10"), "Client"))
         if was and not HIS.exists():
             HIS.write_text(was[1])
         time.sleep(0.4)
@@ -120,6 +120,12 @@ def _graphics(film):
 def call(tool, args):
     if tool == "video_capture" and args.get("datamodel_type") == "Client" and args.get("is_start"):
         _graphics(True)
+    if tool == "video_capture" and os.environ.get("STUDIO_WGC"):  # the trailer's clips: a true 60 pictures a second
+        import studio_wgc
+        out = studio_wgc.start() if args.get("is_start") else studio_wgc.stop()
+        if not args.get("is_start"):
+            _graphics(False)
+        return out
     if tool == "start_stop_play" and args.get("is_start") and not os.environ.get("STUDIO_ALLOW_BUSY"):
         # Day 18: the owner may be playtesting in Studio. A tool that "starts" Play on top of a running session takes
         # over the camera and the profile and then stops the owner's session, so refuse instead.

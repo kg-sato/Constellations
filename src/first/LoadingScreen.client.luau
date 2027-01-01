@@ -14,7 +14,7 @@
 -- until 31 December the capybara flew round the name (owner: "remove the capybara and maybe make a festive themed version").
 -- While Frostfall runs it is a winter night (WINTER; tools/art/loading_winter.py): northern lights, pines on the hills, snow on the name and
 -- a red hat, a string of lights that twinkles, presents, a bar of candy cane, and it snows, faster as the clouds shut. The server says when
--- the season is over (FrostServer: the attribute SeasonOver of ReplicatedFirst); then the sunny sky is back.
+-- the season is over (FrostServer: the attribute SeasonOver of this script: one of ReplicatedFirst itself came too late); then the sunny sky is back.
 -- It is whole from the first frame on (owner, 2026-12-29: "the loading screens vfx such as cloud and text glow doesnt load fast enough
 -- and it looks bad for the first few seconds"): pictures have to be fetched, so until they are here the engine draws the same clouds
 -- (SHAPES), the sun, the name, the percent and the tip by itself, each where its picture will be, and the world's pictures fade in
@@ -39,7 +39,7 @@ local TIP_TIME, TIP_SLIDE = 5, 0.35 -- s a tip stands, and s it slides in or out
 local WHITE = Color3.new(1, 1, 1)
 local INK = Color3.fromRGB(14, 28, 96)
 local EDGE = Color3.fromRGB(42, 12, 102) -- UITheme.Look.Edge: the outline of the launch bar and of our buttons
-local WINTER = ReplicatedFirst:GetAttribute("SeasonOver") ~= true
+local WINTER = script:GetAttribute("SeasonOver") ~= true
 -- in the order they matter: they are asked for in this order (all of them are in UIAssetIds too)
 local ASSETS: { { string } } = {
 	{ "text", "rbxassetid://138824839099041" }, { "wing", "rbxassetid://129272094595907" }, { "sky", "rbxassetid://74008773672351" },

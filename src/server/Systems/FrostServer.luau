@@ -201,7 +201,10 @@ end
 local function endWinter()
 	local now = os.time()
 	task.delay(math.max(0, EventsConfig.FrostState(now).SeasonEnds - now), function()
-		ReplicatedFirst:SetAttribute("SeasonOver", true)
+		local screen = ReplicatedFirst:FindFirstChild("LoadingScreen") -- its attributes come to a client together with it
+		if screen then
+			screen:SetAttribute("SeasonOver", true)
+		end
 	end)
 end
 

@@ -16,7 +16,7 @@ Workshop (Cine/WorkshopFilm): ws_set = all three upgrades have a new level, ws_g
 event_Eclipse event_Frost (with 2.5 s of the hub under it and Boreas' farewell), event_Frost_f = he flies and it comes, stays and goes without a film; an event
 the place does not know yet comes from disk with Flight/EventSky and EventArrival. The Olympus Potion (Cine/PotionFilm): potion. Winter Eggs (Cine/SetsEgg): egg1 (egg1_<Species> = that one), egg3, egg10.
 The entrance of a boss (Cine/SetsBoss, BossStage, BossWays; a sample in the place of SetsEgg): boss_<Id>, docs/BOSS_FILMS.md. Frostfall's own film (Cine/FrostIntro): frostintro. visit0 = walking up to the Sky Tree the first time in a session, visit1 its short version. All with _r or _k.
-known2 .. known16 = flying into a section he has been in before (no film: only the gate, its sound and the new sky; 4.5 s).
+known2 .. known16 = flying into a section he has been in before (no film: only the gate, its sound and the new sky; 4.5 s, or LAB_KNOWN=<s>).
 greet = the whole way home after a pet reveal (Pets/WakeReveal has its time line; 3.0 s at most): the leave, the clouds, the homecoming, the stick;
 from the reveal's last pictures on. It prints the seconds from the reveal's end to the stick. With _v<n> (the leave: Pets/GreetWays), _h<n> (the
 homecoming), _z<section>, _Huge, _Golden, _MoonRabbit (_SunScarab: a boss, with its entrance), _b (a new best distance), _new (the section's card in the hub), _r, _k (a click ends the reveal), _q (a click in
@@ -323,7 +323,7 @@ def play_land(name, st):
     studio.run(C.PERF, "Client")
     studio.run(f"game:GetService('ServerStorage'):SetAttribute('TestRun', '{at}:{speed}:{random.randrange(60, 120)}') return 1", "Server")
     t0, t1, skip = time.time(), None, name.endswith("_k")
-    while time.time() - t0 < (5.2 if hit else 4.5 if known else 25):
+    while time.time() - t0 < (5.2 if hit else float(os.environ.get("LAB_KNOWN", 4.5)) if known else 25):
         on = "<Horizon" in studio.run(LP + "return '<' .. tostring(p:GetAttribute('FilmName')) .. '>'", "Client")
         if on and not t1:
             t1 = time.time()
