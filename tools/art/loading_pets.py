@@ -1,5 +1,5 @@
-"""loading_pets (owner, 2026-12-26: "Rework the loading screen"; 2026-12-27: "remove all other pets except caybara"): the pictures of the tips on the
-loading screen: the Angel Capybara, the Sky Tree and a golden ring as the game's own models in the light of tools/art/loading_scene.py (the
+"""loading_pets (owner, 2026-12-26: "Rework the loading screen"; 2026-12-27: "remove all other pets except caybara"; 2026-12-31: "remove the capybara"): the pictures of the tips on the
+loading screen: the Snow Leopard, the Sky Tree and a golden ring as the game's own models in the light of tools/art/loading_scene.py (the
 golden sun on the right), with the dark edge the player's figure has there, and icons of the game.
     blender -b --factory-startup -t 4 -P tools/art/loading_pets.py -- <work folder> [name ...]
     python tools/art/loading_pets.py <work folder> [out folder]
@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 import creature_bones  # noqa: E402
 
 PETS = str(creature_bones.GAME)
-PET = "AngelCapybara"
+PET = "SnowLeopard"  # Frostfall's own pet (owner, 2026-12-31: "remove the capybara and maybe make a festive themed version")
 BIG = 512  # as it is rendered
 
 
@@ -169,7 +169,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter  # noqa: E402
 
 UI = os.path.join(ROOT, "assets", "ui")
 INK = (14, 28, 96)
-TIPS = ("ring", "wings", "stamina", "launch", "dragon", "puppy", "merge", "shiny", "pen", "away", "tree", "train", "gift", "daily", "star", "index")
+TIPS = ("ring", "wings", "stamina", "launch", "pet", "boreas", "merge", "shiny", "pen", "away", "tree", "train", "gift", "daily", "star", "index")
 
 
 def edged(im, size, px):
@@ -255,13 +255,13 @@ def pictures(folder, out):
         o = Image.new("RGBA", (size, size))
         o.paste(im, ((size - im.width) // 2, (size - im.height) // 2))
         return o
-    capy = shot(PET)
-    gold, rainbow = shiny(capy, ((255, 196, 40),)), shiny(capy, ((255, 80, 90), (255, 170, 40), (250, 230, 60), (80, 220, 110), (60, 170, 255), (190, 90, 255)))
+    cat = shot(PET)
+    gold, rainbow = shiny(cat, ((255, 196, 40),)), shiny(cat, ((255, 80, 90), (255, 170, 40), (250, 230, 60), (80, 220, 110), (60, 170, 255), (190, 90, 255)))
     tip = {
         "ring": group((shot("Ring"), 256, 256, 500), (icon("rew_coin"), 262, 262, 230)), "launch": rim(fit(launch(), 512), 6),
-        "dragon": group((capy, 256, 256, 508)), "puppy": group((capy, 256, 256, 508)),
-        "merge": group((capy, 138, 200, 262), (capy, 374, 200, 262), (capy, 256, 330, 350)),
-        "shiny": group((rainbow, 344, 214, 330), (gold, 176, 300, 380)), "pen": group((capy, 196, 226, 390), (icon("icon_cash_stack"), 366, 370, 270)),
+        "pet": group((cat, 256, 256, 508)), "boreas": icon("icon_frost"),
+        "merge": group((cat, 138, 200, 262), (cat, 374, 200, 262), (cat, 256, 330, 350)),
+        "shiny": group((rainbow, 344, 214, 330), (gold, 176, 300, 380)), "pen": group((cat, 196, 226, 390), (icon("icon_cash_stack"), 366, 370, 270)),
         "away": icon("icon_afk"), "tree": group((shot("HubSkyTree"), 256, 256, 508)), "wings": icon("icon_wings"), "stamina": icon("icon_stamina"),
         "train": icon("icon_wingpower"), "gift": icon("icon_gift"), "daily": icon("icon_daily"), "star": icon("icon_star"), "index": icon("icon_index"),
     }

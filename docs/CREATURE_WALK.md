@@ -23,7 +23,7 @@ python tools/beasts_look.py eyes <Id ...>                                       
 ```
 - `from=` names the folder of a look. When all creatures of a look are in the game, change `GAME` in `tools/creature_bones.py`: every tool then reads that folder.
 - It does not save the place. Look at `qa/beasts/raise_1.jpg` (where a rider stands).
-- These hold copies or pictures and have to be made again: the loading screen's mascot (`tools/loading_mascot.luau`, only for the Angel Capybara) and its tips (`tools/art/loading_pets.py`, then `tools/ui_upload.py load_tips`).
+- These hold copies or pictures and have to be made again: the pictures of the loading screen's tips (`tools/art/loading_pets.py`, only for the Snow Leopard, then `tools/ui_upload.py load_tips`).
 - Part names and hinges have to stay as they are.
 - The six dragon and bat wings (NebulaDragon, StormDragon, RadarBat, HeraldRooster, ParadoxPtero, FrostMammoth) are described in `BATS` in `tools/creature_bones.py` with the points of their builders: shoulder, elbow, wrist, finger ends. A builder that moves them has to move them there, too.
 - EmberWyrm keeps its wings round itself like a cloak. That is its design; its wings do not fold up.

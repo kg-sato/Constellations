@@ -5,6 +5,7 @@
 -- or not at all.
 -- HubServer loads it, as OfflineServer: ServerBootstrap's frozen ORDER does not list it.
 local Players = game:GetService("Players")
+local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local IS_STUDIO = game:GetService("RunService"):IsStudio()
 
@@ -196,6 +197,14 @@ local function released(): boolean
 	return at ~= nil
 end
 
+-- the loading screen is a winter night until the season is over (src/first/LoadingScreen.client.luau)
+local function endWinter()
+	local now = os.time()
+	task.delay(math.max(0, EventsConfig.FrostState(now).SeasonEnds - now), function()
+		ReplicatedFirst:SetAttribute("SeasonOver", true)
+	end)
+end
+
 function FrostServer.Init(c: any)
 	pm, gacha, analytics, shop = c.Get("ProfileManager"), c.Get("PetGachaServer"), c.Get("AnalyticsManager"), c.Get("MonetizationServer")
 	local hub = c.Get("HubServer")
@@ -208,7 +217,10 @@ function FrostServer.Init(c: any)
 			while not released() do
 				task.wait(20)
 			end
+			endWinter()
 		end)
+	else
+		endWinter()
 	end
 	-- Studio only: ServerStorage attribute TestFrost = Snowflakes for the first player
 	if IS_STUDIO then

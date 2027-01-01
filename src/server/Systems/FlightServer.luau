@@ -39,6 +39,7 @@ local SectionAhead = require(script.Parent:WaitForChild("SectionAhead", 10) :: M
 local SpawnPlan = require(Shared:WaitForChild("SpawnPlan", 10) :: ModuleScript) :: any
 local CorridorMath = require(Shared:WaitForChild("CorridorMath", 10) :: ModuleScript) :: any
 local Remotes = require(Shared:WaitForChild("Remotes", 10) :: ModuleScript) :: any
+local PreRoll = require(Shared:WaitForChild("PreRoll", 10) :: ModuleScript) :: any
 
 local FlightServer = {}
 
@@ -1146,7 +1147,9 @@ function FlightServer.Init(c: any)
 	local pm = module("ProfileManager")
 	if pm and pm.Loaded then
 		pm.Loaded:Connect(function(player: Player, _data: any)
-			task.delay(INTRO_WAIT, function()
+			task.spawn(function()
+				PreRoll.Wait(player)
+				task.wait(INTRO_WAIT)
 				if player.Parent == Players and player:GetAttribute("IntroPending") == true then
 					player:SetAttribute("IntroPending", false)
 				end

@@ -54,6 +54,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared", 10) :: Instance
 local AudioConfig = require(Shared:WaitForChild("AudioConfig", 10) :: ModuleScript) :: any
+local PreRoll = require(Shared:WaitForChild("PreRoll", 10) :: ModuleScript) :: any
 local EventsConfig = require(ReplicatedStorage:WaitForChild("Config", 10):WaitForChild("EventsConfig", 10) :: ModuleScript) :: any
 
 local MAX_VOICES = 6 -- of one key; what comes many times a second has its own number (AudioConfig Most), at which the oldest has rung out
@@ -1004,6 +1005,13 @@ function AudioController.Init(c: any)
 		effect.Parent = on
 	end
 	local master = group("Master", SoundService, 1)
+	if PreRoll.Playing(Players.LocalPlayer) then -- not over the ad's own sound
+		master.Volume = 0
+		task.spawn(function()
+			PreRoll.Wait(Players.LocalPlayer)
+			TweenService:Create(master, TweenInfo.new(0.8), { Volume = 1 }):Play()
+		end)
+	end
 	local effects = group("Effects", master, 1)
 	local level = group("Level", master, 1)
 	local parents: { [string]: SoundGroup } = { Music = level, Cue = level, SFX = effects, UI = effects, Over = effects }

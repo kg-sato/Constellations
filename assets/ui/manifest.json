@@ -1170,11 +1170,6 @@
   "use": "The Winter Egg's offers: ten in a basket with a pink ribbon."
  },
  {
-  "file": "load_tips.png",
-  "name": "load_tips",
-  "use": "Loading screen: the pictures of the tips, 4 x 4."
- },
- {
   "file": "pets/pet_AngelCapybara.png",
   "name": "pet_AngelCapybara",
   "use": "The pet in the windows (Kit.petPicture; tools/art/pet_pics.py)."
@@ -2593,5 +2588,50 @@
   "file": "icon_save3.png",
   "name": "icon_save3",
   "use": "Save All 3: the three pets of a rescue as three cards, each with a green tick (tools/art/save_all_icon.py)."
+ },
+ {
+  "file": "load_wsky.png",
+  "name": "load_wsky",
+  "use": "Loading screen sky while Frostfall runs: violet night with stars."
+ },
+ {
+  "file": "load_aurora.png",
+  "name": "load_aurora",
+  "use": "Loading screen northern lights while Frostfall runs; wraps left to right."
+ },
+ {
+  "file": "load_pines.png",
+  "name": "load_pines",
+  "use": "Loading screen snowy pines on the far hills while Frostfall runs; wraps left to right."
+ },
+ {
+  "file": "load_props.png",
+  "name": "load_props",
+  "use": "Loading screen winter things while Frostfall runs: pine with lights, presents, candy cane, a white bulb for the string of lights."
+ },
+ {
+  "file": "load_wtext.png",
+  "name": "load_wtext",
+  "use": "Loading screen name while Frostfall runs: snow on its letters and a red hat (logo_v6.py winter)."
+ },
+ {
+  "file": "load_tips.png",
+  "name": "load_tips",
+  "use": "Loading screen: the pictures of the tips, 4 x 4."
+ },
+ {
+  "file": "load_wfar.png",
+  "name": "load_wfar",
+  "use": "Loading screen clouds as snow while Frostfall runs: load_far in the colours of its night."
+ },
+ {
+  "file": "load_wsea.png",
+  "name": "load_wsea",
+  "use": "Loading screen clouds as snow while Frostfall runs: load_sea in the colours of its night."
+ },
+ {
+  "file": "load_wheaps.png",
+  "name": "load_wheaps",
+  "use": "Loading screen clouds as snow while Frostfall runs: load_heaps in the colours of its night."
  }
 ]

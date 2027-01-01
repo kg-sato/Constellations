@@ -2,14 +2,15 @@
 What the top games' loading screens share (Bubble Gum Simulator Infinity, Pet Simulator 99, Blox Fruits): a modelled logo is the
 picture: two arched lines of fat bevelled glossy letters, a colour per line, theme pieces built in, one dark outline.
     blender -b --factory-startup -P tools/art/logo_v6.py -- <layer> <out.png> [samples]
-layers: text | wing | all (a preview of everything together)"""
+layers: text | wing | all (a preview of everything together) | winter (the text with snow on it and a red hat: Frostfall's loading screen,
+owner 2026-12-31: "maybe make a festive themed version")"""
 import math
 import pathlib
 import random
 import sys
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 ARGS = sys.argv[sys.argv.index("--") + 1:]
 WHAT, OUT, SAMPLES = ARGS[0], ARGS[1], int(ARGS[2]) if len(ARGS) > 2 else 64
@@ -173,14 +174,112 @@ def wing(at, k=1.0):
     return e
 
 
-def top():
-    m = paint([(0, (70, 172, 255)), (.4, (138, 222, 255)), (.75, (238, 252, 255)), (1, (255, 255, 255))], 1.35, 3.75, .16, 1, .0, (24, 74, 190))
-    word("FLY & SAVE", 2.5, 1.2, .62, .75, m, -.02, 9, .006)
+def top(sky=((0, (70, 172, 255)), (.4, (138, 222, 255)), (.75, (238, 252, 255)), (1, (255, 255, 255)))):
+    m = paint(sky, 1.35, 3.75, .16, 1, .0, (24, 74, 190))
+    return word("FLY & SAVE", 2.5, 1.2, .62, .75, m, -.02, 9, .006)
 
 
 def bottom():
     m = paint([(0, (255, 122, 10)), (.4, (255, 178, 24)), (.8, (255, 226, 60)), (1, (255, 246, 150))], -2.1, 1.35, .16, 1, .0, (190, 62, 6))
-    word("PETS!", 3.9, -2.0, .2, 1.0, m, .05, 5, -.002, (.02, 0, .0, .02, .06))
+    return word("PETS!", 3.9, -2.0, .2, 1.0, m, .05, 5, -.002, (.02, 0, .0, .02, .06))
+
+
+def cloth(rgb, rough=.6, glow=0.0):
+    m = bpy.data.materials.new("c")
+    m.use_nodes = True
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value, b.inputs["Roughness"].default_value = lin(rgb), rough
+    b.inputs["Emission Color"].default_value, b.inputs["Emission Strength"].default_value = lin(rgb), glow
+    return m
+
+
+def lump(balls, mat, voxel=.045, rounds=6):
+    """balls (x, y, z, r) melted into one soft body"""
+    import bmesh
+    import numpy as np
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1)
+    v, f = np.array([q.co for q in bm.verts]), np.array([[q.index for q in p.verts] for p in bm.faces])
+    b = np.array(balls)
+    me = bpy.data.meshes.new("lump")
+    me.from_pydata((v[None] * b[:, None, 3:] + b[:, None, :3]).reshape(-1, 3).tolist(), [], (f[None] + len(v) * np.arange(len(b))[:, None, None]).reshape(-1, 3).tolist())
+    o = bpy.data.objects.new("lump", me)
+    S.collection.objects.link(o)
+    rm = o.modifiers.new("r", "REMESH")
+    rm.mode, rm.voxel_size, rm.use_smooth_shade = "VOXEL", voxel, True
+    sm = o.modifiers.new("s", "SMOOTH")
+    sm.factor, sm.iterations = .5, rounds
+    me.materials.append(mat)
+    return o
+
+
+def snow(letters, deep, drop, seed=3):
+    """snow as it lies on every letter: thick on what faces the sky, its edge hanging over the front in round tongues"""
+    from mathutils.bvhtree import BVHTree
+    rnd, balls, step = random.Random(seed), [], .07
+    for n, o in enumerate(letters):
+        m = o.matrix_world
+        vs = [m @ v.co for v in o.data.vertices]
+        tree = BVHTree.FromPolygons(vs, [p.vertices[:] for p in o.data.polygons])
+        x0, x1, y0, y1 = min(v.x for v in vs), max(v.x for v in vs), min(v.y for v in vs), max(v.y for v in vs)
+        ph = [rnd.uniform(0, 6.3) for _ in range(3)]
+        for i in range(int((x1 - x0) / step) + 1):
+            x = x0 + i * step
+            front = None
+            for j in range(int((y1 - y0) / .12) + 1):
+                hit, nrm, _, _ = tree.ray_cast(Vector((x, y0 + .02 + j * .12, 20)), Vector((0, 0, -1)))
+                if hit is None or nrm.z < .5 or hit.z < max(v.z for v in vs) - .45 * (max(v.z for v in vs) - min(v.z for v in vs)):
+                    continue
+                r = deep * (.85 + .25 * math.sin(x * 3.1 + ph[0])) * min(1, .55 + 1.6 * min(x - x0, x1 - x) / (x1 - x0) * 2)
+                balls.append((x, hit.y, hit.z + r * .35, r))
+                front = front or (hit, r)
+            if front:
+                hit, r = front
+                long = drop * max(.15, .55 + .45 * math.sin(x * 4.3 + ph[1]) + .25 * math.sin(x * 9.1 + ph[2]))
+                for k in range(int(long / .06) + 1):
+                    q = k * .06 / max(long, .06)
+                    balls.append((x, hit.y - .06, hit.z - k * .06, r * (.72 - .3 * q)))
+    return lump(balls, paint([(0, (176, 208, 255)), (.35, (232, 242, 255)), (1, (255, 255, 255))], -1.2, 3.6, .55, .0))
+
+
+def hat(at, lean, k):
+    """the red hat: a soft cone that bends over and hangs, a fur brim and a ball"""
+    red, fur = cloth((222, 30, 44), .55), cloth((250, 252, 255), .8, .08)
+    e = bpy.data.objects.new("hat", None)
+    S.collection.objects.link(e)
+    spine = [(0, 0, 0, .98), (-.02, 0, .45, .93), (-.12, 0, .9, .78), (-.36, 0, 1.3, .6), (-.74, 0, 1.52, .43), (-1.14, 0, 1.46, .29), (-1.42, 0, 1.18, .18), (-1.54, 0, .86, .1)]
+    vs, fs, sides = [], [], 40
+    for i, (x, y, z, r) in enumerate(spine):
+        a, b = spine[max(i - 1, 0)], spine[min(i + 1, len(spine) - 1)]
+        t = Vector((b[0] - a[0], 0, b[2] - a[2])).normalized()
+        u = Vector((t.z, 0, -t.x))
+        for j in range(sides):
+            g = 2 * math.pi * j / sides
+            vs.append(Vector((x, y, z)) + u * r * math.cos(g) + Vector((0, 1, 0)) * r * math.sin(g))
+    for i in range(len(spine) - 1):
+        for j in range(sides):
+            fs.append((i * sides + j, i * sides + (j + 1) % sides, (i + 1) * sides + (j + 1) % sides, (i + 1) * sides + j))
+    me = bpy.data.meshes.new("cone")
+    me.from_pydata(vs, [], fs)
+    o = bpy.data.objects.new("cone", me)
+    S.collection.objects.link(o)
+    o.modifiers.new("r", "SUBSURF").render_levels = 2
+    for p in me.polygons:
+        p.use_smooth = True
+    me.materials.append(red)
+    rnd = random.Random(4)
+    brim = lump([(1.02 * math.cos(g), 1.02 * math.sin(g), .02 + rnd.uniform(-.03, .03), rnd.uniform(.25, .31)) for g in [2 * math.pi * i / 26 for i in range(26)]], fur, .04, 3)
+    ball = lump([(-1.56 + rnd.uniform(-.1, .1), rnd.uniform(-.1, .1), .66 + rnd.uniform(-.1, .1), .3) for _ in range(12)], fur, .04, 2)
+    for q in (o, brim, ball):
+        q.parent = e
+    e.location, e.rotation_euler, e.scale = at, (math.radians(-8), math.radians(lean), 0), (k,) * 3
+
+
+def winter():
+    a, b = top(((0, (40, 132, 255)), (.5, (74, 188, 255)), (1, (126, 220, 255)))), bottom()  # no white in the letters: that is the snow's
+    bpy.context.view_layer.update()
+    snow(a[1:], .2, .34), snow(b, .27, .5, 8)  # the F wears the hat
+    hat((-6.28, -.05, 3.0), -13, .84)
 
 
 def lights():

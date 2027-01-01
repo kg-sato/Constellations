@@ -29,6 +29,7 @@ local WingRig = require(Flight:WaitForChild("WingRig"))
 local EventSky = require(Flight:WaitForChild("EventSky"))
 local SkyMotion = require(Flight:WaitForChild("SkyMotion"))
 local WorldConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("WorldConfig"))
+local PreRoll = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PreRoll"))
 local HubAmbience = require(Flight:WaitForChild("HubAmbience"))
 local CloudCover = require(Client:WaitForChild("UI"):WaitForChild("CloudCover"))
 
@@ -149,11 +150,14 @@ local LATE = 32 -- seconds after the save came: FlightServer gives the intro up 
 local since = nil
 function OpeningFilm.Try(ask)
 	local lp = Players.LocalPlayer
+	OpeningFilm.Prepare()
+	if PreRoll.Playing(lp) then -- Roblox's ad hides the game: both clocks start after it
+		return false
+	end
 	since = since or os.clock()
 	if os.clock() - since > LATE then
 		return true
 	end
-	OpeningFilm.Prepare()
 	if lp:GetAttribute("LoadingReady") ~= true and lp.PlayerGui:FindFirstChild("LoadingScreen") then
 		return false
 	end

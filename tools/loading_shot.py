@@ -1,7 +1,7 @@
 """Capture the loading screen in Play: hold it with the QALoadingHold seam, then for each shot set the progress
-(QALoadingAt) or a moment of the mascot's leap into the lens at 100% (QALoadingRush, seconds) on the server, wait for it and
+(QALoadingAt) or a moment of the way out (QALoadingRush, seconds) on the server, wait for it and
 capture; then clear the attributes (they must never be saved in the place). Run it under tools/studio_lock.py.
-    python tools/loading_shot.py <out folder> [--phone] [--bare] [--clip] [shot ...]      shot = 0.4 (progress) or r1.2 (leap seconds)
+    python tools/loading_shot.py <out folder> [--phone] [--bare] [--clip] [shot ...]      shot = 0.4 (progress) or r0.4 (seconds into the way out)
 --bare: as if no picture had come yet, what a slow phone sees first (QALoadingBare); with --clip the film shows them come after 1.5 s
 -> <out>/loading_<pc|phone>_<shot>.png; --clip films a load of 7 seconds and the way into the game -> loading_<pc|phone>.mp4"""
 import argparse
@@ -49,7 +49,7 @@ def main():
             os.environ["STUDIO_SHOT"] = str(out / f"loading_{tag}_{shot}.png")
             studio.call("screen_capture", {"capture_id": "loading", "datamodel_type": "Client"})
             print(shot, studio.run("local g = game.Players.LocalPlayer.PlayerGui:FindFirstChild('LoadingScreen') "
-                  "local v = g and g:FindFirstChild('Flyer', true) return (g and 'up' or 'gone') .. ' flyer ' .. tostring(v and v.Visible)", "Client").strip()[-24:])
+                  "return g and 'up' or 'gone'", "Client").strip()[-24:])
         if a.clip:  # the load runs from 5% to 100%, then the hold ends and the loader goes its own way out
             studio.run("workspace:SetAttribute('QALoadingRush', nil) workspace:SetAttribute('QALoadingAt', 0.05)", "Server")
             time.sleep(3)

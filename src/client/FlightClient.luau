@@ -94,7 +94,7 @@ local CONFIRM_TIMEOUT = 4 -- "Waiting for the server..." after this many seconds
 local CONFIRM_GIVEUP = 12 -- back to the pad with "Launch failed" after this many
 local AUTO_NOT_ON_PAD = 10
 local INTRO_RESEND = 3 -- s between intro requests while the server still says IntroPending
-local INTRO_LOAD_WAIT = 30 -- s: ask without the loading screen's LoadingReady after this (no loading screen)
+local INTRO_LOAD_WAIT = 130 -- s: ask without the loading screen's LoadingReady after this (no loading screen; it waits 30 s, and up to 90 for an ad)
 -- Day 21 (owner: "There should be an animation / cutscene whenever the player hits an obstacle", picked the short
 -- tumble): steering locked, forward speed eased to TUMBLE_PACE and back (the stamina drains at the same pace, so a hit
 -- costs no way), his body thrown about, two hard flaps to recover, and the camera swings out and back:
@@ -1882,6 +1882,9 @@ function M.Init(c: any)
 	ctx = c
 	State = c.State
 	sessionStart = os.clock()
+	player:GetAttributeChangedSignal("LoadingReady"):Once(function() -- what the loading screen or Roblox's ad hides is no part of his first seconds
+		sessionStart = os.clock()
+	end)
 	Films.Init(c)
 	Films.Moments = require(script.Parent:WaitForChild("Cine"):WaitForChild("MomentsFilm")) :: any -- the flight's own moments: rings, storm, low stamina
 	Films.Moments.Init(c)

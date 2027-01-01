@@ -11,17 +11,15 @@
 -- two seas of block cloud drifting by and big heaps rolling past along the screen's edges; the sculpted name with its wings
 -- ("Keep the title screen text there": it stays up to the end); the launch bar's tube with the percent, its ends in two heaps;
 -- a large card with a tip and its picture (owner, 2026-12-26: "add some tips there"), the next one after TIP_TIME or a tap;
--- and the mascot in 3D, the only pet here (owner, 2026-12-27: "remove all other pets except caybara") (owner, 2026-12-27: "have the capybara be the loading screen mascot instead of the user, make it do a
--- orbital type of loop around the game title and jump at the player"): the Angel Capybara, the game's own model. It comes in from
--- far off and circles the name, behind it and in front again, looking at the player as it passes. At 100% it brakes in front,
--- ducks and leaps into the lens, and as it fills it the clouds rush in from the sides and shut over the screen. Its model lies next
--- to this script as ReplicatedFirst.LoadingMascot, so it is there first (tools/loading_mascot.luau copies the pet; run it again
--- when the pet's model changes).
+-- until 31 December the capybara flew round the name (owner: "remove the capybara and maybe make a festive themed version").
+-- While Frostfall runs it is a winter night (WINTER; tools/art/loading_winter.py): northern lights, pines on the hills, snow on the name and
+-- a red hat, a string of lights that twinkles, presents, a bar of candy cane, and it snows, faster as the clouds shut. The server says when
+-- the season is over (FrostServer: the attribute SeasonOver of ReplicatedFirst); then the sunny sky is back.
 -- It is whole from the first frame on (owner, 2026-12-29: "the loading screens vfx such as cloud and text glow doesnt load fast enough
 -- and it looks bad for the first few seconds"): pictures have to be fetched, so until they are here the engine draws the same clouds
 -- (SHAPES), the sun, the name, the percent and the tip by itself, each where its picture will be, and the world's pictures fade in
--- together. They come first: ClientBootstrap waits for the attribute LoadingArt with the game's own scripts and pictures. Reduced Motion: no heaps, no leap, the mascot hovers under the name, the tips only fade. Slow
--- devices: no heaps, no edge round the mascot.
+-- together. They come first: ClientBootstrap waits for the attribute LoadingArt with the game's own scripts and pictures. Reduced Motion: no heaps, no
+-- snow, steady lights, the tips only fade. Slow devices: no heaps, no snow.
 -- Every decoration is built and moved inside a pcall: a fault there loses that one piece with a warning, never the
 -- screen's waits, LoadingReady or its way out. Laid out in shares of the screen, phone and PC.
 local Players = game:GetService("Players")
@@ -36,20 +34,28 @@ local HARD_TIMEOUT = 30 -- s: the loading waits give up by then, whatever is sti
 local SKIP_AFTER = 8 -- s before SKIP shows
 local PRELOAD_MAX = 10 -- s the asset preload may hold the screen
 local INTRO_HOLD = 8 -- s to wait behind the clouds for a new player's intro flight to take off
-local SHUT, MEET = 0.55, 0.26 -- s the clouds take to shut (CloudCover's own time), and s until they meet in the middle
+local SHUT = 0.55 -- s the clouds take to shut (CloudCover's own time)
 local TIP_TIME, TIP_SLIDE = 5, 0.35 -- s a tip stands, and s it slides in or out
 local WHITE = Color3.new(1, 1, 1)
 local INK = Color3.fromRGB(14, 28, 96)
 local EDGE = Color3.fromRGB(42, 12, 102) -- UITheme.Look.Edge: the outline of the launch bar and of our buttons
+local WINTER = ReplicatedFirst:GetAttribute("SeasonOver") ~= true
 -- in the order they matter: they are asked for in this order (all of them are in UIAssetIds too)
 local ASSETS: { { string } } = {
 	{ "text", "rbxassetid://138824839099041" }, { "wing", "rbxassetid://129272094595907" }, { "sky", "rbxassetid://74008773672351" },
 	{ "digits", "rbxassetid://115871925601013" }, { "far", "rbxassetid://122467175237302" }, { "sea", "rbxassetid://88108581395279" },
 	{ "heaps", "rbxassetid://120566574958004" }, { "glow", "rbxassetid://112909023624205" }, { "rays", "rbxassetid://125576184350817" },
-	{ "tips", "rbxassetid://116426731276324" },
+	{ "tips", "rbxassetid://128557994697414" },
 	{ "coin", "rbxassetid://102750784093336" }, { "feather", "rbxassetid://106451520464854" }, { "paw", "rbxassetid://123913850466669" },
 	{ "star", "rbxassetid://135006269925868" },
 }
+if WINTER then
+	ASSETS[1][2], ASSETS[3][2] = "rbxassetid://79357454125538", "rbxassetid://96327476176078"
+	ASSETS[5][2], ASSETS[6][2], ASSETS[7][2] = "rbxassetid://107851365167649", "rbxassetid://124782090395629", "rbxassetid://113281898204476"
+	for i, a in { { "aurora", "rbxassetid://74817990316710" }, { "pines", "rbxassetid://87703786341688" }, { "props", "rbxassetid://90257103626687" }, { "stripes", "rbxassetid://71818470205125" }, { "flake", "rbxassetid://98314410862228" } } do
+		table.insert(ASSETS, 3 + i, a)
+	end
+end
 -- one at a time on the card, each true of the game as it is (src/shared/Config): { its picture in load_tips (TIPS in
 -- tools/art/loading_pets.py), the card's colours, its signs, two rows of at most 24 letters }
 local GOLD, BLUE, GREEN = { Color3.fromRGB(255, 200, 62), Color3.fromRGB(236, 112, 24) }, { Color3.fromRGB(72, 190, 255), Color3.fromRGB(34, 84, 226) }, { Color3.fromRGB(104, 222, 92), Color3.fromRGB(12, 142, 96) }
@@ -58,14 +64,18 @@ local TIPS: { { any } } = {
 	{ 0, BLUE, "coin", "Golden rings pay you", "on every flight!" }, { 0, BLUE, "coin", "Rings in a row pay", "more money and luck!" },
 	{ 1, VIOLET, "feather", "Better wings fly", "faster and farther!" }, { 2, BLUE, "feather", "Your stamina bar shows", "how far you can fly!" },
 	{ 3, VIOLET, "star", "Press Launch on green", "for a perfect start!" }, { 4, VIOLET, "paw", "The farther you fly,", "the rarer the pets!" },
-	{ 5, BLUE, "paw", "Every landing lets you", "save a new pet!" }, { 6, PINK, "paw", "Bigger pets earn", "more money!" },
+	{ 4, BLUE, "paw", "Every landing lets you", "save a new pet!" }, { 6, PINK, "paw", "Bigger pets earn", "more money!" },
 	{ 7, VIOLET, "paw", "Golden and Rainbow pets", "earn way more!" }, { 6, PINK, "paw", "Merge 3 matching pets", "into a bigger one!" },
 	{ 8, BLUE, "coin", "Pets in your pen earn", "money all the time!" }, { 9, VIOLET, "star", "You earn money even", "while you are away!" },
 	{ 10, GREEN, "star", "Grow the Sky Tree", "to earn more money!" }, { 11, GOLD, "feather", "Train your wings", "to fly even farther!" },
 	{ 12, GREEN, "star", "Play longer to open", "more free gifts!" }, { 13, BLUE, "paw", "Come back every day", "for better free pets!" },
 	{ 14, VIOLET, "star", "Sky events can make", "pets extra special!" }, { 15, GOLD, "star", "Each new pet in the", "Index earns you more!" },
-	{ 5, PINK, "paw", "Put your best pets", "in your pen!" },
+	{ 8, PINK, "paw", "Put your best pets", "in your pen!" },
 }
+if WINTER then
+	table.insert(TIPS, { 5, BLUE, "star", "Boreas flies in", "every 30 minutes!" })
+	table.insert(TIPS, { 5, VIOLET, "star", "Trade Snowflakes for", "gifts with Boreas!" })
+end
 -- the percent in the name's letters: load_digits (tools/art/title_font.py loading), every cell CELL px high. Character ->
 -- { x, width, step to the next in cell heights }; PEN = from the pen back to a cell's left edge. Below them, at { x, width }, are two words
 local CELL, PEN = 137, 0.0908
@@ -77,9 +87,17 @@ local DIGITS: { [string]: { number } } = {
 -- the world, in screen heights. It slides to the left: far things hardly, near ones quickly.
 -- The seas: { picture, width, foot, height / width, speed }; four of a kind stand side by side, for the pictures wrap
 local SEAS = { { "far", 1.25, 0.885, 256 / 1024, 0.01 }, { "sea", 1.5, 1.13, 352 / 1024, 0.035 } }
--- the near heaps go through a bowl: down the right edge, under the screen's foot and up the left one, so that the mascot, the bar and
+-- the near heaps go through a bowl: down the right edge, under the screen's foot and up the left one, so that the bar and
 -- the tips stay free: { which of the two, place, middle, width, speed }
 local HEAPS = { { 2, 0.2, 1.20, 0.91, 0.17 }, { 1, 1.3, 1.23, 0.82, 0.18 }, { 2, 2.35, 1.20, 0.95, 0.17 }, { 1, 3.4, 1.23, 0.87, 0.18 } }
+-- in winter: the drawn clouds' colour at night; pines on the far hills; what stands on the heaps: { from x, y, width, height in load_props, its height }
+local NIGHT = Color3.fromRGB(202, 190, 255)
+local PINE, GIFTS, CANE, BULB = { 2, 2, 332, 508, 0.5 }, { 380, 2, 446, 250, 0.2 }, { 380, 258, 147, 250, 0.3 }, { 640, 300, 90, 128, 0.042 }
+if WINTER then
+	table.insert(SEAS, 1, { "pines", 1.25, 0.715, 256 / 1024, 0.01 })
+end
+local BULBS = { Color3.fromRGB(255, 72, 84), Color3.fromRGB(255, 208, 64), Color3.fromRGB(80, 220, 120), Color3.fromRGB(84, 190, 255), Color3.fromRGB(255, 120, 214) }
+local SWAG, DROP, EACH, SWAGS = 0.48, 0.075, 5, 6 -- the string of lights: a bow's width and depth, bulbs a bow, bows (enough for the widest phone)
 local BOWL, ROLL = 0.3, 13 -- how much higher they are at the edges, and degrees they lean there
 -- the two heaps the bar's ends lie in: { which, x from the bar's end outward, y, width }
 local NESTS = { { 1, 0.17, 1.11, 0.74 }, { 2, 0.21, 1.11, 0.74 } }
@@ -96,11 +114,15 @@ local RUN = {
 	{ 0, Color3.fromRGB(255, 84, 92) }, { 0.16, Color3.fromRGB(255, 104, 78) }, { 0.36, Color3.fromRGB(255, 158, 48) }, { 0.56, Color3.fromRGB(255, 212, 48) },
 	{ 0.72, Color3.fromRGB(190, 240, 58) }, { 0.86, Color3.fromRGB(74, 232, 96) }, { 1, Color3.fromRGB(40, 222, 110) },
 }
+if WINTER then
+	RUN = { { 0, Color3.fromRGB(240, 52, 70) }, { 1, Color3.fromRGB(216, 26, 52) } }
+end
 local BAR_Y, BAR_H = 0.914, 0.056 -- the bar's middle and height: above a phone's home bar
 local CARD_Y, CARD_H = 0.738, 0.2 -- the tip's card; what stands on it is placed in screen heights from its middle
 -- the logo: pieces placed in the 1920-wide render they were cut from (x from its centre), LOGO_Z screen heights a pixel
-local LOGO_Z = 0.55 / 1080
+local LOGO_Z = 0.62 / 1080
 local LOGO_TEXT = { -651, 239, 1302, 609 }
+local LOGO_NAME = if WINTER then { -732, 187, 1384, 661 } else LOGO_TEXT -- with its snow and hat
 local LOGO_WING = { 312, 139, 514, 694 }
 -- and its letters in the font every device has, laid over the sculpted ones: { letter, x, y in the picture's 1024 pixels, em, turn }
 local LETTER_PX, LETTER_LINE = 1302 / 1024, 1.21 -- the render's pixels in one of the picture's; ems in the font's line
@@ -109,26 +131,7 @@ local LETTERS: { { any } } = {
 	{ "S", 577.5, 101, 179.4, -0.7 }, { "A", 690.4, 101.1, 185.2, 2.4 }, { "V", 818.6, 121.8, 174.8, 5.5 }, { "E", 937.1, 133.3, 165, 8 },
 	{ "P", 212.1, 335.1, 280.9, -3.1 }, { "E", 378, 325.7, 280.9, -1.6 }, { "T", 560.6, 329.3, 296.2, 0 }, { "S", 739, 329.4, 280.6, 0.6 }, { "!", 856.2, 336.5, 282, 3.2 },
 }
-local LOGO_Y, LOGO_MY, LOGO_SX, LOGO_SY = 0.205, 490, 330, 60 -- its middle on the screen; the render's middle row; each wing turns about (SX, SY) from the middle
--- the mascot, in screen heights: the camera sits at the origin and looks down -z; a point at depth d shows at
--- (A/2 + x/d, HY - y/d), as if the page were a window
-local HY = 0.5
-local STUDS = 29 -- studs a screen height: so big that it stands 0.3 screen heights tall in front and half that behind the name
-local DEEP, NEARER = 1.75, 0.5 -- the depth of the orbit's middle (the name's), and how much nearer and farther it goes
-local ORBIT_Y, ORBIT_H, TILT = 0.29, 0.185, 0.03 -- its middle, its half height, and how much higher it is on the right
-local ROUND, HURRY = 4.6, 1.9 -- s once round, and how much quicker when the load is done
-local DUCK, LEAP_T = 0.42, 1.3 -- s it brakes and ducks for before the leap, and s until its face is at the lens
-local SUN = -Vector3.new(0.6, 0.7, 0.55).Unit -- its light comes from the clouds' side: the right, above, a little in front
-local FACE = -Vector3.new(0.25, 0.4, 1).Unit -- and comes round to its face as it leaps at the camera, or that would be grey
-local BEAT_HZ, DOWN, SWEEP, BOB = 1.7, 0.4, 34, 0.35 -- wing beats a second, the share of one they go down, degrees they lie back, studs a beat lifts it
-local EDGE_MAX = 4 -- pixels at 1080 lines
-local BEHIND = 10 -- its dark copies stand so many times as far off, and are so many times as big
-local EDGE_DIRS = { Vector2.new(1, 0), Vector2.new(-1, 0), Vector2.new(0, 1), Vector2.new(0, -1) }
-
--- a part of the mascot hangs from another by its joint: where = that one * a * its turn * b
-type Joint = { part: number, from: number, a: CFrame, b: CFrame, name: string, side: number }
-type Rig = { world: WorldModel, parts: { BasePart }, cfs: { CFrame }, joints: { Joint }, lids: { BasePart }, edges: { { BasePart } }, edged: { number } }
-
+local LOGO_Y, LOGO_MY, LOGO_SX, LOGO_SY = 0.262, 490, 330, 60 -- its middle on the screen; the render's middle row; each wing turns about (SX, SY) from the middle
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 local t0 = os.clock()
@@ -144,6 +147,9 @@ local function make(class: string, props: { [string]: any }, parent: Instance?):
 end
 local function cl(v: number, a: number?, b: number?): number
 	return math.clamp(v, a or 0, b or 1)
+end
+local function dusk(c: Color3): Color3 -- a drawn cloud's colour, at night
+	return if WINTER then Color3.new(c.R * NIGHT.R, c.G * NIGHT.G, c.B * NIGHT.B) else c
 end
 local function io(k: number): number
 	return k * k * (3 - 2 * k)
@@ -166,7 +172,11 @@ local gui = make("ScreenGui", {
 }, nil)
 local root = make("Frame", { Name = "Root", Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, BorderSizePixel = 0, Active = true }, gui)
 -- until the sky picture arrives: its own colours as a gradient
-make("UIGradient", { Rotation = 90, Color = ColorSequence.new({
+make("UIGradient", { Rotation = 90, Color = if WINTER then ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(20, 14, 84)), ColorSequenceKeypoint.new(0.25, Color3.fromRGB(38, 32, 142)),
+	ColorSequenceKeypoint.new(0.45, Color3.fromRGB(74, 62, 198)), ColorSequenceKeypoint.new(0.58, Color3.fromRGB(142, 98, 226)),
+	ColorSequenceKeypoint.new(0.72, Color3.fromRGB(246, 170, 204)), ColorSequenceKeypoint.new(1, Color3.fromRGB(54, 50, 168)),
+}) else ColorSequence.new({
 	ColorSequenceKeypoint.new(0, Color3.fromRGB(6, 50, 188)), ColorSequenceKeypoint.new(0.24, Color3.fromRGB(12, 84, 230)),
 	ColorSequenceKeypoint.new(0.46, Color3.fromRGB(32, 130, 255)), ColorSequenceKeypoint.new(0.71, Color3.fromRGB(150, 214, 255)),
 	ColorSequenceKeypoint.new(0.84, Color3.fromRGB(74, 142, 246)), ColorSequenceKeypoint.new(1, Color3.fromRGB(26, 76, 204)),
@@ -176,7 +186,7 @@ for _, a in ASSETS do
 	ids[a[1]] = a[2]
 end
 local here: { [string]: number } = {} -- when each picture arrived
-local TOGETHER = { "sky", "far", "sea", "heaps", "glow" } -- the world's pictures show together, when the last of them is here: "world"
+local TOGETHER = if WINTER then { "sky", "far", "sea", "heaps", "glow", "aurora", "pines", "props" } else { "sky", "far", "sea", "heaps", "glow" } -- the world's pictures show together, when the last of them is here: "world"
 local inWorld: { [string]: boolean } = {}
 for _, n in TOGETHER do
 	inWorld[n] = true
@@ -187,17 +197,35 @@ local function image(name: string, z: number, parent: Instance?, alpha: number?,
 	table.insert(pics, { im = im, name = name, alpha = alpha or 1, near = near == true })
 	return im
 end
+local function prop(p: { number }, z: number, near: boolean?): any -- one of load_props; its width follows from its height
+	local im = image("props", z, nil, 1, near)
+	im.ImageRectOffset, im.ImageRectSize = Vector2.new(p[1], p[2]), Vector2.new(p[3], p[4])
+	return im
+end
 local sky = image("sky", 1)
 sky.Position, sky.Size, sky.ScaleType = UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1), Enum.ScaleType.Crop
 -- the sun's light: rays that turn behind the clouds, a glow on the horizon, the sun itself and a thin veil over the seas
-local rays, halo, sun, veil = image("rays", 2, nil, 0.45), image("glow", 2, nil, 0.7), image("glow", 2, nil, 0.95), image("glow", 5, nil, 0.34)
+local rays, halo, sun, veil = image("rays", 2, nil, if WINTER then 0.13 else 0.45), image("glow", 2, nil, 0.7), image("glow", 2, nil, if WINTER then 0.5 else 0.95), image("glow", 5, nil, 0.34)
 rays.ImageColor3, halo.ImageColor3 = Color3.fromRGB(255, 230, 168), Color3.fromRGB(255, 204, 104)
 sun.ImageColor3, veil.ImageColor3 = Color3.fromRGB(255, 246, 214), Color3.fromRGB(255, 236, 206)
+if WINTER then -- no sun at night: it is a soft light behind the name, the rays turn there too, and the glow lies on the hills
+	rays.ImageColor3, halo.ImageColor3 = Color3.fromRGB(190, 210, 255), Color3.fromRGB(255, 168, 196)
+	sun.ImageColor3, veil.ImageColor3 = Color3.fromRGB(92, 112, 255), Color3.fromRGB(255, 190, 220)
+end
+-- the northern lights: two curtains that sway through each other, the second one mirrored
+local curtains: { any } = {}
+for i = 1, if WINTER then 2 else 0 do
+	local im = image("aurora", 2)
+	if i == 2 then
+		im.ImageRectOffset, im.ImageRectSize = Vector2.new(1024, 0), Vector2.new(-1024, 512)
+	end
+	curtains[i] = pics[#pics]
+end
 local seas: { { any } } = {}
 for i, s in SEAS do
 	seas[i] = {}
 	for k = 1, 4 do
-		seas[i][k] = image(s[1] :: string, 2 + i)
+		seas[i][k] = image(s[1] :: string, if WINTER then 1 + i else 2 + i)
 	end
 end
 local heaps: { any } = {}
@@ -206,11 +234,16 @@ for i, h in HEAPS do
 	im.ImageRectOffset, im.ImageRectSize = Vector2.new((h[1] - 1) * 512, 0), Vector2.new(512, 512)
 	heaps[i] = im
 end
+local woods: { [number]: any } = {} -- a pine on every second heap, its foot in it
+for i = 1, if WINTER then #HEAPS else 0, 2 do
+	woods[i] = prop(PINE, 8, true)
+end
 local nests: { any } = {}
 for i, n in NESTS do
 	nests[i] = image("heaps", 30)
 	nests[i].ImageRectOffset, nests[i].ImageRectSize = Vector2.new((n[1] - 1) * 512, 0), Vector2.new(512, 512)
 end
+local laidThere = if WINTER then { prop(GIFTS, 29), prop(CANE, 29) } else {} -- in the snow at the bar's ends
 -- the same clouds in the engine's own plates, on the picture's label, so they lie, move and lean as it does. ratio = its width / height
 local drawn: { { holder: any, plates: { any }, near: boolean } } = {}
 local function draw(im: any, shape: string, ratio: number, near: boolean?)
@@ -225,7 +258,7 @@ local function draw(im: any, shape: string, ratio: number, near: boolean?)
 			Position = UDim2.fromScale((n(0, 2) - 500) / PLATE_UNIT, (n(3, 5) - 500) / PLATE_UNIT * ratio), Size = UDim2.fromScale(n(6, 8) / PLATE_UNIT, n(9, 11) / PLATE_UNIT * ratio),
 		}, holder)
 		make("UICorner", { CornerRadius = UDim.new(PLATE_ROUND, 0) }, f)
-		make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(n(14, 15), n(16, 17), n(18, 19)), Color3.fromRGB(n(20, 21), n(22, 23), n(24, 25))) }, f)
+		make("UIGradient", { Rotation = 90, Color = ColorSequence.new(dusk(Color3.fromRGB(n(14, 15), n(16, 17), n(18, 19))), dusk(Color3.fromRGB(n(20, 21), n(22, 23), n(24, 25)))) }, f)
 		table.insert(plates, f)
 	end
 	table.insert(drawn, { holder = holder, plates = plates, near = near == true })
@@ -233,7 +266,7 @@ end
 -- only those that can be seen before the pictures come: the seas' fourth pieces and the fourth heap are off the screen for longer
 for i, n in { 2, 3 } do
 	for k = 1, n do
-		draw(seas[i][k], if i == 1 then "far" else "sea", if i == 1 then 4 else 1024 / 352)
+		draw(seas[#SEAS - 2 + i][k], if i == 1 then "far" else "sea", if i == 1 then 4 else 1024 / 352)
 	end
 end
 for i = 1, 3 do
@@ -245,24 +278,37 @@ end
 -- and its light: the sky's warm air and its bright middle, and a soft blob in the place of each glow: { on, x, y, width, height, blur, colour, alpha }
 local blobs: { { im: any, shade: any, alpha: number, blur: number } } = {}
 for _, b in {
-	{ sky, 0.68, 0.64, 0.4, 0.05, 0.26, Color3.fromRGB(255, 226, 190), 0.75 }, { sky, 0.68, 0.64, 0.13, 0.06, 0.2, Color3.fromRGB(255, 212, 132), 0.9 },
-	{ halo, 0.5, 0.5, 0.34, 0.34, 0.3, halo.ImageColor3, 0.7 }, { sun, 0.5, 0.5, 0.3, 0.3, 0.3, sun.ImageColor3, 0.95 }, { veil, 0.5, 0.5, 0.34, 0.34, 0.3, veil.ImageColor3, 0.34 },
+	{ sky, if WINTER then 0.5 else 0.68, 0.64, 0.4, 0.05, 0.26, if WINTER then Color3.fromRGB(255, 190, 210) else Color3.fromRGB(255, 226, 190), 0.75 }, { sky, 0.68, 0.64, 0.13, 0.06, 0.2, Color3.fromRGB(255, 212, 132), if WINTER then 0 else 0.9 },
+	{ halo, 0.5, 0.5, 0.34, 0.34, 0.3, halo.ImageColor3, 0.7 }, { sun, 0.5, 0.5, 0.3, 0.3, 0.3, sun.ImageColor3, if WINTER then 0.5 else 0.95 }, { veil, 0.5, 0.5, 0.34, 0.34, 0.3, veil.ImageColor3, 0.34 },
 } :: { { any } } do
 	local f = make("Frame", { Name = "Drawn", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(b[2], b[3]), Size = UDim2.fromScale(b[4], b[5]) }, b[1])
 	make("UICorner", { CornerRadius = UDim.new(0.5, 0) }, f)
 	table.insert(blobs, { im = f, shade = make("UIShadow", { Color = b[7], Transparency = 1 - b[8], Offset = UDim2.new() }, f), alpha = b[8], blur = b[6] })
 end
--- the mascot: one ViewportFrame, with four copies of it in ink behind it in the same world, shifted a little, for its dark edge:
--- the engine makes the pictures of several ViewportFrames in different frames, so an edge in frames of its own trailed behind
--- the mascot (2026-12-27). It covers the mascot and not the page: in a viewport as wide as the page the engine drew it in double
--- pixels (2026-12-23). Behind the name, in front of it, over everything
-local FLY_Z, FLY_FRONT, FLY_TOP = 6, 12, 40
-local view = make("ViewportFrame", {
-	Name = "Flyer", BackgroundTransparency = 1, BorderSizePixel = 0, Visible = false, ZIndex = FLY_Z,
-	Ambient = Color3.fromRGB(164, 184, 238), LightColor = Color3.fromRGB(255, 232, 186), LightDirection = SUN,
-}, root)
-local cam = make("Camera", {}, view)
-view.CurrentCamera = cam
+-- the string of lights along the top: wire, a soft glow and the bulb
+local string_: { { wire: any, glow: any, bulb: any, colour: Color3 } } = {}
+for j = 1, if WINTER then SWAGS * EACH + 1 else 0 do
+	local wire = make("Frame", { Name = "Wire", BackgroundColor3 = Color3.fromRGB(16, 30, 70), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 6 }, root)
+	local shine = image("glow", 6)
+	string_[j] = { wire = wire, glow = pics[#pics], bulb = prop(BULB, 7), colour = BULBS[j % #BULBS + 1] }
+	shine.ImageColor3 = string_[j].colour
+end
+-- the snow: round flakes, small and slow far off, a few stars of ice among them, and some big soft ones near the lens
+local flakes: { { im: any, x: number, y: number, size: number, speed: number, turn: number } } = {}
+local function chance(i: number, k: number): number
+	return math.sin(i * 12.9898 + k * 78.233) * 43758.5453 % 1
+end
+for i = 1, if WINTER then 72 else 0 do
+	local near = chance(i, 1) ^ 1.6
+	local kind = if i % 6 == 0 then "flake" elseif i % 12 == 1 then "glow" else nil
+	local z = if near < 0.45 then 5 elseif kind == "glow" then 41 else 13 -- behind the name or before it
+	local im = if kind then image(kind, z, nil, if kind == "glow" then 0.5 else 0.9)
+		else make("Frame", { Name = "Snow", BackgroundColor3 = WHITE, BackgroundTransparency = 0.45 - 0.4 * near, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = z }, root)
+	if not kind then
+		make("UICorner", { CornerRadius = UDim.new(0.5, 0) }, im)
+	end
+	flakes[i] = { im = im, x = chance(i, 2), y = chance(i, 3), size = (0.005 + 0.011 * near) * (if kind == "flake" then 3.2 elseif kind == "glow" then 6 else 1), speed = 0.05 + 0.13 * near, turn = 360 * chance(i, 4) }
+end
 -- the logo: the wings behind (the left one is the picture mirrored), the name in front
 local logo = make("Frame", { Name = "Logo", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 10 }, root)
 local wings: { { pivot: any, img: any, m: number } } = {}
@@ -331,11 +377,15 @@ make("UIShadow", { Color = EDGE, Transparency = 0.53 }, tube)
 local tubeEdge = outline(tube, EDGE, Enum.BorderStrokePosition.Outer)
 local fill = piece("Fill", 22, WHITE, 1, 0.27)
 local fillRun = make("UIGradient", {}, fill)
+-- in winter a candy cane: white stripes over its red
+local candy = make("ImageLabel", { Name = "Candy", BackgroundTransparency = 1, Image = ids.stripes or "", ScaleType = Enum.ScaleType.Tile, AnchorPoint = Vector2.new(0.5, 0.5), Visible = WINTER, ZIndex = 22 }, bar)
+make("UICorner", { CornerRadius = UDim.new(0.27, 0) }, candy)
 local under = piece("Under", 23, Color3.fromRGB(60, 10, 60), 1, 0.27) -- its shaded side
 make("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.55, 1), NumberSequenceKeypoint.new(0.78, 0.89), NumberSequenceKeypoint.new(1, 0.72) }) }, under)
 local lines: { any } = {}
 for i = 1, 4 do
 	lines[i] = { light = piece("LineLight", 24, WHITE, 0.35), dark = piece("Line", 24, EDGE, 0.92) }
+	lines[i].light.Visible, lines[i].dark.Visible = not WINTER, not WINTER
 end
 local streak = piece("Streak", 25, WHITE, 0.47, 0.5)
 local rim = piece("Rim", 26, WHITE, 0, 0.26)
@@ -446,154 +496,9 @@ for _, a in ASSETS do
 	end)
 end
 
----------------------------------------------------------------------------------------------------------- the mascot
--- a copy of the pet to pose by hand: each part turns about its Joint, on the part JointParent names (tools/beasts_install.py)
-local function rigOf(model: Model, world: WorldModel): Rig
-	local c = model:Clone()
-	local root = c:FindFirstChild("Root") :: BasePart
-	local rig: Rig = { world = world, parts = { root }, cfs = { CFrame.identity }, joints = {}, lids = {}, edges = {}, edged = {} }
-	local index: { [string]: number } = { Root = 1 }
-	local grew = true
-	while grew do -- a part comes after the one it hangs from
-		grew = false
-		for _, p in c:GetChildren() do
-			local up = p:GetAttribute("JointParent") or "Root"
-			if p:IsA("BasePart") and not index[p.Name] and index[up] then
-				local from = rig.parts[index[up]]
-				local joint = p:FindFirstChild("Joint") :: Attachment
-				local at = CFrame.new(joint.WorldPosition)
-				table.insert(rig.parts, p)
-				index[p.Name] = #rig.parts
-				table.insert(rig.joints, {
-					part = #rig.parts, from = index[up], a = from.CFrame:Inverse() * at, b = at:Inverse() * p.CFrame,
-					name = p.Name, side = if string.match(p.Name, "L$") then -1 else 1,
-				})
-				if string.match(p.Name, "^Lid") then
-					table.insert(rig.lids, p)
-				end
-				grew = true
-			end
-		end
-	end
-	c.Parent = world
-	for k, p in rig.parts do -- what lies on a larger part or glows has no edge of its own: the boss has 33,000 triangles, and there are four of these copies
-		if not (string.match(p.Name, "Glow$") or string.match(p.Name, "Face$") or string.match(p.Name, "^Eye") or string.match(p.Name, "^Lid") or p.Name == "Root") then
-			table.insert(rig.edged, k)
-		end
-	end
-	for i = 1, #EDGE_DIRS do
-		rig.edges[i] = {}
-		for n, k in rig.edged do
-			local e = rig.parts[k]:Clone()
-			e.Size *= BEHIND
-			e.Color, e.Material = INK, Enum.Material.SmoothPlastic
-			if e:IsA("MeshPart") then
-				e.TextureID = "" -- it hides the colour
-			end
-			e.Parent = world
-			rig.edges[i][n] = e
-		end
-	end
-	return rig
-end
-
--- the turns of its joints this frame, in degrees (fly() sets them): how far the wings are lifted and swept back; the fore and the hind
--- legs forward, and how they bend; the head
-local WING, FORE, HIND, KNEE, HEAD = 0, 0, 0, 0, Vector3.zero
-local LAG = { 0, 0 } -- where the second and the third pair of wings are: they follow the first
-local function turnOf(j: Joint, t: number): CFrame
-	local n, s = j.name, j.side
-	local pair = string.match(n, "^Wing(%d?)[LR]$")
-	if pair then -- it has three pairs (the boss, 2026-12-31): each one behind beats a moment later and not so far
-		local k = (tonumber(pair) or 1) - 1
-		return CFrame.Angles(0, 0, s * math.rad(if k == 0 then WING else LAG[k] * (1 - 0.12 * k))) * CFrame.Angles(0, -s * math.rad(SWEEP), 0)
-	elseif string.match(n, "^Leg") then
-		return CFrame.Angles(math.rad((if string.match(n, "F") then FORE else HIND) + 9 * math.sin(t * 7 + s * 1.3)), 0, 0)
-	elseif string.match(n, "^Shin") then
-		return CFrame.Angles(math.rad(KNEE), 0, 0)
-	elseif n == "Head" then
-		return CFrame.Angles(0, math.rad(HEAD.Y), 0) * CFrame.Angles(math.rad(HEAD.X), 0, math.rad(HEAD.Z))
-	elseif n == "EarL" or n == "EarR" then
-		return CFrame.Angles(math.rad(-14 + 8 * math.sin(t * 9 + s)), 0, 0) -- the wind of its flight
-	elseif n == "Halo" then
-		return CFrame.Angles(0, t * 1.4, 0)
-	end
-	return CFrame.identity
-end
--- where every part is this frame, and the dark copies: seen from the camera (the origin) as big as it, e studs aside
-local function pose(rig: Rig, rootCF: CFrame, t: number, e: number)
-	local cfs = rig.cfs
-	cfs[1] = rootCF
-	for _, j in rig.joints do
-		cfs[j.part] = cfs[j.from] * j.a * turnOf(j, t) * j.b
-	end
-	rig.world:BulkMoveTo(rig.parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
-	for i, copy in rig.edges do
-		local aside = Vector3.new(EDGE_DIRS[i].X, EDGE_DIRS[i].Y, 0) * e
-		local far = {}
-		for n, k in rig.edged do
-			far[n] = cfs[k] + cfs[k].Position * (BEHIND - 1) + aside * BEHIND
-		end
-		rig.world:BulkMoveTo(copy, far, Enum.BulkMoveMode.FireCFrameChanged)
-	end
-end
-
--- the mascot, its middle (from its root, between its feet) and how far a wing tip gets from there
-local mascot: Rig? = nil
-local centre, reach = Vector3.zero, 6
-local faceAt = Vector3.zero -- from its middle to its head's: what the lens sees at the end of the leap
-local flyAt: number? = nil -- when it started coming in
-local function buildMascot(model: Model)
-	local rig = rigOf(model, make("WorldModel", {}, view))
-	mascot = rig
-	local lo, hi = Vector3.one * 1e9, -Vector3.one * 1e9
-	for _, p in rig.parts do
-		lo, hi = lo:Min(p.Position - p.Size / 2), hi:Max(p.Position + p.Size / 2)
-	end
-	centre, reach = (lo + hi) / 2, (hi - lo).Magnitude / 2 + 1
-	for _, p in rig.parts do
-		if p.Name == "Head" then
-			faceAt = p.Position - centre
-		end
-	end
-	flyAt = os.clock()
-end
-
--- it comes once its meshes are here, or it would come in piece by piece
-task.spawn(function()
-	local model = ReplicatedFirst:WaitForChild("LoadingMascot", HARD_TIMEOUT)
-	if not model then
-		return
-	end
-	pcall(function()
-		ContentProvider:PreloadAsync({ model })
-	end)
-	safely("mascot", function()
-		buildMascot(model :: Model)
-	end)
-end)
-
----------------------------------------------------------------------------------------------------------- its flight
+---------------------------------------------------------------------------------------------------------- the world
 local A = 16 / 9
-local function world(sx: number, sy: number, d: number): Vector3
-	return Vector3.new((sx - A / 2) * d, (HY - sy) * d, -d)
-end
--- its place at turn (radians since the left end): to the right in front of the name, back to the left behind it
-local function orbit(turn: number): Vector3
-	local side, front = -math.cos(turn), math.sin(turn)
-	local wide = math.clamp(A / 2 - 0.33, 0.56, 0.64) -- clear of the name's wings where it goes from behind to in front
-	return world(A / 2 + wide * side, ORBIT_Y + ORBIT_H * front - TILT * side, DEEP - NEARER * front)
-end
--- how it faces there: along its way, leaning a little into the turn
-local function facing(turn: number): CFrame
-	local h = (orbit(turn + 0.02) - orbit(turn - 0.02)).Unit
-	local r0 = h:Cross(Vector3.yAxis).Unit
-	local u0 = r0:Cross(h)
-	local lean = 0.26 -- it always turns left
-	return CFrame.fromMatrix(Vector3.zero, r0 * math.cos(lean) + u0 * math.sin(lean), u0 * math.cos(lean) - r0 * math.sin(lean), -h)
-end
-
-local calm, slow, still = false, false, 0 -- Reduced Motion; most frames come late; 1 = the heaps are gone for either of them
+local calm, slow, still = false, false, 0 -- Reduced Motion; most frames come late; 1 = the heaps and the snow are gone for either of them
 local function arrived(name: string, now: number): number
 	name = if inWorld[name] then "world" else name
 	return if here[name] then io(cl((now - here[name]) / (if name == "text" then 0.1 else 0.4))) else 0
@@ -603,10 +508,24 @@ local function placeWorld(t: number, now: number, H: number)
 	local wide = math.max(A, 16 / 9)
 	local sx, sy = 0.5 + 0.18 * wide / A, 0.5 + 0.14 * wide * 9 / 16 -- where the sky picture has its sun
 	local swell = 1 + 0.05 * math.sin(t * 0.8)
+	if WINTER then
+		sx, sy = 0.5, LOGO_Y
+	end
 	rays.Position, rays.Size, rays.Rotation = UDim2.fromScale(sx, sy), UDim2.fromScale(1.9 / A, 1.9), if calm then 0 else 4 * t
 	halo.Position, halo.Size = UDim2.fromScale(sx, sy - 0.01), UDim2.fromScale(0.95 * swell / A, 0.46 * swell)
 	sun.Position, sun.Size = UDim2.fromScale(sx, sy), UDim2.fromScale(0.34 * swell / A, 0.34 * swell)
 	veil.Position, veil.Size = UDim2.fromScale(sx, sy + 0.04), UDim2.fromScale(1.3 / A, 0.42)
+	if WINTER then
+		sun.Size = UDim2.fromScale(1.5 * swell / A, 0.85 * swell)
+		halo.Position, halo.Size = UDim2.fromScale(0.5, 0.66), UDim2.fromScale(1.5, 0.5 * swell)
+		veil.Position, veil.Size = UDim2.fromScale(0.5, 0.7), UDim2.fromScale(1.4, 0.3)
+	end
+	for i, p in curtains do
+		local m = if i == 1 then 1 else -1
+		p.im.Position = UDim2.fromScale(0.5 + (if calm then 0 else 0.16 * m * math.sin(t * 0.16 + i)), if i == 1 then 0.27 else 0.19)
+		p.im.Size = UDim2.fromScale(1.55, 0.86 + (if calm then 0 else 0.06 * math.sin(t * 0.5 + 2 * i)))
+		p.alpha = if calm then 0.8 else 0.78 + 0.22 * math.sin(t * (0.5 + 0.23 * i) + 2 * i)
+	end
 	for i, s in SEAS do
 		local w, foot, h = s[2] :: number, s[3] :: number, (s[2] :: number) * (s[4] :: number)
 		local from = -((t * (s[5] :: number) + 0.6 * (i - 1)) % w)
@@ -621,6 +540,12 @@ local function placeWorld(t: number, now: number, H: number)
 		local q = 2 * x / A - 1 -- -1 at the left edge, 1 at the right one
 		im.Position = UDim2.fromScale(x / A, h[3] - BOWL * math.min(1.3, math.abs(q)) ^ 2.2 + 0.014 * math.sin(t * 1.1 + i * 1.9))
 		im.Size, im.Rotation = UDim2.fromScale(h[4] / A, h[4]), -ROLL * q + 2.5 * math.sin(t * 0.9 + i * 1.3)
+		local pine = woods[i]
+		if pine then -- it leans and rides with its heap
+			local up, a = 0.3 * h[4] + PINE[5] / 2 - 0.03, math.rad(0.35 * im.Rotation)
+			pine.Position = UDim2.fromScale((x + up * math.sin(a)) / A, im.Position.Y.Scale - up * math.cos(a))
+			pine.Size, pine.Rotation = UDim2.fromScale(PINE[5] * PINE[3] / PINE[4] / A, PINE[5]), 0.35 * im.Rotation
+		end
 	end
 end
 
@@ -633,6 +558,46 @@ local function placeNests(t: number, F: number)
 		nests[i].Position = UDim2.fromScale((A / 2 + m * (barWide() / 2 + (n[2] :: number))) / A,
 			(n[3] :: number) + 0.3 * io(cl(F / 0.8)) + (if calm then 0 else 0.006 * math.sin(t * 1.1 + i * 2)))
 		nests[i].Size = UDim2.fromScale((n[4] :: number) / A, n[4] :: number)
+		local im, p = laidThere[i], if i == 1 then GIFTS else CANE
+		if im then
+			im.Position = nests[i].Position + UDim2.fromScale((if i == 1 then -0.03 else 0.04) / A, if i == 1 then -0.37 else -0.4)
+			im.Size, im.Rotation = UDim2.fromScale(p[5] * p[3] / p[4] / A, p[5]), if i == 1 then -3 else 9
+		end
+	end
+end
+
+local strung = 0
+local function placeString(t: number, H: number)
+	local drop = -0.13 * (1 - back(cl(t / 0.6))) -- it comes down with the name
+	local step, mid = SWAG / EACH, (#string_ + 1) / 2
+	local function at(j: number): (number, number)
+		local u = (j - 1) / EACH % 1
+		return A / 2 + (j - mid) * step, 0.004 + DROP * 4 * u * (1 - u) + drop
+	end
+	for j, b in string_ do
+		local x, y = at(j)
+		local on = if calm then 0.8 else 0.5 + 0.5 * math.sin(t * 2.6 + j % 3 * 2.1)
+		b.bulb.ImageColor3 = b.colour:Lerp(WHITE, 0.35 * on):Lerp(INK, 0.4 * (1 - on))
+		b.glow.alpha = 0.15 + 0.6 * on
+		if strung ~= A or t < 0.8 then
+			local nx, ny = at(j + 1)
+			b.bulb.Position, b.bulb.Size = UDim2.fromScale(x / A, y + 0.02), UDim2.fromScale(BULB[5] * BULB[3] / BULB[4] / A, BULB[5])
+			b.glow.im.Position, b.glow.im.Size = UDim2.fromScale(x / A, y + 0.026), UDim2.fromScale(0.13 / A, 0.13)
+			b.wire.Position, b.wire.Size = UDim2.fromScale((x + nx) / 2 / A, (y + ny) / 2), UDim2.fromScale((math.sqrt((nx - x) ^ 2 + (ny - y) ^ 2) + 0.003) / A, math.max(0.004, 2 / H))
+			b.wire.Rotation, b.wire.Visible = math.deg(math.atan2(ny - y, nx - x)), j < #string_
+		end
+	end
+	strung = A
+end
+
+local fallen = 0 -- how far the snow has come: it falls faster and faster at the end
+local function placeSnow(t: number, dt: number, F: number)
+	fallen += math.min(dt, 0.1) * (1 + 7 * cl(F / 0.5))
+	for i, f in flakes do
+		f.im.Visible = still < 0.5
+		local x = (f.x * (A + 0.2) + fallen * f.speed * 0.35 + 0.02 * math.sin(t * 1.3 + i)) % (A + 0.2) - 0.1
+		f.im.Position, f.im.Size = UDim2.fromScale(x / A, (f.y + fallen * f.speed) % 1.16 - 0.08), UDim2.fromScale(f.size / A, f.size)
+		f.im.Rotation = f.turn + 40 * f.speed * t
 	end
 end
 
@@ -642,8 +607,8 @@ local function placeLogo(t: number, now: number)
 	local cx, cy = A / 2, LOGO_Y - 0.5 * (1 - back(if calm then 1 else cl(t / 0.5))) + 0.004 * math.sin(t * 1.9 + 1) -- it drops in from above
 	local open = back(cl((c - 0.35) / 0.6))
 	local beat = (1 - open) * 0.9 + 0.055 * math.sin(t * 2.6)
-	title.Position = UDim2.fromScale((cx + LOGO_TEXT[1] * z) / A, cy + (LOGO_TEXT[2] - LOGO_MY) * z)
-	title.Size = UDim2.fromScale(LOGO_TEXT[3] * z / A, LOGO_TEXT[4] * z)
+	title.Position = UDim2.fromScale((cx + LOGO_NAME[1] * z) / A, cy + (LOGO_NAME[2] - LOGO_MY) * z)
+	title.Size = UDim2.fromScale(LOGO_NAME[3] * z / A, LOGO_NAME[4] * z)
 	local wx, wy, ww, wh = LOGO_WING[1], LOGO_WING[2], LOGO_WING[3], LOGO_WING[4]
 	local sx = 0.55 + 0.45 * open
 	local R = (ww + wh) * z -- the pivot frame: centred on the joint, wide enough to hold the wing
@@ -719,6 +684,7 @@ local function placeBar(p: number, t: number, H: number, out: number)
 			l.dark.Position, l.dark.Size = UDim2.fromScale(i / 5, 0.5), UDim2.fromScale(0.032 * s, 1)
 		end
 		marker.Size = UDim2.fromScale(0.27 * s, 0.84)
+		candy.TileSize = UDim2.fromOffset(math.round(1.5 * BAR_H * H), math.round(1.5 * BAR_H * H))
 		percent.Position, percent.Size = UDim2.fromScale(0.5, 0.52), UDim2.fromScale(1.2 * s, 1.2)
 		for _, w in standIn do
 			for _, c in w.cuts do
@@ -736,7 +702,7 @@ local function placeBar(p: number, t: number, H: number, out: number)
 			sizeCut(c, 0.2, H)
 		end
 		local tall = math.max(28, 0.06 * H)
-		skip.Size, skip.Position = UDim2.fromOffset(3 * tall, tall), UDim2.new(1, -2 * tall - 0.06 * H, 0, 0.035 * H + tall / 2) -- in the corner, clear of a phone's camera
+		skip.Size, skip.Position = UDim2.fromOffset(3 * tall, tall), UDim2.new(1, -2 * tall - 0.06 * H, 0, (if WINTER then 0.12 else 0.035) * H + tall / 2) -- in the corner, under the string of lights, clear of a phone's camera
 		thumb.Visible, thumb.Size = tall < 46, UDim2.fromOffset(138, 46)
 	end
 	local y = (1 - back(cl((t - 0.05) / 0.5))) * 0.3 + 0.3 * io(out)
@@ -744,6 +710,7 @@ local function placeBar(p: number, t: number, H: number, out: number)
 	local x = 0.2 * s + (1 - 0.4 * s) * p -- the marker's middle
 	marker.Position = UDim2.fromScale(x, 0.5)
 	fill.Position, fill.Size = UDim2.fromScale(x / 2, 0.5), UDim2.fromScale(x, 1)
+	candy.Position, candy.Size, candy.ImageTransparency = fill.Position, fill.Size, if here.stripes then 0 else 1
 	if math.abs(x - filled) > 0.001 then
 		filled = x
 		local keys = {}
@@ -755,6 +722,7 @@ local function placeBar(p: number, t: number, H: number, out: number)
 		local c = colourAt(x)
 		table.insert(keys, ColorSequenceKeypoint.new(1, c))
 		fillRun.Color = ColorSequence.new(keys)
+		c = if WINTER then Color3.fromRGB(255, 206, 62) else c -- a golden marker on the candy
 		markerRun.Color = ColorSequence.new(c:Lerp(WHITE, 0.55), c:Lerp(Color3.new(), 0.06))
 		beam.BackgroundColor3, beamRun.Offset = c:Lerp(WHITE, 0.4), Vector2.new(x - 0.5, 0)
 	end
@@ -883,92 +851,13 @@ local function moving(name: string, fn: (...any) -> (), ...: any)
 end
 
 -- Studio QA seam: the workspace attribute QALoadingHold keeps the screen up that many seconds (for captures), at the progress
--- QALoadingAt while it is set (tools/loading_shot.py moves it, QALoadingTurn (the mascot's place on its orbit, in degrees) and
--- QALoadingRush (s into its leap) during the hold)
+-- QALoadingAt while it is set (tools/loading_shot.py moves it, and QALoadingRush, s into the way out, during the hold)
 local held = STUDIO
 local function qa(name: string): number?
 	return if held then tonumber(workspace:GetAttribute(name)) else nil
 end
-local turn, pace = -0.5, 1 -- where it is on its orbit, and how fast it goes round
-local beats = 0 -- how many times the wings have beaten
-local rotS: CFrame? = nil -- the turn it shows: eased toward the way it faces
-local leapFrom, leapWay = Vector3.new(0, 0, -1), Vector3.zero -- where it was at 100%, and how fast it flew
-local function fly(now: number, H: number, F: number, dt: number)
-	local rig = mascot
-	if not flyAt or not rig then
-		return
-	end
-	dt = math.min(dt, 0.05)
-	local t = now - t0
-	beats += dt * BEAT_HZ * (if F > 0 then 1.5 else 1)
-	local ph = beats % 1
-	local f = if ph < DOWN then math.cos(math.pi * ph / DOWN) else -math.cos(math.pi * (ph - DOWN) / (1 - DOWN)) -- +1 wings up, -1 down
-	WING, FORE, HIND, KNEE = -8 + 30 * f, 30, -48, -26
-	local pos, rot
-	local aim = 0 -- 0 = its middle stands at pos, 1 = its head
-	if F <= 0 then
-		pace += ((if doneAt or target >= 1 then HURRY else 1) - pace) * (1 - math.exp(-dt * 4))
-		turn = if calm then math.pi / 2 else math.rad(qa("QALoadingTurn") or math.deg(turn + dt * pace * (1 - 0.25 * math.sin(turn)) * 2 * math.pi / ROUND)) -- a little longer in front
-		local far = 1 - io(cl((now - (flyAt :: number)) / 1.1)) -- it comes in from far off
-		pos, rot = orbit(turn) + (if calm then Vector3.new(0, -0.05, -0.3) else Vector3.new(0, 0, -5 * far * far)), facing(turn)
-		leapFrom, leapWay = pos, rot.LookVector * 0.55
-	else
-		-- it brakes and ducks, its hind legs under it and the wings up high; then it leaps: up a little, and into the lens
-		local duck, s = io(cl(F / DUCK)), cl((F - DUCK) / (LEAP_T - DUCK))
-		local from = leapFrom + leapWay * 0.22 * (1 - math.exp(-F / 0.22)) + Vector3.new(0, -0.06, -0.1) * duck
-		local x, y, mid = A / 2 - from.X / from.Z, HY + from.Y / from.Z, io(cl(s / 0.75)) -- on the screen: to its middle, in an arc
-		aim = mid
-		pos = world(x + (A / 2 - x) * mid, y + (0.5 - y) * mid - 0.4 * s * (1 - s), -from.Z * (0.22 / -from.Z) ^ s ^ 1.5) -- it grows evenly
-		local out = io(cl(s / 0.35))
-		rot = CFrame.lookAt(Vector3.zero, -pos.Unit) * CFrame.Angles(math.rad(16 * duck * (1 - out)), 0, 0)
-		WING = (-8 + 30 * f) * (1 - duck) + duck * (30 - 62 * io(cl(s / 0.4)) + 40 * io(cl((s - 0.45) / 0.5)))
-		FORE, HIND, KNEE = 30 - 20 * duck + 62 * out, -48 + 84 * duck - 100 * out, -26 - 30 * duck + 44 * out
-	end
-	LAG[1] += (WING - LAG[1]) * (1 - math.exp(-dt * 15))
-	LAG[2] += (LAG[1] - LAG[2]) * (1 - math.exp(-dt * 15))
-	rotS = if rotS then rotS:Lerp(rot, 1 - math.exp(-dt * (if F > 0 then 11 else 9))) else rot
-	rot = rotS :: CFrame
-	local d = -pos.Z
-	-- in front of the name it looks at the player, behind it where it flies
-	local see = rot:VectorToObjectSpace(-pos.Unit)
-	local look = if F > 0 then 1 else io(cl(0.5 + 1.6 * math.sin(turn)))
-	HEAD = Vector3.new(cl(math.deg(math.asin(see.Y)), -20, 25), cl(math.deg(math.atan2(-see.X, -see.Z)), -62, 62), 0) * look
-		+ Vector3.new(4 * math.sin(t * 1.7), if F > 0 then 30 * io(cl((F - 0.1) / 0.5)) else 0, 5 * math.sin(t * 1.1)) -- its eyes sit at the sides: turned a little, one looks at him in the leap
-	local rootCF = CFrame.new(pos * STUDS) * rot
-	rootCF += rootCF:VectorToWorldSpace(-centre - faceAt * aim) - Vector3.new(0, BOB * f, 0) -- each downstroke lifts it a little
-	-- the dark edge: 0.09 studs wide, but never over EDGE_MAX pixels: the ink copies are shifted, not grown, so close up a
-	-- wider shift splits them off as a second, black figure (owner, 2026-12-21)
-	local e = math.clamp(0.09 * H / (d * STUDS), 1.5, math.max(1.5, EDGE_MAX * H / 1080))
-	if slow or d < 0.42 then -- this near, the lens stands among the copies
-		for _, copy in rig.edges do
-			for _, p in copy do
-				p:Destroy()
-			end
-		end
-		table.clear(rig.edges)
-	end
-	pose(rig, rootCF, t, e / H * d * STUDS)
-	local shut = t % 3.1 < 0.13
-	for _, l in rig.lids do
-		l.Transparency = if shut then 0 else 1
-	end
-	-- the frame round it: a square in steps of 32 pixels (at every new size the engine makes its picture anew), cut off at the
-	-- screen; the camera looks through its middle, so on the page it is where it would be in a frame as big as the page
-	local W, dist, r = A * H, pos.Magnitude, reach / STUDS
-	local side = math.ceil((2 * r / math.sqrt(math.max(dist * dist - r * r, 1e-4)) * dist / d * H + 8) / 32) * 32
-	local fw, fh = math.min(side, math.ceil(W)), math.min(side, math.ceil(H))
-	local x0 = math.round(math.clamp(W / 2 + pos.X / d * H - fw / 2, 0, math.max(0, W - fw)))
-	local y0 = math.round(math.clamp(H / 2 - pos.Y / d * H - fh / 2, 0, math.max(0, H - fh)))
-	local fx, fy = (x0 + fw / 2 - W / 2) / H, (y0 + fh / 2 - H / 2) / H
-	local fov = math.deg(2 * math.atan(fh / H / 2 / math.sqrt(1 + fx * fx + fy * fy)))
-	cam.CFrame, cam.FieldOfView = CFrame.lookAt(Vector3.zero, Vector3.new(fx, -fy, -1)), fov
-	view.Visible, view.LightDirection = F <= LEAP_T + 0.1, SUN:Lerp(FACE, cl(F / 0.5)).Unit
-	view.Position, view.Size = UDim2.fromOffset(x0, y0), UDim2.fromOffset(fw, fh)
-	view.ZIndex = if F > DUCK then FLY_TOP elseif F > 0 or math.sin(turn) > 0 then FLY_FRONT else FLY_Z
-end
-
 local late = 0 -- the share of the last frames that took over 1/25 s
-local rushes = false -- the way out goes by its leap into the lens
+local rushes = false -- the way out moves: the bar and the tip sink, the snow races
 local render = RunService.RenderStepped:Connect(function(dt: number)
 	local goal = if (qa("QALoadingHold") or 0) > 0 then math.min(target, qa("QALoadingAt") or 1) else target
 	shown += (goal - shown) * math.min(1, dt * 5)
@@ -990,6 +879,8 @@ local render = RunService.RenderStepped:Connect(function(dt: number)
 	moving("world", placeWorld, t, now, size.Y)
 	moving("logo", placeLogo, t, now)
 	moving("nests", placeNests, t, F)
+	moving("lights", placeString, t, size.Y)
+	moving("snow", placeSnow, t, dt, F)
 	moving("drawn", placeDrawn, now, size.Y)
 	local function done(cuts: { Cut }?, name: string): { Cut }? -- the picture's own words are there
 		if not cuts or not here[name] or now - here[name] < 0.3 then
@@ -1003,7 +894,6 @@ local render = RunService.RenderStepped:Connect(function(dt: number)
 	percentCuts, wordCuts, markCuts = done(percentCuts, "digits"), done(wordCuts, "digits"), done(markCuts, "tips")
 	moving("bar", placeBar, shown, t, size.Y, cl(F / 0.8))
 	moving("tips", placeCard, t, now, size.Y, cl(F / 0.8))
-	moving("flight", fly, now, size.Y, F, dt)
 	if not skip.Visible and t > SKIP_AFTER and not doneAt then
 		skip.Visible = true
 	elseif doneAt then
@@ -1086,19 +976,20 @@ while not skipped and os.clock() - from < (qa("QALoadingHold") or 0) do
 	task.wait(0.1)
 end
 held = false
+-- behind a pre-roll ad nobody sees the game: its first film and its way in wait here until the ad is over
+safely("ad", function()
+	(require :: any)(ReplicatedStorage:FindFirstChild("Shared"):FindFirstChild("PreRoll")).Wait(player, function(): boolean
+		return skipped
+	end)
+end)
 local newcomer = player:GetAttribute("IntroPending") == true -- before LoadingReady: the opening film answers that by clearing it
 player:SetAttribute("LoadingReady", true)
--- the way out: the bar reaches 100%, the mascot leaps into the lens, and as it fills it the clouds rush in from the sides and
--- shut over the screen (owner, 2026-12-23: "I really liked that look of the clouds"). After SKIP, in Reduced Motion or without
--- the mascot they shut at once
+-- the way out: the bar reaches 100% and sinks with the tip, and the clouds rush in from the sides and shut over the screen (owner,
+-- 2026-12-23: "I really liked that look of the clouds"). After SKIP or in Reduced Motion they shut at once
 if not skipped then
 	waitUntil(function(): boolean
 		return shown >= 1
 	end, 3)
-	local stop = os.clock() + 2.5
-	while flyAt and not calm and not skipped and math.sin(turn) < 0.5 and os.clock() < stop do
-		task.wait() -- it leaps from in front of the name
-	end
 end
 local clouds: any = nil
 if player:GetAttribute("ClientModules") ~= nil then -- it is loaded, so the require cannot wait
@@ -1106,10 +997,10 @@ if player:GetAttribute("ClientModules") ~= nil then -- it is loaded, so the requ
 		clouds = (require :: any)(player:FindFirstChild("PlayerScripts"):FindFirstChild("UI"):FindFirstChild("CloudCover"))
 	end)
 end
-rushes = not skipped and not calm and flyAt ~= nil
+rushes = not skipped and not calm
 doneAt = os.clock()
 if rushes then
-	task.wait(LEAP_T - MEET) -- they meet as its face fills the lens; sooner, and they hid it while it was small
+	task.wait(0.35)
 end
 if clouds then
 	safely("clouds", function()

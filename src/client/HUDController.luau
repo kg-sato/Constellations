@@ -1707,7 +1707,7 @@ function HUDController.Start(ctx)
 		local lp = Players.LocalPlayer
 		local t0 = os.clock()
 		-- 2026-12-23: and after the loading screen has gone, which covered most of the card's six seconds
-		while (lp:GetAttribute("DataLoaded") ~= true or lp.PlayerGui:FindFirstChild("LoadingScreen")) and os.clock() - t0 < 30 do
+		while (lp:GetAttribute("DataLoaded") ~= true or lp.PlayerGui:FindFirstChild("LoadingScreen")) and os.clock() - t0 < 120 do
 			task.wait(0.5)
 		end
 		local ok, err = pcall(today, ctx)
