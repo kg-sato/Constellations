@@ -1,23 +1,13 @@
 --!strict
--- HubAmbience (client; started by FlightClient.M.Start, Day 4): client-local hub effects, no server parts and no
--- per-frame script (ParticleEmitters only).
---   motes     slow star motes drifting over the whole plaza, shifting gold -> pink -> cyan over their life
---   stations  rising sparkles at the Wing Shop and Daily Chest in each station's own colour
---   pad       a ring of light streaks and stars rising round the Launch Pad, so the way to fly reads from the spawn
---   displays  (Day 5) the next three wing tiers the player can buy stand over the Wing Shop's display plinths: real
---             wing models at 0.36 size, client-only, rebuilt when the player's wing tier changes
--- Everything is off while the local player is away on a run. Settings.ReducedMotion keeps the slow motes only.
--- Day 8 (Flight/FXKit; each layer only once its vfx_* texture is uploaded, so nothing changes before): looping
--- vfx_twinkle_fb sparkles over the plaza; per station a themed layer (feathers drifting down over the Wing Shop, gold
--- glitter rising off the Daily Chest; the Training Shrine's rune circle went with the shrine on Day 15); round the pad
--- a vfx_shock_fb ring pulse lying on the deck and soft wisps rising off the ring's edge.
--- All of them are "motion" layers (off under ReducedMotion), still emitters only, no per-frame script.
--- Day 17: the stations stand in marble shrines across the back court (Hub.luau): their sparkles rise inside the shrine
--- (over the plinths / the chest) and the feathers fall in front of the Wing Shop's pediment; flames lick over the
--- temple's two roof braziers (the BrazierFlame parts).
--- Day 19 (LOCK_GUIDE section 2: halve the cyan glow round the Launch Pad so the pad, its chevrons and its sign read):
--- the pad's streaks, deck pulse and wisps emit about half as much light as before. The stations are open pavilions
--- beside the runway now (Hub.luau): their sparkles rise under the awning and the feathers fall onto it.
+-- HubAmbience (client; started by FlightClient.M.Start, Day 4): what moves in the hub and belongs to no other module, client-local, no server parts.
+--   particles  a few white feathers that fall over the Wing Shop, a few leaves under the Sky Tree, a slow ring on the Launch Pad's deck, the spray of
+--              the falls. Nothing glitters (owner, 2027-01-01: "Remove the glitter particles in the lobby its too laggy": the star motes over the plaza,
+--              the sparkles over the stands, the streaks and stars round the pad and those of the wings on show are gone, 680 of 700 in the air)
+--   displays   (Day 5) the next three wing tiers the player can buy stand over the Wing Shop's display plinths: real wing models at 0.36 size,
+--              client-only, rebuilt when the player's wing tier changes; on a phone only for one who is near
+--   props      the pieces of the stands that move (RIGS), the pad's hoops, the light out of the gift
+--   the view   the falls and the sky in the rainbow gate; what they hide is not drawn (hide)
+-- Everything is off while the local player is away on a run.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local M = {}
@@ -29,6 +19,7 @@ M.Act = {} :: { [string]: number }
 local Config = ReplicatedStorage:WaitForChild("Config", 10) :: Instance
 local WorldConfig = require(Config:WaitForChild("WorldConfig", 10) :: ModuleScript) :: any
 local FXKit = require(script.Parent:WaitForChild("FXKit", 10) :: ModuleScript) :: any
+local PerformanceMode = require((script.Parent :: Instance).Parent:WaitForChild("PerformanceMode", 10) :: ModuleScript) :: any
 local T = FXKit.T
 local okIds, UIAssetIds = pcall(function()
 	return require(ReplicatedStorage:WaitForChild("Shared", 5):WaitForChild("UI", 5):WaitForChild("UIAssetIds", 5) :: ModuleScript)
@@ -37,26 +28,14 @@ local function sprite(name: string, fallback: string): string
 	local id = if okIds and type(UIAssetIds) == "table" then (UIAssetIds :: any)[name] else nil
 	return if type(id) == "string" then id else fallback
 end
-local STAR = sprite("vfx_star4", "rbxasset://textures/particles/sparkles_main.dds")
-local SPARK = sprite("vfx_spark", "rbxasset://textures/particles/sparkles_main.dds")
-local STREAK = sprite("vfx_streak", "rbxasset://textures/particles/sparkles_main.dds")
 local GOLD = Color3.fromRGB(255, 204, 70)
-local PINK = Color3.fromRGB(255, 110, 205)
 local CYAN = Color3.fromRGB(70, 215, 255)
-local MINT = Color3.fromRGB(120, 235, 150)
-local STATIONS = {
-	{ Key = "WingShop", Color = CYAN },
-	{ Key = "DailyChest", Color = GOLD },
-	{ Key = "SkyTree", Color = MINT }, -- Day 23: the upgrade tree beside the Wing Shop
-	{ Key = "FrostStall", Color = Color3.fromRGB(150, 220, 255) }, -- Frostfall's sleigh: only while it stands there
-}
-local PAD_RING, PAD_POSTS = 11, 8
-
+local PAD_RING = 11
 local DISPLAY_X = { -5.5, 0, 5.5 } -- the HubWingShop plinths, in the shop's own frame (plinth tops 2.3 over the floor)
 local DISPLAY_SCALE = 0.36
+local DISPLAY_NEAR = 80 -- studs: three pairs are 60 draw calls
 
-type Fx = { e: ParticleEmitter, rate: number, motion: boolean }
-local fx: { Fx } = {}
+local fx: { ParticleEmitter } = {}
 local State: any = nil
 
 local function holder(name: string, size: Vector3, at: Vector3, parent: Instance): Part
@@ -70,7 +49,7 @@ local function holder(name: string, size: Vector3, at: Vector3, parent: Instance
 	return p
 end
 
-local function emitter(parent: Instance, rate: number, motion: boolean, props: { [string]: any }): ParticleEmitter
+local function emitter(parent: Instance, rate: number, props: { [string]: any })
 	local e = Instance.new("ParticleEmitter")
 	e.LightEmission = 0.45 -- the plaza is bright: mostly opaque colour, so the sprites do not wash out against it
 	e.LightInfluence = 0
@@ -80,27 +59,17 @@ local function emitter(parent: Instance, rate: number, motion: boolean, props: {
 		(e :: any)[k] = v
 	end
 	e.Parent = parent
-	table.insert(fx, { e = e, rate = rate, motion = motion })
-	return e
+	table.insert(fx, e)
 end
 
-local stall = false -- Frostfall's stand is in the world: the server takes it out while no season runs (EventServer)
-local quiet = false -- a film plays: the plaza's own stars, which drift past its lens as big pink ones, are away
-local function refresh()
+local function inHub(): boolean
 	local fs = State and State.FlightState or "Hub"
-	local inHub = fs == "Hub" or fs == "Aiming" or fs == "Timing"
-	local still = State ~= nil and State.Settings.ReducedMotion == true
-	for _, f in fx do
-		f.e.Enabled = inHub and not (f.motion and still) and not (quiet and f.e.Parent.Name == "Motes") and (stall or f.e.Parent.Name ~= "Station_FrostStall")
-	end
+	return fs == "Hub" or fs == "Aiming" or fs == "Timing"
 end
-function M.Quiet(on: boolean) -- Cine/FlightFilm
-	quiet = on
-	refresh()
-	for _, f in fx do
-		if on and f.e.Parent.Name == "Motes" then
-			f.e:Clear()
-		end
+local function refresh()
+	local on = inHub()
+	for _, e in fx do
+		e.Enabled = on
 	end
 end
 
@@ -112,162 +81,42 @@ function M.Start(state: any)
 	folder.Name = "HubAmbience"
 	folder.Parent = workspace
 	local fade = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.2), NumberSequenceKeypoint.new(0.75, 0.3), NumberSequenceKeypoint.new(1, 1) })
-	-- motes over the plaza
-	local box = holder("Motes", Vector3.new(hub.FloorSize.X - 10, 24, hub.FloorSize.Z - 10), Vector3.new(hub.FloorCenter.X, top + 14, hub.FloorCenter.Z), folder)
-	emitter(box, 48, false, {
-		Texture = STAR,
-		Shape = Enum.ParticleEmitterShape.Box,
-		ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
-		Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, GOLD), ColorSequenceKeypoint.new(0.5, PINK), ColorSequenceKeypoint.new(1, CYAN) }),
-		Lifetime = NumberRange.new(6, 9),
-		Speed = NumberRange.new(0.3, 1.1),
-		SpreadAngle = Vector2.new(180, 180),
-		Acceleration = Vector3.new(0, 0.2, 0),
-		Rotation = NumberRange.new(0, 360),
-		RotSpeed = NumberRange.new(-25, 25),
-		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(0.3, 1.3), NumberSequenceKeypoint.new(1, 0.3) }),
-		Transparency = fade,
-	})
-	local TW = T.twinkle
-	local BOOK = Enum.ParticleFlipbookLayout.Grid4x4
-	local LOOP = Enum.ParticleFlipbookMode.Loop
-	if TW then -- Day 8: looping four-point sparkles through the same volume, sizes varied
-		emitter(box, 16, true, {
-			Texture = TW,
-			FlipbookLayout = BOOK,
-			FlipbookMode = LOOP,
-			FlipbookFramerate = NumberRange.new(8, 14),
-			FlipbookStartRandom = true,
-			Shape = Enum.ParticleEmitterShape.Box,
-			ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
-			Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(0.5, GOLD), ColorSequenceKeypoint.new(1, CYAN) }),
-			Lifetime = NumberRange.new(3, 5),
-			Speed = NumberRange.new(0.2, 0.8),
-			SpreadAngle = Vector2.new(180, 180),
-			Rotation = NumberRange.new(0, 360),
-			RotSpeed = NumberRange.new(-20, 20),
-			Size = FXKit.seq({ 0, 1.8, 1.4, 0 }, 0.4),
-			Transparency = fade,
-		})
-	end
-	-- station sparkles over each stand (its frame: WorldConfig.StationCFrame, as Hub.luau builds it)
-	for _, s in STATIONS do
-		local at = hub[s.Key]
-		if typeof(at) == "Vector3" then
-			local frame = WorldConfig.StationCFrame(s.Key)
-			local p = holder("Station_" .. s.Key, Vector3.new(14, 0.2, 7), (frame * CFrame.new(0, 1.2, 3.5)).Position, folder) -- world axes: 14 along the stand, 7 deep (the stands face south, give or take StationTurn)
-			emitter(p, 11, true, {
-				Texture = SPARK,
-				Color = ColorSequence.new(Color3.new(1, 1, 1), s.Color),
-				Lifetime = NumberRange.new(2, 3.2),
-				Speed = NumberRange.new(3, 5.5),
-				EmissionDirection = Enum.NormalId.Top,
-				SpreadAngle = Vector2.new(14, 14),
+	-- they fall slowly: white feathers over the Wing Shop's awning, clear of the launch lane, and (Day 23) leaves from the Sky Tree's crown, green to violet
+	for _, q in {
+		{ At = "WingShop", Box = Vector3.new(18, 1, 9), Over = CFrame.new(0, 19, 3), Rate = 1.5, Life = NumberRange.new(5, 7), Size = 1.3, To = Color3.fromRGB(200, 245, 255), From = Color3.new(1, 1, 1) },
+		{ At = "SkyTree", Box = Vector3.new(13, 1, 4), Over = CFrame.new(0, 12, 5.6), Rate = 1.2, Life = NumberRange.new(4, 5.5), Size = 0.9, To = Color3.fromRGB(200, 150, 255), From = Color3.fromRGB(120, 235, 150) },
+	} do
+		if T.feather then
+			emitter(holder("Feathers_" .. q.At, q.Box, (WorldConfig.StationCFrame(q.At) * q.Over).Position, folder), q.Rate, {
+				Texture = T.feather,
+				Shape = Enum.ParticleEmitterShape.Box,
+				ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
+				Color = ColorSequence.new(q.From, q.To),
+				LightEmission = 0.2,
+				LightInfluence = 0.5,
+				Lifetime = q.Life,
+				Speed = NumberRange.new(0.5, 1.4),
+				EmissionDirection = Enum.NormalId.Bottom,
+				SpreadAngle = Vector2.new(30, 30),
+				Acceleration = Vector3.new(0.4, -0.9, 0),
+				Drag = 0.6,
 				Rotation = NumberRange.new(0, 360),
-				Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.4), NumberSequenceKeypoint.new(0.25, 1.6), NumberSequenceKeypoint.new(1, 0) }),
+				RotSpeed = NumberRange.new(-70, 70),
+				Size = FXKit.seq({ q.Size, q.Size }, 0.3),
 				Transparency = fade,
 			})
-			-- Day 8: each station's own layer
-			if s.Key == "WingShop" and T.feather then -- feathers drift down over the shop, tumbling
-				local sky = holder("Feathers_" .. s.Key, Vector3.new(18, 1, 9), (frame * CFrame.new(0, 19, 3)).Position, folder) -- over the awning, clear of the launch lane
-				emitter(sky, 3, true, {
-					Texture = T.feather,
-					Shape = Enum.ParticleEmitterShape.Box,
-					ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
-					Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(200, 245, 255)),
-					LightEmission = 0.2,
-					LightInfluence = 0.5,
-					Lifetime = NumberRange.new(5, 7),
-					Speed = NumberRange.new(0.5, 1.5),
-					EmissionDirection = Enum.NormalId.Bottom,
-					SpreadAngle = Vector2.new(30, 30),
-					Acceleration = Vector3.new(0.4, -0.9, 0),
-					Drag = 0.6,
-					Rotation = NumberRange.new(0, 360),
-					RotSpeed = NumberRange.new(-70, 70),
-					Size = FXKit.seq({ 1.3, 1.3 }, 0.3),
-					Transparency = fade,
-				})
-			elseif s.Key == "DailyChest" and TW then -- gold glitter rising off the chest
-				emitter(p, 6, true, {
-					Texture = TW,
-					FlipbookLayout = BOOK,
-					FlipbookMode = LOOP,
-					FlipbookFramerate = NumberRange.new(14, 20),
-					FlipbookStartRandom = true,
-					Color = ColorSequence.new(Color3.new(1, 1, 1), GOLD),
-					Lifetime = NumberRange.new(1.4, 2.2),
-					Speed = NumberRange.new(2, 4),
-					EmissionDirection = Enum.NormalId.Top,
-					SpreadAngle = Vector2.new(25, 25),
-					Rotation = NumberRange.new(0, 360),
-					Size = FXKit.seq({ 0, 1.4, 0 }, 0.3),
-					Transparency = fade,
-				})
-			elseif s.Key == "SkyTree" and T.feather then -- Day 23: feather leaves fall from the tree's crown, green to violet
-				local crown = holder("Leaves_" .. s.Key, Vector3.new(13, 1, 4), (frame * CFrame.new(0, 12, 5.6)).Position, folder)
-				emitter(crown, 2, true, {
-					Texture = T.feather,
-					Shape = Enum.ParticleEmitterShape.Box,
-					ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
-					Color = ColorSequence.new(MINT, Color3.fromRGB(200, 150, 255)),
-					LightEmission = 0.2,
-					LightInfluence = 0.5,
-					Lifetime = NumberRange.new(4, 5.5),
-					Speed = NumberRange.new(0.4, 1.2),
-					EmissionDirection = Enum.NormalId.Bottom,
-					SpreadAngle = Vector2.new(35, 35),
-					Acceleration = Vector3.new(0.3, -0.9, 0),
-					Drag = 0.6,
-					Rotation = NumberRange.new(0, 360),
-					RotSpeed = NumberRange.new(-80, 80),
-					Size = FXKit.seq({ 0.9, 0.9 }, 0.3),
-					Transparency = fade,
-				})
-			end
 		end
 	end
-	-- launch pad: a ring of rising light
 	local pad = hub.LaunchPad :: Vector3
 	local ring = holder("PadRing", Vector3.new(1, 1, 1), Vector3.new(pad.X, top + 0.6, pad.Z), folder)
-	for i = 1, PAD_POSTS do
-		local a = (i / PAD_POSTS) * math.pi * 2
-		local at = Instance.new("Attachment")
-		at.Position = Vector3.new(math.cos(a) * PAD_RING, 0, math.sin(a) * PAD_RING)
-		at.Parent = ring
-		emitter(at, 1.1, true, { -- Day 19: 2.2 -> 1.1
-			Texture = STREAK,
-			Orientation = Enum.ParticleOrientation.VelocityParallel,
-			Color = ColorSequence.new(GOLD, CYAN),
-			Lifetime = NumberRange.new(1.4, 2.2),
-			Speed = NumberRange.new(12, 20),
-			EmissionDirection = Enum.NormalId.Top,
-			SpreadAngle = Vector2.new(2, 2),
-			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 3.2), NumberSequenceKeypoint.new(1, 0.6) }),
-			Transparency = fade,
-		})
-		emitter(at, 1.6, true, {
-			Texture = STAR,
-			Color = ColorSequence.new(Color3.new(1, 1, 1), GOLD),
-			Lifetime = NumberRange.new(1.6, 2.6),
-			Speed = NumberRange.new(4, 8),
-			EmissionDirection = Enum.NormalId.Top,
-			SpreadAngle = Vector2.new(10, 10),
-			Rotation = NumberRange.new(0, 360),
-			RotSpeed = NumberRange.new(-90, 90),
-			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(0.3, 1.5), NumberSequenceKeypoint.new(1, 0) }),
-			Transparency = fade,
-		})
-	end
-	-- Day 8: a shock-ring pulse lying on the deck every ~1.5 s, and soft wisps rising off the ring's edge (a Disc
-	-- emitter, ShapePartial 1 = the rim only)
+	-- Day 8: a shock-ring pulse lying on the deck every ~1.5 s
 	if T.shock then
 		local deck = Instance.new("Attachment")
 		deck.Position = Vector3.new(0, 1.2, 0) -- the pad deck (LaunchFlash's blast sits at TopY + 1.7)
 		deck.Parent = ring
-		emitter(deck, 0.65, true, {
+		emitter(deck, 0.65, {
 			Texture = T.shock,
-			FlipbookLayout = BOOK,
+			FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4,
 			FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
 			Orientation = Enum.ParticleOrientation.VelocityPerpendicular,
 			Color = ColorSequence.new(CYAN, GOLD),
@@ -280,52 +129,6 @@ function M.Start(state: any)
 			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(0.6, 0.75), NumberSequenceKeypoint.new(1, 1) }),
 		})
 	end
-	if T.wisp then
-		local rim = holder("PadRim", Vector3.new(PAD_RING * 2, 1, PAD_RING * 2), Vector3.new(pad.X, top + 1.7, pad.Z), folder)
-		emitter(rim, 3.5, true, { -- Day 19: 7 -> 3.5
-			Texture = T.wisp,
-			Shape = Enum.ParticleEmitterShape.Disc,
-			ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
-			ShapePartial = 1,
-			Color = ColorSequence.new(GOLD, CYAN),
-			Lifetime = NumberRange.new(1.2, 1.8),
-			Speed = NumberRange.new(6, 10),
-			EmissionDirection = Enum.NormalId.Top,
-			SpreadAngle = Vector2.new(4, 4),
-			Size = FXKit.seq({ 1.5, 3.4, 1 }, 0.3),
-			Transparency = fade,
-		})
-	end
-	-- Day 17: fire in the temple's roof braziers (the hub model is Persistent, so it arrives whole)
-	task.spawn(function()
-		local hubModel = workspace:WaitForChild("HubIsland", 30)
-		if not hubModel then
-			return
-		end
-		for _, d in hubModel:GetDescendants() do
-			if d:IsA("BasePart") and d.Name == "BrazierFlame" then
-				local f = holder("BrazierFire", Vector3.new(1.4, 0.2, 1.4), d.Position, folder)
-				emitter(f, 14, true, {
-					Texture = T.flame or SPARK,
-					FlipbookLayout = if T.flame then BOOK else Enum.ParticleFlipbookLayout.None,
-					FlipbookMode = LOOP,
-					FlipbookFramerate = NumberRange.new(14, 20),
-					FlipbookStartRandom = true,
-					Shape = Enum.ParticleEmitterShape.Box,
-					Color = ColorSequence.new(Color3.fromRGB(255, 235, 140), Color3.fromRGB(255, 120, 40)),
-					LightEmission = 0.8,
-					Lifetime = NumberRange.new(0.5, 0.8),
-					Speed = NumberRange.new(2.5, 4),
-					EmissionDirection = Enum.NormalId.Top,
-					SpreadAngle = Vector2.new(10, 10),
-					Rotation = NumberRange.new(-15, 15),
-					Size = FXKit.seq({ 1.6, 2.2, 0.6 }, 0.3),
-					Transparency = FXKit.fade(0.1),
-				})
-			end
-		end
-		refresh()
-	end)
 	refresh()
 	-- Day 5: wing tiers on show at the Wing Shop (only when the HubWingShop prop is installed: it has the plinths)
 	local Players = game:GetService("Players")
@@ -337,6 +140,7 @@ function M.Start(state: any)
 	shown.Name = "WingDisplays"
 	shown.Parent = folder
 	local shownFrom = -1
+	local shopAt = WorldConfig.StationCFrame("WingShop").Position
 	local function displays()
 		local hubModel = workspace:FindFirstChild("HubIsland")
 		local shop = hubModel and hubModel:FindFirstChild("WingShop")
@@ -362,7 +166,7 @@ function M.Start(state: any)
 					if d:IsA("BasePart") then
 						d.Anchored = true
 						d.CanCollide, d.CanTouch, d.CanQuery, d.CastShadow = false, false, false, false
-					elseif d:IsA("ParticleEmitter") and d.Name == "Thrust" then
+					elseif d:IsA("ParticleEmitter") then
 						d.Enabled = false
 					end
 				end
@@ -375,6 +179,7 @@ function M.Start(state: any)
 				m.Parent = shown
 			end
 		end
+		shown:SetAttribute("Gone", nil)
 	end
 	task.defer(displays)
 	if lp then
@@ -387,7 +192,7 @@ function M.Start(state: any)
 	-- the Wing Shop's mantling wings breathe, the Sky Gift's little wings flutter and its lid floats (Day 23: and the Sky
 	-- Tree's side boughs sway). The pieces are the props' own objects (tools/art/hub_pad.py, hub_shops.py: <Prop>WingL /
 	-- WingR, + Glow on the pad and the tree, HubGiftStandLid),
-	-- moved client-side only; still under ReducedMotion and while away on a run.
+	-- moved client-side only; still while away on a run.
 	-- Radial: the pad's wing turns about a line square to the pad's radius through the wing's inner foot; otherwise
 	-- about the fore-aft line through its inner edge. HingeY = the hinge height, share of the wing's height from its
 	-- middle. Bias / Amp in degrees (+ lifts the tip), Hz the beat.
@@ -439,20 +244,10 @@ function M.Start(state: any)
 		for _, d in island:GetDescendants() do
 			track(d)
 		end
-		stall = island:FindFirstChild("FrostStall", true) ~= nil
-		refresh()
 		island.DescendantAdded:Connect(function(d)
 			task.defer(track, d) -- its siblings (the wing a glow strip follows) may land in the same frame
-			if d.Name == "FrostStall" then
-				stall = true
-				refresh()
-			end
 		end)
 		island.DescendantRemoving:Connect(function(d) -- a stand that leaves with its season: at rest again, should it come back
-			if d.Name == "FrostStall" then
-				stall = false
-				refresh()
-			end
 			if d:IsA("BasePart") and seen[d] then
 				seen[d] = nil
 				for i = #moving, 1, -1 do
@@ -478,7 +273,7 @@ function M.Start(state: any)
 			end
 		end
 	end)
-	-- rays of light out of the present, and dust of gold in them (tools/art/hub_shops.py HubGiftStand: its rim is 6.5 over the floor)
+	-- rays of light out of the present (tools/art/hub_shops.py HubGiftStand: its rim is 6.5 over the floor)
 	local gift = WorldConfig.StationCFrame("DailyChest")
 	for i, ray in { { -2.4, 2.4, 1.7, 0.45 }, { 0.2, 2.2, 2.3, 0.35 }, { 2.5, 2.6, 1.6, 0.5 }, { 3.5, 4.8, 1.5, 0.55 }, { -3.5, 4.6, 1.5, 0.55 } } do
 		local spot = holder("GiftRay", Vector3.new(0.2, 0.2, 0.2), gift * Vector3.new(ray[1], 6.6, ray[2]), folder)
@@ -515,7 +310,7 @@ function M.Start(state: any)
 		b.Attachment0, b.Attachment1, b.Parent = from, to, water
 	end
 	if T.smoke then
-		emitter(water, 5, true, {
+		emitter(water, 5, {
 			Texture = T.smoke, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
 			Shape = Enum.ParticleEmitterShape.Box, ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume, LightEmission = 0.1, Brightness = 1,
 			Color = ColorSequence.new(Color3.fromRGB(240, 250, 255)), Lifetime = NumberRange.new(3, 4.5), Speed = NumberRange.new(3, 7), SpreadAngle = Vector2.new(35, 35),
@@ -528,23 +323,73 @@ function M.Start(state: any)
 	sky.CFrame = CM.frameAt(zones[2].StartS + 230) * CFrame.new(0, 10, 0)
 	local picture = Instance.new("Decal")
 	picture.Face, picture.Texture, picture.Parent = Enum.NormalId.Back, sprite("tree_sky", ""), sky
-	task.spawn(function()
-		local hid = 0
-		while true do
-			local cam = workspace.CurrentCamera
-			local near = cam ~= nil and cam.CFrame.Position.Z > -260
-			picture.Transparency = if near then 0 else 1
-			-- the first storm clouds of the flights hang before it as dark lumps: they are there from the start of a flight on
-			local want = if near and (State == nil or State.FlightState == "Hub") then 1 else 0
-			local storms = workspace:FindFirstChild("SkyCorridor") and workspace.SkyCorridor:FindFirstChild("StormClouds")
-			for i = 1, if storms and want ~= hid then 6 else 0 do
-				for _, p in if storms:FindFirstChild("C" .. i) then storms["C" .. i]:GetDescendants() else {} do
-					if p:IsA("BasePart") then
-						p.LocalTransparencyModifier = want
-					end
+	-- What lies behind that picture is not drawn while one looks at it from the hub, nor the hub's own underside (2027-01-01: 140,000 of the 600,000 triangles of
+	-- this view; nobody sees a difference, tested from nine places). PerformanceMode hides small far things of the sections in the same way: what it holds stays with it.
+	local places: { Instance }, mine: { [BasePart]: boolean }, hiding = {}, {}, false
+	local second: Instance? = nil -- on a phone the whole second section but its rainbows: 45,000 triangles of walls, of which a few hundred pixels show from the hub's corners
+	local under: Instance?, storms: Instance? = nil, nil -- the storm clouds hang before the picture, too, as dark lumps: a flight has them from its start on
+	local function hide(d: Instance)
+		if not d:IsA("BasePart") or d.LocalTransparencyModifier > 0.01 then
+			return
+		end
+		local at, half = sky.CFrame:ToObjectSpace(d.CFrame), d.Size / 2 -- (+Z is toward the hub)
+		local near = at.Z + math.abs(at.RightVector.Z) * half.X + math.abs(at.UpVector.Z) * half.Y + math.abs(at.LookVector.Z) * half.Z
+		if near < 0 or under and d:IsDescendantOf(under) or storms and d:IsDescendantOf(storms) or FXKit.Phone and second and d:IsDescendantOf(second) and not d:FindFirstAncestor("Beat") then
+			d.LocalTransparencyModifier, mine[d] = 1, true
+		end
+	end
+	local function look()
+		local cam, root = workspace.CurrentCamera, lp and lp.Character and lp.Character.PrimaryPart
+		local near = cam ~= nil and cam.CFrame.Position.Z > -260
+		picture.Transparency = if near then 0 else 1
+		local film = (State and State.CineBusy) ~= nil or lp ~= nil and lp:GetAttribute("FilmName") ~= nil -- a film's lens may look past the picture
+		if FXKit.Phone then
+			local gone = if film or root and (root.Position - shopAt).Magnitude < DISPLAY_NEAR then 0 else 1
+			for _, d in if shown:GetAttribute("Gone") ~= gone then shown:GetDescendants() else {} do
+				if d:IsA("BasePart") then
+					d.LocalTransparencyModifier = gone
 				end
 			end
-			hid = if storms and storms:FindFirstChild("C6") then want else hid
+			shown:SetAttribute("Gone", gone)
+		end
+		if (near and inHub() and not film) == hiding then
+			return
+		end
+		hiding = not hiding
+		if hiding then
+			for _, place in places do
+				for _, d in place:GetDescendants() do
+					hide(d)
+				end
+			end
+			return
+		end
+		for d in mine do
+			if not PerformanceMode.Holds(d) then
+				d.LocalTransparencyModifier = 0
+			end
+		end
+		table.clear(mine)
+	end
+	task.spawn(function()
+		local road, island = workspace:WaitForChild("SkyCorridor", 60), workspace:WaitForChild("HubIsland", 60)
+		under, storms = island and island:FindFirstChild("Underside"), road and road:WaitForChild("StormClouds", 30)
+		for _, name in { "FloatingDecor", "SectionGates" } do
+			table.insert(places, road and road:WaitForChild(name, 30))
+		end
+		second = places[1] and places[1]:WaitForChild("Zone_2", 30)
+		table.insert(places, under)
+		table.insert(places, storms)
+		for _, place in places do
+			place.DescendantAdded:Connect(function(d) -- streamed in
+				if hiding then
+					hide(d)
+				end
+			end)
+		end
+		hiding = false -- (asked before the places were here)
+		while true do
+			look()
 			task.wait(0.25)
 		end
 	end)
@@ -553,7 +398,7 @@ function M.Start(state: any)
 	game:GetService("RunService").RenderStepped:Connect(function()
 		local fs = State and State.FlightState or "Hub"
 		local aiming = fs == "Aiming" or fs == "Timing"
-		local live = (fs == "Hub" or aiming) and not (State ~= nil and State.Settings.ReducedMotion == true)
+		local live = fs == "Hub" or aiming
 		if #moving == 0 or (not live and resting) then
 			return
 		end
@@ -586,6 +431,7 @@ function M.Start(state: any)
 	if state and state.Signals then
 		if state.Signals.FlightStateChanged then
 			state.Signals.FlightStateChanged:Connect(refresh)
+			state.Signals.FlightStateChanged:Connect(look)
 		end
 		if state.Signals.SettingsChanged then
 			state.Signals.SettingsChanged:Connect(refresh)

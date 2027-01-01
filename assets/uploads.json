@@ -40858,5 +40858,249 @@
   "assetId": "71345440438178",
   "name": "Coin",
   "time": "2026-12-31 09:13"
+ },
+ {
+  "file": "assets\\models\\Cutscene\\FilmClouds.glb",
+  "type": "Model",
+  "assetId": "126266435272196",
+  "name": "Constellation_Cutscene_FilmClouds",
+  "time": "2027-01-01 04:05"
+ },
+ {
+  "file": "assets\\models\\Cutscene\\FilmProps.glb",
+  "type": "Model",
+  "assetId": "112249945669961",
+  "name": "Constellation_Cutscene_FilmProps",
+  "time": "2027-01-01 04:05"
+ },
+ {
+  "file": "assets\\models\\HubProps\\HubSkyTree.glb",
+  "type": "Model",
+  "assetId": "111887826202306",
+  "name": "Constellation_HubProp_HubSkyTree",
+  "time": "2027-01-01 04:17"
+ },
+ {
+  "file": "assets\\models\\HubProps\\HubStarFruit.glb",
+  "type": "Model",
+  "assetId": "86287323215284",
+  "name": "Constellation_HubProp_HubStarFruit",
+  "time": "2027-01-01 04:17"
+ },
+ {
+  "file": "assets/sky_sections/BreezeValley_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "136263787290146",
+  "note": "uploaded via Studio upload_image 2027-01-01"
+ },
+ {
+  "file": "assets/sky_sections/BreezeValley_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "104023365081810",
+  "note": "uploaded via Studio upload_image 2027-01-01"
+ },
+ {
+  "file": "assets/sky_sections/BreezeValley_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "71216461098380",
+  "note": "uploaded via Studio upload_image 2027-01-01"
+ },
+ {
+  "file": "assets/sky_sections/BreezeValley_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "127329326797169",
+  "note": "uploaded via Studio upload_image 2027-01-01"
+ },
+ {
+  "file": "assets/sky_sections/BreezeValley_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "71449018602188",
+  "note": "uploaded via Studio upload_image 2027-01-01"
+ },
+ {
+  "file": "assets/sky_sections/BreezeValley_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "130569712844600",
+  "note": "uploaded via Studio upload_image 2027-01-01"
+ },
+ {
+  "file": "assets/sky_sections/RainbowCloudlands_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "108243489231832",
+  "note": "uploaded via Studio upload_image 2027-01-01"
+ },
+ {
+  "file": "assets/sky_sections/RainbowCloudlands_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "79369626158513",
+  "note": "uploaded via Studio upload_image 2027-01-01"
+ },
+ {
+  "file": "assets/sky_sections/RainbowCloudlands_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "91303870356175",
+  "note": "uploaded via Studio upload_image 2027-01-01"
+ },
+ {
+  "file": "assets/sky_sections/RainbowCloudlands_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "96720535515744",
+  "note": "uploaded via Studio upload_image 2027-01-01"
+ },
+ {
+  "file": "assets/sky_sections/RainbowCloudlands_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "105057014508007",
+  "note": "uploaded via Studio upload_image 2027-01-01"
+ },
+ {
+  "file": "assets/sky_sections/RainbowCloudlands_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "131772711083483",
+  "note": "uploaded via Studio upload_image 2027-01-01"
+ },
+ {
+  "file": "assets/sky_sections/SaturnianIceRings_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "103634307664325",
+  "note": "uploaded via Studio upload_image 2027-01-01"
+ },
+ {
+  "file": "assets/sky_sections/SaturnianIceRings_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "75091868671987",
+  "note": "uploaded via Studio upload_image 2027-01-01"
+ },
+ {
+  "file": "assets/sky_sections/SaturnianIceRings_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "109392935009269",
+  "note": "uploaded via Studio upload_image 2027-01-01"
+ },
+ {
+  "file": "assets/sky_sections/SaturnianIceRings_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "75795667178420",
+  "note": "uploaded via Studio upload_image 2027-01-01"
+ },
+ {
+  "file": "assets/sky_sections/SaturnianIceRings_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "126684961869938",
+  "note": "uploaded via Studio upload_image 2027-01-01"
+ },
+ {
+  "file": "assets/sky_sections/SaturnianIceRings_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "113091089945367",
+  "note": "uploaded via Studio upload_image 2027-01-01"
+ },
+ {
+  "file": "assets/sky_sections/MountOlympus_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "109273084674546",
+  "note": "uploaded via Studio upload_image 2027-01-01"
+ },
+ {
+  "file": "assets/sky_sections/MountOlympus_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "112400740874631",
+  "note": "uploaded via Studio upload_image 2027-01-01"
+ },
+ {
+  "file": "assets/sky_sections/MountOlympus_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "73481475283938",
+  "note": "uploaded via Studio upload_image 2027-01-01"
+ },
+ {
+  "file": "assets/sky_sections/MountOlympus_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "135139397846543",
+  "note": "uploaded via Studio upload_image 2027-01-01"
+ },
+ {
+  "file": "assets/sky_sections/MountOlympus_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "127955051636091",
+  "note": "uploaded via Studio upload_image 2027-01-01"
+ },
+ {
+  "file": "assets/sky_sections/MountOlympus_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "137040585796167",
+  "note": "uploaded via Studio upload_image 2027-01-01"
+ },
+ {
+  "file": "assets/sky_reveal/Morning_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "81802215107831",
+  "note": "uploaded via Studio upload_image 2027-01-01"
+ },
+ {
+  "file": "assets/sky_reveal/Morning_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "117867123203871",
+  "note": "uploaded via Studio upload_image 2027-01-01"
+ },
+ {
+  "file": "assets/sky_reveal/Morning_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "107350077360057",
+  "note": "uploaded via Studio upload_image 2027-01-01"
+ },
+ {
+  "file": "assets/sky_reveal/Morning_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "98993198419946",
+  "note": "uploaded via Studio upload_image 2027-01-01"
+ },
+ {
+  "file": "assets/sky_reveal/Morning_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "126471711677599",
+  "note": "uploaded via Studio upload_image 2027-01-01"
+ },
+ {
+  "file": "assets/sky_reveal/Morning_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "139026259942827",
+  "note": "uploaded via Studio upload_image 2027-01-01"
+ },
+ {
+  "file": "assets/sky_reveal/Candy_Bk.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "88565450623250",
+  "note": "uploaded via Studio upload_image 2027-01-01"
+ },
+ {
+  "file": "assets/sky_reveal/Candy_Dn.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "119189431709856",
+  "note": "uploaded via Studio upload_image 2027-01-01"
+ },
+ {
+  "file": "assets/sky_reveal/Candy_Ft.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "125528310389503",
+  "note": "uploaded via Studio upload_image 2027-01-01"
+ },
+ {
+  "file": "assets/sky_reveal/Candy_Lf.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "123864267854006",
+  "note": "uploaded via Studio upload_image 2027-01-01"
+ },
+ {
+  "file": "assets/sky_reveal/Candy_Rt.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "130145366734265",
+  "note": "uploaded via Studio upload_image 2027-01-01"
+ },
+ {
+  "file": "assets/sky_reveal/Candy_Up.png (tools/section_sky.py, skybox face)",
+  "type": "Image",
+  "assetId": "87559735602261",
+  "note": "uploaded via Studio upload_image 2027-01-01"
  }
 ]

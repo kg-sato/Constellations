@@ -55,7 +55,7 @@ What every film looks like in one line each: docs/FILM_LEDGER.md, to read before
   tools/first_run_shots.py
 - test any film without starting Play for each: tools/film_lab.py (its header is the manual); tools/film_alike.py finds two that look alike,
   `--moves` a body move used too often; a test picks a version with the player attribute QAFilmWay
-- versions that take turns: Cine/TakeoffWays, HomeWays, FusionWays, GiftWays, EventWays, WorkshopFilm,
+- versions that take turns: Cine/TakeoffWays, HomeWays, FusionWays, GiftWays, EventWays,
   MomentsFilm (TUMBLES); Pets/FallOpenings, FallEndings, FallEndingsStar, RevealWays (and RevealWay*), RevealWorlds/Takes,
   LastPictures, GreetWays (how they leave the reveal's picture; the whole way home, 3 s at most: header of Pets/WakeReveal); Flight/TunnelBeats (the ways into the training and out of it); UI/PopWays, CloudCover (clouds between two places),
   PetToBag (a new pet into the Pets button).
@@ -66,8 +66,7 @@ What every film looks like in one line each: docs/FILM_LEDGER.md, to read before
   (index), SetsGift (gift), SetsCallBack (CALL THEM BACK!), SetsBundle (the pet of a bundle), Cinematics (who may play when), UI/CineUI; test with tools/cine_clip.py
   (`real_*` cases press the real button); models with tools/art/film_sets.py, hub_sets.py (shrine, golden hall, the gift's ribbon) and tools/film_sets_swap.py
 - what a join opens, one after the other: HUDController.Start; the present of a new day first (`today`, State.DailyDue holds all else back), then the welcome and the offers
-- Workshop films, in the middle of a training visit: Cine/WorkshopFilm (three versions, two for the station's next look), WorkshopBeat (which one plays).
-  TrainingClient asks for one only when the lowest of the three levels has risen (TunnelRules.Lowest); tools/workshop_film.py. The Sky Tree's only film, walking up to it: Cine/TreeFilm; tools/tree_film.py
+- the training's only film: Cine/ReachFilm, 3.5 s, the section a new level reaches, in that section (2027-01-01; film_lab.py reach2 to reach16; TrainingClient asks for it). The Sky Tree's only film, walking up to it: Cine/TreeFilm; tools/tree_film.py
 - the fall and the pick: Pets/FallFilm, FallStage, Meteors (everything that burns), BlockFx (its bursts), FallOpenings (two ways into the fire), FallEndings (three landings), FallLooks (colours per section), FallPoses, WakeReveal, WakeSets, PickStage (the pick), CutsceneArt (hands out the
   models); tools/film_lab.py (open<n>, end<n>, fall_s). 13 s whole, 3 s every day; a click skips it from a player's second landing on, the first plays whole. The pet reveal: Pets/RevealFilm (its header is the manual) and one world per tier in
   Pets/RevealWorlds; tools/reveal_film.py. Since 2026-12-31 the fall, the pick and the reveals are one look: dark, one strong light behind (Pets/FallAir; its head is the manual), and from Legendary up
@@ -100,10 +99,10 @@ What every film looks like in one line each: docs/FILM_LEDGER.md, to read before
 - skies: tools/section_sky.py (sections, events, films), section_sky_upload.py, reveal_worlds_art.py (the rare tiers' own), event_sky.py
   (Mythic's); tools/art/sky_clouds.py photographs the block clouds all round for the skies that show them
 - training: Flight/WindTunnel (the flight and its look), TunnelRules (numbers, the hands on it, aim assist; `python tools/luau_gate.py tunnel_test` checks them, no Studio needed), UI/TunnelUI (the road to the next section at the foot since
-  2026-12-31: a tap on its bar, key 1 or a gate buys; what each part says is in its head), TrainingClient; tools/tunnel_shots.py. There is no Workshop window (owner, 2026-12-24): the switches of the wing effects
-  are in the Settings under Wing Effects; tools/workshop_e2e.py checks the buys, the switches and what others see. Its models are
-  round, soft-edged and carry their light in one picture each (2026-12-23): tools/art/softkit.py (the tools), wind_set.py (the valley, the gates, the
-  coin, and with `icons` the pictures for the screen), hub_portal.py (the start gate, two great wings that close round a whirl of wind, in five looks, whole and in pieces for the films,
+  2026-12-31; its bar fills and the server gives the level by itself since 2027-01-01, nothing is bought there; what each part says is in its head), TrainingClient; tools/tunnel_shots.py. There is no Workshop window (owner, 2026-12-24): the switches of the wing effects
+  are in the Settings under Wing Effects; tools/workshop_e2e.py checks the levels, the switches and what others see. Its models are
+  round, soft-edged and carry their light in one picture each (2026-12-23): tools/art/softkit.py (the tools), wind_set.py (the valley, the
+  coin, and with `icons` the pictures for the screen), hub_portal.py (the start gate, two great wings that close round a whirl of wind, in five looks, whole and in pieces for the way in (Flight/PenGate),
   what flies into the whirl, and the pen's sign; since 2026-12-26); into the place with tools/soft_swap.py, the pens with tools/build_world.py Plots. The pictures they were built after:
   References/M_Training_Models (on this PC only)
 - pens (2026-12-24): the fence's looks, the gardens between the pens and the wall behind them are tools/art/hub_pens.py (`check` = its tests, `hub` = the whole ring in one picture); which look comes at which

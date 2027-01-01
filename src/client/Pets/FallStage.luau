@@ -118,7 +118,11 @@ function M.New(space: CFrame, calm: boolean, look: { [string]: any }): any
 		local sets = ReplicatedStorage:FindFirstChild("Assets") and (ReplicatedStorage :: any).Assets:FindFirstChild("FilmSets")
 		local skin = if trimmed and sets then sets:FindFirstChild("CloudTile") else nil
 		if skin then
-			skin:Clone().Parent = p
+			local own = skin:Clone()
+			own.Parent = p
+			p:GetPropertyChangedSignal("Color"):Connect(function() -- its lights and shades are the cloud's own: white ones on a dark cloud were paving stones
+				own.Color = p.Color
+			end)
 		end
 		p.Parent = folder
 		local it: Piece = { p = p, off = off * k, k = k, rest = rest, at = {}, dark = 0, sea = false }
@@ -328,7 +332,7 @@ function M.New(space: CFrame, calm: boolean, look: { [string]: any }): any
 		base, stale = now, true
 	end
 	function S.Flash(k: number)
-		if not calm then
+		if not FXKit.calm() then
 			flash = math.max(flash, k)
 		end
 	end
@@ -367,7 +371,7 @@ function M.New(space: CFrame, calm: boolean, look: { [string]: any }): any
 		headColor()
 	end
 	function S.Shock(seconds: number)
-		if calm then
+		if FXKit.calm() then
 			return
 		end
 		if not shock then

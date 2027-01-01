@@ -12,7 +12,7 @@
 -- of its egg; "after", for three or ten, is the last picture alone, all of them on the mountain; "late", its models did not come in time, goes on from the burst as told above.
 -- Three: the two others stand beside it and open first. Ten: nine in a half circle open one after the other, the rarest last, in a picture
 -- of its own; all of them stand in the new world with it, the wolves and owls at the back as their far twins (2,500 triangles in place of 10,000).
--- A click goes to the last picture. Reduced Motion: the same pictures, still; the world changes with a cut. data.Pets = what the server has rolled and saved.
+-- A click goes to the last picture. data.Pets = what the server has rolled and saved.
 -- Since 28 December in the look of the icy section, 8 (docs/FILM_KIT.md): studded plates and steps, its own walls round it, its light.
 -- Models: tools/art/film_sets_egg.py. Studio: tools/film_lab.py <worker> egg1 egg1_AuroraWyrm egg3 egg10 pack=Egg
 local Players = game:GetService("Players")
@@ -265,14 +265,14 @@ function Egg.Film(w)
 	local size = if n > 3 then 10 elseif n > 1 then 3 else 1
 	local K, row, star = table.clone(TIMES[size]), ROW[size], eggs[n]
 	local W = WORLDS[star.Id]
-	local late = if w.Calm or after then 0 else W.Stand
+	local late = if after then 0 else W.Stand
 	K.Word, K.End = K.Word + late, K.End + W.More
 	if before then -- (its words come in its own film)
 		K.Word, K.End = 99, K.Star + 1.1
 	elseif after then -- long enough to read the cards
 		K.End = K.Word + (if n > 3 then 4.5 else 3.9)
 	end
-	K.Change = if w.Calm then K.Last or (if n == 1 then K.Open else K.Star) else K.Star -- Reduced Motion: with the cut
+	K.Change = K.Star
 	w.K, w.eggs, w.star, w.cards = K, eggs, star, {}
 	for i, e in eggs do
 		local rare = e == star
@@ -332,7 +332,7 @@ function Egg.Film(w)
 	end
 	local feet = V(star.To.X, TOP + 0.03, star.To.Z)
 	w.place = if before or after then nil else RevealPlace.New({ Space = w.Space * CF(feet), Rarity = W.From, SpeciesId = star.Id, Scale = star.Scale, Size = V(2 * b.half, b.tall - b.low, 2 * b.half), Avatar = w.beside - V(feet.X, 0, feet.Z), Down = TOP, Tone = W.Tone,
-		Way = if w.Calm then { { K.Change - K.Star, "two", 0, 1 } } else W.Way, Pvc = st.pvc, Calm = w.Calm, Phone = FXKit.DeviceScale < 1, Many = n > 1, Sfx = w.Sfx, Shake = w.Shake })
+		Way = W.Way, Pvc = st.pvc, Phone = FXKit.DeviceScale < 1, Many = n > 1, Sfx = w.Sfx, Shake = w.Shake })
 	w.W = W
 
 	local cues, shots = {}, {}
@@ -432,10 +432,8 @@ function Egg.Film(w)
 		c.Card.PetName.Position, c.Card.Rarity.Position = UDim2.fromScale(0.5, 0.26), UDim2.fromScale(0.5, 0.52)
 		UITheme.label(c.Card, { Name = "Chance", Text = chance[e.Id], Color = GOLD, Size = UDim2.fromScale(0.9, 0.25), Position = UDim2.fromScale(0.5, 0.76), ZIndex = 7, Stroke = 0.12 })
 		c.Card.Size, c.Card.Position, c.Card.Visible = UDim2.fromScale(1.8 * high / across, high), to, true
-		if not w.Calm then
-			c.Card.Position = to + from
-			TweenService:Create(c.Card, TweenInfo.new(0.34, Enum.EasingStyle.Back), { Position = to }):Play()
-		end
+		c.Card.Position = to + from
+		TweenService:Create(c.Card, TweenInfo.new(0.34, Enum.EasingStyle.Back), { Position = to }):Play()
 	end
 	if size ~= 3 then
 		cue(K.Word, { Keep = true, Sfx = "RevealPop", Opts = { Volume = 0.4 }, Do = function()
@@ -486,9 +484,6 @@ function Egg.Film(w)
 		-- 4: all three, each in its nest; the words under them
 		local near = math.max(27, 24 * 21 / 12 / (0.92 * across))
 		shot(K.Open, { Cam = { V(2, 8, 5 + near), V(0, 7, 2 + near) }, Look = { V(0, 3.4, 0), V(0, 3.2, 0) }, Mm = { 21, 21.5 }, Hand = 0.1, Ease = "InOut" })
-		if w.Calm then -- the cut that the world changes with
-			shot(K.Change, { Cam = V(0, 7, 2 + near), Look = V(0, 3.2, 0), Mm = 21.5 })
-		end
 	else
 		-- 4: over the half circle while one after the other opens
 		shot(K.Open, { Cam = { V(-6, 14.5, 32), V(5, 13, 31) }, Look = { V(-2, 1.4, -4), V(1.6, 1.4, -4) }, Mm = { 21, 21.5 }, Hand = 0.1, Ease = "InOut" })
@@ -536,7 +531,7 @@ local function pose(w, e, T)
 	end
 	lean += 0.05 * math.sin(40 * T) * smooth((x + 0.35) / 0.3) * (if x < 0 then 1 else 0)
 	local s = e.S
-	local base = w.Space * CF(e.At + V(0, 0.4 * s, 0)) * ANG(0, PI + e.Turn + rad(20), 0) * ANG(0, 0, if w.Calm then 0 else lean)
+	local base = w.Space * CF(e.At + V(0, 0.4 * s, 0)) * ANG(0, PI + e.Turn + rad(20), 0) * ANG(0, 0, lean)
 	local open = rad(4) * crack + rad(96) * smooth(x / 0.5)
 	-- its light: a glimmer in the cracks, a burst as it opens, gone when the shells are
 	local shine = (if x < 0 then 0.42 * crack * smooth((x + 0.9) / 0.6) else 1 - smooth((x - 0.12) / 0.55))
@@ -568,7 +563,7 @@ local function pose(w, e, T)
 			q.P.Transparency = smooth((x + 0.02) / 0.16)
 			hide = x > 0.16
 		elseif q.Kind == "Star" then
-			cf = cf + U * (14 * math.max(x, 0) ^ 1.4 + 0.1 * math.sin(3 * T + e.I) * (if w.Calm then 0 else 1))
+			cf = cf + U * (14 * math.max(x, 0) ^ 1.4 + 0.1 * math.sin(3 * T + e.I) * 1)
 			q.P.Transparency = smooth((x - 0.3) / 0.5)
 			hide = x > 0.82
 		end
@@ -581,9 +576,9 @@ end
 
 -- the mountain makes room: `x` seconds after the burst (below 0: it is as it was)
 local function turn(w, x)
-	local S, calm = w.Set, w.Calm
+	local S = w.Set
 	for _, g in S.sink do
-		local u = if x < 0 then 0 elseif calm then 1 else span(x, g.From, g.To)
+		local u = if x < 0 then 0 else span(x, g.From, g.To)
 		if g.U ~= u then
 			g.U = u
 			w.Show(g, u < 1)
@@ -593,7 +588,7 @@ local function turn(w, x)
 		end
 	end
 	for _, g in S.edges do
-		local u = if x < 0 then 0 elseif calm then 1 else span(x, g.At, g.At + 0.42)
+		local u = if x < 0 then 0 else span(x, g.At, g.At + 0.42)
 		if g.U ~= u then
 			g.U = u
 			w.Show(g.Parts, u > 0)
@@ -603,17 +598,17 @@ local function turn(w, x)
 			end
 		end
 	end
-	w.Show(S.sea, x < (if calm then 0 else 1.5)) -- until the new ground has come as far as one can see
+	w.Show(S.sea, x < 1.5) -- until the new ground has come as far as one can see
 end
 
 function Egg.Step(w, film, dt)
 	local K, me, T, S, st, star, place = w.K, w.Me, film.T, w.Set, w.St, w.star, w.place
 	w.Show(S.near, T < K.Near)
 	-- the world of the rarest one
-	local first = if w.Calm then K.Change - K.Star else w.W.Way[1][1]
+	local first = w.W.Way[1][1]
 	local on = place ~= nil and T - K.Star >= first - RevealPlace.AHEAD and place.Step(T - K.Star, dt, film) and T >= K.Change
 	local x = if on then T - K.Change else -1
-	local rise = if not on then 0 elseif w.Calm then 1 else RevealPlace.Rise(x)
+	local rise = if not on then 0 else RevealPlace.Rise(x)
 	turn(w, x)
 	if w.dim then
 		for _, d in w.dim do
@@ -625,7 +620,7 @@ function Egg.Step(w, film, dt)
 		local t = T - e.Stand
 		local up = if e.Up then rise else 0
 		if (e.Pet or e.Doll) and t >= 0 and not (e.Down and e.Rose == up) then -- out of the light, over the rim of its nest, down before it
-			local u = if w.Calm then 1 else math.min(t / 0.5, 1)
+			local u = math.min(t / 0.5, 1)
 			local p = (e.At + V(0, 2 * e.S, 0)):Lerp(e.To, smooth(u)) + U * (3.4 * e.S * math.sin(PI * u) + (if e.Up then e.Up * up + 1.6 * math.sin(PI * up) else 0))
 			local cf = w.Space * CF(p) * ANG(0, PI + e.Turn + (if e == star then -0.22 else 0), 0) * ANG(rad(9) * math.sin(2 * PI * u), 0, 0)
 			if e.Doll then
@@ -650,7 +645,7 @@ function Egg.Step(w, film, dt)
 	end
 	for i, parts in S.veins do
 		local on = math.max(if i == 1 then 0.4 * crack else 0, smooth((T - K.Answer - 0.12 * (i - 1)) / 0.4))
-		on *= if w.Calm then 1 else 0.92 + 0.08 * math.sin(2.6 * T - 0.9 * i)
+		on *= 0.92 + 0.08 * math.sin(2.6 * T - 0.9 * i)
 		-- just before the burst the colour of what comes runs through them, up from the nest
 		local c = ASLEEP:Lerp((if i <= 2 then MINT:Lerp(WHITE, 0.2) else MINT):Lerp(star.Color, smooth((T - K.Star + 0.75 - 0.06 * i) / 0.3)), on)
 		for _, p in parts do
@@ -658,7 +653,7 @@ function Egg.Step(w, film, dt)
 		end
 	end
 	local sky = smooth((T - K.Answer - 0.35) / 1.1)
-	local new = if x < 0 then 0 elseif w.Calm then 1 else smooth(x / 0.5) -- how much of the change has come
+	local new = if x < 0 then 0 else smooth(x / 0.5) -- how much of the change has come
 	for _, p in S.cores do
 		p.Color = ASLEEP:Lerp(MINT, sky):Lerp(star.Color, new)
 	end
@@ -691,13 +686,11 @@ function Egg.Step(w, film, dt)
 	end
 	if T < K.Near then
 		at, yaw = V(-0.4, 0, 27):Lerp(V(-1.8, 0, 13.5), T / K.Near), 0.1
-		if not w.Calm then
-			walk(10)
-		end
+		walk(10)
 	elseif T < K.Answer then
 		local u = smooth((T - K.Near) / 0.4)
 		at, yaw = V(-5.4, 0, -1.7):Lerp(hand, u), -PI / 2 + 0.36
-		if u < 1 and not w.Calm then
+		if u < 1 then
 			walk(9)
 		end
 	elseif T < K.Star - 0.05 or T < (K.Last or 0) then

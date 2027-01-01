@@ -33,6 +33,7 @@ local WingsConfig = require(Config:WaitForChild("WingsConfig", 10) :: ModuleScri
 local WorldConfig = require(Config:WaitForChild("WorldConfig", 10) :: ModuleScript) :: any
 local EventsConfig = require(Config:WaitForChild("EventsConfig", 10) :: ModuleScript) :: any
 local AirshipConfig = require(Config:WaitForChild("AirshipConfig", 10) :: ModuleScript) :: any
+local ShopConfig = require(Config:WaitForChild("ShopConfig", 10) :: ModuleScript) :: any
 local PetsConfig = require(Config:WaitForChild("PetsConfig", 10) :: ModuleScript) :: any
 local LuckMath = require(Shared:WaitForChild("LuckMath", 10) :: ModuleScript) :: any
 local SectionAhead = require(script.Parent:WaitForChild("SectionAhead", 10) :: ModuleScript) :: any
@@ -59,7 +60,7 @@ local MILESTONE_SECONDS = ZonesConfig.CARD_SECONDS -- the first-time section car
 local WATCHDOG_SLACK = 8 -- flight can run past HardMaxS / MaxSpeed by ramp, hit-stop and gate slow-mo
 local TELEMETRY_STALE = 2 -- Day 21: s without a telemetry step forward before the watchdog stops waiting for the client
 local WATCHDOG_CEILING = 2 -- Day 21: x the run's time budget (+ WATCHDOG_SLACK) the watchdog waits at most for a live client
-local ARRIVE_BY = 10 -- seconds after the launch by which a warp or the intro has put the avatar at StartS for the server too
+local ARRIVE_BY = 14 -- (the longest takeoff film's 8, LuckMath.WARP_SECONDS + WARP_WAIT) seconds after the launch by which a warp or the intro has put the avatar at StartS for the server too
 local TAKEOFF_LAG = 1.5 -- seconds after the launch in which the avatar may still stand on the pad for the server
 local POS_LAG = 0.35 -- seconds the replicated HRP may trail the client's own flight (claims, landing cap)
 local SIDE_SLACK = 8 -- studs on top of the item radius, sideways
@@ -437,11 +438,14 @@ local function land(player: Player, run: Run, claimedS: number)
 	end
 	if type(data) == "table" then
 		local wing = WingsConfig.List[math.clamp(math.floor(num(data.EquippedWingTier, 1)), 1, #WingsConfig.List)]
-		local pass = if hasPass(player, "DoubleWingPower") then 2 else 1
+		local pass = ShopConfig.TrainTimes(function(key: string): boolean
+			return hasPass(player, key)
+		end)
 		local pet = 1 + num(equipStats(data).WingPowerPct, 0) / 100
 		wingPower = math.max(0, math.floor(payS * num(zone.WingPowerPerStud, 0) * num(wing.WingPowerMult, 1) * pass * pet))
+		wingPower = if pm then math.min(wingPower, pm.WingPowerRoom(player)) else wingPower
 		if pass > 1 then
-			table.insert(boosts, { Text = "x2 Wing Power", Kind = "Gold", Icon = "icon_wingpower" })
+			table.insert(boosts, { Text = "x" .. pass .. " Wing Power", Kind = "Gold", Icon = "icon_wingpower" })
 		end
 		if pet > 1 then
 			table.insert(boosts, { Text = "+" .. math.floor((pet - 1) * 100 + 0.5) .. "% Pet", Kind = "Sky", Icon = "icon_paw" })
@@ -698,7 +702,7 @@ local function onLaunch(player: Player, powerPct: any, timing: any)
 	local wingTier = math.floor(num(if type(data) == "table" then data.EquippedWingTier else player:GetAttribute("EquippedWingTier"), 1))
 	-- Wing Workshop: the saved levels (FlightBudget counts each up to this wing tier's cap); the budget includes the glide-out
 	local workshop = if type(data) == "table" then data.Workshop else nil
-	local maxSpeed, baseMaxS, staminaSeconds, glideSeconds = LuckMath.FlightBudget(wingTier, power, timingName, workshop, speedPctFor(player, data))
+	local maxSpeed, baseMaxS, staminaSeconds, glideSeconds = LuckMath.FlightBudget(wingTier, power, timingName, workshop, speedPctFor(player, data), num(player:GetAttribute("BestZone"), 0))
 	-- the warp launch: over the sections he knows (SeenZone), to just before the one these wings reach
 	local seen = math.max(num(player:GetAttribute("SeenZone"), 0), num(player:GetAttribute("BestZone"), 0))
 	local from = LuckMath.WarpStart(maxSpeed, baseMaxS, seen)
@@ -710,7 +714,7 @@ end
 -- INTRO_START_S, and LaunchConfirmed carries a 7th argument { Intro = true, StartS }.
 -- glideSeconds = the Wing Workshop glide-out after stamina 0 (its studs are in baseMaxS): LaunchConfirmed's 8th argument.
 -- from = a start of its own: a warp launch's (LuckMath.WarpStart; the 7th argument is { Warp = true, StartS } then, and the client
--- brings him there behind clouds in LuckMath.WARP_SECONDS), or the tests' runs in the middle of the sky (TestRun, FlightServer.Init).
+-- dashes him there in LuckMath.WARP_SECONDS), or the tests' runs in the middle of the sky (TestRun, FlightServer.Init).
 beginRun = function(player: Player, data: any, root: BasePart, maxSpeed: number, baseMaxS: number, hardMaxS: number,
 	staminaSeconds: number, glideSeconds: number, timingName: string, power: number, intro: boolean, from: number?)
 	local now = os.clock()
@@ -1118,14 +1122,14 @@ function FlightServer.Init(c: any)
 		onPlayerAdded(p)
 	end
 	-- the sections his wings reach load while he stands in the hub: from where his best launch would set him down to where it ends
-	SectionAhead.Start(function(player: Player): (number?, number?)
+	SectionAhead.Start(function(player: Player): (number?, number?, boolean?)
 		local data = profile(player)
 		if player:GetAttribute("DataLoaded") ~= true or type(data) ~= "table" then
 			return nil, nil
 		end
-		local maxSpeed, baseMaxS = LuckMath.FlightBudget(math.floor(num(data.EquippedWingTier, 1)), 1, "Perfect", data.Workshop, speedPctFor(player, data))
+		local maxSpeed, baseMaxS = LuckMath.FlightBudget(math.floor(num(data.EquippedWingTier, 1)), 1, "Perfect", data.Workshop, speedPctFor(player, data), num(data.BestZone, 0))
 		local seen = math.max(num(player:GetAttribute("SeenZone"), 0), num(player:GetAttribute("BestZone"), 0))
-		return LuckMath.WarpStart(maxSpeed, baseMaxS, seen), baseMaxS
+		return LuckMath.WarpStart(maxSpeed, baseMaxS, seen), baseMaxS, type(data.Settings) == "table" and data.Settings.LowEffects == true
 	end)
 	-- Studio-only QA seam (tools/film_lab.py's land cases; IsStudio is false on live servers): ServerStorage attribute TestRun =
 	-- "<studs>:<speed>:<seconds>" sets the first player off in the middle of the sky as the intro flight does, "" brings the player home

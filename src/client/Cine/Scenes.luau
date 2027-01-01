@@ -98,7 +98,7 @@ function Unbox.Brief(st)
 		c.Card.Visible = false
 	end
 	if #tiles > 0 then
-		st.cine.Pop({ Title = st.data.Title or "GIFT!", Icon = if st.data.Skin == "Grand" then "icon_chest" else "icon_gift", Tiles = tiles }, { Calm = st.calm, Alive = st.alive })
+		st.cine.Pop({ Title = st.data.Title or "GIFT!", Icon = if st.data.Skin == "Grand" then "icon_chest" else "icon_gift", Tiles = tiles }, { Alive = st.alive })
 	end
 end
 

@@ -80,9 +80,9 @@ MOMENTS = {
                       (3, "GateShatter"), (4.2, "CloudShatter")]),
     # the wind tunnel: four coins a second, three of them paid, a step up, a Mega Gust
     "coins": (6, [], [(0, "MusicHub"), (0, "FallWind", {"Volume": 0.19}), *((0.74 * i, "WingFlap", {"Volume": 0.26}) for i in range(8)), *((0.2 + 0.25 * i, "PickupChime", {"Volume": 0.34}) for i in range(22)),
-                      *((0.3 + i / 3, "CoinGain", {"Volume": 0.26}) for i in range(16)), (2, "TimingGood", {"Volume": 0.3}), (4, "LaunchWhoosh", {"Volume": 0.5}), (4, "RingChime", {"Volume": 0.6})]),
-    # through a gate of the wind tunnel; then a quick run of five buys at the Sky Tree
-    "buying": (7, [], [(0, "MusicHub"), (0, "WhooshLow", {"Volume": 0.4}), (0.3, "RiserShort", {"Volume": 0.42, "Land": 1.7}), (1.9, "Purchase"), (1.95, "WhooshFast", {"Volume": 0.55}), (2.3, "WingGrow", {"Volume": 0.6}),
+                      *((0.3 + i / 3, "CoinGain", {"Volume": 0.26}) for i in range(16)), (2, "TimingGood", {"Volume": 0.3}), (3.8, "StormGust", {"Volume": 0.34}), (4, "WingSlam", {"Volume": 0.5}), (4, "RingChime", {"Volume": 0.5}), *((4.4 + 0.08 * i, "TrainNote", {"Volume": 0.3}) for i in range(8))]),
+    # a new level in the wind tunnel; then a quick run of five buys at the Sky Tree
+    "buying": (7, [], [(0, "MusicHub"), (0, "FallWind", {"Volume": 0.19}), (2, "WingGrow", {"Volume": 0.6}),
                        *((4 + 0.2 * i, "Purchase") for i in range(5)), (5.3, "CoinGain", {"Volume": 0.35})]),
     # UI/CineUI: the box of a small gift
     "box": (5, [], [(0, "MusicHub"), (0, "WhooshLow", {"Volume": 0.5}), (0.45, "BodyThud", {"Volume": 0.8}), (0.45, "HitSub", {"Volume": 0.35}), (0.45, "RiserShort", {"Land": 1.1, "Volume": 0.6}),

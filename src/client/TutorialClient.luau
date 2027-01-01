@@ -150,14 +150,7 @@ local function upgraded()
 		return true
 	end
 	local u = profile().Levels
-	if type(u) == "table" then
-		for _, level in u do
-			if num(level) > 0 then
-				return true
-			end
-		end
-	end
-	return false
+	return type(u) == "table" and (num(u.Income) > 0 or num(u.Luck) > 0) -- the pen's first level (150) or the Sky Tree's
 end
 
 local function nearPad()
@@ -335,8 +328,8 @@ local function setGuide(target)
 		guide.Root.CFrame = CFrame.new(target)
 	end
 	guide.Cone.Enabled = true
-	if guide.Spark then -- Day 8: off under ReducedMotion
-		guide.Spark.Enabled = not (State and State.Settings and State.Settings.ReducedMotion == true)
+	if guide.Spark then
+		guide.Spark.Enabled = true
 	end
 	local f = foot()
 	local r = root()
@@ -380,10 +373,6 @@ local tui = {} -- Gui, Hint, HintTitle, HintSub, Skip, RingTarget, Ring
 local hintRings, hintFrom = 0, nil
 local skipFn = nil -- set below (finish is declared after this section)
 local kick = nil -- set below (the deferred tick)
-
-local function reducedMotion()
-	return State and State.Settings and State.Settings.ReducedMotion == true
-end
 
 -- the HUD's ScreenGui (the banner reads its top-centre pieces; the hub tour switches it off for its 6 s)
 local function hudGui()
@@ -469,9 +458,7 @@ local function setRing(target)
 	local st = UITheme.stroke(f, 0.035, GOLD, Enum.ApplyStrokeMode.Border) -- a share of the ring's size (UIValidate: no pixel strokes)
 	f.Parent = target
 	tui.Ring = f
-	if not reducedMotion() then -- destroying the ring ends the tween
-		TweenService:Create(st, TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.75 }):Play()
-	end
+	TweenService:Create(st, TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.75 }):Play() -- destroying the ring ends the tween
 end
 
 -- Sidebar's Pets button (the third plate of the left column)

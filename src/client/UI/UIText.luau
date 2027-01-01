@@ -80,10 +80,9 @@ function UIText.reason(info)
 		return "That didn't work. Try again!"
 	end
 	-- "Not enough" with a price says how much is missing
-	local attr = if r == "Not enough money" then "Stardust" elseif r == "Not enough Wing Power" then "WingPower" else nil
-	local missing = if attr and tonumber(info.Cost) then info.Cost - (tonumber(Players.LocalPlayer:GetAttribute(attr)) or 0) else 0
+	local missing = if r == "Not enough money" and tonumber(info.Cost) then info.Cost - (tonumber(Players.LocalPlayer:GetAttribute("Stardust")) or 0) else 0
 	if missing > 0 then
-		return if attr == "Stardust" then "You need $" .. UITheme.fmtShort(missing) .. " more" else "Train for " .. UITheme.fmtShort(missing) .. " more Wing Power"
+		return "You need $" .. UITheme.fmtShort(missing) .. " more"
 	end
 	return r
 end

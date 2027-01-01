@@ -120,7 +120,7 @@ local function egg(w, T)
 	local K, S = w.K, w.Set
 	local k = S.egg
 	local warm, t = smooth(span(T, K.grab, K.answer - 0.1)), T - K.answer
-	local quake = if w.Calm or t > 0 then 0 else rad(1.4) * span(T, K.grab + 0.25, K.answer) ^ 2
+	local quake = if t > 0 then 0 else rad(1.4) * span(T, K.grab + 0.25, K.answer) ^ 2
 	local at = w.Space * CF(EGG) * ANG(quake * math.sin(T * 43), 0, quake * math.sin(T * 37 + 1))
 	k.GlowCore.p.Color = COLD:Lerp(TIP, warm)
 	k.GlowCore.p.Transparency = if t > 0 then 1 else 0

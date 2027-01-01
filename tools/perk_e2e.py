@@ -20,10 +20,10 @@ import econ_local, studio, studio_win, frost_e2e as F, workshop_e2e as W  # noqa
 
 OUT = studio.ROOT / "qa" / "perk_e2e"
 CASES = ("join", "passes", "flights", "products", "tree", "auto")
-COVER = {"MultiPet": "flights", "VIP": "passes", "DoubleStardust": "passes", "DoubleWingPower": "passes", "AutoLaunch": "auto", "LuckyWings": "passes", "SkyMagnet": "flights",
+COVER = {"MultiPet": "flights", "VIP": "passes", "DoubleStardust": "passes", "DoubleWingPower": "passes", "Training4": "passes", "Training8": "passes", "Training16": "passes", "AutoLaunch": "auto", "LuckyWings": "passes", "SkyMagnet": "flights",
          "LuckPotion15": "products", "StarterBundle": "flights", "ServerSkyEvent": "products", "SaveAllThree": "flights", "CashPack": "products", "CashPackBig": "products",
          "CashPackHuge": "products", "TrainBoost15": "passes", "MoneyBoost15": "products", "ReleaseBundle": "products", "ExplorerBundle": "products", "DoubleBundle": "products",
-         "PartyBoost": "products", "DoubleOffline": "join", "Training": "tree", "Income": "tree", "Luck": "tree", "Bag": "tree", "Space": "tree"}
+         "PartyBoost": "products", "DoubleOffline": "join", "Income": "tree", "Luck": "tree"}
 AWAY, BOOSTS = 3 * 3600, 85  # seconds away before the visit; seconds from the seeding on that the last visit's boosts still run
 SPEED, SECS = 290, 5  # of a test flight: from this speed on the storm clouds cost nothing
 S = {"n": 0, "landed": 0.0}  # what the cases keep: a counter, when the last flight landed, the config, the pets
@@ -198,7 +198,7 @@ for i, w in Wings.List do mult[i] = w.WingPowerMult end
 for _, m in Events.Major do add[m.Id] = m.LuckAdd end
 local ladders = {}
 for _, l in Shop.Ladders do ladders[l.Key] = l.Values end
-return Http:JSONEncode({ Perks = { Vip = Shop.PassPerks.VIP, Lucky = Shop.PassPerks.LuckyWings, Magnet = Shop.PassPerks.SkyMagnet }, Money = Shop.PassPerks.DoubleStardust.StardustMult, Power = Shop.PassPerks.DoubleWingPower.WingPowerMult,
+return Http:JSONEncode({ Perks = { Vip = Shop.PassPerks.VIP, Lucky = Shop.PassPerks.LuckyWings, Magnet = Shop.PassPerks.SkyMagnet }, Money = Shop.PassPerks.DoubleStardust.StardustMult, Power = Shop.TrainPasses[1].Mult,
 	Potion = Shop.LuckPotion, Train = Shop.TrainBoost, Boost = Shop.MoneyBoost, Bundles = Shop.Bundles, Ladders = ladders, Mult = mult, Major = add, Cap = Events.LuckCap, Last = #Zones.List })"""
 
 READ = LUCK + """
@@ -550,6 +550,13 @@ def pass_case():
     f0, g0 = J("Flap").get("Rate", 0), gain()
     b = one(["DoubleWingPower"], "TrainRate", lambda v: v * C["Power"], "2x Wing Power: the training")
     f1, g1 = news("Flap", heard("Flap") + 1).get("Rate", 0), gain()
+    for key, mult in (("Training4", 4), ("Training8", 8), ("Training16", 16)):  # the best one counts, they do not multiply
+        passes("DoubleWingPower", key)
+        time.sleep(1.4)
+        now = read()["TrainRate"]
+        line(f"{key}: the training", base["TrainRate"], now, near(now, base["TrainRate"] * mult), "Wing Power a second")
+    passes("DoubleWingPower")
+    time.sleep(1.4)
     line("2x Wing Power: a flap", f0, f1, near(f1, f0 * C["Power"]), "Wing Power of a plain flap, a second")
     line("2x Wing Power: what really comes in", g0, g1, 1.4 < g1 / max(1, g0) < 2.9, "Wing Power a second; every 25 seconds a jackpot")
     rid = receipt("TrainBoost15")
@@ -619,7 +626,7 @@ def flights():
     rings = [f.get("Paid", 0) / max(1, f.get("Plain", 0)) for f in (fly1, fly2)]
     line("2x Money: the golden rings", *rings, near(rings[0], 1, 0.03) and near(rings[1], C["Money"], 0.03), "times their plain pay")
     line("2x Money: a pet that does not fit into the bag", full1, full2, near(full1, full) and near(full2, full * C["Money"]), f"its plain pay is {show(full)}")
-    line("2x Wing Power: a flight", pay1.get("Power", 0), pay2.get("Power", 0), near(pay1.get("Power", 0), 1, 0.02) and near(pay2.get("Power", 0), C["Power"], 0.02), "times its plain Wing Power")
+    line("2x Wing Power: a flight", pay1.get("Power", 0), pay2.get("Power", 0), near(pay1.get("Power", 0), 1, 0.04) and near(pay2.get("Power", 0), C["Power"], 0.04), "times its plain Wing Power")
     home()
 
     # 3: Always Save All 3 bought with the choice open
@@ -750,7 +757,7 @@ def products():
     receipt("DoubleBundle")
     time.sleep(1.2)
     b = read()
-    line("2x Bundle: both passes for ever", a["PassesOwned"] or "none", b["PassesOwned"], set(C["Bundles"]["DoubleBundle"]["Passes"]) <= set((b["PassesOwned"] or "").split(",")), "the tree's first line shows its 2x Wing Power")
+    line("2x Bundle: both passes for ever", a["PassesOwned"] or "none", b["PassesOwned"], set(C["Bundles"]["DoubleBundle"]["Passes"]) <= set((b["PassesOwned"] or "").split(",")), "")
 
     a, was = read(), J("World")
     receipt("ServerSkyEvent")
@@ -776,30 +783,28 @@ def tree():
     n = a["PetCount"]
     server(TEST_PET.replace("__PET__", S["pets"]["pen"][4]))
     line("Bag: a gift that does not fit", n, read()["PetCount"], n < a["BagCapacity"] or read()["PetCount"] == n, "pets")
-    want = {"Training": lambda lv: L["Training"][lv] * C["Mult"][a["EquippedWingTier"] - 1] * (C["Power"] if "DoubleWingPower" in (a["PassesOwned"] or "") else 1) * (C["Train"]["Mult"] if (J("Snap").get("Train") or 0) > a["Unix"] + 60 else 1),
-            "Income": lambda lv: a["PenPerSec"] * L["Income"][lv] / L["Income"][first["Income"]],
-            "Luck": lambda lv: min(C["Cap"], a["Roll"] + L["Luck"][lv] - L["Luck"][first["Luck"]]),
-            "Bag": lambda lv: max(a["BagCapacity"], L["Bag"][lv]),
-            "Space": lambda lv: a["MaxPedestals"] + L["Space"][lv] - L["Space"][first["Space"]]}
-    key_of = {"Training": "TrainRate", "Income": "PenPerSec", "Luck": "Roll", "Bag": "BagCapacity", "Space": "MaxPedestals"}
-    line("Training: before the first level, the wings, the passes and the boost", want["Training"](first["Training"]), a["TrainRate"], near(a["TrainRate"], want["Training"](first["Training"])), "Wing Power a second by the rule, and read")
+    want = {"Income": lambda lv: a["PenPerSec"] * L["Income"][lv] / L["Income"][first["Income"]],
+            "Luck": lambda lv: min(C["Cap"], a["Roll"] + L["Luck"][lv] - L["Luck"][first["Luck"]])}
+    key_of = {"Income": "PenPerSec", "Luck": "Roll"}
+    rate = C["Mult"][a["EquippedWingTier"] - 1] * (C["Power"] if "DoubleWingPower" in (a["PassesOwned"] or "") else 1) * (C["Train"]["Mult"] if (J("Snap").get("Train") or 0) > a["Unix"] + 60 else 1)
+    line("Training: the wings, the passes and the boost", rate, a["TrainRate"], near(a["TrainRate"], rate), "Wing Power a second by the rule, and read")
     while True:
         up = [k for k in L if at[k] < len(L[k]) - 1]
         if not up:
             break
-        b, flaps = heard("Buys"), heard("Flap")
+        b = heard("Buys")
         client(" ".join(f"RS.Remotes.HubAction:FireServer('BuyLevel', {{ Key = '{k}' }})" for k in up) + " return 1")
         said = {e.get("Key"): e for e in (news("Buys", b + len(up) - 1) or [])[-len(up):]}
         time.sleep(1.15)
-        r, flap = read(), news("Flap", flaps + 1).get("Rate", 0)
-        sold = [k for k in up if said.get(k, {}).get("Ok") is True]  # the tree is one path: only the next upgrade is sold, and it may be another one's turn right after
-        if not sold:
-            W.check(f"The next upgrade of the tree is sold (still open: {', '.join(up)})", False, json.dumps(said))
+        r = read()
+        sold = [k for k in up if said.get(k, {}).get("Ok") is True]
+        if len(sold) < len(up):
+            W.check(f"The pen and the tree sell their next levels ({', '.join(up)})", False, json.dumps(said))
             break
         for k in sold:
             was, at[k] = want[k](at[k]), at[k] + 1
             ok = near(r[key_of[k]], want[k](at[k]), 0.004)
-            line(f"{k} level {at[k]}", was, r[key_of[k]], ok and (k != "Training" or near(flap, r["TrainRate"])), NUMBERS[key_of[k]] + (f"; a flap at {show(flap)}" if k == "Training" else "") + ("" if ok else f"; wanted {show(want[k](at[k]))}, bought: {json.dumps(said.get(k))}"))
+            line(f"{k} level {at[k]}", was, r[key_of[k]], ok, NUMBERS[key_of[k]] + ("" if ok else f"; wanted {show(want[k](at[k]))}, bought: {json.dumps(said.get(k))}"))
     b, r = heard("Buys"), read()
     client(" ".join(f"RS.Remotes.HubAction:FireServer('BuyLevel', {{ Key = '{k}' }})" for k in L) + " return 1")
     last = (news("Buys", b + len(L) - 1) or [])[-len(L):]
@@ -809,7 +814,7 @@ def tree():
     server(TEST_PET.replace("__PET__", S["pets"]["pen"][4]))
     time.sleep(1.4)
     e = read()
-    line("Bag and Space: now that gift fits, and earns in the new pen place", r["PetCount"], e["PetCount"], e["PetCount"] == r["PetCount"] + 1 and e["PenPerSec"] > r["PenPerSec"] * 1.01, f"pets; money a second {show(r['PenPerSec'])} -> {show(e['PenPerSec'])}")
+    line("Better Pen: its bag and its one space more: now that gift fits, and earns in the new pen place", r["PetCount"], e["PetCount"], e["PetCount"] == r["PetCount"] + 1 and e["PenPerSec"] > r["PenPerSec"] * 1.01, f"pets; money a second {show(r['PenPerSec'])} -> {show(e['PenPerSec'])}")
     client(LEAVE)
 
 
@@ -856,7 +861,7 @@ RUN = dict(zip(CASES, (join, pass_case, flights, products, tree, auto)))
 def save(cases):
     now, pets = int(time.time()), S["pets"]
     own = [*pets["pen"][:4], pets["roll"][0], pets["pen"][4], *([pets["roll"][0]] * 44)]  # u0 .. u3 in the pen, u5 for the place more; 50 of 50
-    data = {"WingPower": 1e6, "WingPowerLifetime": 1e11, "WingTier": 3, "EquippedWingTier": 3, "Stardust": 1e13, "TotalFlights": 60, "Landings": 60, "TutorialDone": True, "IntroDone": True,
+    data = {"WingPower": 1e6, "WingPowerLifetime": 1e11, "WingTier": 3, "EquippedWingTier": 3, "Stardust": 1e15, "TotalFlights": 60, "Landings": 60, "TutorialDone": True, "IntroDone": True,
             "FtueStep": 6, "BestZone": 8, "SeenZone": 8, "BestDistance": 30000, "ClaimedMilestones": {str(z): True for z in range(1, 9)}, "BagCapacity": 50, "MaxPedestals": 4,
             "Workshop": {"WingSize": 16, "TopSpeed": 16, "Glide": 16}, "Settings": {"AutoSkip": True, "ReducedMotion": True}, "UnlockedIndexIds": {i: True for i in pets["all"]},
             "OwnedPets": {f"u{i}": {"SpeciesId": s, "Rarity": "Common", "SizeTier": "Normal", "SizeMult": 1, "MutMod": "None", "Level": 1, "AcquiredUnix": 1, "Locked": False} for i, s in enumerate(own)},

@@ -11,8 +11,15 @@
 local Bodies = require(script.Parent:WaitForChild("Bodies"))
 local WingFolds = require(script.Parent:WaitForChild("WingFolds"))
 
--- a damped spring, a step of dt (as in Pets/PetGait; a copy, so that it is worked into its place)
+-- a damped spring, a step of dt (as in Pets/PetGait; a copy, so that it is worked into its place). A long step is worked out exactly (2027-01-01, owner: "a shake
+-- that happens in the cutscenes when your tabbed out": a window that is not in front draws 15 frames a second, and the heads that look round fast, LookW over 20,
+-- swung farther with every one of them)
 local function spring(x: number, v: number, goal: number, w: number, z: number, dt: number): (number, number)
+	if dt > 1 / 45 then
+		local d, n = x - goal, w * math.sqrt(1 - z * z)
+		local e, c, s = math.exp(-z * w * dt), math.cos(n * dt), math.sin(n * dt) / n
+		return goal + e * (d * c + (v + z * w * d) * s), e * (v * c - (z * w * v + w * w * d) * s)
+	end
 	v += (w * w * (goal - x) - 2 * z * w * v) * dt
 	return x + v * dt, v
 end

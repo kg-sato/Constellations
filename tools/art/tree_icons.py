@@ -1,13 +1,11 @@
 """The Sky Tree's pictures (owner, 2026-12-23: "I still dont like the wing icon and golden outlines for the skill tree icons"):
-the yellow arm of Wing Power is one full wing of thick feathers now, and money, clover, pillar, paws, star and the heart in the
-tree's middle are built and lit the same way, the way of the block clouds the owner likes: soft-edged pieces, light heads, a shaded
+the yellow arm of Wing Power is one full wing of thick feathers now, and money, clover, pillar, paws and star are built and lit the same way, the way of the block clouds the owner likes: soft-edged pieces, light heads, a shaded
 foot, one light from above. The names are the old ones, so every place that shows one of them changes with it.
 
     python -P tools/art/tree_icons.py [names...] [--draft]
 Blender renders them into qa/tree/raw, then they are cut to the icons' common size (256 x 256, with a dark edge and the soft shadow of
 the others, tools/ui_ai_icons.py) and written to assets/ui. --draft: small and quick, into qa/tree/cut.
-then python tools/ui_upload.py icon_wingpower icon_cash icon_luck icon_pedestal icon_pets icon_paw icon_star
-tree_heart is no icon of its own: tools/art/tree_nodes.py parts puts it into tree_parts."""
+then python tools/ui_upload.py icon_wingpower icon_cash icon_luck icon_pedestal icon_pets icon_paw icon_star"""
 import glob
 import math
 import os
@@ -335,22 +333,9 @@ def crate(boards=(((186, 104, 40), (244, 168, 90)), ((166, 88, 32), (226, 146, 7
     put((0, 1.44, -1.74), (.32, .42, .1), dark, 0, "lock", .1)
 
 
-def heart():
-    """the tree's middle: one plump heart, without the gold frame it had. Its outline is the farthest a ray gets in two fat drops,
-    which run from the lobes to the tip"""
-    drops = [(s * 2.45 * (1 - t ** 1.35), 1.7 - 5.7 * t, 2.8 - 1.95 * t) for s in (-1, 1) for t in (k / 24 for k in range(25))]
-    pts = []
-    for k in range(160):
-        c, s = math.cos(math.pi * k / 80), math.sin(math.pi * k / 80)
-        far = lambda x, z, r: x * c + z * s + math.sqrt(max(r * r - (x * s - z * c) ** 2, 0)) if abs(x * s - z * c) < r else 0
-        r = max(far(*d) for d in drops)
-        pts.append((r * c, r * s))
-    pillow((0, 0, 0), pts, 6.4, ((255, 104, 0), (255, 176, 8), (255, 250, 176)), soft=2.2)
-
-
-BUILD = {"icon_wingpower": wing, "icon_cash": cash, "icon_luck": clover, "icon_pedestal": pillar, "icon_pets": paw, "icon_paw": paw_green, "icon_star": star, "icon_friends": friends, "icon_like": thumb, "icon_airship": airship, "icon_crate": crate, "tree_heart": heart}
+BUILD = {"icon_wingpower": wing, "icon_cash": cash, "icon_luck": clover, "icon_pedestal": pillar, "icon_pets": paw, "icon_paw": paw_green, "icon_star": star, "icon_friends": friends, "icon_like": thumb, "icon_airship": airship, "icon_crate": crate}
 VIEW = {"icon_cash": 34, "icon_pedestal": 24, "icon_crate": 26, "icon_airship": 8}  # how far from above it is seen (degrees), else 0
-AIR = {"icon_like": (2.6, (.5, .68, 1, 1), .72), "icon_wingpower": (2.5, (.5, .68, 1, 1), .72), "icon_pedestal": (2.6, (.42, .58, 1, 1), .52), "icon_cash": (2.6, (1, .95, .97, 1), .6), "tree_heart": (3.1, (1, .9, .72, 1), .78)}  # the key light, the light all round: blue on white things
+AIR = {"icon_like": (2.6, (.5, .68, 1, 1), .72), "icon_wingpower": (2.5, (.5, .68, 1, 1), .72), "icon_pedestal": (2.6, (.42, .58, 1, 1), .52), "icon_cash": (2.6, (1, .95, .97, 1), .6)}  # the key light, the light all round: blue on white things
 
 
 def stage(name):
@@ -448,6 +433,5 @@ if __name__ == "__main__":
         os.makedirs(out, exist_ok=True)
         run(names)
         for n in names:
-            if n != "tree_heart" or "--draft" in sys.argv:
-                cut(n).save(os.path.join(out, n + ".png"))
-                print("wrote", os.path.join(out, n + ".png"))
+            cut(n).save(os.path.join(out, n + ".png"))
+            print("wrote", os.path.join(out, n + ".png"))

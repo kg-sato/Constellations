@@ -92,7 +92,6 @@ local OK_SOUNDS: { [string]: string } = {
 	BuyWing = "Purchase",
 	BuyLevel = "Purchase",
 	AirshipUpgrade = "Purchase", AirshipTrip = "UIClick",
-	WorkshopBuy = "Purchase",
 	ClaimDaily = "ClaimGift",
 	ClaimChest = "ClaimGift",
 	ClaimPlaytime = "ClaimGift",

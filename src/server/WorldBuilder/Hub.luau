@@ -433,10 +433,9 @@ local function buildCore(ctx: Ctx): Model
 	return model
 end
 
--- LaunchPad: the sculpted pad (see below), a ribbon of arrows and hoops of cloud rising along the corridor line, and a
--- spark emitter. Parts with the PadGlow attribute and the PadSparks emitter belong to FlightClient: it tints them with
--- the power slider (cyan -> gold -> magenta) and runs the sparks while the player aims. No prompt: FlightClient uses
--- the distance (CONTRACTS 11b).
+-- LaunchPad: the sculpted pad (see below), a ribbon of arrows and hoops of cloud rising along the corridor line, and the
+-- place of a lamp. Parts with the PadGlow attribute belong to FlightClient: it tints them with the power slider (cyan ->
+-- gold -> magenta). No prompt: FlightClient uses the distance (CONTRACTS 11b).
 local function buildLaunchPad(ctx: Ctx): Model
 	local hub = ctx.WorldConfig.Hub
 	local CM = ctx.CorridorMath
@@ -509,23 +508,8 @@ local function buildLaunchPad(ctx: Ctx): Model
 			end
 		end
 	end
-	-- rising sparks over the pad (off until FlightClient turns them on)
-	local emitPart = Part({ Name = "SparkEmitter", Size = Vector3.new(14, 0.2, 14), CFrame = CFrame.new(pos.X, top + 1.7, pos.Z), Color = C.Holo, Transparency = 1, Parent = m })
-	local pe = Instance.new("ParticleEmitter")
-	pe.Name = "PadSparks"
-	pe.Texture = if ok and ids and ids.vfx_spark then ids.vfx_spark else "rbxasset://textures/particles/sparkles_main.dds"
-	pe.Color = ColorSequence.new(C.Holo)
-	pe.LightEmission = 1
-	pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 0) })
-	pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
-	pe.Lifetime = NumberRange.new(1.2, 2.2)
-	pe.Speed = NumberRange.new(4, 8)
-	pe.Acceleration = Vector3.new(0, 3, 0)
-	pe.EmissionDirection = Enum.NormalId.Top
-	pe.SpreadAngle = Vector2.new(8, 8)
-	pe.Rate = 22
-	pe.Enabled = false
-	pe.Parent = emitPart
+	-- FlightClient hangs the pad's lamp on it
+	Part({ Name = "SparkEmitter", Size = Vector3.new(14, 0.2, 14), CFrame = CFrame.new(pos.X, top + 1.7, pos.Z), Color = C.Holo, Transparency = 1, Parent = m })
 	-- Day 15: station names as big as Snipe for Baddies' "Gun Shop" (9 x 2.6 studs read small from the spawn)
 	-- Day 16 (owner: copy Snipe's look): bigger again and seen from across the hub (MaxDistance 140, was 65)
 	Util.Sign(root, "LAUNCH PAD", "Stand here to fly", 16, 4.6, 7.0, { Station = "LaunchPad" }).MaxDistance = 140
@@ -582,8 +566,8 @@ local function buildDailyChest(ctx: Ctx): Model
 end
 
 -- SkyTree "Sky Tree" (Day 23, owner: "Make another hut similar to the wing upgrades thats basically a skill tree to
--- upgrade there"): a feathered world tree flush beside the Wing Shop whose five boughs are the five upgrade ladders
--- (tools/art/hub_shops.py HubSkyTree); its prompt opens the Sky Tree screen (WorldBillboards). Blocks: the trunk, and
+-- upgrade there"): a feathered world tree flush beside the Wing Shop that sells luck and grows with
+-- its player's level on his own screen (tools/art/hub_shops.py HubSkyTree, Flight/HubTree); its prompt opens the Sky Tree screen (WorldBillboards). Blocks: the trunk, and
 -- the root flare round its back and sides (the walk-up to the hand rune on the trunk's front stays clear).
 local function buildSkyTree(ctx: Ctx): Model
 	local m = stand(ctx, "SkyTree", "HubSkyTree", "SKY TREE", "Upgrades!", TREE.HalfW, {

@@ -78,7 +78,7 @@ end
 local actions = { "Flap", "BuyWing", "EquipWing", "MergePets", "SetPedestals", "CollectSlot",
 	"CollectAll", "ClaimDaily", "ToggleAutoDelete", "ClaimRestedBonus",
 	"ClaimIndexReward", "BuyLevel", "ClaimChest", "ClaimPlaytime", "DeletePet", "LockPet", "PlaceBest", "Train", "SetFtueStep",
-	"ReturnToHub", "PromptPurchase", "RequestSnapshot", "SetSettings", "TeleportTo", "ChooseRescue", "WorkshopBuy", "WorkshopFx",
+	"ReturnToHub", "PromptPurchase", "PauseBoost", "RequestSnapshot", "SetSettings", "TeleportTo", "ChooseRescue", "WorkshopFx",
 	"FrostGift", "FrostBuy", "FrostTrail", "FrostSeen" }
 for _, act in actions do
 	for _, b in BAD do

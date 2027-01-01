@@ -1,6 +1,6 @@
 --!nocheck
 -- DynamicHUDController (S5, Wave 1): flight HUD and chrome visibility (master prompt 4.3 "Mid-Flight Cleanup", GDD 6C).
---   Chrome (HUDController.GetChrome: sidebar, Luck / Rested column, event chips) shows only in FlightState
+--   Chrome (HUDController.GetChrome: sidebar, Rested column, boost pill, bar of effects) shows only in FlightState
 --   "Hub"; launch prep, flight, dive and reveal fade it out. HUDController.SetMode moves the touch currency rows
 --   (hidden during launch prep, top-left in flight). ScreenGui "FlightHUD" (DisplayOrder 11) shows in Flying / Diving:
 --     Arrival pill (top centre): "BREEZE VALLEY  ->  RAINBOW CLOUDLANDS" in the zone accents for 2.6 s after
@@ -724,6 +724,9 @@ local function step(dt)
 		local run = State.Run
 		if run then
 			updateAltitude(run.S)
+			if run.WarpTo then -- the dash over the sections he knows: no name until he is there, and then the last one he raced through
+				el.Arrival.Visible, shownZone = false, math.max(1, ZonesConfig.ZoneAt(run.S) - 1)
+			end
 			updateStamina(run)
 		end
 	elseif dynamic and chromeShown and not calm and os.clock() - lastWake >= CALM_SECONDS then

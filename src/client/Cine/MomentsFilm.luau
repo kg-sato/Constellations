@@ -10,7 +10,7 @@
 --                     about (TUMBLES, by turns; QAFilmWay = 1 to 3 picks one for a test); Roll(u, side) = how far the tumble's
 --                     camera (FlightClient.tumbleView) rolls against him
 --   stamina under LOW: the edges close in with his heart and his breath, faster and tighter, until a ring helps or he falls
--- FlightClient calls them. Reduced Motion keeps the sounds, the light and a still, faint edge.
+-- FlightClient calls them.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -50,9 +50,6 @@ local low, beatAt, breath = 0, 0, false -- low = 0..1, how far the edges have cl
 local gui, sides, heaps = nil, {}, {}
 local link = nil
 
-local function calm()
-	return State.Settings.ReducedMotion == true
-end
 local function smooth(u)
 	u = math.clamp(u, 0, 1)
 	return u * u * (3 - 2 * u)
@@ -257,7 +254,7 @@ local function step(dt)
 			end
 		end
 		local x = now - beatAt
-		local pulse = if calm() then 0.3 else math.exp(-x * 7) + 0.6 * (if x > 0.17 then math.exp(-(x - 0.17) * 7) else 0)
+		local pulse = math.exp(-x * 7) + 0.6 * (if x > 0.17 then math.exp(-(x - 0.17) * 7) else 0)
 		a = low * (0.42 + 0.14 * low) + 0.3 * low * pulse
 		if want > 0 then
 			FlightFilm.Lean("sputter", 0.45 * low + 0.12 * low * pulse)
@@ -266,7 +263,7 @@ local function step(dt)
 		end
 	end
 	local s = 1 - (now - stormAt) / stormFor
-	storm(now - stormAt, if film or calm() then 0 else math.max(0, s))
+	storm(now - stormAt, if film then 0 else math.max(0, s))
 	if s > 0 then
 		busy = true
 		local w = 0.8 * math.min(1, (now - stormAt) / 0.06) * s * s * (3 - 2 * s)
@@ -295,12 +292,12 @@ end
 local function burstHere(name, color, scale)
 	local r, me = State.Run, FlightFilm.Root()
 	if r and me then
-		FXKit.play(fx[name], if name == "Cone" then CFrame.lookAt(me.Position, me.Position + CorridorMath.DIR, CorridorMath.UP) * BACK else me.CFrame, color, scale, calm(), FXKit.Global)
+		FXKit.play(fx[name], if name == "Cone" then CFrame.lookAt(me.Position, me.Position + CorridorMath.DIR, CorridorMath.UP) * BACK else me.CFrame, color, scale, nil, FXKit.Global)
 		cone = os.clock() + 0.4
 	end
 end
 
--- how a storm cloud throws him, by turns (Reduced Motion: the first, and the lens stays). Turn(e, side) = his body against the line
+-- how a storm cloud throws him, by turns. Turn(e, side) = his body against the line
 -- of flight, e = 0..1; Pose, Much = the pose and how much of it; Wings = theirs until he has them back; Eye(rel, w, side) = the lens
 -- from him, out of its place behind him (rel) and back, w = 0..1..0; Tip = how much of ROLL the picture leans
 local TUMBLES = {
@@ -309,7 +306,7 @@ local TUMBLES = {
 		Eye = function(rel, w, side) return CFrame.fromAxisAngle(CorridorMath.UP, side * math.rad(75) * w) * rel end },
 	{ Pose = "tumble", Much = 1, Wings = "freefall", Tip = 0, -- balled up, twice head over heels, the lens goes up over him
 		Turn = function(e) return ANG(-4 * math.pi * e, 0, 0) end,
-		Eye = function(rel, w) return CFrame.fromAxisAngle(CorridorMath.RIGHT, -math.rad(58) * w) * rel end },
+		Eye = function(rel, w) return CFrame.fromAxisAngle(CorridorMath.RIGHT, -math.rad(38) * w) * rel end }, -- (over him: 75 degrees up, the lens stands at 38 itself)
 	{ Pose = "flail", Much = 0.9, Wings = "flare", Tip = -0.6, -- whirled like a top, arms and legs flung out, the lens ducks away beside him and looks up
 		Turn = function(e, side) return ANG(0, side * 4 * math.pi * e, 0) end,
 		Eye = function(rel, w, side) return CFrame.fromAxisAngle(CorridorMath.UP, side * math.rad(50) * w) * CFrame.fromAxisAngle(CorridorMath.RIGHT, math.rad(36) * w) * rel end },
@@ -351,9 +348,6 @@ function MomentsFilm.Gold()
 	burstHere("Coins", GOLD, 1)
 	light(GOLD, 2.4, 0.8)
 	State.Signals.CameraShake:Fire(0.45, 0.25)
-	if calm() then
-		return
-	end
 	sparkS = r.S + 60
 	comet.Trail:Clear()
 	FXKit.play(comet, CorridorMath.frameAt(r.S + 14, r.Ox, r.Oy), AMBER, 1, false, FXKit.Global)
@@ -365,14 +359,11 @@ function MomentsFilm.Storm(seconds)
 	note("storm")
 	stormAt, stormFor = os.clock(), seconds + 0.2
 	burstHere("Bolt", nil, 1)
-	light(Color3.fromRGB(120, 185, 255), 2.2, 0.36, not calm()) -- blue and low, or white wings burn out
+	light(Color3.fromRGB(120, 185, 255), 2.2, 0.36, true) -- blue and low, or white wings burn out
 	FXKit.kick(0.6, 0.3, Color3.fromRGB(200, 225, 255))
 	State.PlaySfx("HitThunder1", { Volume = 0.4, For = 1.4, FadeOut = 0.9 })
 	State.PlaySfx("StormGust", { Volume = 0.7 })
 	State.Signals.CameraShake:Fire(1.7, 0.45)
-	if calm() then
-		return TUMBLES[1]
-	end
 	thrown = RunService:IsStudio() and Players.LocalPlayer:GetAttribute("QAFilmWay") or thrown % #TUMBLES + 1
 	return TUMBLES[thrown] or TUMBLES[1]
 end
@@ -384,7 +375,7 @@ function MomentsFilm.Spin(now)
 		return def.Turn(film.T)
 	end
 	local u = (now - spinAt) / JOY
-	if u >= 1 or calm() then
+	if u >= 1 then
 		return CFrame.identity
 	elseif spinWay == 3 then
 		return ANG(0, 0, spinSide * math.rad(50) * math.sin(4 * math.pi * u) * (1 - u * u))

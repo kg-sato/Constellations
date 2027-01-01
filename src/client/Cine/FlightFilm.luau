@@ -21,7 +21,7 @@
 --     Still = true                     he cannot walk or jump while it plays
 --     NoSigns = true                   the world's name signs are hidden
 --     Brief = true                     a moment in the middle of the flight: no black bars and no button for faster films, and his thumb
---                                      stays on the stick
+--                                      stays on the stick (NoStick = true: it has none just now, as in the training)
 --     Alone = true                     his own pet, which goes where he goes, and the plaza's drifting stars are out of the picture:
 --                                      a lens close to him stood in the middle of them
 --     Double = D                       a FlightDouble that acts in the film: posed with the film's clock, gone with the film
@@ -74,7 +74,6 @@ local Client = script.Parent.Parent
 local FilmSpeed = require(script.Parent:WaitForChild("FilmSpeed"))
 local FXKit = require(Client:WaitForChild("Flight"):WaitForChild("FXKit"))
 local BodyPose = require(Client:WaitForChild("Flight"):WaitForChild("BodyPose"))
-local HubAmbience = require(Client:WaitForChild("Flight"):WaitForChild("HubAmbience"))
 local LightingFx = require(Client:WaitForChild("Flight"):WaitForChild("LightingFx"))
 local RevealUI = require(Client:WaitForChild("UI"):WaitForChild("RevealUI"))
 local Impact = require(Client:WaitForChild("UI"):WaitForChild("Impact"))
@@ -87,7 +86,8 @@ local FlightFilm = {}
 
 local SKIP_AFTER = 1 -- real seconds
 local SPARE = 6 -- real seconds over a film's own length before it is ended for it
-local CHASE = { Back = 16, Up = 5, Ahead = 30 } -- CameraController's flight view as it starts (camBack, camUp, LOOK_AHEAD)
+local CHASE = { Back = 18, Up = 14, Ahead = 30 } -- CameraController's flight view as it starts (BACK, ABOVE, AHEAD)
+FlightFilm.CHASE = CHASE
 
 local player = Players.LocalPlayer
 local ctx, State = nil, nil
@@ -255,7 +255,7 @@ local function hide(r)
 			g.Enabled = false
 		end
 	end
-	local touch = r.freed or r.def.Brief == true
+	local touch = r.freed or r.def.Brief == true and not r.def.NoStick
 	if GuiService.TouchControlsEnabled ~= touch then
 		GuiService.TouchControlsEnabled = touch
 	end
@@ -289,7 +289,6 @@ local function show(r)
 	GuiService.TouchControlsEnabled = true
 	if r.pet then
 		FlightFilm.Hide(r.pet, false)
-		HubAmbience.Quiet(false)
 	end
 	RevealUI.SetBars(false)
 	RevealUI.TapSkips(false)
@@ -350,7 +349,7 @@ local quakes = {}
 function FlightFilm.Quake(at, radii, size, height, lens)
 	local hub = workspace:FindFirstChild("HubIsland")
 	local floor = hub and hub:FindFirstChild("Floor")
-	if not (floor and floor:IsA("BasePart")) or FXKit.calm(State) then
+	if not (floor and floor:IsA("BasePart")) then
 		return function() end
 	end
 	local top = floor.Position.Y + floor.Size.Y / 2
@@ -583,7 +582,6 @@ function FlightFilm.Play(def)
 		return nil
 	end
 	local o = def.Film
-	o.Calm = State.Settings.ReducedMotion == true
 	o.Sfx = function(key, opts)
 		State.PlaySfx(key, opts)
 	end
@@ -594,7 +592,12 @@ function FlightFilm.Play(def)
 	film.view, film.fovNow = view.CFrame, view.FieldOfView -- a first shot with Blend moves over from the live picture
 	run = { film = film, def = def, limit = film:Seconds() + SPARE, frames = 0, driven = 0, lit = {}, lengths = {}, skipped = def.Skip ~= nil and def.Skipped == true, freed = false }
 	if def.NoSigns then
-		run.signs = workspace:QueryDescendants("BillboardGui")
+		run.signs = {}
+		for _, g in workspace:QueryDescendants("BillboardGui") do
+			if g.Name ~= "CloudPuff" then -- a film's own clouds (Cine/CloudWall) are pictures too
+				table.insert(run.signs, g)
+			end
+		end
 	end
 	if def.Still then
 		local h = player.Character:FindFirstChildOfClass("Humanoid")
@@ -604,7 +607,6 @@ function FlightFilm.Play(def)
 	end
 	if def.Alone then
 		run.pet = { Parts = {}, Fx = {} }
-		HubAmbience.Quiet(true)
 	end
 	if def.Busy then
 		State.CineBusy = def.Busy
@@ -776,7 +778,7 @@ end
 function FlightFilm.Emit(name, cf, color, scale)
 	local b = bursts[name]
 	if b then
-		FXKit.play(b, cf, color, scale, FXKit.calm(State), FXKit.Global)
+		FXKit.play(b, cf, color, scale, nil, FXKit.Global)
 	end
 end
 
@@ -938,7 +940,7 @@ function FlightFilm.Init(c)
 	FilmSpeed.Init(c)
 	RunService:BindToRenderStep("ConstellationFlightFilm", Enum.RenderPriority.Camera.Value - 2, c.PerfStats.Wrap("FlightFilm", step))
 	RunService.PreSimulation:Connect(c.PerfStats.Wrap("FlightFilm", pose))
-	if STUDIO then -- tools/film_lab.py: QACalm = Reduced Motion; QAFlightFilm = JSON { Film, Args } plays one of these films at once, where he stands
+	if STUDIO then -- tools/film_lab.py: QACalm = Reduce Shakes; QAFlightFilm = JSON { Film, Args } plays one of these films at once, where he stands
 		player:GetAttributeChangedSignal("QACalm"):Connect(function()
 			State.Settings.ReducedMotion = player:GetAttribute("QACalm") == true
 			State.Signals.SettingsChanged:Fire(State.Settings) -- the words and windows follow too, as with the real switch

@@ -1,7 +1,7 @@
 """Coordinator only (starts and stops Play). What Performance Mode (src/client/PerformanceMode.luau) saves: instances, triangles, draw calls,
 particles and frame times in the same places with the mode off and on, and that everything still moves in it. One Play, about 6 minutes.
     python tools/performance_mode.py [auto] [hub] [switch] [moves] [film] [sections] [flight]        (none named = all seven)
-auto    plays a phone whose every frame is slow (attribute QAPerfAuto): the mode has to come on by itself after 20 + 10 seconds
+auto    plays a phone whose every frame is slow (attribute QAPerfAuto): the mode has to come on by itself after 8 + 6 seconds
 hub     the plaza with every other pen full of pets, looking four ways, each off and on
 switch  ten quick switches: every rate, lamp, hidden part and effect of the picture has to be as before
 moves   with the mode on: how many pieces of the pets, of the hub's stands and of his wings turn, and how often a second the worlds

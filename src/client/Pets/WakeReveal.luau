@@ -29,8 +29,7 @@
 -- The pets he did not pick are gone when he has picked; CALL THEM BACK stands in the hub (payload.BackUntil), and so does the card of
 -- a section reached for the first time (both CutsceneClient's).
 -- The owner's standard (the Wing Forge's admire sequence): the body acts and looks, the camera follows the acting, the
--- facts come one by one on their beats. Reduced Motion keeps the story with cuts and still shots: no shake, flash,
--- hitstop, push or orbit of its own.
+-- facts come one by one on their beats. Reduce Shakes: no shake, roll or flash.
 -- CutsceneClient owns the token, the offer's result, the purchase and the way home: it calls Step(dt) in its render
 -- step and Pose() in PreSimulation, and runs Run(), which returns under the full wind wipe (then ReturnToHub).
 -- Set space (WakeSets): origin = the crater's floor, -Z away from the camera, +X the clouds' side.
@@ -50,6 +49,7 @@ local LuckMath = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("
 local UITheme = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme") :: ModuleScript) :: any
 local Client = (script.Parent :: Instance).Parent :: Instance
 local BodyPose = require(Client:WaitForChild("Flight"):WaitForChild("BodyPose") :: ModuleScript) :: any
+local FXKit = require(Client:WaitForChild("Flight"):WaitForChild("FXKit") :: ModuleScript) :: any
 local FilmSpeed = require(Client:WaitForChild("Cine"):WaitForChild("FilmSpeed") :: ModuleScript) :: any
 local RescueUI = require(Client:WaitForChild("UI"):WaitForChild("RescueUI") :: ModuleScript) :: any
 local CloudCover = require(Client:WaitForChild("UI"):WaitForChild("CloudCover") :: ModuleScript) :: any
@@ -70,6 +70,11 @@ do
 		warn("[WakeReveal] RevealFilm failed to load: " .. tostring(mod))
 	end
 end
+
+-- the falls of this session, and has he come into a section he did not know since the last one? Then the clouds close over the fall and the way home; at every
+-- other landing, and always round the pick, it is a gust of wind (UI/CloudCover; owner, 2027-01-01: "Too many cloud cutscenes that become repetitive later on")
+local STORY = 2
+local falls, fresh, listens = 0, false, false
 
 local M = {}
 
@@ -162,7 +167,7 @@ end
 
 export type Pet = { data: any, model: Model, ext: Vector3, len: number, slot: number, rar: any, fly: any?, hidden: boolean }
 export type Env = {
-	state: any, pvc: any, stage: any, camera: any, fc: any, ui: (string, ...any) -> (), direct: boolean, reduced: boolean,
+	state: any, pvc: any, stage: any, camera: any, fc: any, ui: (string, ...any) -> (), direct: boolean,
 	from: Vector3, spot: CFrame, band: () -> (number, number), mark: (string) -> (),
 	wait: (seconds: number, stop: any?) -> boolean, -- false = another reveal has taken over
 	hold: number, skipped: () -> boolean, clearSkip: () -> (), light: (rarity: any?, seconds: number) -> (),
@@ -172,7 +177,17 @@ export type Env = {
 }
 
 function M.New(env: Env): any
-	local State, calm, set = env.state, env.reduced, env.spot
+	local State, set = env.state, env.spot
+	local calm = false -- Reduce Shakes leaves the films whole (2027-01-01): CameraController, Cine/Film and the flashes ask for it themselves
+	falls += 1
+	local story = falls <= STORY or fresh
+	fresh = false
+	if not listens then
+		listens = true
+		State.Signals.ZoneEntered:Connect(function(_, new)
+			fresh = fresh or new == true
+		end)
+	end
 	-- Studio QA seam (tools/save_shots.py): QATap "skip" is the player's skip, on the client's own clock
 	local qaSkipped = false
 	if RunService:IsStudio() then
@@ -451,7 +466,7 @@ function M.New(env: Env): any
 	local view: (() -> (CFrame, number))? = nil
 	local vFrom: CFrame?, vFov, vT, vDur = nil, 70, 1, 1
 	local last: CFrame?, lastFov = nil, 70
-	local shakeAmp, shakeAt, shakeFor = 0, 0, 1
+	local shakeAmp, shakeAt, shakeFor, shaken, shakeLess = 0, 0, 1, 0, 1 -- shaken: its own clock; where the pictures come slowly it takes short steps and there is less of it (CameraController)
 	local frozenUntil = -1 -- hitstop: the picture and the body hold
 	local bodyPos = env.from
 	local function look(fn: () -> (CFrame, number), seconds: number)
@@ -460,8 +475,8 @@ function M.New(env: Env): any
 		vFov, vT, vDur = lastFov, 0, math.max(seconds, 0.01)
 	end
 	local function shake(amp: number, seconds: number)
-		if not calm and State.Settings.CameraShake ~= false then
-			shakeAmp, shakeAt, shakeFor = amp, total, seconds
+		if not FXKit.calm(State) and State.Settings.CameraShake ~= false then
+			shakeAmp, shakeAt, shakeFor, shaken = amp, total, seconds, 0
 		end
 	end
 	local function hitstop(seconds: number)
@@ -472,7 +487,7 @@ function M.New(env: Env): any
 	end
 	local function flash(strength: number)
 		-- its own sheet: RevealUI's flash stops at a phone's safe area and greys the bars
-		local f = if calm then nil else white
+		local f = if FXKit.calm(State) then nil else white
 		if f then
 			UITheme.animate(kFlash, 0.4, function(u: number)
 				f.BackgroundTransparency = 1 - math.min(strength, 0.3) * (1 - u) ^ 2
@@ -491,8 +506,8 @@ function M.New(env: Env): any
 		end
 		local s = total - shakeAt
 		if shakeAmp > 0 and s < shakeFor then
-			local k = shakeAmp * (1 - s / shakeFor) ^ 2
-			cf *= CFrame.new(0.35 * k * sin(s * 47), 0.3 * k * sin(s * 39 + 1), 0) * CFrame.Angles(0, 0, rad(1.6) * k * sin(s * 31 + 2))
+			local k = shakeAmp * (1 - s / shakeFor) ^ 2 * shakeLess
+			cf *= CFrame.new(0.35 * k * sin(shaken * 47), 0.3 * k * sin(shaken * 39 + 1), 0) * CFrame.Angles(0, 0, rad(1.6) * k * sin(shaken * 31 + 2))
 		end
 		last, lastFov = cf, fov
 		return cf, fov
@@ -563,7 +578,7 @@ function M.New(env: Env): any
 			local a = rad(20 + yaw)
 			local d = ((p.ext.Y * 1.15 + 0.6) * zoom) / (2 * math.tan(rad(fov) / 2)) + p.len * 0.4
 			local eye = c + Vector3.new(sin(a) * cos(rad(up)), sin(rad(up)), cos(a) * cos(rad(up))) * d
-			return framed(eye, c, fov, 0.42) * CFrame.Angles(0, 0, rad(roll)), fov
+			return framed(eye, c, fov, 0.42) * CFrame.Angles(0, 0, if FXKit.calm(State) then 0 else rad(roll)), fov
 		end
 	end
 	local function kitOf(p: Pet): any -- what a RevealBeats set piece needs from the scene
@@ -600,6 +615,8 @@ function M.New(env: Env): any
 			return
 		end
 		total += dt
+		shakeLess = math.min(1, 1 / math.max(30 * dt, 0.001))
+		shaken += dt * shakeLess
 		vT += dt
 		blendT += dt
 		local frozen = total < frozenUntil
@@ -799,7 +816,7 @@ function M.New(env: Env): any
 		end
 		local first, lucky = landing <= 1 or type(data.Breakthrough) == "table", landing == 2 or #slots == 0
 		for _, s in slots do
-			lucky = lucky or PetsConfig.IsChase(s.SpeciesId)
+			lucky = lucky or PetsConfig.IsChase(s.SpeciesId, zoneId)
 		end
 		F = (require((script.Parent :: Instance):WaitForChild("FallFilm") :: ModuleScript) :: any).New({
 			env = env, set = set, calm = calm, J = J, slots = slots, site = site, rarityOf = rarityOf,
@@ -1152,7 +1169,10 @@ function M.New(env: Env): any
 			end
 		end
 		env.mark("wipe")
-		sfx("Whirl", { Volume = 0.55 })
+		if story then
+			sfx("Whirl", { Volume = 0.55 })
+		end
+		CloudCover.Wind(not story)
 		local shut = (if leave and not calm and not env.skipped() then SHUT else 0.3) / rate
 		wipeTo(1, shut)
 		return env.wait(shut + 0.2, function()
@@ -1188,6 +1208,7 @@ function M.New(env: Env): any
 		-- has come, and they tear open in the light of the film's first shot. A repeat landing may skip to the pick
 		effects(true)
 		CloudCover.Look(nil, true)
+		CloudCover.Wind(not story)
 		sfx("WhooshBig", { Land = 0.3, Volume = 0.34 })
 		wipeTo(1, 0.4)
 		local ready = os.clock() + 0.44
@@ -1235,6 +1256,7 @@ function M.New(env: Env): any
 		if not whole then
 			env.mark("skipFilm")
 		end
+		CloudCover.Wind(true)
 		if not whole and not P then
 			skipSign(false)
 			wipeTo(1, 0.2)
@@ -1318,7 +1340,7 @@ function M.New(env: Env): any
 			end)
 			sfx("BannerSlam", { Volume = 0.45 })
 			if dof then
-				dof.Enabled = not calm and not UITheme.Motion.low
+				dof.Enabled = not calm and not UITheme.Motion.low and not FXKit.Phone
 			end
 			local function send()
 				if sent or #picks == 0 then
@@ -1475,6 +1497,7 @@ function M.New(env: Env): any
 			W.RevealOpen = true
 			pcall(RevealFilm.Prepare) -- the set, while the server answers
 			CloudCover.Look(STORM)
+			CloudCover.Wind(true)
 			cue(t + 0.75 * P.ANSWER, function()
 				wipeTo(1, 0.26)
 			end)
@@ -1514,7 +1537,7 @@ function M.New(env: Env): any
 				best = math.max(best, tier)
 				find = find or (tier >= 5 and q.IsNew ~= false)
 				local mut = PetsConfig.Mutations[q.MutMod or "None"] or PetsConfig.Mutations.None
-				plainOnes = plainOnes and q.IsNew == false and not PetsConfig.IsChase(q.SpeciesId) and (PetsConfig.Sizes[q.SizeTier] or PetsConfig.Sizes.Normal).Rank < QUICK_SIZE
+				plainOnes = plainOnes and q.IsNew == false and not PetsConfig.IsChase(q.SpeciesId, q.Zone) and (PetsConfig.Sizes[q.SizeTier] or PetsConfig.Sizes.Normal).Rank < QUICK_SIZE
 					and mut.Shown < QUICK_MUT
 			end
 			local through = hurried() or (canSkip() and State.Settings.AutoSkip == true) -- he asked for it: no pictures at all

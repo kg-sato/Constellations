@@ -24,12 +24,12 @@ return {
 	BagCapacity = 50, -- 50 -> 100 (Stardust upgrade) -> +100 (pass, future)
 	MaxPedestals = 4, -- 4 -> 10 (milestones S2/S4/S6, first index clear, Stardust upgrade, VIP)
 
-	-- pets: OwnedPets[uid] = { SpeciesId, Rarity, SizeTier, SizeMult, MutMod, Level, AcquiredUnix, Locked, OneIn (Day 11: the roll's "1 in N"; absent on granted, merged and older pets), Serial (its number, only on a limited pet: "No. 27 of 1,000") }
+	-- pets: OwnedPets[uid] = { SpeciesId, Rarity, SizeTier, SizeMult, MutMod, Level, AcquiredUnix, Locked, OneIn (Day 11: the roll's "1 in N"; absent on granted, merged and older pets), Zone (the section it was caught in, when that is a later one than its own), Serial (its number, only on a limited pet: "No. 27 of 1,000") }
 	OwnedPets = {},
 	PetUidCounter = 0,
 	EquippedPets = {}, -- { uid } (V1: max 1 Active Equip Slot)
 	UnlockedIndexIds = {}, -- [speciesId] = true
-	IndexBest = {}, -- [speciesId] = { OneIn, SizeTier, MutMod }: the rarest roll of that species (Day 11)
+	IndexBest = {}, -- [speciesId] = { OneIn, SizeTier, MutMod, Zone }: the rarest roll of that species (Day 11)
 	ClaimedIndexRewards = {}, -- [zoneId as string] = true (section clear rewards)
 	AutoDeleteRarities = {}, -- [rarity] = true
 	AutoDeleteUnlocked = false, -- unlocked by the Section 3 breakthrough
@@ -58,7 +58,7 @@ return {
 	LuckAddBonus = 0, -- permanent additive luck (Section 6: +0.25)
 	Trails = {}, -- [trailId] = true; Snow = Frostfall's Snow Trail: false while its owner has switched it off
 	UpgradesBought = {}, -- [upgradeKey] = true: the two single upgrades of Day 1 to 10, read once into Levels
-	Levels = {}, -- [ladderKey] = level bought (ShopConfig.Ladders, Day 11)
+	Levels = {}, -- [ladderKey] = level bought (ShopConfig.Ladders); V2 = 1: counted in the eight big levels of 2027-01-01
 	TotalFlights = 0,
 
 	-- FTUE / retention
@@ -81,6 +81,7 @@ return {
 	PotionLuckExpiresUnix = 0, -- 15-min Luck Potion (Developer Product)
 	TrainBoostExpiresUnix = 0, -- 15-min 2x Training (Developer Product TrainBoost15, ShopConfig.TrainBoost)
 	MoneyBoostExpiresUnix = 0, -- 15-min 2x Money (Developer Product MoneyBoost15, ShopConfig.MoneyBoost)
+	PausedBoosts = {}, -- [one of the three fields above, or SaveAllCredits] = the seconds (landings) left of a boost he has paused (ShopConfig.RunBoost)
 
 	-- Frostfall (EventsConfig.Frost, FrostServer)
 	Snowflakes = 0,

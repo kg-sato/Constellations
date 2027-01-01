@@ -10,12 +10,12 @@ import studio  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 # ring / pickup / cloud = chance to touch one that is in reach; watch = share of the cutscene seen (tap to skip);
-# train = seconds at the Training Shrine after each flight
+# train = the most seconds at the training after each flight
 SKILLS = {
-    "casual": dict(ring=0.30, pickup=0.25, cloud=0.25, perfect=0.20, miss=0.30, watch=1.0, train=0),
-    "average": dict(ring=0.50, pickup=0.40, cloud=0.15, perfect=0.40, miss=0.15, watch=0.8, train=0),
-    "keen": dict(ring=0.75, pickup=0.60, cloud=0.08, perfect=0.70, miss=0.05, watch=0.45, train=0),
-    "trainer": dict(ring=0.50, pickup=0.40, cloud=0.15, perfect=0.40, miss=0.15, watch=0.8, train=15),
+    "casual": dict(ring=0.30, pickup=0.25, cloud=0.25, perfect=0.20, miss=0.30, watch=1.0, train=40),
+    "average": dict(ring=0.50, pickup=0.40, cloud=0.15, perfect=0.40, miss=0.15, watch=0.8, train=60),
+    "keen": dict(ring=0.75, pickup=0.60, cloud=0.08, perfect=0.70, miss=0.05, watch=0.45, train=90),
+    "trainer": dict(ring=0.50, pickup=0.40, cloud=0.15, perfect=0.40, miss=0.15, watch=0.8, train=300),
 }
 # measured in the live game by tools/playtest_bot.py
 TIMES = dict(joinSeconds=8, padSeconds=4.5, shopSeconds=6, menuSeconds=2, returnSeconds=3.5, side=0.6)

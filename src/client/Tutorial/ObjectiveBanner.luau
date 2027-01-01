@@ -27,7 +27,7 @@ local Banner = {}
 local BLUE = { Color3.fromRGB(35, 164, 254), Color3.fromRGB(10, 106, 235) } -- TFA-19's bar, top and bottom (measured)
 local COUNT_BLUE = Color3.fromRGB(9, 58, 150)
 local TOP, GAP = 0.025, 0.012 -- the HUD's top margin and the gap between its top-centre pieces
-local SIDE_BLOCKS = { "Sidebar", "Currency", "Right" } -- HUD clusters that can stand beside the banner on a phone
+local SIDE_BLOCKS = { "Sidebar", "Currency", "Right", "Effects" } -- HUD clusters that can stand beside the banner on a phone
 local CHECK_SECONDS, FADE = 0.8, 0.18
 local CHIME = "PickupChime"
 

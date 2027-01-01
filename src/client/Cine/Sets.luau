@@ -77,17 +77,17 @@ local PVC = nil -- PetVisualController, from the stage
 -- sets' own; the others show the same faces as Flight/EventSky.SECTIONS
 local FACES = { "Bk", "Dn", "Ft", "Lf", "Rt", "Up" }
 local SKIES = {
-	{ "94969183914307", "139980563190151", "109229221167257", "93418218576837", "134675997450835", "139026259942827" },
-	{ "99252007787111", "79369626158513", "119750385632262", "91753035817803", "95593985809856", "89841749822734" },
+	{ "81802215107831", "117867123203871", "107350077360057", "98993198419946", "126471711677599", "139026259942827" },
+	{ "108243489231832", "79369626158513", "91303870356175", "96720535515744", "105057014508007", "131772711083483" },
 	{ "87960461994465", "108934467482555", "78593844977199", "138752133105746", "77962300202025", "110497976601912" },
 	{ "139715925414616", "123945138277297", "94022188178205", "93804296172355", "108877999143311", "72642735739392" },
 	{ "70702829844126", "83465928597667", "94843145047439", "93097677591902", "98175553013145", "88414355294124" },
 	{ "108729495086346", "135662973678469", "70817470537503", "98978660238568", "95172885940524", "125877135014798" },
 	{ "119469557035675", "87224906901737", "121562046441659", "88338944833451", "81826652795492", "114342518050261" },
-	{ "85738857831502", "75091868671987", "92025312488210", "93929845819438", "110904535288788", "73070737047904" },
+	{ "103634307664325", "75091868671987", "109392935009269", "75795667178420", "126684961869938", "113091089945367" },
 	{ "77330512796875", "77703455500315", "115991343462216", "111878681723615", "106897089845620", "122128179513850" },
 	{ "105236091738192", "79540351398457", "93210507481931", "137750507610213", "119343909019257", "120712970254461" },
-	{ "139458337823571", "112400740874631", "138097232916803", "79744772439617", "79574932369136", "84046744393215" },
+	{ "109273084674546", "112400740874631", "73481475283938", "135139397846543", "127955051636091", "137040585796167" },
 	{ "106371105781476", "111366352914967", "125863215081117", "79400512279377", "121793854184569", "117256632217115" },
 	{ "114132612666699", "114734785722085", "82041364659512", "137164213855313", "111958612919502", "130166485083095" },
 	{ "111204155310836", "103127843898011", "132048960555045", "100829691904906", "137251354368758", "114088401604451" },
@@ -433,7 +433,7 @@ end
 -- (transparency at the thickest), Rise (studs/s2 upward), Dir + Spread (all of it one way; without them it rolls out over the ground),
 -- Clear (the way to the lens or to him: none rolls there)
 function FX.Dust(o)
-	local n = #dusts > 0 and FXKit.take(FXKit.Global, (o.N or 16) * FXKit.DeviceScale * (if FXKit.calm(State) then 0.5 else 1)) or 0
+	local n = #dusts > 0 and FXKit.take(FXKit.Global, (o.N or 16) * FXKit.DeviceScale) or 0
 	if n < 1 then
 		return
 	end
@@ -534,7 +534,7 @@ function FX.Fire(k, o)
 	for name, s in { Head = 2.2, Core = 0.95 } do
 		f.glows[name] = { NumberSequence.new(z * s), NumberSequence.new(z * s * 0.6), NumberSequence.new(z * s * 0.3) }
 	end
-	local rate = FXKit.DeviceScale * (if FXKit.calm(State) then 0.4 else 1)
+	local rate = FXKit.DeviceScale
 	local function dress(name, size, perSec, color)
 		local e = f.em[name]
 		if e then
@@ -606,7 +606,7 @@ function FX.Burst(name, layersFn, cf, color, scale)
 			table.insert(emitters, l.e)
 		end
 	end
-	FXKit.play(b, if typeof(cf) == "Vector3" then CFrame.new(cf) else cf, color, scale, FXKit.calm(State), FXKit.Global)
+	FXKit.play(b, if typeof(cf) == "Vector3" then CFrame.new(cf) else cf, color, scale, nil, FXKit.Global)
 end
 
 -- the heart of a big hit: a soft light and balls of fire that open and tear. Most hits are followed by slow motion, which would hold
@@ -638,7 +638,7 @@ function FX.Air(spec)
 		air:Destroy()
 		air = nil
 	end
-	airOn = spec ~= nil and not FXKit.calm(State)
+	airOn = spec ~= nil
 	if airOn then
 		local p = ghost(Instance.new("Part"))
 		p.Name, p.Transparency, p.Size = "Air", 1, spec.Box or Vector3.new(150, 90, 150)
@@ -1377,7 +1377,7 @@ function Actor:Step(dt, T)
 	end
 	self.moved = self.left * (1 - smooth((T - self.at) / 0.25)) -- where the last reaction had stepped or hopped to
 	if self.act then
-		self.moved += BodyPose.React(self.act, math.max(T - self.at, 0), self.from, self.cur, State.Settings.ReducedMotion == true)
+		self.moved += BodyPose.React(self.act, math.max(T - self.at, 0), self.from, self.cur)
 	else
 		BodyPose.Mix(self.from, self.goal, smooth((T - self.at) / self.blend), self.cur)
 	end
@@ -1663,7 +1663,7 @@ local function world(st, F, short)
 		buildFx()
 	end
 	local space = CFrame.new(SLOTS[F.Slot])
-	local w = { St = st, Data = st.data, Part = st.part, Short = short, Calm = State.Settings.ReducedMotion == true, Space = space, FX = FX, Color = WHITE }
+	local w = { St = st, Data = st.data, Part = st.part, Short = short, Space = space, FX = FX, Color = WHITE }
 	local b = built[F.Slot]
 	if b and b.F ~= F then -- tools/film_lab.py has put a newer version of the film into the running game
 		drop(F.Slot)
@@ -1802,7 +1802,7 @@ local function world(st, F, short)
 		end
 	end
 	function w.Wander(T)
-		if not w.Calm and #b.drift > 0 then
+		if #b.drift > 0 then
 			for i, p in b.drift do
 				b.where[i] = space * CFrame.Angles(0, b.rate[i] * T, 0) * b.rest[i]
 			end
@@ -1820,7 +1820,7 @@ local function world(st, F, short)
 	end
 	for _, r in b.bands do
 		for _, beam in r.beams do
-			beam.TextureSpeed = if w.Calm then 0 else r.speed
+			beam.TextureSpeed = r.speed
 		end
 	end
 	w.Set = b.Set
@@ -1855,11 +1855,14 @@ function Sets.Run(st, F, short)
 	local onward = false -- the last cloud of a film that the pets' reveal follows (Cinematics) stays shut, and lies over the bars
 	local function veil(a, color) -- the clouds of the doors under the film's black bars (no colour = the hub's daylight), and the short light of a hit
 		CloudCover.Look(color, not onward)
+		if short and a > 0 then -- a film he has seen: no clouds, a gust of wind
+			CloudCover.Wind(true)
+		end
 		CloudCover.Set(a)
 		st.cine.Cloud(0, WHITE, false, flash, flashColor)
 	end
 	function w.Flash(color, strength)
-		if not w.Calm then
+		if not FXKit.calm(State) then
 			flashFull = math.min(strength or 0.25, 0.3)
 			flash, flashColor = flashFull, color or WHITE
 		end
@@ -1901,22 +1904,7 @@ function Sets.Run(st, F, short)
 	st.ui.FilmSpot(true) -- the speed lines of a hit stay between the bars
 	-- one film (a door or the film itself) from its options until it is over; returns whether a tap cut it, and its real seconds
 	local function play(o, onSkip)
-		o.Calm, o.Sfx, o.Shake = w.Calm, w.Sfx, w.Shake
-		if w.Calm then -- a camera that rides along stands still where its shot begins, and only turns after him
-			for i, s in o.Shots do
-				if onSkip then -- and with no slow motion to hold a picture of the film itself, its pace does: none is gone in under 1.2 s
-					local till = if o.Shots[i + 1] then o.Shots[i + 1].At else o.Length
-					s.Pace = math.max(s.Pace or o.Pace or 1, 1.2 / math.max(till - s.At, 0.1))
-				end
-				local ride, held = s.Cam, nil
-				if type(ride) == "function" then
-					s.Cam = function()
-						held = held or ride()
-						return held
-					end
-				end
-			end
-		end
+		o.Sfx, o.Shake = w.Sfx, w.Shake
 		step, late = o.Step, o.Late
 		film = Film.new(o)
 		w.Film, st.film = film, film
@@ -1990,6 +1978,7 @@ function Sets.Run(st, F, short)
 		hubLook()
 		st.cine.Cloud(0, WHITE, false, 0, WHITE)
 		CloudCover.Look()
+		CloudCover.Wind(false)
 		if CloudCover.Covered() and not (goesOn and how ~= "abort") then -- a film that was cut off behind its cloud
 			task.spawn(CloudCover.Open, 0.7)
 		end
@@ -2071,9 +2060,8 @@ function Sets.Run(st, F, short)
 		function o.Step(f, dt)
 			F.Step(w, f, dt)
 			w.Wander(f.T)
-			if not w.Calm then -- the painted sky turns too, slower than the clouds, and stands as it was staged in the last picture
-				filmSky.SkyboxOrientation = Vector3.new(0, skyTurn - 0.5 * (length - f.T), 0)
-			end
+			-- the painted sky turns too, slower than the clouds, and stands as it was staged in the last picture
+			filmSky.SkyboxOrientation = Vector3.new(0, skyTurn - 0.5 * (length - f.T), 0)
 			local out = (f.T - length + 0.52) / 0.5 -- the next cloud closes over the last half second
 			onward = goesOn and out > 0
 			veil(math.max(1 - f.Real / 0.8, out), if out > 0 then nil else cloud)

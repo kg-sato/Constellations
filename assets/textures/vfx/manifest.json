@@ -609,16 +609,6 @@
   "use": "256: soft ring of light, middle line at 0.62 of the half. The glow round the gold rings of the sky (CorridorVFXClient). tools/art/vfx_halo_ring.py"
  },
  {
-  "file": "vfx_cloudtile.png",
-  "name": "vfx_cloudtile",
-  "use": "Tile 1024, 18 studs: soft cubes heaped side by side, near white. Over the clouds of the films (Cine/CloudWall). tools/art/vfx_film_tiles.py"
- },
- {
-  "file": "vfx_goldleaf.png",
-  "name": "vfx_goldleaf",
-  "use": "Tile 512: polished gold with bright bands. The golden player (Cine/PotionFilm). tools/art/vfx_film_tiles.py"
- },
- {
   "file": "vfx_strands.png",
   "name": "vfx_strands",
   "use": "Beam strip 256x1024, repeats along the beam: fine lines of streaming light. The ribbon of northern light of the bosses' entrances. tools/art/vfx_boss.py"
@@ -687,5 +677,25 @@
   "file": "vfx_fog.png",
   "name": "vfx_fog",
   "use": "Beam strip 512x1024, repeats along the beam: soft cloud without a line in it. BossStage.Mist, close before the lens"
+ },
+ {
+  "file": "vfx_cloudtile.png",
+  "name": "vfx_cloudtile",
+  "use": "Tile 1024, 18 studs: soft cubes heaped side by side, near white. Over the clouds of the films (Cine/CloudWall). tools/art/vfx_film_tiles.py"
+ },
+ {
+  "file": "vfx_cloudglow.png",
+  "name": "vfx_cloudglow",
+  "use": "Tile 256: the light inside the cloud, the same skin's EmissiveMask. tools/art/vfx_film_tiles.py"
+ },
+ {
+  "file": "vfx_goldleaf.png",
+  "name": "vfx_goldleaf",
+  "use": "Tile 512: polished gold with bright bands. The golden player (Cine/PotionFilm). tools/art/vfx_film_tiles.py"
+ },
+ {
+  "file": "vfx_dash_strip.png",
+  "name": "vfx_dash_strip",
+  "use": "Beam strip 512x1024, tiles both ways: streaks of light laid of blocks, heads up. The warp launch's tunnel (Flight/WarpLaunch). tools/art/vfx_dash.py"
  }
 ]

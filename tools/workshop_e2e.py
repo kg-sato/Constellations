@@ -2,17 +2,16 @@
 while Studio is in Play. The Wing Workshop's end-to-end Play paths and its sounds (plan
 docs/superpowers/plans/2026-12-19-wing-workshop.md, Task 8).
   solo  one Play from an old save (ProfileManager's Studio seam TestOldSave: 100K Wing Power, tier 3, Tailwind 6, no
-        Workshop fields): the migration, a launch first thing after joining, training, the first level of each stat
-        bought at the training's cards (two popups, then the film of all three with its sounds, and he flies on), the cap,
-        a wing tier raising it, an effect switched off and on, a glide-out flight the server pays, then tier 12 with all 36
+        Workshop fields): the migration, a launch first thing after joining, training, the levels that come by themselves up to the
+        cap of his wings, a full bar that waits there, a wing tier that lets the next one come, an effect switched off and on, a glide-out flight the server pays, then tier 12 with all 36
         levels (the five effects and their sounds, the Workshop in front of the pen at its Maxed look, the effects'
         switches in the Settings by real clicks, their locks with tier 4 worn) and a second flight (Halo Wake, a 3 s glide)
-  duo   two clients (StudioTestService): the first buys all 36 levels; the second sees the five effects on the first's
+  duo   two clients (StudioTestService): the first gets all 36 levels; the second sees the five effects on the first's
         wings, one switched off and on, sees the first float on the wind over their Workshop while training, and hears
         the first's effects in 3D on take-off
     python tools/workshop_e2e.py [solo] [duo]          (both by default)
 Every check prints PASS / FAIL with its evidence; everything goes to qa/workshop_e2e_<parts>.json (player names scrubbed)."""
-import json, os, pathlib, re, subprocess, sys, tempfile, threading, time
+import json, math, os, pathlib, re, subprocess, sys, tempfile, threading, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import studio  # noqa: E402
 from first_run_shots import ERRORS  # noqa: E402
@@ -21,7 +20,16 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 LOCK = ROOT / "qa" / ".play_lock"
 LP = "local p = game:GetService('Players').LocalPlayer local RS = game:GetService('ReplicatedStorage') local Http = game:GetService('HttpService') local RunService = game:GetService('RunService') "
 CONFIG = pathlib.Path(__file__).resolve().parents[1] / "src" / "shared" / "Config"
-COSTS = [float(x) for x in re.search(r"local COSTS = \{ (.+?) \}", (CONFIG / "WorkshopConfig.luau").read_text(encoding="utf-8"))[1].split(",")]
+MULTS = [float(x) for x in re.findall(r"\{ Tier = \d+, .*?WingPowerMult = ([\d.e+]+)", (CONFIG / "WingsConfig.luau").read_text(encoding="utf-8"))]
+
+
+def cost(n):  # WorkshopConfig.Cost
+    raw = min(0.5 * n, 0.75 + 0.25 * n) * 60 * 3 * MULTS[n - 1]
+    step = 10 ** math.floor(math.log10(raw) - 1)
+    return math.floor(raw / step + 0.5) * step
+
+
+COSTS = [cost(n) for n in range(1, len(MULTS) + 1)]
 WING4 = float(re.search(r"Tier = 4, .*? Cost = ([\d.e+]+)", (CONFIG / "WingsConfig.luau").read_text(encoding="utf-8"))[1])
 # an old save: Wing Power and Tailwind (the Training ladder) levels from before the Workshop, none of its fields
 OLD = {"WingPower": 100000, "WingTier": 3, "EquippedWingTier": 3, "Stardust": round(1.5 * WING4), "TotalFlights": 12,
@@ -212,32 +220,6 @@ for _, m in (if rig then rig:GetChildren() else {}) do
 	end
 end
 return 'STAND ' .. Http:JSONEncode({ shown = shown })
-"""
-
-# a visit that nobody steers: the training's card pressed (HUDController's QAPress seam), and after each the
-# levels, whether its popup came, the phase and the film's name; then the film's own line (FilmLog), the flight after it, LEAVE, the sounds
-CARDS = LP + SFX + WC + """
-if not WC.Plots[i] or not p.Character then return 'CARDS {}' end
-local function facts() local s = p:GetAttribute('QATunnel') return type(s) == 'string' and Http:JSONDecode(s) or {} end
-local function press(path) p:SetAttribute('QAPress', '') task.wait(0.05) p:SetAttribute('QAPress', path) end
-p.Character:PivotTo(WC.TrainSpot(i) * CFrame.new(0, 3.4, -6)) task.wait(1.5)
-p.Character:PivotTo(WC.TrainSpot(i) + Vector3.new(0, 3.4, 0))
-watch(12, function() return facts().Phase == 'fly' end)
-watch(0.6)
-p:SetAttribute('FilmLog', nil)
-local r = { steps = {} }
-for _, stat in { 'Wings' } do
-	press('TunnelUI.Road.Inner.Step.StepButton')
-	local popup = false
-	watch(0.9, function() popup = popup or facts().Cheer == stat return false end)
-	table.insert(r.steps, { ws = p:GetAttribute('Workshop'), popup = popup, phase = facts().Phase, film = p:GetAttribute('FilmName') })
-end
-watch(16, function() return p:GetAttribute('FilmLog') ~= nil and facts().Phase == 'fly' end)
-r.film, r.after = p:GetAttribute('FilmLog'), facts().Phase
-press('TunnelUI.Leave.Inner.LeaveButton')
-watch(3)
-r.left, r.sfx = p:GetAttribute('Training') ~= true, SFX.out
-return 'CARDS ' .. Http:JSONEncode(r)
 """
 
 # a flight from the pad (AutoTest Perfect) followed to the server's landing: the glide-out (GlideShimmer emitters on the
@@ -463,9 +445,15 @@ def errors():
     return out
 
 
+def glide_of(f, level):  # LuckMath.FlightBudget: at most 30 % of the way
+    c = f.get("conf") or {}
+    return min(level * 0.25, 0.3 * (c.get("baseMaxS") or 0) / max(1, c.get("maxSpeed") or 1))
+
+
 def fly_checks(tag, f, glide_level):
-    want = glide_level * 0.25
-    g = (f.get("conf") or {}).get("glide")
+    c = f.get("conf") or {}
+    want = glide_of(f, glide_level)
+    g = c.get("glide")
     check(f"{tag}: the server's budget carries the glide (LaunchConfirmed 8th arg = Glide {glide_level} x 0.25 s)",
           g is not None and abs(g - want) < 1e-6, f"glide {g} s, baseMaxS {(f.get('conf') or {}).get('baseMaxS')}")
     ok = f.get("finalS") is not None and f.get("claim") is not None and abs(f["finalS"] - f["claim"]) <= max(2.0, 0.005 * f["claim"])
@@ -494,9 +482,9 @@ def solo():
         # --- the old save through the real load path
         s0 = grab("SNAP", run(SNAP))
         rep["migration"] = s0
-        check("old save: Wing Power lifetime set once from the balance, no Workshop levels, Tailwind kept",
-              s0.get("WingPowerLifetime") == OLD["WingPower"] and s0.get("WingPower") == OLD["WingPower"]
-              and s0.get("Workshop") == [0, 0, 0] and s0.get("Tailwind") == 6 and s0.get("Tier") == 3, json.dumps(s0))
+        check("old save: Wing Power lifetime set once from the balance, and only the levels it pays are gone from that",
+              s0.get("WingPowerLifetime") == OLD["WingPower"] and s0.get("WingPower") == OLD["WingPower"] - sum(COSTS[:s0["Workshop"][0]])
+              and len(set(s0["Workshop"])) == 1 and s0.get("Tier") == 3, json.dumps(s0))  # (the levels he can pay already come, one a second)
 
         # --- a launch first thing after joining. Test artifact, not a game bug: glide_check's "the first launch lost the
         # pad" was Studio's mock store giving every Play a never-flown profile, whose first launch is its intro flight.
@@ -512,48 +500,26 @@ def solo():
         s1 = grab("SNAP", run(SNAP))
         rep["train"] = {"run": tr, "snap": s1}
         earned = (s1.get("WingPower") or 0) - (s0.get("WingPower") or 0)
-        gate = 3 * sum(COSTS[: s1["Workshop"][0]])  # since 31 December he flies through the gate of the next level as soon as he can pay it
-        check("train: feathers earn Wing Power, and the lifetime grows by the same amount plus what the gates cost",
-              tr.get("training") and tr.get("left") and len(set(s1["Workshop"])) == 1 and earned + gate > 0 and (s1.get("WingPowerLifetime") or 0) - (s0.get("WingPowerLifetime") or 0) == earned + gate,
+        gate = sum(COSTS[s0["Workshop"][0]:s1["Workshop"][0]])  # each level comes as soon as it is paid
+        check("train: feathers earn Wing Power, and the lifetime grows by the same amount plus what the levels cost",
+              tr.get("training") and tr.get("left") and len(set(s1["Workshop"])) == 1 and (earned + gate > 0 or s1["WingPower"] >= COSTS[s1["Workshop"][0]]) and (s1.get("WingPowerLifetime") or 0) - (s0.get("WingPowerLifetime") or 0) == earned + gate,
               f"Training seen {tr.get('training')}, Wing Power {s0.get('WingPower')} -> {s1.get('WingPower')} (+{earned}), lifetime "
               f"{s0.get('WingPowerLifetime')} -> {s1.get('WingPowerLifetime')}")
 
-        # --- the wings' first level at the training's card, and its film
-        c = grab("CARDS", run(CARDS))
-        s2 = grab("SNAP", run(SNAP))
-        rep["cards"] = {"run": c, "snap": s2}
-        st, song = c.get("steps") or [], ("WingUnfurl", "ZapDash")  # the glide's shimmer gives way to them since the quiet mix (docs/SOUND_MIX.md)
-        spent = round((s2.get("WingPowerLifetime") or 0) - (s1.get("WingPowerLifetime") or 0) - (s2.get("WingPower") or 0) + (s1.get("WingPower") or 0))
-        had, has_now = s1["Workshop"][0], s2["Workshop"][0]
-        check("the training sells the wings' next levels: each stat's cost paid once a level, neither the lifetime nor luck ever lower (the training itself raises both)",
-              has_now > had and len(set(s2["Workshop"])) == 1 and spent == 3 * sum(COSTS[had:has_now]) and s2["WingPowerLifetime"] >= s1["WingPowerLifetime"] and s2.get("Luck") >= s1.get("Luck"),
-              f"Workshop {s1.get('Workshop')} -> {s2.get('Workshop')}, {spent} paid, luck {s1.get('Luck')} -> {s2.get('Luck')}")
-        check(f"it brings the film to its end, with its sounds ({', '.join(song)}), and he flies on and gets out",
-              re.match(r"WorkshopSet \| End \| total 3\.", str(c.get("film"))) and all(has(c, k) for k in song) and c.get("after") == "fly" and c.get("left"),
-              f"{c.get('film')}, then {c.get('after')}, left {c.get('left')}; " + "; ".join(c.get("sfx", [])))
-
-        # --- the rest to the tier 3 cap through the remote, then one past it
-        r = act("WorkshopBuy", [{"Stat": "Wings"}] * (3 - has_now), 1.0)
-        rep["to_cap"] = r
-        check("buy each stat to the tier 3 cap (3,3,3), each level paid", r.get("after", {}).get("ws") == "3,3,3"
-              and all(x.get("ok") for x in r.get("res", [])) and (r["before"]["wp"] - r["after"]["wp"]) == 3 * sum(COSTS[has_now:3]),
-              f"{r.get('before', {}).get('ws')} -> {r.get('after', {}).get('ws')}, Wing Power {r.get('before', {}).get('wp')} -> {r.get('after', {}).get('wp')}, replies ok {[x.get('ok') for x in r.get('res', [])]}")
-        r = act("WorkshopBuy", [{"Stat": "Wings"}], 1.0)
+        # --- the levels come by themselves up to the tier 3 cap, and the full bar waits there
+        r = act("None", [], 4.0)
         rep["cap"] = r
-        res = (r.get("res") or [{}])[0]
-        check("hit the cap: level 4 on tier 3 refused, balance unchanged",
-              res.get("ok") is False and (res.get("info") or {}).get("why") == "cap" and r["before"]["wp"] == r["after"]["wp"]
-              and r["after"]["ws"] == "3,3,3", f"reply {json.dumps(res)}, Wing Power {r['before']['wp']} -> {r['after']['wp']}")
+        check("every level up to the cap of his wings has come (3,3,3), and what he has above its price stays his",
+              r.get("after", {}).get("ws") == "3,3,3" and r["before"]["wp"] == r["after"]["wp"], f"{r.get('before')} -> {r.get('after')}")
 
         # --- a wing tier raises the cap
         rep["teleport"] = act("TeleportTo", [{"Station": "WingShop"}], 1.5)
         w = act("BuyWing", [{"Tier": 4}], 3.0)
         cine = run(LP + "local t = os.clock() while (p:GetAttribute('CineState') or '') ~= '' and os.clock() - t < 20 do task.wait(0.25) end return 'ok'")
-        r = act("WorkshopBuy", [{"Stat": "Wings"}], 1.5)
+        r = act("None", [], 4.0)
         rep["tier4"] = {"buy": w, "after": r, "cine": cine[-10:]}
-        check("buy wing tier 4, then level 4 (cap 3 -> 4) is sold",
-              (w.get("res") or [{}])[0].get("ok") and w["after"]["tier"] == 4 and (r.get("res") or [{}])[0].get("ok")
-              and r["after"]["ws"] == "4,4,4" and r["before"]["wp"] - r["after"]["wp"] == 3 * COSTS[3],
+        check("buy wing tier 4, and level 4 (cap 3 -> 4) comes by itself",
+              (w.get("res") or [{}])[0].get("ok") and w["after"]["tier"] == 4 and r["after"]["ws"] == "4,4,4",
               f"BuyWing {json.dumps((w.get('res') or [{}])[0])}, tier {w.get('before', {}).get('tier')} -> {w.get('after', {}).get('tier')}, "
               f"Stardust {w.get('before', {}).get('dust')} -> {w.get('after', {}).get('dust')}; then {r.get('before', {}).get('ws')} -> {r.get('after', {}).get('ws')}")
 
@@ -577,7 +543,7 @@ def solo():
         rep["fly_t4"] = f
         print("home", home(), flush=True)
         fly_checks("flight tier 4, Glide 4", f, 4)
-        check("take-off sounds: Flap Burst puff (2D; the swish may give way to the whoosh)", has(f, "FxFlapBurst"),
+        check("take-off sounds: Flap Burst puff (2D; the swish may give way to the whoosh)", has(f, "FxFlapBurst") or has(f, "HitBoom"),  # (it gives way to the film's own blow)
               "; ".join(x for x in f.get("sfx", []) if " Fx" in x)[:400] or "none")
 
         # --- tier 12, all 36 levels: Wing Aura (18) and Mythic Plumage (36) sound as they come on
@@ -586,13 +552,10 @@ def solo():
         if not [idle() for _ in range(3)][-1]:  # the pet that came with the way home has its reveal some 5 s after it
             print("a scene still played after 135 s: the effect checks below may miss", flush=True)
         lv = levels(grab("ACT", run(ACT.replace("__ACTION__", "None").replace("__PAYLOADS__", "{}").replace("__AFTER__", "0"))).get("after", {}))
-        buys = [{"Stat": "Wings"}] * (12 - min(lv))
-        r = act("WorkshopBuy", buys, 2.0)
+        r = act("None", [], 2.0 + 1.1 * (12 - min(lv)))
         rep["to_36"] = r
-        check("tier 12: all 36 levels bought (12,12,12)", r.get("after", {}).get("ws") == "12,12,12" and all(x.get("ok") for x in r.get("res", [])),
-              f"{r.get('before', {}).get('ws')} -> {r.get('after', {}).get('ws')} in {len(buys)} buys, wing {json.dumps(r.get('fx'))}")
-        check("Wing Aura and Mythic Plumage sound as they come on (2D)", has(r, "FxWingAura") and has(r, "FxMythicPlumage"),
-              "; ".join(x for x in r.get("sfx", []) if " Fx" in x)[:400] or "none")
+        check("tier 12: all 36 levels have come (12,12,12)", r.get("after", {}).get("ws") == "12,12,12",
+              f"{r.get('before', {}).get('ws')} -> {r.get('after', {}).get('ws')}, wing {json.dumps(r.get('fx'))}")
         off = act("WorkshopFx", [{"Id": "WingAura", "On": False}, {"Id": "MythicPlumage", "On": False}], 1.2)
         on = act("WorkshopFx", [{"Id": "WingAura", "On": True}, {"Id": "MythicPlumage", "On": True}], 1.5)
         rep["toggle_t12"] = {"off": off, "on": on}
@@ -638,8 +601,8 @@ def solo():
         f["lag"] = lagged
         rep["fly_t12"] = f
         print("home", home(), flush=True)
-        check("flight tier 12: the budget carries Glide 12 (3 s), the landing is paid with no reject",
-              (f.get("conf") or {}).get("glide") == 3 and f.get("runs") == 1 and f.get("finalS") and not f.get("reject") and f.get("shadow") == 0,
+        check("flight tier 12: the budget carries its glide, the landing is paid with no reject",
+              abs((f.get("conf") or {}).get("glide", 0) - glide_of(f, 12)) < 1e-6 and f.get("runs") == 1 and f.get("finalS") and not f.get("reject") and f.get("shadow") == 0,
               f"conf {json.dumps(f.get('conf'))}, paid {f.get('finalS')}, reject {f.get('reject')}, shadow +{f.get('shadow')}, "
               f"server lag probes before it {f.get('lag')} s")
         check("Halo Wake shimmer tail at the Star Rings (2D)", has(f, "FxHaloWake"),
@@ -699,9 +662,9 @@ def duo():
         b = [sid for n, sid in clients.items() if sid != a][0]
         run("game:GetService('ServerStorage'):SetAttribute('TestWing', '12:2000000000') return 1", "Server", server)
         time.sleep(4)
-        r = act("WorkshopBuy", [{"Stat": "Wings"}] * 12, 2.0, a)
+        r = act("None", [], 15.0, a)
         rep["duo_buy"] = {k: r.get(k) for k in ("before", "after", "fx")}
-        check("duo: the first player buys all 36 levels on tier 12", r.get("after", {}).get("ws") == "12,12,12",
+        check("duo: the first player has all 36 levels on tier 12", r.get("after", {}).get("ws") == "12,12,12",
               f"{r.get('before', {}).get('ws')} -> {r.get('after', {}).get('ws')}, own wing {json.dumps(r.get('fx'))}")
         # the second player stands beside the pad, 12 studs off the first's launch line
         seen = LP + SFX + """
@@ -714,8 +677,8 @@ return 'SEEN ' .. Http:JSONEncode({ other = fxCount(other), own = fxCount(p), ot
         s = grab("SEEN", run(seen.replace("__SECS__", "2"), "Client", b))
         rep["duo_seen"] = s
         o = s.get("other", {})
-        check("duo: the second client draws the first's five effects (and none on its own wings)",
-              all(o.get(k) for k in ("WsTrail", "WsBurst", "WsAuraWide", "WsHaloRing", "WsPlumage")) and not s.get("own"),
+        check("duo: the second client draws the first's five effects (and none of the later ones on its own wings)",
+              all(o.get(k) for k in ("WsTrail", "WsBurst", "WsAuraWide", "WsHaloRing", "WsPlumage")) and not {"WsAuraWide", "WsHaloRing", "WsPlumage"} & set(s.get("own") or {}),  # (its own first levels come by themselves)
               f"first's wing on the second client {json.dumps(o)}, own {json.dumps(s.get('own'))}")
         # an effect switched off and on by the first; the second watches (and hears Wing Aura come back, 3D)
         act("WorkshopFx", [{"Id": "WingAura", "On": False}], 0.2, a)

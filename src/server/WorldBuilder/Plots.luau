@@ -4,9 +4,9 @@
 -- floor (top 2.0). Day 10, a pen: Pedestal_<k> at WorldConfig.PedestalPosition (+ RAISE) is an invisible data carrier
 -- with Attachment PetSocket, the CONTRACTS section 5 attributes and Sign; PedestalVisual_<k> is the nest over it. The pets
 -- walk round the middle (drawn by each client). Banner is an invisible part that carries the owner's floating face, name
--- and $/s; a fence in the plot colour all round, with a gate gap in the front, that grows with the owner's Pen Income. In front
+-- and $/s; a fence in the plot colour all round, with a gate gap in the front, that gets better with the level of the pen (PenLevel). In front
 -- of the pen on the hub floor stand the Workshop (TrainRig, WorldConfig.Train) and, on the other side of the way in, the sign that
--- sells Pen Income (PenSign; owner, 2026-12-26). No other signs, boards or plot numbers (owner, 2026-12-21, after asking more than
+-- sells the next level of the pen (PenSign; owner, 2026-12-26). No other signs, boards or plot numbers (owner, 2026-12-21, after asking more than
 -- three times).
 local Util = require(script.Parent.Util)
 
@@ -174,7 +174,7 @@ local function buildPlot(ctx: Ctx, i: number): Model
 	-- see-through Board, which UI/PenBoard writes on (BoardBack: the white panel behind, seen from inside the pen), and over it, at the coin, the prompt (at its feet it was under the edge of the screen for who stood close, 2026-12-26), built off: only the owner's client turns it on
 	local sign = Util.Asset(ctx, "Props", "PenSign")
 	if sign then
-		local at = pcf * CFrame.new(WC.PenSign.At + Vector3.new(0, WC.PLOT_TOP_Y, 0)) * CFrame.Angles(0, math.rad(WC.PenSign.Turn), 0)
+		local at = WC.PenSignAt(i)
 		local face = sign:GetAttribute("Board") :: Vector3 -- width, height, how high its middle is
 		sign:PivotTo(at)
 		for _, d in sign:GetDescendants() do
@@ -186,7 +186,7 @@ local function buildPlot(ctx: Ctx, i: number): Model
 		local back = Part({ Name = "BoardBack", Size = Vector3.new(face.X - 2.1, face.Y, 0.1), CFrame = at * CFrame.new(0, face.Z, 0.58) * CFrame.Angles(0, math.pi, 0), Color = WHITE, Transparency = 1, Shadow = false, Parent = sign })
 		board.CanQuery, back.CanQuery = true, true -- a click finds them
 		sign.Parent = m
-		local pr = Util.Prompt(Util.Anchor("PenSignPrompt", (at * CFrame.new(0, face.Z + face.Y / 2 + 0.6, -1.2)).Position, m), "PenIncome", "Buy", "Pen Income", { PlotIndex = i })
+		local pr = Util.Prompt(Util.Anchor("PenSignPrompt", (at * CFrame.new(0, face.Z + face.Y / 2 + 0.6, -1.2)).Position, m), "PenIncome", "Buy", "Better Pen", { PlotIndex = i })
 		pr.Enabled, pr.MaxActivationDistance = false, WC.PenSign.Reach
 	end
 

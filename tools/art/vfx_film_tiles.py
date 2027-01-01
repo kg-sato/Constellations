@@ -1,10 +1,12 @@
 """Two pictures that tile, laid over the films' models (29 December, a reviewer: the clouds he breaks through show "huge, smooth, empty faces", the golden
 player is "even mustard yellow with hardly any shine"):
-    vfx_cloudtile   1024: soft cubes of mixed size heaped side by side, light from above. Only what they do to a face is in it: dusky seams (blue ones showed on red clouds), white upper edges, clear
-                    between, so that the part's own colour stays (a SurfaceAppearance laid over it: FilmSets.CloudTile, tools/film_sets_swap.py). One tile
+    vfx_cloudtile   1024: soft cubes of mixed size heaped side by side, light from above. Only what they do to a face is in it: a wide soft shade between them (since 2027-01-01; the dusky
+                    seams before were read as cracks in a stone wall, owner), white upper edges, clear between, so that the part's own colour stays (a SurfaceAppearance laid over it: FilmSets.CloudTile, tools/film_sets_swap.py). One tile
                     lies over TILE = 18 studs (tools/art/film_clouds.py gives the wall and the sea their places on it; Cine/CloudWall lays it on)
+    vfx_cloudglow   256: the light inside the cloud, for the same skin's EmissiveMask: most where the light comes in from above. What stands in the shade
+                    stays airy and does not turn into dark blue stone; how much = EmissiveStrength (Cine/CloudWall)
     vfx_goldleaf    512: polished gold as a surface that mirrors a sky and a ground: bright bands, deep gold between them, soft dents. Cine/PotionFilm
-    python tools/art/vfx_film_tiles.py        -> assets/textures/vfx/*.png and their rows in manifest.json; then tools/vfx_upload.py vfx_cloudtile vfx_goldleaf"""
+    python tools/art/vfx_film_tiles.py        -> assets/textures/vfx/*.png and their rows in manifest.json; then tools/vfx_upload.py vfx_cloudtile vfx_cloudglow vfx_goldleaf"""
 import json
 import pathlib
 
@@ -45,15 +47,15 @@ def clouds(n=1024, seed=6):
         h = r.uniform(.2, .6) * s + r.uniform(-.09, .09) * u + r.uniform(-.09, .09) * v + np.sqrt(np.maximum(e * e - d * d, 0)) - e
         on = (d < e) & (h > high)
         high[on], who[on] = h[on], k
-    high = soft(high, 3.2)                                                 # clouds, not masonry
+    high = soft(high, 13)                                                  # clouds, not masonry: no line anywhere, only hills and hollows
     gx, gy = (np.roll(high, -1, 1) - np.roll(high, 1, 1)) / 2, (np.roll(high, -1, 0) - np.roll(high, 1, 0)) / 2
     m = 1 / np.sqrt(1 + gx * gx + gy * gy)
     sun = np.clip((-gx * -.32 + gy * .62 + .72) * m, 0, 1.2)               # from above, a little from the left
     deep = np.clip((soft(high, 30) - high) / 52, 0, 1)                     # what lies lower than all round it
     tone = np.array([r.uniform(-.03, .03) for _ in spots])[who]
     k = np.clip(.42 + .6 * sun - .75 * deep + 1.4 * tone, 0, 1) ** 1.25
-    seam, edge = np.clip((.84 - k) / .84, 0, 1) * .8, np.clip((k - .88) / .12, 0, 1) * .3
-    return np.dstack([np.where((edge > seam)[..., None], 255.0, np.array((82, 70, 124.0))), 255 * np.maximum(seam, edge)])
+    shade, edge = np.clip((.8 - k) / .8, 0, 1) * .34, np.clip((k - .72) / .28, 0, 1) ** 1.6 * .36
+    return np.dstack([np.where((edge > shade)[..., None], 255.0, np.array((116, 112, 176.0))), 255 * np.maximum(shade, edge)]), 255 * np.clip(.45 + .65 * (k - .55), .3, 1)
 
 
 def gold(n=512, seed=3):
@@ -72,7 +74,9 @@ def gold(n=512, seed=3):
 
 def main():
     rows = json.loads((OUT / "manifest.json").read_text(encoding="utf-8"))
-    for name, a, use in (("vfx_cloudtile", clouds(), "Tile 1024, 18 studs: soft cubes heaped side by side, near white. Over the clouds of the films (Cine/CloudWall). tools/art/vfx_film_tiles.py"),
+    tile, glow = clouds()
+    for name, a, use in (("vfx_cloudtile", tile, "Tile 1024, 18 studs: soft cubes heaped side by side, near white. Over the clouds of the films (Cine/CloudWall). tools/art/vfx_film_tiles.py"),
+                         ("vfx_cloudglow", np.repeat(glow[::4, ::4, None], 3, 2), "Tile 256: the light inside the cloud, the same skin's EmissiveMask. tools/art/vfx_film_tiles.py"),
                          ("vfx_goldleaf", gold(), "Tile 512: polished gold with bright bands. The golden player (Cine/PotionFilm). tools/art/vfx_film_tiles.py")):
         Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(OUT / f"{name}.png", optimize=True)
         rows = [q for q in rows if q["name"] != name] + [{"file": f"{name}.png", "name": name, "use": use}]

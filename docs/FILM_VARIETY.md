@@ -16,8 +16,11 @@ each section a little shorter" (they stay as short as they are), "Use the salute
    are there too: use them, or build your own out of poses.
 4. What must stay: every hand-over to the game (camera, stick, server clock, stamina, light), the length, what the player is told and where he can read it,
    Reduced Motion, the skip, the faster films, both budgets (PC and phone), QTEs and what they do. The look: block clouds, round-edged blocks, soft light.
-5. The camera rules of `docs/FILM_PLAN.md` section 1. No new text, no new UI, nothing explained.
-6. Look at everything on the PC and on the phone (three pictures a shot), whole and short, and with the eyes of a child who has seen the other versions ten
+5. Clouds only where they are the story (owner, 2027-01-01: "Too many cloud cutscenes that become repetitive later on"): the wall of cloud (`Cine/CloudWall`) stands in the
+   whole take-off alone; the screen's clouds (`UI/CloudCover`) close over the first two falls of a session and their way home, over a landing that follows a new section, and round a
+   set film seen whole. Everywhere else the same calls bring a gust of wind: `CloudCover.Wind(true)` before each `Close` or `Set`.
+6. The camera rules of `docs/FILM_PLAN.md` section 1. No new text, no new UI, nothing explained.
+7. Look at everything on the PC and on the phone (three pictures a shot), whole and short, and with the eyes of a child who has seen the other versions ten
    times: is this one really another film?
 
 ## 1. The falls (`Pets/FallFilm`, `FallPoses`, `FallStage`)
@@ -34,7 +37,7 @@ face stands ready a beat early (`Lamp = ` in the beat). The section's own sky no
 
 Three fights exist; what comes before and after them is the same in all. New: three openings and three endings, put together so that no landing repeats the last
 one's opening, fight or ending. The first landing of all keeps today's opening ("Evening") and ending ("Backwards"). The pets are taken in the opening; the
-fight begins with the storm's hand closed round them; after the ending he, the crater and the three clouds lie where they lie today, for the pick.
+fight begins with the storm's hand closed round them; after the ending he, the crater and the three clouds lie where they lie today: from that picture the lens leaves him for the pick (Pets/PickStage).
 Put the openings and the endings into modules of their own beside FallFights (`FallOpenings`, `FallEndings`: the same way of adding beats).
 
 Openings (whole 5 to 6 s, short 1.9 s):
@@ -119,12 +122,11 @@ The sun keeps today's film: he flies up to it and the front throws him over. The
 - **Eclipse: the shadow.** Nobody flies, nothing explodes. From high up: the edge of the shadow runs over the hills, over the sections' walls, over the plaza, lamp after lamp lights up. On the ground: he plays with
   his own shadow until it goes out. Dark. The ring lights up behind him; slowly, without a stroke, he and every petal round him rise from the ground; he turns once in the air with closed arms; they all come down softly.
 
-## 5. The Workshop's films (`Cine/WorkshopFilm`), in the middle of a training visit
+## 5. The training's next level (`Cine/ReachFilm`), in the middle of a training visit
 
-The owner, 2026-12-24: "only cutscenes for when all 3 are upgraded by 1 level in the training and if not its just a popup instead. Dont make this cutscene really long". A film plays only when the
-lowest of the three levels has risen (`TrainingClient`); every other level is a popup in the flight. They are made of the best moments of the films each upgrade had until then.
-- **All three** (3 s, one film since 2026-12-27, the owner: "just 1 singular one that displays all 3 were upgraded ... ~3 Secs"): one move in one take: his wings burst open larger, their beat flings him at the lens, he glides out over the lawn; each of the three beats stamps a name with its new level.
-- **Its next look** instead (6.7 to 6.9 s), two by turns: he peers into a hole and the new gate carries him up out of the lawn (looks 2 and 4); the old gate wakes under him and he rides it (3 and 5). Twelve films in a life, both kinds together.
+The owner, 2027-01-01: "The fly farther cutscene needs to be in the same section and not at home as to not make it too dramatic. Make it similar to the new section cutscene." The films at his Workshop (a
+burst of his wings, the gate that grew out of the lawn) are gone. Now: 3.5 s, the same for every section and in each one's own look, sky and light. He flies up to its gate, the lens comes round his shoulder and the
+land lies before him, its name flies in as it does when he gets there (`HorizonFilm`), under it "You can reach it now!", and the wind has him again. Once for each section, from the second on.
 
 ## 6. The Sky Tree's next looks: gone
 
@@ -141,7 +143,7 @@ Good films of their own up to the peak; then he always stands beside the thing, 
 
 The take-off's whole one (first of a session) stays. The short cut (3.6 s) and the homecoming (2 s, the end of the 3 s from the reveal to the stick; no whole one since 2026-12-26) come back every few minutes and have three more versions each, by turns:
 - Take-off: *Straight up*: the lens hangs high over the pad and looks down, the hub small as a toy; he grows out of it and shoots past. *One stroke* (2026-12-27, for the run-up): low before him, chest out; one beat
-  of his wings lifts him as he stands, the lens goes half round him in the air, the second beat takes him off. *The gust*: the lens lies at the pad among the feathers of his wings, they fold, everything trembles, and it is dragged along behind him.
+  of his wings lifts him as he stands, the lens goes half round him in the air, the second beat takes him off. *The gust*: the lens lies on the pad behind him, 8 studs off so that it is clear of the deepest pair of wings, they fold, everything trembles, and it is dragged along behind him.
 - Coming home: *Too fast*: he comes in low, brakes with his heels through the grass and stops with his nose at the lens. *Express*: a small cloud carries him in, shakes him off onto his seat and trots away, the pets run up. *There he is*: from
   the grass, the pets look up, a shadow grows between them, they catch him in the air and go down with him. The pets are the new ones only (the owner, 2026-12-24): those that live in
   the pen stay in it.
@@ -160,7 +162,7 @@ where the short ones begin is luck.
 - **Gift with a pet, short** (7 to 9 s, then the reveal of its pets; the first of a session and the seventh day keep the meteor; `SetsGift`): 1 *The meteor*, today's. 2 *The runaway*: the gift has the pets' own feet under it (with a pet that has none it hops, its tail out at the back) and runs from him over the meadow; he throws himself on it, is carried along backwards, pulls at the lid (the presses), it trips. 3 *The balloons*: the gift floats away on a bunch of balloons; he flies up, hangs on its ribbon, with every pull (the presses) one balloon goes; they sink, faster and faster, and it comes down over him: dark, two eyes, then the lid.
 - **Index page** (17 s; every page once; `SetsHall`): one film, the flight down the hall; the statues that wake are the pets of the page he has filled. The two others (*The ride*, *The relay*) are gone (owner, 2026-12-27: "just have the main one and nothing else").
 - **Into a storm cloud** (1.2 s with the stick locked, several times a flight until the wings blow the clouds away; `Cine/MomentsFilm` TUMBLES): three ways by turns, the time and what it costs are the same. 1 *Once round* the line of flight, the lens swings out beside him. 2 *Head over heels*, twice, balled up, the lens goes up over him. 3 *The top*: whirled round twice, arms and legs flung out, the lens ducks away beside him and looks up. The joy at every fourth golden ring (0.7 s) goes by turns too: once round, head over heels, a wave with both wings.
-- **The Workshop** (`WorkshopFilm`): one film when all three upgrades have their next level, two by turns for its next look: section 5.
+- **The training's next level** (`ReachFilm`): one short look at the section it reaches, each in its own look: section 5.
 - **Small gifts, calendar days, chests** (the box that pops up over the window, first reward 1.2 to 1.3 s after the click; `UI/PopWays`): 1 today's, it lands and swells. 2 It walks in on three hops, looks left and right and holds its breath. 3 It rolls in head over heels and nearly falls over the edge. 4 Somebody is in there: the lid lifts a crack, the first reward looks out. The rewards end in the same tidy row.
 - **Pet reveal** (every landing): four ways up to the cloud and four hushes before it opens (`Pets/RevealWays`), the world of the pet's rarity, eight endings (`RevealWorlds/Takes`), six last pictures (`RevealWorlds/LastPictures`): 1 from the front; 2 from the ground, he pops up behind the pet; 3 straight down, both on their backs; 4 he rides it while it grows; 5 it sits on his head; 6 they walk up to the lens. Each of the four is drawn on its own, never the same twice running. Two pets or more: after the film of the first (at a rescue the one he picked, of a reward the rarest) comes `Pets/AllOfThem`, one version, 4 s and 0.8 a pet. Its motifs belong to it alone: rubbing his eyes, the lids over the lens, the blur in which somebody scurries, the row seen from where he sits.
 - **From the reveal to the stick** (3 s at most at every landing, 2026-12-26; the time line is in `Pets/WakeReveal`'s header): two parts turn on their own, so the pair is seldom the same. How they leave the reveal's picture (0.8 s, `Pets/GreetWays`; what was seen least comes next): 1 *The arms* (small ones), 2 *The back* (those that can carry him), 3 *The lens*, 4 *The whirl* (not the widest); after a row of cards *The flock* and *The rush*. Then the clouds, then the homecoming's four (section 8). The Studio attributes `QAFilmWay` and `QAHome` pick one. The wind that took the other clouds, the greeting in the crater and the tailwind (7.5 s) are gone; CALL THEM BACK and the card of a new section wait in the hub.

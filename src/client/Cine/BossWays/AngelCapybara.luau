@@ -123,7 +123,6 @@ return Stage.New({
 	-- its own seconds: the feather sinks, the wing draws aside, it touches the clouds
 	Times = { feather = 4.2, under = 4.7, aside = 6.75, land = 8.6, roar = 9.45 },
 	Quiet = 8.6,
-	Stills = { 1.6, 3.9, 5.3, 7.6, 8.75, 10.2, 13 },
 	Sign = { At = V(0, -13, 0), Fire = V(0, 36, 6), Behind = V(0, 0, -40), Tint = RGB(214, 206, 214), Sleep = { RGB(56, 50, 66), RGB(56, 50, 66) } },
 	Stand = STAND,
 	Sky = { "122018240748734", "111694312240926", "129417662084148", "92173168214102", "83778122793389", "114397653351622" }, -- Bk Dn Ft Lf Rt Up
@@ -167,7 +166,7 @@ return Stage.New({
 		return root(T, shot, K)
 	end,
 	Limbs = function(w, T, shot, K, turns) -- its wings, and the halo that finds its place over its head
-		local beat = if w.Calm then 0 else math.sin(1.5 * T)
+		local beat = math.sin(1.5 * T)
 		local open, lift, fore = 1, 0, 0 -- how far they are spread, how high their tips are, how far they swing to the front
 		if shot == 5 then
 			local down = 1 - span(T, K.land - 0.1, K.land + 0.35)
@@ -228,7 +227,7 @@ return Stage.New({
 
 	Step = function(w, T, shot, K)
 		local S = w.Set
-		S.motes.Enabled = shot == 7 and not w.Calm
+		S.motes.Enabled = shot == 7
 		-- its lights wake from the foot up both sides
 		for i = 1, 12 do
 			local far = math.min(i - 1, 13 - i) / 6 -- 0 at its foot, 1 at the top
@@ -240,7 +239,7 @@ return Stage.New({
 			end
 		end
 		for i, h in S.thunder do
-			local k = if w.Calm then 0.2 else math.max(math.noise(1.7 * T, 9.3 * i) * 2.4 - 0.5, 0)
+			local k = math.max(math.noise(1.7 * T, 9.3 * i) * 2.4 - 0.5, 0)
 			h.Show(if shot <= 3 then 0.8 * k else 0)
 		end
 		for i, q in S.under do

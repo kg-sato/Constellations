@@ -7,13 +7,12 @@ sky behind it are one weather. White, so that ImageColor3 can turn them into a s
 then python tools/ui_upload.py ui_cloud_a ui_cloud_b ui_cloud_bank
     ... -- cover [folder]            the clouds that close over the whole screen (src/client/UI/CloudCover, owner 2026-12-22: "isnt animated
                                      enough for my liking"), default: assets/ui
-    cover_wall.png                   a wall of heaps without a gap, 1024 x 1024, opaque; wraps both ways
-    cover_tear_l.png, cover_tear_r.png   the wall's last tile with its torn edge, for the half on the left and the half on the right; wrap upward
-    cover_a.png, cover_b.png, cover_c.png   big heaps closed all round: a dome 1024 x 768, a tower 768 x 1024, a long bank 1024 x 512
-    cover_mid.png                    two heaps for the middle distance, 512 x 512 each
+    cover_a.png, cover_b.png, cover_c.png   big heaps of few blocks, see-through at the rim: a dome 1024 x 768, a tower 768 x 1024, a long bank 1024 x 512
+    cover_soft.png                   two heaps out of focus, 512 x 512 each: what is close before the lens, and what is far away
+    cover_mid.png                    two heaps of smaller blocks, 512 x 512 each (the storm round the picture, the windows, PetToBag)
     cover_bits.png                   left: one block tumbling, 4 x 4 pictures of a quarter turn, which looks like all of it; right: 2 x 2 scraps
     cover_shade.png                  soft white shadows, 4 x 2: a falcon and a winged flyer, four pictures of a wing beat each
-then python tools/ui_upload.py cover_wall cover_tear_l cover_tear_r cover_a cover_b cover_c cover_mid cover_bits cover_shade
+then python tools/ui_upload.py cover_a cover_b cover_c cover_soft cover_mid cover_bits cover_shade
     ... -- storm [folder]            default: assets/textures/vfx
     sky_storm_a.png, sky_storm_b.png the thunderheads that close the sky over the Zeus Storm (Flight/EventArrival BANK, TOWER, ROLL, SHELF),
                                      lit from their right by the strike; then python tools/vfx_upload.py"""
@@ -152,10 +151,25 @@ def blur(a, r):
 def shadowed(a):
     """a soft shade behind a heap: white clouds before white clouds were one white field without it"""
     w = a.shape[1]
-    s = blur(np.roll(a[..., 3], -w // 60, 0), w // 45) * .5
+    s = blur(np.roll(a[..., 3], -w // 60, 0), w // 45) * .26
     al = a[..., 3] + s * (1 - a[..., 3])
     rgb = (a[..., :3] * a[..., 3:] + np.array((.36, .42, .78)) * (s * (1 - a[..., 3]))[..., None]) / np.maximum(al, 1e-4)[..., None]
     return np.dstack([rgb, al])
+
+
+def airy(a, part=44, least=.3):
+    """a cloud lets light through where it is thin: clear at the rim, whole a few blocks further in, and its small loose puffs never quite whole (owner,
+    2027-01-01: "the clouds now ... feel too solid / opaque"). part = of the width, how deep the rim is; least = what is left at its very edge"""
+    r = a.shape[1] // part
+    al = np.pad(a[..., 3], 3 * r)
+    k = np.clip((blur(al, r)[3 * r:-3 * r, 3 * r:-3 * r] - .42) / .5, 0, 1)
+    return np.dstack([a[..., :3], a[..., 3] * (least + (1 - least) * k * k * (3 - 2 * k))])
+
+
+def misty(a, r):
+    """out of focus by r pixels, without a dark fringe"""
+    al = blur(np.pad(a[..., 3], 3 * r), r)[3 * r:-3 * r, 3 * r:-3 * r]
+    return np.dstack([*(blur(np.pad(a[..., k] * a[..., 3], 3 * r), r)[3 * r:-3 * r, 3 * r:-3 * r] / np.maximum(al, 1e-3) for k in range(3)), al])
 
 
 def billow(p, x, y, z, s, out, front=4, crumbs=3):
@@ -175,78 +189,55 @@ def billow(p, x, y, z, s, out, front=4, crumbs=3):
         p.put(x + dx * m, y - s * r.uniform(-.1, .34), z + dz * m, s * k)
 
 
-BOLD = (("key", 2.3, (.3, .5, -1), (1, 1, 1)), ("fill", .4, (-.5, 1, .1), (1, 1, 1)))      # large on the screen, they need more light and shade than a small cloud
+BOLD = (("key", 1.5, (.3, .5, -1), (1, 1, 1)), ("fill", .5, (-.5, 1, .1), (1, 1, 1)))     # the light of a cloud: as much from all round as from the sun
+AIR = (.78, .84, 1, .8)
 
 
 def cover():
+    SOFT = ((204, 214, 250), (230, 237, 255), (236, 242, 255), (255, 255, 255))
     C.Pile.mesh = lambda self: loose(self.h)
-    # ---- the wall: billows as thick as they come, none on another; what crosses an edge comes in again on the other side
-    r = np.random.default_rng(12)
-    spots = []
-    for size in (31, 31, 30, 25, 25, 24, 24, 19, 19, 18, 18, 18, 15, 15, 15, 15, 15):
-        best, far = None, -1
-        for _ in range(400):                                     # the freest of many places
-            q = r.uniform(0, W, 2)
-            d = min([np.hypot(*((q - o[:2] + W / 2) % W - W / 2)) - .5 * (o[2] + size) for o in spots] or [0])
-            if d > far:
-                best, far = q, d
-        spots.append((*best, size))
-    heaps = []                                                   # { its middle, its size, its mesh }, those behind come last
-    for i, (x, z, size) in enumerate(spots):
-        p = C.Pile(C.air(SOFT, size * 1.7, z - size * .9, 1.3), 200 + i, tilt=7, bevel=.17)
-        billow(p, x, (9 if size > 28 else 2 if size > 20 else -5) + r.uniform(-3, 3), z, size, (r.uniform(-.5, .5), .5), 5, 2)
-        heaps.append((x, size, p.mesh()))
-    for k in range(4):
-        for j in range(4):
-            p = C.Pile(((150, 166, 236), (188, 204, 250)), 300 + k + 4 * j, tilt=9, bevel=.17)
-            p.put((k + .5) * W / 4, 34, (j + .5) * W / 4, 29)
-            heaps.append(((k + .5) * W / 4, 29, p.mesh()))
-    edge = []                                                    # the billows that make the torn edge: { how far out, how high, size }
-    for i, (out, size) in enumerate(((.27, 21), (.2, 26), (.31, 17), (.22, 24), (.3, 19), (.19, 25), (.28, 20))):
-        p = C.Pile(C.air(SOFT, size * 1.7, -size * .9, 1.3), 260 + i, tilt=8, bevel=.17)
-        billow(p, 0, 12 - i % 3 * 6, 0, size, (0, .5), 5, 3)
-        edge.append((out * W, (i + .3) * W / 7, p.mesh()))
-    # whole; and its last tile to the left and to the right: the heaps that reach no further than the tear, and the edge over them
-    for name, side in (("cover_wall", 0), ("cover_tear_l", 1), ("cover_tear_r", -1)):
-        stage(BOLD, (.72, .8, 1, .56))
-        for x, size, mesh in heaps:
-            for k in range(-1, 2):
-                reach = side * (x + k * W - W / 2) + size * .75  # how far it stands out past the middle of the picture
-                for j in range(-1, 2):
-                    if not side or reach < W * (.4 if size == 29 else .3):      # the blocks behind stand further out: no hole up to there
-                        show(mesh, (k * W, 0, j * W))
-        for out, z, mesh in edge if side else ():
-            for j in range(-1, 2):
-                show(mesh, (W / 2 + side * out, 0, z + j * W))
-        shot(name, (W / 2, 0, W / 2), W, 1024, 1024)
-        if not side:
-            pixels(name, lambda a: np.dstack([a[..., :3] * a[..., 3:] + np.array((.62, .69, .95)) * (1 - a[..., 3:]), np.ones(a.shape[:2])]))
-    # ---- the big heaps, closed all round: { x, z, size }, the first ones behind
+    # ---- the big heaps (2027-01-01, second round; owner: "too solid / opaque"): seven to nine large blocks each and no more, their light soft enough that
+    # they flow into one another, the rim as wide as half a block. { x, z, size }, the first ones behind
     for name, w, h, seed, crowd in (
-        ("cover_a", 1024, 768, 21, ((2, 20, 30), (-20, 11, 27), (23, 9, 28), (0, -2, 34), (-38, -5, 19), (41, -7, 17), (-21, -13, 26), (22, -14, 25))),
-        ("cover_b", 768, 1024, 34, ((3, 34, 24), (-6, 17, 29), (14, 14, 22), (4, -3, 33), (-18, -8, 20), (22, -12, 20), (-8, -26, 30), (15, -30, 27))),
-        ("cover_c", 1024, 512, 47, ((8, 9, 23), (-14, 8, 21), (-3, -2, 28), (25, 0, 24), (-28, -1, 22), (42, -5, 16), (-44, -4, 15), (12, -8, 19)))):
-        stage(BOLD, (.72, .8, 1, .56))
-        lo, hi = min(q[1] - q[2] * .7 for q in crowd), max(q[1] + q[2] * .7 for q in crowd)
-        p = C.Pile(C.air(SOFT, hi - lo, lo, 1.3), seed, tilt=7, bevel=.17)
+        ("cover_a", 1024, 768, 21, ((3, 17, 30), (-19, 7, 29), (23, 4, 27), (1, -3, 36), (-37, -8, 20), (41, -9, 18), (-17, -14, 25), (20, -15, 24))),
+        ("cover_b", 768, 1024, 34, ((2, 33, 25), (-9, 15, 30), (13, 12, 26), (-1, -7, 35), (21, -14, 22), (-20, -18, 23), (-5, -31, 29), (16, -33, 22))),
+        ("cover_c", 1024, 512, 47, ((9, 8, 24), (-14, 7, 23), (-3, -3, 29), (25, -1, 25), (-29, -3, 23), (44, -6, 17), (-46, -6, 16)))):
+        stage(BOLD, AIR)
+        lo, hi = min(q[1] - q[2] * .6 for q in crowd), max(q[1] + q[2] * .6 for q in crowd)
+        p = C.Pile(C.air(SOFT, hi - lo, lo, 1.3), seed, tilt=15, bevel=.2)
         for i, (x, z, s) in enumerate(crowd):
-            billow(p, x, -4 * i, z, s, (x / 26, .35 + z / 40), 4, 4 if s < 25 else 2)
+            billow(p, x, -4 * i, z, 1.12 * s, (x / 26, .6), 1 if s > 24 else 0, 0)
+        for i, (x, z, s) in enumerate(crowd):                    # a loose puff or two come off those at its edge
+            d = np.array((x, z - (lo + hi) / 2 + 2.0))
+            d = d / np.hypot(*d) * (s * .5 + 5)
+            if all(np.hypot(x + d[0] - q[0], z + d[1] - q[1]) > .6 * q[2] for q in crowd):
+                p.put(x + d[0], 4, z + d[1], 9)
+                p.put(x + d[0] * 1.3 + 2, 4, z + d[1] * 1.3 - 2, 5)
         show(p.mesh(), (0, 0, 0))
-        fit(name, w, h)
+        fit(name, w, h, 20, 3)
+    # ---- the same out of focus: what stands close before the lens and what is far away
+    stage(BOLD, AIR)
+    for i, crowd in enumerate((((2, 9, 21), (-11, 1, 19), (12, -2, 18), (0, -6, 23)), ((-7, 7, 20), (8, 3, 22), (-11, -7, 17), (3, -9, 21), (15, -9, 13)))):
+        p = C.Pile(C.air(SOFT, 32, -15, 1.3), 70 + i, tilt=15, bevel=.2)
+        for k, (x, z, s) in enumerate(crowd):
+            p.put(x, -3 * k, z, s)
+        show(p.mesh(), (W / 4 + i * W / 2, 400 * i, 0))
+    shot("cover_soft", (W / 2, 0, 0), W * 1.06, 1024, 512)
+    pixels("cover_soft", lambda a: misty(airy(a, 26, .05), 13))
     # ---- the middle distance
-    stage(BOLD, (.72, .8, 1, .56))
+    stage(BOLD, AIR)
     for i, crowd in enumerate((((3, 9, 15), (0, -2, 20), (-12, -5, 13), (12, -7, 13)), ((-9, 4, 15), (4, 1, 20), (-6, -8, 14), (15, -5, 12)))):
         p = C.Pile(C.air(SOFT, 36, -17, 1.3), 60 + i, tilt=7, bevel=.17)
         for k, (x, z, s) in enumerate(crowd):
             billow(p, x, -3 * k, z, s, (x / 14, .4 + z / 20), 4, 3)
         show(p.mesh(), (W / 4 + i * W / 2, 400 * i, 0))
     shot("cover_mid", (W / 2, 0, 0), W * 1.06, 1024, 512)
-    pixels("cover_mid", shadowed)
+    pixels("cover_mid", lambda a: shadowed(airy(a)))
     # ---- one block tumbling, and scraps
-    stage(BOLD, (.72, .8, 1, .56))
+    stage(BOLD, AIR)
     tilt = Euler((np.radians(24), np.radians(31), 0)).to_matrix()
     for k in range(16):
-        p = C.Pile(((176, 188, 244), (255, 255, 255)), 1, bevel=.17)
+        p = C.Pile(((214, 222, 252), (255, 255, 255)), 1, bevel=.17)
         p.h.add((0, 0, 0), (7.4, 7.4, 7.4), [np.degrees(q) for q in (tilt @ Euler((0, 0, np.radians(90 * k / 16))).to_matrix()).to_euler()])
         show(p.mesh(), (12.8 * (k % 4 + .5), 60 * k, 25.6 - 12.8 * (k // 4 + .5)))
     for k in range(4):
@@ -256,16 +247,17 @@ def cover():
             p.put(far * np.cos(a) * 1.25, far * np.sin(a) * .5, far * np.sin(a) * .8, (8.5, 6.4, 6, 5, 4.2, 3, 2.3, 1.8)[i])
         show(p.mesh(), (51.2 + 25.6 * (k % 2 + .5), 1200 + 60 * k, 25.6 - 25.6 * (k // 2 + .5)))
     shot("cover_bits", (W / 2, 0, 0), W, 1024, 512)
+    pixels("cover_bits", lambda a: misty(airy(a, 100), 2))
     shades()
 
 
-def fit(name, w, h):
-    """a picture round everything in the scene, with room for the shade behind it"""
+def fit(name, w, h, part, r):
+    """a picture round everything in the scene; its rim (airy) and how far it is out of focus (misty)"""
     v = np.concatenate([[o.matrix_world @ q.co for q in o.data.vertices] for o in bpy.context.scene.objects if o.type == "MESH"])
     lo, hi = v.min(0), v.max(0)
     a = 1.1 * max((hi[0] - lo[0]) / w, (hi[2] - lo[2]) / h)       # studs a pixel
     shot(name, ((lo[0] + hi[0]) / 2, 0, (lo[2] + hi[2]) / 2), a * max(w, h), w, h)
-    pixels(name, shadowed)
+    pixels(name, lambda a: misty(airy(a, part, .05), r))
 
 
 def shades():

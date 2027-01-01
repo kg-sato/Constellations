@@ -55,10 +55,6 @@ local meter, closer, wave -- what fills, what closes in, what runs outward once 
 local bits = {}
 local run, conn, prompts = nil, nil, false
 
-local function calm()
-	return State.Settings.ReducedMotion == true
-end
-
 -- heard through a film's held breath too (AudioController's Hush)
 local function sound(key, opts)
 	opts = opts or {}
@@ -223,9 +219,6 @@ local function picture()
 end
 
 local function burst(n, a, power) -- a few bits off the ring at angle a, or once all round it
-	if calm() then
-		return
-	end
 	local i = 0
 	for _, b in bits do
 		if i >= n then
@@ -357,7 +350,7 @@ end
 local function draw(q, now, dt)
 	local mt = UITheme.metrics(gui)
 	local size = math.min(if mt.Touch then math.max(0.36, 112 / mt.H) else 0.27, 0.6 * mt.Aspect) -- its button is never under 64 px wide
-	local still, age = calm(), now - q.t0
+	local age = now - q.t0
 	local gone = if q.Done then math.min((now - q.ended) / LEAVE, 1) else 0
 	local won = q.Done and q.Grade ~= "Miss"
 	-- a press throws the whole thing up and it swings back
@@ -365,9 +358,9 @@ local function draw(q, now, dt)
 	q.jump += q.kick * dt
 	q.down = math.max(0, q.down - dt / 0.13)
 	local x, y = where(q, mt, size)
-	local come = if still then 1 else math.min(age / 0.22, 1)
+	local come = math.min(age / 0.22, 1)
 	local over = 1 + 2.7 * (come - 1) ^ 3 + 1.7 * (come - 1) ^ 2 -- up from below, a little too far and back
-	local jump = if still then 0 else math.clamp(q.jump, -0.25, 0.25)
+	local jump = math.clamp(q.jump, -0.25, 0.25)
 	holder.Position = UDim2.fromScale(x, y + size * (0.7 * (1 - over) - 0.15 * jump))
 	holder.Size = UDim2.fromScale(WIDE * size, WIDE * size)
 	catcher.Position = if q.wide then UDim2.fromScale(0.5, 0.5) else UDim2.fromScale(x, y)
@@ -377,7 +370,7 @@ local function draw(q, now, dt)
 	body.Size = UDim2.fromScale(k, k)
 	-- its face goes down with every press; between them the hand (or the key) shows how
 	local beat = 0
-	if not still and not q.Done then
+	if not q.Done then
 		if q.Kind == "Ring" then
 			beat = math.clamp(1 - math.abs(age - q.Beat) / 0.16, 0, 1)
 		elseif now - q.hit > 0.4 then
@@ -387,7 +380,7 @@ local function draw(q, now, dt)
 	local down = math.max(q.down, 0.8 * beat)
 	face.Position = UDim2.fromScale(0.5, 0.488 + 0.024 * down - 0.05 * jump)
 	face.Size = UDim2.fromScale(FACE - 0.02 * down, FACE - 0.02 * down)
-	local lift = if still then 0 else 0.07 * (1 - math.max(q.down, beat))
+	local lift = 0.07 * (1 - math.max(q.down, beat))
 	hand.Position, hand.Rotation = UDim2.fromScale(0.528 + 0.5 * lift, 0.535 + 0.024 * down + lift), 14 * lift / 0.07
 	-- the ring: gold that fills it clockwise, or the one that closes in on it. A press lights it up
 	local closing = q.Kind == "Ring"

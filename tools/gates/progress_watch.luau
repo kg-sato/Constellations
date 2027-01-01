@@ -52,11 +52,10 @@ local function levels(new)
 	end
 end
 local function workshop(new)
-	for _, s in Workshop.Stats do
-		local was, is = (prof.Workshop or {})[s] or 0, new[s] or 0
-		for k = was + 1, if prof.Workshop then is else was do
-			note("training", Workshop.Names[s], { cost = Workshop.Cost(s, k), n = k })
-		end
+	local function level(w) return if w then math.min(w.WingSize or 0, w.TopSpeed or 0, w.Glide or 0) else 0 end
+	local was, is = level(prof.Workshop), level(new)
+	for k = was + 1, if prof.Workshop then is else was do
+		note("training", "Level " .. k, { cost = Workshop.Cost(k), n = k })
 	end
 end
 R.ProfileSnapshot.OnClientEvent:Connect(function(s)

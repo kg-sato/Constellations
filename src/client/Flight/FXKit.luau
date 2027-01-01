@@ -263,7 +263,7 @@ end
 -- Day 12: one bucket for the corridor, the scenes and the hub
 FXKit.Global = FXKit.budget(900, 300)
 -- phones draw fewer particles (the counts of every play are multiplied by this), Performance Mode fewer still
-FXKit.Phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+FXKit.Phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled or RunService:IsStudio() and workspace:GetAttribute("QAPhone") == true -- (Studio's phones keep the PC's keyboard)
 FXKit.DeviceScale = 1
 function FXKit.SetLow(on: boolean) -- client/PerformanceMode
 	FXKit.DeviceScale = if on then 0.5 elseif FXKit.Phone then 0.7 else 1
@@ -309,7 +309,8 @@ function FXKit.low(): boolean
 	return state ~= nil and state.Settings.LowEffects == true
 end
 
--- Reduced Motion: no shake, flash or whirl
+-- Reduce Shakes (the setting ReducedMotion; 2027-01-01, owner: "is there a way to change it so the cutscenes still play on reduce motion?"): no camera shake, no
+-- camera roll, no flash or strobe over the whole screen, no FOV punch. Only what does one of these asks here: every film, menu and effect plays as without it
 function FXKit.calm(s: any?): boolean
 	local st = s or state
 	local set = st and st.Settings
@@ -371,9 +372,6 @@ end
 local lights: { PointLight } = {}
 local nextLight = 0
 function FXKit.pulse(pos: Vector3, color: Color3, range: number, seconds: number)
-	if FXKit.calm() then
-		return
-	end
 	nextLight = nextLight % 2 + 1
 	local l = lights[nextLight]
 	if not l or not l.Parent or not (l.Parent :: Instance).Parent then
@@ -531,7 +529,7 @@ end
 -- layered bursts -------------------------------------------------------------------------------------------------------
 
 -- tint: nil keeps the spec's colour; "flat" = the burst colour; "hot" = white core to it; "soft" = half-white to it.
--- flash: a flash / streak layer, skipped under ReducedMotion (every other layer emits half)
+-- flash: a flash / streak layer
 -- mid: from the holder's middle, where the other layers start on its rim (2026-12-26: a ring round thrown blocks)
 export type Layer = { spec: Spec, n: number, tint: string?, flash: boolean?, mid: boolean? }
 export type Built = { e: ParticleEmitter, n: number, tint: string?, flash: boolean, last: Color3? }
@@ -567,14 +565,12 @@ end
 
 -- emits every layer at `cf` (the holder's Top is the emission axis: flat rings lie across it). `scale` multiplies the
 -- counts; `budget` caps the total. Particles live in world space, so the holder can move on at once. Returns the count.
-function FXKit.play(b: Burst, cf: CFrame, color: Color3?, scale: number?, reduced: boolean?, budget: Budget?): number
+-- (_ was Reduced Motion, which halved it: nothing does now)
+function FXKit.play(b: Burst, cf: CFrame, color: Color3?, scale: number?, _: boolean?, budget: Budget?): number
 	b.part.CFrame = cf
-	local k = (scale or 1) * (if reduced then 0.5 else 1) * FXKit.DeviceScale
+	local k = (scale or 1) * FXKit.DeviceScale
 	local total = 0
 	for _, l in b.layers do
-		if reduced and l.flash then
-			continue
-		end
 		local n = math.max(if l.n >= 1 then 1 else 0, math.floor(l.n * k + 0.5))
 		if budget then
 			n = FXKit.take(budget, n)

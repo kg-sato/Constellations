@@ -20,12 +20,14 @@ FACE = re.compile(r'^\t(\w+) = \{ Face = \{ hex\("(#\w+)"\), hex\("(#\w+)"\) \},
 UI = ROOT / "assets/ui"
 OWN = {  # not on a card of the Shop's page, or a better picture than the card's icon
     "ReleaseBundle": ("#79D3FF", "#4637EC", ROOT / "qa/tmp/c6/tips/AngelCapybara.png"),
-    "DoubleBundle": ("#86F28C", "#1C74EE", UI / "icon_cash.png", UI / "icon_wingpower.png"),
+    "DoubleBundle": ("#86F28C", "#1C74EE", UI / "icon_cash.png", UI / "icon_luck.png"),
     "WinterEgg1": ("#BFF1FF", "#2F7BEA", UI / "icon_eggs_1.png"),
     "WinterEgg3": ("#BFF1FF", "#2F7BEA", UI / "icon_eggs_3.png"),
     "WinterEgg10": ("#BFF1FF", "#2F7BEA", UI / "icon_eggs_10.png"),
     "DoubleOffline": ("#8E8BFF", "#2A2C9E", UI / "icon_afk.png"),
 }
+
+TIMES = {"DoubleWingPower": "2x", "Training4": "4x", "Training8": "8x", "Training16": "16x"}  # written on the picture: the four wear the same wings
 
 
 def items():
@@ -50,11 +52,11 @@ def there():
 
 
 def pictures():
-    from PIL import Image, ImageDraw, ImageFilter
+    from PIL import Image, ImageDraw, ImageFilter, ImageFont
     faces = {k: (a, b, UI / (i + ".png")) for k, a, b, i in FACE.findall((ROOT / "src/client/UI/ShopScreen.luau").read_text("utf-8"))} | OWN
     PICS.mkdir(parents=True, exist_ok=True)
     N = 1024
-    sheet = Image.new("RGB", (8 * 200, 3 * 200), (32, 34, 40))
+    sheet = Image.new("RGB", (8 * 200, 4 * 200), (32, 34, 40))
     for n, key in enumerate(items()):
         top, low, *arts = faces[key]
         t, l = (tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) for c in (top, low))
@@ -75,6 +77,9 @@ def pictures():
             shade.paste(art.getchannel("A").point(lambda v: v * 90 // 255), (at[0], at[1] + N // 36))
             im = Image.composite(Image.new("RGBA", (N, N), tuple(c // 4 for c in l) + (255,)), im, shade.filter(ImageFilter.GaussianBlur(N / 50)))
             im.alpha_composite(art, at)
+        if key in TIMES:
+            font = ImageFont.truetype("C:/Windows/Fonts/ariblk.ttf", round(N * .30))
+            ImageDraw.Draw(im).text((N // 2, round(N * .76)), TIMES[key], font=font, fill="white", stroke_width=N // 38, stroke_fill=tuple(c // 4 for c in l), anchor="mm")
         im = im.convert("RGB").resize((512, 512), Image.LANCZOS)
         im.save(PICS / (key + ".png"))
         round_ = Image.new("L", (512, 512), 0)
@@ -89,7 +94,7 @@ def put(keys):
     for key in list(want) if keys == ["all"] else keys:
         p = want[key]
         url, _, number, _ = SITE[p["kind"]]
-        got = have[p["kind"]].get(p["name"])
+        got = next((g for g in have[p["kind"]].values() if g[number] == p["id"]), None) or have[p["kind"]].get(p["name"])  # by its number: the name may have changed
         b, out = uuid.uuid4().hex, io.BytesIO()
         for name, value in (("name", p["name"]), ("description", p["desc"]), ("price", p["price"]), ("isForSale", "true")):
             out.write(f'--{b}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode())
@@ -109,9 +114,9 @@ def show():
     have, bad = there(), 0
     for key, p in items().items():
         _, _, number, picture = SITE[p["kind"]]
-        s = have[p["kind"]].pop(p["name"], {})
+        s = have[p["kind"]].pop(next((n for n, g in have[p["kind"]].items() if g[number] == p["id"]), p["name"]), {})
         price = (s.get("priceInformation") or {}).get("defaultPriceInRobux")
-        ok = (s.get(number), s.get("description"), s.get("isForSale"), price) == (p["id"], p["desc"], True, p["price"]) and bool(s.get(picture))
+        ok = (s.get("name"), s.get(number), s.get("description"), s.get("isForSale"), price) == (p["name"], p["id"], p["desc"], True, p["price"]) and bool(s.get(picture))
         bad += not ok
         print("ok " if ok else "BAD", p["kind"], key, p["id"], price, "for sale" if s.get("isForSale") else "off sale", "" if ok else s)
     print("others on the site:", [n for rows in have.values() for n in rows] or "none")

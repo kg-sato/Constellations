@@ -6,7 +6,8 @@
 -- nothing. WingShop = next wing + cost, the player's own Workshop = "+N / COIN", DailyChest = timer or "READY!", Index =
 -- found count. ProximityPromptService.PromptTriggered opens the matching screen. Pet income is read from the pedestal Part
 -- attribute IncomePerSec (live, ~1/s), never from the PlotSlots snapshot.
--- Owner, 2026-12-26: Pen Income is sold at a real sign at the pen's gate, whose writing is UI/PenBoard's.
+-- Owner, 2026-12-26: the pen's next level is sold at a real sign at its gate, whose writing is UI/PenBoard's; the Sky Tree in the hub stands as
+-- far as its player has grown it (Flight/HubTree).
 -- Day 17 (owner: "Pets shouldnt automatically go into the pen, players should add it themselves"): each of the player's
 -- own unlocked pen spaces gets a client-only "PenPrompt": ADD A PET opens the Pets screen to pick a pet for that space
 -- (args.PlaceSlot), REMOVE PET opens it on the pet standing there, whose card has REMOVE FROM PEN. Off while training.
@@ -35,6 +36,7 @@ local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig"))
 local LuckMath = require(Shared:WaitForChild("LuckMath"))
 local PenBoard = require(script.Parent:WaitForChild("PenBoard"))
+local HubTree = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("HubTree"))
 
 local WorldBillboards = {}
 
@@ -232,7 +234,7 @@ local function tintTitle(sign, info)
 end
 
 -- The sign over the own training ring (2026-12-31): what the ring is for, "Fly Farther", and under it the Wing Power he has and needs for the next step.
--- Green, with the price alone, when he can pay. (Day 15 to then: "+5 / COIN", which said neither what for nor how much is left)
+-- Green when it is all there and new wings are missing. (Day 15 to then: "+5 / COIN", which said neither what for nor how much is left)
 local function trainSign(sign, text, ready)
 	local title, sub = sign:FindFirstChild("Title"), sign:FindFirstChild("Sub")
 	if not title or not sub then
@@ -307,14 +309,13 @@ local hung = setmetatable({}, { __mode = "k" }) -- banner sign -> how far over i
 local function hangBanners(dt)
 	local cam = workspace.CurrentCamera
 	local eye, mine = if cam then cam.CFrame.Position else Vector3.zero, myPlot()
-	local calm = ctxRef and ctxRef.State and ctxRef.State.Settings and ctxRef.State.Settings.ReducedMotion == true
 	for sign, up in hung do
 		local info, part = signs[sign], partOf(sign)
 		if info and part then
 			local pcf, half = WorldConfig.PlotCFrame(info.Plot), sign.Size.Y.Scale / 2
 			local own = pcf:PointToObjectSpace(part.Position)
 			local want = math.max(0, (tonumber(info.PlotModel:GetAttribute("PenTop")) or 0) + 1 + half - (own.Y - WorldConfig.PLOT_TOP_Y))
-			up = if calm or math.abs(want - up) < 0.02 then want else up + (want - up) * math.min(1, dt * 4)
+			up = if math.abs(want - up) < 0.02 then want else up + (want - up) * math.min(1, dt * 4)
 			hung[sign] = up
 			local high = math.min(1, up / 14)
 			local at = pcf * Vector3.new(own.X, own.Y + up, own.Z * (1 - high))
@@ -435,12 +436,12 @@ local function updateSign(sign, info, now)
 			sign.Enabled = on
 		end
 		if on then
-			local levels, tier, power = WorkshopConfig.Levels(lp:GetAttribute("Workshop")), tonumber(lp:GetAttribute("EquippedWingTier")) or 1, tonumber(lp:GetAttribute("WingPower")) or 0
-			if levels.Wings >= WorkshopConfig.Cap(tier) then -- these wings are at their top: what a coin pays, as before
-				trainSign(sign, "+" .. num(Kit.trainRate() * ShopConfig.Training.FlapPay) .. " / COIN", false)
-			else
-				local cost = WorkshopConfig.WingsCost(levels, levels.Wings + 1)
-				trainSign(sign, if power >= cost then UITheme.fmtShort(cost) else UITheme.fmtShort(power) .. " / " .. UITheme.fmtShort(cost), power >= cost)
+			local level, power = WorkshopConfig.Levels(lp:GetAttribute("Workshop")).Wings, tonumber(lp:GetAttribute("WingPower")) or 0
+			if level >= WorkshopConfig.MaxLevel then
+				trainSign(sign, "MAX!", false)
+			else -- the training's own bar (UI/TunnelUI)
+				local cost = WorkshopConfig.Cost(level + 1)
+				trainSign(sign, UITheme.fmtShort(power) .. " / " .. UITheme.fmtShort(cost), power >= cost)
 			end
 		end
 	elseif kind == "DailyChest" then
@@ -463,14 +464,13 @@ local function updateSign(sign, info, now)
 		setSign(sign, padSignOn(), "LAUNCH PAD", C.White, "Step on to fly!", C.Cyan)
 	elseif kind == "FrostStall" then -- in the world only while Frostfall runs (EventServer)
 		setSign(sign, true, "FROSTFALL", C.White, "Snowflake rewards!", C.Cyan)
-	elseif kind == "SkyTree" then -- Day 23: the upgrade hut
-		-- (2026-12-29: how many could be bought) as over the Wing Shop: the one next thing and its price, green when he can pay it
-		local key, _, cost = ShopConfig.NextUpgrade(profile.Levels, (tonumber(lp:GetAttribute("MaxPedestals")) or 0) >= WorldConfig.PEDESTALS_PER_PLOT)
-		if key then
+	elseif kind == "SkyTree" then -- as over the Wing Shop: the next thing and its price, green when he can pay it
+		local _, level, cost = ShopConfig.LadderValue("Luck", profile.Levels)
+		if cost then
 			local pays = (tonumber(lp:GetAttribute("Stardust")) or 0) >= cost
-			setSign(sign, true, "SKY TREE", C.White, string.upper(ShopConfig.LadderByKey[key].Name) .. "  $" .. UITheme.fmtShort(cost), if pays then C.Cash else C.Gold)
+			setSign(sign, true, "SKY TREE", C.White, Kit.Upgrade("Luck", level + 1).Times .. " LUCK  $" .. UITheme.fmtShort(cost), if pays then C.Cash else C.Gold)
 		else
-			setSign(sign, true, "SKY TREE", C.White, "ALL MAXED!", C.Gold)
+			setSign(sign, true, "SKY TREE", C.White, Kit.Upgrade("Luck", level).Times .. " LUCK!", C.Gold)
 		end
 	end
 end
@@ -537,7 +537,10 @@ function WorldBillboards.Tick()
 			end
 		end
 	end
-	PenBoard.Tick(if ctxRef then ctxRef.State.Profile else nil)
+	PenBoard.Tick()
+	if ctxRef and Players.LocalPlayer:GetAttribute("DataLoaded") == true then
+		HubTree.Tick((select(2, ShopConfig.LadderValue("Luck", ctxRef.State.Profile.Levels))))
+	end
 end
 
 -- ctx = ClientBootstrap ctx; o = { OpenScreen = fn(name, args), HubAction = fn(action, payload) }

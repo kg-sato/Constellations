@@ -8,15 +8,14 @@
 --     Length = 26,           -- scene seconds
 --     Pace = 1.25,           -- real seconds a scene second takes: the whole film slower, its sounds' Land and For with it
 --     Least = 1.4,           -- no shot shorter than this many real seconds: it is slowed until it lasts that long
---     Calm = boolean,        -- Reduced Motion: one still view a shot, that turns slowly at most; no slow motion, sway, roll, whip, blur or shake
 --     Shots = { {
 --       At = 0,              -- scene second it starts (a cut, or a whip with Blend)
 --       Pace = 1.4,          -- this shot's own, instead of the film's
 --       Cam = p | fn | { p, fn, p },   -- where the camera is: one point, or a curve it travels over the shot
 --       Look = p | fn | { ... },       -- what it looks at, the same way
 --       Mm = 35 | { 20, 28 },          -- lens: 20-28 wide for scale, 35 action, 65-85 faces; a pair zooms over the shot
---       Roll = 4 | { 0, -6 },          -- degrees of tilt
---       Hand = 0.3,          -- hand-held sway, 0..1
+--       Roll = 4 | { 0, -6 },          -- degrees of tilt (none with Reduce Shakes)
+--       Hand = 0.3,          -- hand-held sway, 0..1 (none with Reduce Shakes)
 --       Soft = 0.5,          -- how blurred everything behind and before the look point is, 0..1
 --       Focus = p | fn,      -- the sharp point, when it is not Look
 --       Ease = "Move",       -- "Move" (default: already moving at the cut, soft ends), "InOut", "In", "Out", "Linear"
@@ -52,7 +51,6 @@ Film.__index = Film
 
 local FILM_HEIGHT = 24 -- mm, a full-frame picture's height: 35 mm = 37.8 degrees
 local SWAY = { deg = 0.55, studs = 0.35 } -- hand-held at Hand = 1
-local CALM_TURN, CALM_AWAY = 0.4, 0.45 -- Reduced Motion, in picture heights: how fast the lens may turn a second, and how far off its aim may get before it cuts
 local WHIP_FROM, WHIP_FULL, WHIP_BLUR = 110, 420, 14 -- degrees a second the picture starts to smear at, is full at, and BlurEffect's size then
 
 local EASE: { [string]: (number) -> number } = {
@@ -179,7 +177,7 @@ local function fire(self: any, c: any)
 		end
 		o.Sfx(c.Sfx, opts)
 	end
-	if c.Shake and o.Shake and not o.Calm then
+	if c.Shake and o.Shake then
 		o.Shake(c.Shake[1], c.Shake[2])
 	end
 	if c.Do then
@@ -193,7 +191,7 @@ local function speed(self: any, dt: number): number
 		return self.Hold
 	end
 	local list = self.o.Slow
-	if not list or self.o.Calm then
+	if not list then
 		return 1
 	end
 	local s = list[self.nextSlow]
@@ -268,7 +266,7 @@ function Film.Seconds(self: any): number
 	for n, s in self.shots do
 		sum += (math.min(if self.shots[n + 1] then self.shots[n + 1].At else self.Length, self.Length) - s.At) * pace(self, n)
 	end
-	for _, s in if self.o.Calm then {} else self.o.Slow or {} do
+	for _, s in self.o.Slow or {} do
 		sum += (1 - s.Speed) * (s.For + 0.5 * ((s.In or 0.12) + (s.Out or 0.2)))
 	end
 	return sum
@@ -276,7 +274,7 @@ end
 
 local function grade(self: any, g: any, dt: number)
 	local cc = effect("ColorCorrectionEffect", "FilmGrade")
-	local k = if self.o.Calm then 1 else 1 - math.exp(-dt * 3 / math.max(g.In or 0.4, 0.05))
+	local k = 1 - math.exp(-dt * 3 / math.max(g.In or 0.4, 0.05))
 	cc.TintColor = cc.TintColor:Lerp(g.Tint or Color3.new(1, 1, 1), k)
 	cc.Contrast += ((g.Contrast or 0) - cc.Contrast) * k
 	cc.Saturation += ((g.Saturation or 0) - cc.Saturation) * k
@@ -284,17 +282,16 @@ local function grade(self: any, g: any, dt: number)
 end
 
 function Film.View(self: any): (CFrame, number)
-	local calm = self.o.Calm == true
 	local n, u = self:Shot()
 	local s = self.shots[n]
 	local dt = math.max(self.Real - self.viewT, 0)
 	self.viewT = self.Real
 	if n ~= self.shot then
-		self.cutFrom, self.cutFov = if s.Blend and not calm then self.view else nil, self.fovNow
+		self.cutFrom, self.cutFov = if s.Blend then self.view else nil, self.fovNow
 		self.shot = n
 		mark(n)
 	end
-	local e = if calm then 0.5 else (EASE[s.Ease or "Move"] or EASE.Move)(u)
+	local e = (EASE[s.Ease or "Move"] or EASE.Move)(u)
 	local pos, look = along(s.Cam, e, self.space), along(s.Look, e, self.space)
 	if (look - pos).Magnitude < 0.05 then
 		look = pos + Vector3.zAxis
@@ -305,45 +302,31 @@ function Film.View(self: any): (CFrame, number)
 	local up = if math.abs(dir.Y) > 0.995 and self.up then self.up else Vector3.yAxis
 	local cf = CFrame.lookAt(pos, look, up)
 	self.up = cf.UpVector
-	if calm and self.view and n == self.lastShot then -- it turns no faster than CALM_TURN after what it follows; what gets away from it is met again with a cut
-		local was = self.view.Rotation
-		local off = math.deg(math.acos(math.clamp(was.LookVector:Dot(cf.LookVector), -1, 1)))
-		if off > CALM_AWAY * fov and self.Real - (self.calmCut or -1) > 0.7 then -- a little ahead of it, so it stays in the picture for longer
-			self.calmCut = self.Real
-			local axis = was.LookVector:Cross(cf.LookVector)
-			if axis.Magnitude > 1e-3 then
-				cf = CFrame.new(pos) * CFrame.fromAxisAngle(axis.Unit, math.rad(0.3 * fov)) * cf.Rotation
-			end
-		elseif off > CALM_TURN * fov * dt then
-			cf = CFrame.new(pos) * was:Lerp(cf.Rotation, CALM_TURN * fov * dt / off)
-		end
+	local steady = FXKit.calm()
+	local h = if steady then 0 else s.Hand or 0
+	local tilt = if steady then 0 else math.rad(pair(s.Roll, e, 0))
+	if h > 0 then -- slow sway plus a finer tremble; Perlin noise never jumps
+		local t, sd = self.Real, self.seed
+		local a = math.rad(SWAY.deg) * h
+		local nx, ny, nz = math.noise(t * 0.9, sd, 0) + 0.35 * math.noise(t * 3.1, sd, 5), math.noise(t * 0.8, sd, 9) + 0.35 * math.noise(t * 2.7, sd, 3), math.noise(t * 0.6, sd, 17)
+		cf = cf * CFrame.new(nx * SWAY.studs * h, ny * SWAY.studs * h, 0) * CFrame.Angles(ny * 2 * a, nx * 2 * a, nz * a)
 	end
-	if not calm then
-		local h = s.Hand or 0
-		local tilt = math.rad(pair(s.Roll, e, 0))
-		if h > 0 then -- slow sway plus a finer tremble; Perlin noise never jumps
-			local t, sd = self.Real, self.seed
-			local a = math.rad(SWAY.deg) * h
-			local nx, ny, nz = math.noise(t * 0.9, sd, 0) + 0.35 * math.noise(t * 3.1, sd, 5), math.noise(t * 0.8, sd, 9) + 0.35 * math.noise(t * 2.7, sd, 3), math.noise(t * 0.6, sd, 17)
-			cf = cf * CFrame.new(nx * SWAY.studs * h, ny * SWAY.studs * h, 0) * CFrame.Angles(ny * 2 * a, nx * 2 * a, nz * a)
-		end
-		if tilt ~= 0 then
-			cf *= CFrame.Angles(0, 0, tilt)
-		end
-		local from = self.cutFrom
-		if from then
-			local w = math.clamp((self.T - s.At) / s.Blend, 0, 1)
-			if w < 1 then
-				w = w * w * w * (w * (w * 6 - 15) + 10)
-				cf = from:Lerp(cf, w)
-				fov = self.cutFov + (fov - self.cutFov) * w
-			else
-				self.cutFrom = nil
-			end
+	if tilt ~= 0 then
+		cf *= CFrame.Angles(0, 0, tilt)
+	end
+	local from = self.cutFrom
+	if from then
+		local w = math.clamp((self.T - s.At) / s.Blend, 0, 1)
+		if w < 1 then
+			w = w * w * w * (w * (w * 6 - 15) + 10)
+			cf = from:Lerp(cf, w)
+			fov = self.cutFov + (fov - self.cutFov) * w
+		else
+			self.cutFrom = nil
 		end
 	end
 	-- a fast turn smears the picture, a cut does not
-	local sharp = calm or FXKit.low()
+	local sharp = FXKit.low()
 	local blur = Lighting:FindFirstChild("FilmWhip") :: BlurEffect?
 	local size = 0
 	if self.view and dt > 1e-4 and not sharp and (self.cutFrom or n == self.lastShot) then
@@ -355,7 +338,7 @@ function Film.View(self: any): (CFrame, number)
 		b.Size = b.Size + (size - b.Size) * math.min(1, dt * 24)
 		b.Enabled = b.Size > 0.5
 	end
-	if s.Soft and s.Soft > 0 and not sharp then
+	if s.Soft and s.Soft > 0 and not (sharp or FXKit.Phone) then -- (a phone: two more passes over the whole picture in every frame)
 		local d = effect("DepthOfFieldEffect", "FilmFocus")
 		local dist = (point(s.Focus or look, if s.Focus then self.space else CFrame.identity) - cf.Position).Magnitude
 		d.Enabled, d.FocusDistance, d.InFocusRadius, d.FarIntensity, d.NearIntensity = true, dist, math.max(dist * 0.18, 3), s.Soft, s.Soft * 0.7

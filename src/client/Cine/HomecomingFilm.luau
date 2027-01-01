@@ -164,12 +164,12 @@ local function moneyNumber(cash, seconds, snow)
 	local l = UITheme.label(g, { Name = "Money", Text = "+$0", Size = UDim2.fromScale(0.5, 0.14), Position = UDim2.fromScale(0.5, high), ZIndex = 5, Stroke = 0.14 })
 	l:SetAttribute("SculptPaint", "cash")
 	l:SetAttribute("SculptGlint", true)
-	UITheme.countTo(l, 0, cash, if UITheme.Motion and UITheme.Motion.reduced then 0 else seconds, { Prefix = "+$", Format = function(n)
+	UITheme.countTo(l, 0, cash, seconds, { Prefix = "+$", Format = function(n)
 		return if n >= 1e5 then UITheme.fmtShort(n) else UITheme.fmt(math.floor(n))
 	end })
 	if snow > 0 then
 		local _, _, v = UITheme.iconLabel(l, "icon_snowflake", { Name = "Snow", Text = "+0", Size = UDim2.fromScale(0.3, 0.62), Position = UDim2.fromScale(0.5, -0.26), Ratio = 3, ZIndex = 5 })
-		UITheme.countTo(v, 0, snow, if UITheme.Motion and UITheme.Motion.reduced then 0 else seconds, { Prefix = "+" })
+		UITheme.countTo(v, 0, snow, seconds, { Prefix = "+" })
 	end
 	UITheme.pop(l, 1.9, 0.3)
 	return g
@@ -230,7 +230,6 @@ local STANDINS = { { SpeciesId = "SkyChick" }, { SpeciesId = "WindBunny" }, { Sp
 function HomecomingFilm.Play(o)
 	local cut = tonumber(Players.LocalPlayer:GetAttribute("QAHome")) -- a test in Studio asks for a version, 1 to WAYS
 	local State = FlightFilm.State
-	local calm = State.Settings.ReducedMotion == true
 	local char = Players.LocalPlayer.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	local rootPart = FlightFilm.Root()
@@ -238,7 +237,7 @@ function HomecomingFilm.Play(o)
 		return nil
 	end
 	local n = 1
-	if not (o.Tour or calm) then
+	if not o.Tour then
 		n = if cut then math.clamp(cut, 1, WAYS) else last % WAYS + 1
 		if n == 4 and not cut and #(o.Pets or {}) == 0 then
 			n = 1 -- its pets look up at him
@@ -277,10 +276,8 @@ function HomecomingFilm.Play(o)
 	end
 	paintSky()
 	local hubFace = skyFace()
-	if not calm then
-		HomecomingFilm.Evening(0)
-		CloudCover.Look(EVENING_CLOUD) -- the clouds before him tear open onto it
-	end
+	HomecomingFilm.Evening(0)
+	CloudCover.Look(EVENING_CLOUD) -- the clouds before him tear open onto it
 
 	-- his way: down the corridor's sky, through the temple gate, over the launch pad
 	local pts = { V(31, 97, -200), V(19, 54, -128), V(9, 32, -92), V(2, 17, -62) }
@@ -401,11 +398,7 @@ function HomecomingFilm.Play(o)
 			own.Pets(pets, t, #jobs)
 		end
 		for _, p in if own then {} else pets do
-			if calm then
-				if not p.down and p.model.Parent then
-					land(p)
-				end
-			elseif p.model.Parent then
+			if p.model.Parent then
 				local s = t - late(p)
 				if s < K + 0.14 then
 					local near = if o.Tour then smooth((t - p.born - 0.1) / 0.4) else 1 -- 1 = it has caught up; a little ahead of him then, clear of his wing
@@ -428,9 +421,7 @@ function HomecomingFilm.Play(o)
 		end
 		if not jobs then
 			plan()
-			if not calm then
-				HomecomingFilm.Evening(0) -- the corridor's effects have just asked for the hub's noon again
-			end
+			HomecomingFilm.Evening(0) -- the corridor's effects have just asked for the hub's noon again
 		end
 		build(t)
 		fly(t)
@@ -511,9 +502,7 @@ function HomecomingFilm.Play(o)
 	end
 
 	local shots
-	if calm then
-		shots = { { At = 0, Cam = BEHIND, Look = AHEAD, Mm = 17.1 } }
-	elseif own then
+	if own then
 		shots = own.Shots
 	else
 		shots = {
@@ -525,9 +514,9 @@ function HomecomingFilm.Play(o)
 	local cash = tonumber(o.Cash) or 0
 	local counter = nil
 	local lawn = nil
-	local LAST = if calm then 1.5 else L
+	local LAST = L
 	local cues = {
-		{ At = if calm then 0.2 else K + 0.1, Keep = true, Do = function() -- a skip still shows what the run paid
+		{ At = K + 0.1, Keep = true, Do = function() -- a skip still shows what the run paid
 			counter = moneyNumber(cash, 0.45, tonumber(o.Snow) or 0)
 			if counter then
 				State.PlaySfx("CoinGain")
@@ -537,7 +526,7 @@ function HomecomingFilm.Play(o)
 				RescueUI.Run("distance", o.Far)
 			end
 		end },
-		{ At = if calm then 0.6 else K + 0.4, Keep = true, Do = function()
+		{ At = K + 0.4, Keep = true, Do = function()
 			if o.Far and o.Best then
 				RescueUI.Run("best")
 				State.PlaySfx("BannerSlam", { Volume = 0.35 })
@@ -552,7 +541,7 @@ function HomecomingFilm.Play(o)
 		for _, c in own.Cues do
 			cue(c)
 		end
-	elseif not calm then
+	else
 		lawn = breakLawn(H.Position, floor, low:Lerp(high, 0.5))
 		cue({ At = K - 0.72, Sfx = "Hush", Opts = { For = 0.66, To = 0.08 } })
 		cue({ At = K - 0.3, Do = function() State.CineWings = "flare" end })
@@ -567,16 +556,14 @@ function HomecomingFilm.Play(o)
 		cue({ At = K + 0.12 + late({ i = 1 }), Sfx = "BodyThud", Opts = { Volume = 0.4 } }) -- the pets beside him
 		cue({ At = K + 0.35, Do = function() State.CineWings = nil end })
 	end
-	if not calm then
-		cue({ At = FROM + 0.02, Sfx = "CueHome", Opts = { FadeIn = 0.3 } })
-		cue({ At = K + (if n == 4 then 0.2 elseif n == 1 and not o.Tour then 0.78 else 0.45), Do = function()
-			if pets[2] then
-				State.PlaySfx("CrowdPets", { Volume = 0.6 })
-			elseif pets[1] then
-				State.PlaySfx("PetGreet", { Volume = 0.35 })
-			end
-		end })
-	end
+	cue({ At = FROM + 0.02, Sfx = "CueHome", Opts = { FadeIn = 0.3 } })
+	cue({ At = K + (if n == 4 then 0.2 elseif n == 1 and not o.Tour then 0.78 else 0.45), Do = function()
+		if pets[2] then
+			State.PlaySfx("CrowdPets", { Volume = 0.6 })
+		elseif pets[1] then
+			State.PlaySfx("PetGreet", { Volume = 0.35 })
+		end
+	end })
 	FlightFilm.GroundRing("HomeDust", 5, true)
 	FlightFilm.Fx("HomeHit", FXKit.layers(FXKit.recipe.embers(18, 42), FXKit.recipe.twinkles(6),
 		if FXKit.T.star4 then { n = 1, tint = "hot", flash = true, spec = { tex = FXKit.T.star4, life = NumberRange.new(0.14), size = FXKit.seqT({ 0, 5, 0.3, 13, 1, 6 }), alpha = FXKit.fade(0.25, 0.05, 0.4), rot = NumberRange.new(0) } } else nil))
@@ -584,7 +571,7 @@ function HomecomingFilm.Play(o)
 		speed = NumberRange.new(12, 22), drag = 1, spread = Vector2.new(60, 60), accel = V(0, -30, 0), light = 0.3, spin = NumberRange.new(-200, 200) } } else nil, FXKit.recipe.twinkles(8)))
 
 	-- the seconds by the clock from scene second t to the end
-	local SLOW = if calm then nil else { At = K + 0.01, Speed = 0.1, For = 0.09, In = 0.01, Out = 0.1 }
+	local SLOW = { At = K + 0.01, Speed = 0.1, For = 0.09, In = 0.01, Out = 0.1 }
 	local held = if SLOW then (1 - SLOW.Speed) * (SLOW.For + (SLOW.In + SLOW.Out) / 2) else 0
 	local function left(t)
 		return (LAST - t + (if t < K then held else 0)) / FilmSpeed.Rate()
@@ -612,12 +599,10 @@ function HomecomingFilm.Play(o)
 				paintSky()
 			end
 			hum.PlatformStand = true
-			if not (calm or own) and t < K and State.CineWings == nil then
+			if not own and t < K and State.CineWings == nil then
 				State.CineWings = "fly"
 			end
-			if calm then
-				r.CFrame = home
-			elseif own then
+			if own then
 				own.Step(f, t, t - K)
 				r.CFrame = own.Him(t)
 			elseif t < K then
@@ -636,9 +621,7 @@ function HomecomingFilm.Play(o)
 		end,
 		Body = function(f, _dt, rig)
 			local x = f.T - K
-			if calm then
-				BodyPose.Apply(rig, BodyPose.Get("stand", rig), 1)
-			elseif own then
+			if own then
 				own.Body(rig, f.T, x)
 			elseif x < 0 then
 				BodyPose.Apply(rig, BodyPose.Mix(BodyPose.Get("flight", rig), BodyPose.Get("landReach", rig), smooth((x + 0.4) / 0.3), mix), 1)
@@ -696,7 +679,7 @@ function HomecomingFilm.Play(o)
 					return
 				end
 			end
-			HomecomingFilm.Noon(if why == "End" and not (calm or film.Skipped) then DAWN else 0.5)
+			HomecomingFilm.Noon(if why == "End" and not film.Skipped then DAWN else 0.5)
 			if why == "End" then
 				local t, flying = L, nil -- he has the stick, and those still in the air come down behind him (the pet controller steps them now)
 				local function over()
@@ -706,7 +689,7 @@ function HomecomingFilm.Play(o)
 					grounded(true)
 					sendHome()
 				end
-				if film.Skipped or calm or grounded() then
+				if film.Skipped or grounded() then
 					over()
 				else
 					flying = RunService.Heartbeat:Connect(function(dt)
@@ -739,7 +722,7 @@ function HomecomingFilm.Play(o)
 		HomecomingFilm.Noon(0)
 	else
 		local have = if o.Due then (o.Due - os.clock()) * FilmSpeed.Rate() else math.huge
-		film:Jump(math.clamp(if calm or have > L - K + held then LAST + held - have else math.max(K + 0.02, L - have), if calm then 0 else FROM, LAST - 0.3))
+		film:Jump(math.clamp(if have > L - K + held then LAST + held - have else math.max(K + 0.02, L - have), FROM, LAST - 0.3))
 		due = o.Due and math.max(o.Due, os.clock() + left(film.T))
 	end
 	return film

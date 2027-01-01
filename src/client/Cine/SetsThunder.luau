@@ -297,7 +297,7 @@ return WingStage.New({
 		if there then
 			local top, foot = SPEAR + V(0.4, 4.9 + 1.2 * nip, 0.2), SPEAR + V(0, -0.9, 0)
 			lay(w, S.small, top, foot, 0.36 + 0.24 * nip + 0.03 * math.sin(T * 9))
-			if math.abs(T - (S.again or -9)) > (if w.Calm then 99 else 0.11) then
+			if math.abs(T - (S.again or -9)) > 0.11 then
 				S.again = T
 				S.arcs.At(w.Space * (top + UP * 0.4), w.Space * foot)
 				S.arcs.Again()
@@ -313,14 +313,14 @@ return WingStage.New({
 		for i, q in S.bolts do
 			local on = T >= K.answer + q.late and (i > 1 or T < K.answer + 0.5)
 			q.b.Show(if on then 1 else 0)
-			if on and not w.Calm and math.abs(T - (q.last or -9)) > 0.24 then
+			if on and math.abs(T - (q.last or -9)) > 0.24 then
 				q.last = T + 0.03 * (i % 4)
 				q.b.Again()
 			end
 		end
 		for i, q in S.strokes do -- the same on the rock all round
 			local u = smooth((T - K.answer - 0.1 - 0.07 * i) / 0.1)
-			if u > 0 and math.abs(T - (q.last or -9)) > (if w.Calm then 99 else 0.5) then
+			if u > 0 and math.abs(T - (q.last or -9)) > 0.5 then
 				q.last = T + 0.05 * i
 				q.b.At(q.a, q.z, 1.5, V(-4, 6, 16) - (q.a + q.z) / 2)
 			end
@@ -350,7 +350,7 @@ return WingStage.New({
 			end
 			S.sky.Show(lit)
 			S.storm.Brightness, S.foot.Brightness = 1.4 * lit, 0.5 * lit
-			S.sparks.Enabled = lit > 0.5 and not w.Calm
+			S.sparks.Enabled = lit > 0.5
 		end
 		for i, p in S.wreath do
 			local q = CLOUDS[i]

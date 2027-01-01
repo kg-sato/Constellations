@@ -15,7 +15,7 @@
 -- (UI/CloudCover) close, the camera goes back behind them (no fast pan home, no visible jump) and they tear open. A
 -- caption chip names each stop. Every place comes from WorldConfig, so the tour follows the hub's layout when that changes.
 -- It never traps: any key, click, tap or gamepad button ends it at once, and so do walking, the Roblox menu, a window
--- (UIModalOpen), training, a flight, a Cinematics scene, Reduced Motion and a respawn. It never starts under any of
+-- (UIModalOpen), training, a flight, a Cinematics scene and a respawn. It never starts under any of
 -- those, in the air, during AutoTest or while another module has the camera. One function ends it (StopTour) and gives
 -- back the camera (SetMode("Default") in a pcall), the HUD and the bars; a watchdog calls it WATCHDOG seconds after the
 -- last shot whatever happened, and the shot itself hands the camera back if it is ever asked for a view after its tour.
@@ -53,19 +53,7 @@ local barsOn, barTok, cardTok = false, 0, 0
 local lastMt = nil
 local tour = nil -- the running tour: Keys, T0, Total, Conns, Cam, Hum, Root, Root0, Shift, Hud, CapI, CapUp, Closed, HomeCF, LastCF, LastFov
 
-local function reduced()
-	local State = env.State
-	return (UITheme.Motion ~= nil and UITheme.Motion.reduced == true) or (State ~= nil and State.Settings ~= nil and State.Settings.ReducedMotion == true)
-end
-
--- Reduced Motion: the end value at once
 local function tween(o, t, props, delay)
-	if reduced() then
-		for k, v in props do
-			o[k] = v
-		end
-		return
-	end
 	TweenService:Create(o, TweenInfo.new(t, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, delay or 0), props):Play()
 end
 
@@ -119,14 +107,10 @@ function Cine.Title(line1, line2, seconds)
 	card.Visible = true
 	-- line 1 types itself in, the rule grows under it, line 2 fades in (each tween takes over from an older fade-out)
 	local n = utf8.len(line1) or #line1
-	if reduced() then
-		l1.MaxVisibleGraphemes = -1
-	else
-		l1.MaxVisibleGraphemes = 0
-		UITheme.animate(l1, 0.5, function(t)
-			l1.MaxVisibleGraphemes = if t >= 1 then -1 else math.floor(n * t)
-		end)
-	end
+	l1.MaxVisibleGraphemes = 0
+	UITheme.animate(l1, 0.5, function(t)
+		l1.MaxVisibleGraphemes = if t >= 1 then -1 else math.floor(n * t)
+	end)
 	tween(l1, 0.1, { TextTransparency = 0 })
 	tween(s1, 0.1, { Transparency = 0 })
 	rule.BackgroundTransparency, rule.Size = 1, UDim2.fromScale(0.02, RULE.Y.Scale)
@@ -316,7 +300,7 @@ function Cine.TourReady()
 	if type(cam.GetMode) ~= "function" or type(cam.SetMode) ~= "function" or type(cam.SetCutsceneShot) ~= "function" then
 		return false
 	end
-	if reduced() or State.FlightState ~= "Hub" or State.CineBusy ~= nil or State.DailyDue or cam.GetMode() ~= "Default" then
+	if State.FlightState ~= "Hub" or State.CineBusy ~= nil or State.DailyDue or cam.GetMode() ~= "Default" then
 		return false
 	end
 	if lp:GetAttribute("UIModalOpen") == true or lp:GetAttribute("Training") == true or lp:GetAttribute("IntroPending") == true then
@@ -348,8 +332,6 @@ local function tourOver(t, now)
 		return "intro"
 	elseif State.CineBusy ~= nil then
 		return "scene"
-	elseif reduced() then
-		return "reduced"
 	elseif t.Cam.GetMode() ~= "Cutscene" then
 		return "camera"
 	elseif not (t.Hum.Parent and t.Root.Parent) or t.Hum.Health <= 0 then

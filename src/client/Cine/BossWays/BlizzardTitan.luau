@@ -117,7 +117,6 @@ return Stage.New({
 	Folding = true, Burn = BURN, Dim = { 0.66, 0.78 },
 	-- its own seconds: the fist opens, the crack sets off and has come to its eyes; both hands strike, the head comes up
 	Times = { open = 4.12, crack = 4.72, gaze = 5.92, one = 6.66, two = 7.06, brow = 7.2, let = 8.6 },
-	Stills = { 1.6, 3.9, 6.15, 7.7, 8.8, 9.9, 13 },
 	Sign = { Top = V(0, 53, 6), Spark = 22, Tips = { V(-16, 48, 16), V(-5, 52, 16), V(7, 51, 16), V(17, 46, 16), V(4, 26, 26) }, At = V(0, -27, 0), Fire = V(0, 32, 18), Behind = V(0, 14, -30) },
 	Stand = STAND,
 	Sky = { "121782257975123", "98468028466078", "96318899694293", "125324672821347", "87129554543537", "121474733549619" }, -- Bk Dn Ft Lf Rt Up
@@ -258,7 +257,7 @@ return Stage.New({
 		w.Show({ S.wall }, shot == 3)
 		w.Show({ S.edge }, shot == 4)
 		w.Show({ S.rim }, shot == 5 or shot == 6)
-		S.motes.Enabled = shot == 7 and not w.Calm
+		S.motes.Enabled = shot == 7
 		if (shot >= 5) ~= S.moved then -- where the fist stood the ice is broken up; for 5 and 6 the glacier lies under the hole
 			S.moved = shot >= 5
 			S.ice:PivotTo(w.Space * CF(if S.moved then V(0, 0, -58) else Vector3.zero))
@@ -316,7 +315,7 @@ return Stage.New({
 		-- the fist: it trembles as its light wakes, then lets go of the light, finger by finger
 		S.sign.Only(shot <= 3)
 		if shot <= 3 then
-			local shiver = if w.Calm then 0 else smooth(span(T, K.wake + 0.3, K.open)) * (1 - span(T, K.open, K.open + 0.3)) * math.sin(46 * T)
+			local shiver = smooth(span(T, K.wake + 0.3, K.open)) * (1 - span(T, K.open, K.open + 0.3)) * math.sin(46 * T)
 			local bends = {}
 			for i, name in FINGERS do
 				local t = T - K.open - 0.11 * (i - 1)

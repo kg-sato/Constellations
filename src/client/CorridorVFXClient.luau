@@ -2,7 +2,7 @@
 -- CorridorVFXClient (S2, Wave 1): everything you see in the corridor that is not the world build.
 -- Ring/pickup visuals for the run's SpawnPlan inside a sliding window (s - 50 .. s + 450, at speed further) from a recycled pool
 -- (Assets.CorridorProps.StarRing / Pickup_<Key> clones, else Neon primitives); collect bursts; speed lines scaled by
--- speed (off with ReducedMotion); stamina sputter under 20 % (REF-152); 0.7 s gate shatter at every section StartS;
+-- speed; stamina sputter under 20 % (REF-152); 0.7 s gate shatter at every section StartS;
 -- local storm-cloud shatter (REF-172); landing shockwave (REF-154); zone Lighting tweens (1.2 s) during flight,
 -- paused while the reveal cutscene owns Lighting, hub Lighting restored on return. Budget <= 0.6 ms/frame.
 -- API: LandingShockwave(position), ShatterCloud(item, harmless, wind), LaunchFlash(hitStopSeconds) (used by FlightClient).
@@ -13,7 +13,6 @@
 -- Day 3 P6: per-zone ambience in a world-aligned
 -- box that rides 50 studs ahead of the camera during a run (Z1 petals + sun-dust, Z2 prism sparkles + mist, Z3 rain +
 -- distant sheet lightning, Z4 stardust + aurora ribbons, Z5 ice dust + shooting stars, Z6 nebula motes + cosmic rays).
--- ReducedMotion keeps only the slow motes (no streaks, rain, flashes or shooting stars).
 -- Day 8 (Flight/FXKit, the Day 7 reveal recipe for the whole corridor): once the vfx_* textures are uploaded, the collect
 -- bursts, gate shatter, storm-cloud shatter, landing shockwave and launch blast are layered bursts (flare + flipbook ring
 -- + sparks / shards + twinkles + dust / smoke) on pooled holders built once in Init and fired with Emit(n) out of a
@@ -92,9 +91,8 @@ local sputter: Attachment? = nil
 local bursts: { [string]: ParticleEmitter } = {}
 local burstParts: { [string]: BasePart } = {}
 local shockPart: BasePart? = nil
--- rr: the rate under ReducedMotion (Day 8: the textured motes run at about half, motion layers at 0)
 -- pre (Day 18): particles a locked layer emits at once when its section starts, so it is not built up from nothing
-type AmbFx = { e: ParticleEmitter, rate: number, motion: boolean, rr: number, pre: number? }
+type AmbFx = { e: ParticleEmitter, rate: number, pre: number? }
 local ambFx: { [number]: { AmbFx } } = {}
 local ambHolder: BasePart? = nil
 local farHolder: BasePart? = nil
@@ -112,10 +110,6 @@ local skyAhead, SKY_LEAD = 0, 0.7 -- the section whose sky is up already; how ma
 local nextAmbEvent = 0
 
 -- builders -----------------------------------------------------------------------------------------------------------
-
-local function reduced(): boolean
-	return State.Settings.ReducedMotion == true
-end
 
 local function decor(p: BasePart)
 	p.Anchored = true
@@ -280,7 +274,7 @@ end
 
 -- Day 8: a pickup twinkles in its zone colour from a point at its centre; a ring sheds gold twinkles round its rim (a
 -- Disc emitter with ShapePartial 1 = the outer edge only, on an invisible part in the ring's plane). Built once per
--- pooled visual and carried by PivotTo; off under ReducedMotion
+-- pooled visual and carried by PivotTo
 local function idleFx(m: Model, item: any): ParticleEmitter?
 	local tw = T.twinkle
 	if not tw then
@@ -357,7 +351,7 @@ local function veil(v: any, model: Model, k: number)
 		elseif d:IsA("ImageLabel") then
 			d.Visible = k < 0.5
 		elseif d:IsA("ParticleEmitter") then
-			d.Enabled = k < 0.5 and not reduced()
+			d.Enabled = k < 0.5
 		end
 	end
 end
@@ -378,7 +372,7 @@ local function acquire(item: any)
 		veil(vis, vis.Model, 0)
 	end
 	if vis.Fx then
-		vis.Fx.Enabled = not reduced()
+		vis.Fx.Enabled = true
 	end
 	table.insert(active, vis)
 end
@@ -453,7 +447,7 @@ local function playRich(name: string, cf: CFrame, color: Color3?, scale: number?
 	if not b then
 		return false
 	end
-	FXKit.play(b, cf, color, scale, reduced(), fxBudget)
+	FXKit.play(b, cf, color, scale, nil, fxBudget)
 	return true
 end
 
@@ -495,7 +489,7 @@ local function startSputter()
 	a.Name = "ConstellationSputter"
 	a.Position = Vector3.new(0, 0.4, 0.8)
 	-- Day 8: hot vfx_ember sparks (a soft glow round each) instead of the default sparkle, plus grey-orange smoke
-	-- wisps coughing off the wings (not under ReducedMotion)
+	-- wisps coughing off the wings
 	emitter(a, {
 		Enabled = true,
 		Rate = 28,
@@ -514,7 +508,7 @@ local function startSputter()
 		LockedToPart = true, -- left behind they would drift into the lens, 16 studs after him
 	})
 	local puff = T.dust
-	if puff and not reduced() then
+	if puff then
 		local e = FXKit.emitter(a, {
 			tex = puff,
 			rate = 7,
@@ -583,11 +577,10 @@ local function stepBow(run: any, at: BasePart?, now: number, dt: number)
 			end
 		end
 	end
-	local calm = reduced()
 	local want = if on then 0.5 + 0.3 * math.clamp((run.MaxSpeed - SpawnPlan.WIND_SPEED) / 210, 0, 1) else 0
 	b.Power += (want - b.Power) * (1 - math.exp(-4 * dt))
 	-- Cine/HorizonFilm's lens flies through where it stands
-	local show = if State.FilmAlone == "Clear" or want == 0 and b.Power < 0.02 then 0 else b.Power + (1 - b.Power) * (if calm then 0 else math.exp(-5 * math.max(0, now - b.Flare)))
+	local show = if State.FilmAlone == "Clear" or want == 0 and b.Power < 0.02 then 0 else b.Power + (1 - b.Power) * (math.exp(-5 * math.max(0, now - b.Flare)))
 	if not at or show == 0 then
 		if b.Shown > 0 then
 			b.Shown = 0
@@ -606,10 +599,10 @@ local function stepBow(run: any, at: BasePart?, now: number, dt: number)
 	b.Shown = show
 	local way = CFrame.lookAt(at.Position, at.Position + CorridorMath.DIR, CorridorMath.UP)
 	for i, p in b.Air do
-		local u = (0.618 * i + (if calm then 0 else 2.6 * now)) % 1
+		local u = (0.618 * i + (2.6 * now)) % 1
 		p.Size = Vector3.new(0.5 + 0.5 * u, 0.3 + 0.3 * u, 3 + 5 * u) * math.max(0.01, show * math.sin(math.pi * u) ^ 0.6) -- solid: it grows in and shrinks away
 		p.Transparency = 0
-		p.CFrame = way * CFrame.Angles(0, 0, 2.4 * i + (if calm then 0 else 0.7 * now)) * CFrame.new(2 + 11 * u ^ 0.6, 0, 27 * u - 20)
+		p.CFrame = way * CFrame.Angles(0, 0, 2.4 * i + (0.7 * now)) * CFrame.new(2 + 11 * u ^ 0.6, 0, 27 * u - 20)
 			* CFrame.Angles(0, math.atan2(6.6 * math.max(u, 0.05) ^ -0.4, 27), 0)
 	end
 end
@@ -625,7 +618,7 @@ local function blowApart(model: Instance?, pos: Vector3, speed: number)
 		end
 	end
 	local now, turn = os.clock(), math.random() * 6
-	local n = if reduced() then 4 else 12
+	local n = 12
 	bow.Flare = now
 	for _, c in bow.Chunks do
 		if n > 0 and not c.On then
@@ -728,7 +721,7 @@ function M.LaunchFlash(hitStop: number, timing: string?, film: boolean?)
 	local col = TIMING_COLOR[timing or ""] or GOLD
 	local hub = workspace:FindFirstChild("HubIsland")
 	local pad = hub and hub:FindFirstChild("LaunchPad")
-	if pad and not reduced() then
+	if pad then
 		local h = Instance.new("Highlight")
 		h.Name = "LaunchFlash"
 		h.FillColor = PALE_GOLD
@@ -864,20 +857,18 @@ end
 
 -- signals ------------------------------------------------------------------------------------------------------------
 
--- zone ambience: only the current zone's emitters run; motion-heavy ones stay off under ReducedMotion
+-- zone ambience: only the current zone's emitters run
 local function setAmbience(zoneId: number)
 	local prev = ambZone
 	ambZone = zoneId
-	local key = zoneId * 2 + (if reduced() then 1 else 0)
-	if key == ambKey then
+	if zoneId == ambKey then
 		return
 	end
-	ambKey = key
-	local still = reduced()
+	ambKey = zoneId
 	local cut = prev > 0 and zoneId > 0 and prev ~= zoneId -- one section into the next (not the run's end)
 	for z, list in ambFx do
 		for _, a in list do
-			local rate = if z ~= zoneId then 0 elseif still then a.rr else a.rate
+			local rate = if z ~= zoneId then 0 else a.rate
 			a.e.Rate = rate
 			a.e.Enabled = rate > 0
 			-- Day 18: locked layers ride with the camera, so at a gate the old section's are cleared (under the gate's
@@ -885,7 +876,7 @@ local function setAmbience(zoneId: number)
 			if z == prev and cut and a.e.LockedToPart then
 				a.e:Clear()
 			end
-			if a.pre and rate > 0 and not still then
+			if a.pre and rate > 0 then
 				a.e:Emit(math.ceil(a.pre * FXKit.DeviceScale))
 			end
 		end
@@ -894,9 +885,6 @@ end
 
 local function ambienceEvent(now: number)
 	nextAmbEvent = now + 2.5 + math.random() * 4
-	if reduced() then
-		return
-	end
 	local sheet = sheetEmitter
 	if ambZone == 3 and sheet then -- Day 8: one or two flipbook bolts flicker inside the far cloud bank
 		sheet:Emit(math.random(1, 2))
@@ -997,21 +985,21 @@ local function onPickup(item: any)
 			return
 		end
 		State.Boost = now
-		if runOn and not reduced() then
+		if runOn then
 			for _, e in speedEmitters do -- a burst of lines with the boost
 				e:Emit(1)
 			end
 		end
 		playRich("RingPlane", CorridorMath.frameAt(item.S, item.Ox, item.Oy) * CFrame.Angles(math.rad(90), 0, 0), color, scale)
 		local cam = workspace.CurrentCamera
-		if cam and not reduced() then
+		if cam then
 			State.Signals.FovPunch:Fire(cam.FieldOfView + 4, 0.1)
 		end
 		if rich.CollectRing then
 			rich.CollectRing.layers[1].e.Color = ColorSequence.new(if zone then zone.Colors.Accent else PALE_GOLD)
 			-- fast wings take five rings a second: one light for a row of them
 			local run = State.Run
-			if alone and run and not reduced() then
+			if alone and run then
 				FXKit.pulse(CorridorMath.worldPos(run.S + 0.1 * run.MaxSpeed, run.Ox, run.Oy), GOLD, 36, 0.2)
 			end
 		end
@@ -1059,7 +1047,7 @@ local function onZone(zoneId: number, first: boolean?)
 		if eventSkyMod then
 			-- the section's own skybox, grade and clock at once, behind the gate's splinters (EventSky's own flash hid the way in
 			-- white for half a second); the first time Cine/HorizonFilm covers the swap
-			eventSkyMod.SetSection(zoneId, zoneId >= 2 and (first == true or not reduced()))
+			eventSkyMod.SetSection(zoneId, zoneId >= 2)
 		end
 	end
 end
@@ -1138,8 +1126,8 @@ end
 
 -- the ring he flies to burns brighter than those behind it (2026-12-31, FlightWay)
 local function lightRing(v: any, near: boolean, now: number)
-	local beat = if near and not reduced() then 1.12 + 0.08 * math.sin(now * 7) else 1
-	if near == v.Near and (not near or reduced()) then
+	local beat = if near then 1.12 + 0.08 * math.sin(now * 7) else 1
+	if near == v.Near and not near then
 		return
 	end
 	if not v.Halo then
@@ -1173,7 +1161,7 @@ local function step(dt: number)
 		if State.FilmAlone then
 			FlightWay.Clear()
 		else
-			FlightWay.Step(run, now, dt, stormGone, reduced())
+			FlightWay.Step(run, now, dt, stormGone)
 		end
 		local goal = FlightWay.Next()
 		local view = math.max(AHEAD, VIEW_SECONDS * run.MaxSpeed)
@@ -1213,9 +1201,9 @@ local function step(dt: number)
 		-- the next section's sky a moment before its gate, while the wall that holds the gate fills the view: the engine takes over half a second to light
 		-- the world by a new sky, and until then the new section lay under the old one's colours
 		local coming = if ambZone >= 1 and skyAhead ~= ambZone + 1 then ZonesConfig.Get(ambZone + 1) else nil
-		if coming and eventSkyMod and coming.StartS - s < SKY_LEAD * run.MaxSpeed then
+		if coming and eventSkyMod and coming.StartS - s < SKY_LEAD * run.MaxSpeed and not run.WarpTo then -- (the warp launch goes straight to its goal's sky)
 			skyAhead = ambZone + 1
-			eventSkyMod.SetSection(skyAhead, not reduced())
+			eventSkyMod.SetSection(skyAhead, true)
 		end
 		-- speed lines on a holder 45 studs ahead of the camera
 		local cam = workspace.CurrentCamera
@@ -1241,7 +1229,7 @@ local function step(dt: number)
 			holder.CFrame = cam.CFrame * CFrame.new(0, 0, -45)
 		end
 		local k = math.clamp((hrpSpeed - 60) / 190, 0, 1)
-		local flying = not reduced() and State.FlightState == "Flying"
+		local flying = State.FlightState == "Flying"
 		-- Day 12 (V3): double rate for 0.6 s after a ring (State.Boost)
 		local boosted = now - (tonumber(State.Boost) or -10) < 0.6
 		if (warm[1] and warm[1].Enabled) ~= (State.FlightState == "Flying") then
@@ -1381,7 +1369,7 @@ local function hazardStep(dt: number)
 		else -- StormFlash bolt
 			local t = (now + f.Seed) % f.Period
 			local arc = part:FindFirstChildOfClass("Beam") ~= nil -- the coils' arc in Thunder Spire is drawn by Beams, and stands a little longer
-			local on = (if arc then t < 0.14 or (t > 0.2 and t < 0.55) else t < 0.08 or (t > 0.15 and t < 0.24)) and part.LocalTransparencyModifier < 1 and not reduced()
+			local on = (if arc then t < 0.14 or (t > 0.2 and t < 0.55) else t < 0.08 or (t > 0.15 and t < 0.24)) and part.LocalTransparencyModifier < 1
 			if arc then
 				for _, b in part:GetChildren() do
 					if b:IsA("Beam") then
@@ -1510,10 +1498,7 @@ function M.Init(c: any)
 		table.insert(grow, NumberSequenceKeypoint.new(1, 0))
 		props.Size, props.Transparency = NumberSequence.new(grow), NumberSequence.new(0)
 		ambFx[zoneId] = ambFx[zoneId] or {}
-		-- ReducedMotion: motion layers off; the Day 8 textured layers pass a lower rate (fewer particles), the Day 3
-		-- motes keep theirs
-		local still = if rr then rr elseif motion then 0 else rate
-		table.insert(ambFx[zoneId], { e = emitter(host or box, props), rate = rate, motion = motion, rr = still, pre = pre })
+		table.insert(ambFx[zoneId], { e = emitter(host or box, props), rate = rate, pre = pre }) -- (motion and rr were for Reduced Motion: every layer plays now)
 	end
 	local TW = T.twinkle
 	-- Day 8: four-point vfx_twinkle_fb sparkles that bloom and fade on their own loop, sizes varied
@@ -1642,7 +1627,7 @@ function M.Init(c: any)
 		streaks(3, 90, RGB(190, 215, 255), RGB(230, 240, 255), 0.12, 7, 90, 0.45, Vector3.new(35, 0, 15))
 	end
 	motes(3, 8, RGB(120, 230, 255), RGB(200, 245, 255), 0.25, 0)
-	if T.lightning then -- Day 8: stray electric crackles in the air (a flickering flipbook: off under ReducedMotion)
+	if T.lightning then -- Day 8: stray electric crackles in the air (a flickering flipbook)
 		amb(3, true, 3, {
 			Texture = T.lightning,
 			FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4,
@@ -1989,8 +1974,7 @@ function M.Init(c: any)
 	--             petal's tumble or a bubble's wobble reads the same at 60 and at 650 studs a second, and none are
 	--             left behind out of sight (the older world-space rows were passed within 0.2 s at tier 12 speed).
 	--             That is why every section runs on fewer particles alive than its older rows.
-	-- A look is built only when d18[zone] is true; otherwise the section's older rows above ran untouched. Layers marked
-	-- motion are off under ReducedMotion, the others run at about half and nothing is emitted at once.
+	-- A look is built only when d18[zone] is true; otherwise the section's older rows above ran untouched.
 	local function day18Looks()
 		d18On = true
 		local RT, UPV, FWD = CorridorMath.RIGHT :: Vector3, CorridorMath.UP :: Vector3, CorridorMath.DIR :: Vector3
@@ -2018,8 +2002,7 @@ function M.Init(c: any)
 
 		-- Sizes: nothing here is closer than about 40 studs to the camera, where one stud is 13 px on a 1080p screen
 		-- (7 px at the middle of a near slab), so the shaped sprites run 3 to 6 studs to be read at all.
-		-- one layer: `rate` is the whole layer's, shared between the slabs by volume. calm = the share of the rate kept
-		-- under ReducedMotion (motion layers: none). pre = the share of the steady population emitted at once when the
+		-- one layer: `rate` is the whole layer's, shared between the slabs by volume. pre = the share of the steady population emitted at once when the
 		-- section starts (setAmbience), so a layer is there from the gate on instead of fading up for two seconds
 		local function lane(zoneId: number, hosts: { BasePart }, motion: boolean, rate: number, props: { [string]: any }, calm: number?, pre: number?)
 			local total = 0
@@ -2551,16 +2534,6 @@ function M.Init(c: any)
 	S.ZoneEntered:Connect(onZone)
 	S.StaminaLow:Connect(startSputter)
 	S.FlightStateChanged:Connect(onFlightState)
-	S.SettingsChanged:Connect(function()
-		if runOn then
-			setAmbience(ambZone)
-		end
-		for _, v in active do -- Day 8: the idle twinkles follow ReducedMotion at once
-			if v.Fx then
-				v.Fx.Enabled = not reduced()
-			end
-		end
-	end)
 	RunService:BindToRenderStep("ConstellationCorridorVFX", Enum.RenderPriority.Camera.Value + 2, c.PerfStats.Wrap("CorridorVFXClient", step))
 	startWindmills(c.PerfStats)
 	startHazards(c.PerfStats)

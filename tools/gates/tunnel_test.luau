@@ -46,9 +46,6 @@ q.Gear, q.Queue = 3, 5; Rules.Hit(q); assert(q.Gear == 2 and q.Queue == 5) -- a 
 q.Gear, q.Queue = 1, 0; Rules.Hit(q); assert(q.Gear == 1)
 Rules.Answer(q, true, { Gauge = 0, Mega = true }); assert(q.Gear == 2)
 q.Gear = 6; Rules.Answer(q, true, { Gauge = 0, Mega = true }); assert(q.Gear == 6)
-q.Queue, q.Gauge, q.DueAt = 1, 3, 50
-assert(not Rules.Due(q, 51.9, true) and Rules.Due(q, 52.1, true)) -- before the gates the last flap waits and holds the row
-q.Queue, q.Gauge, q.Sent = 1, 14, 0; assert(Rules.Due(q, 60, true)) -- not the one that fills the bar
 q.Queue, q.Sent = 0, 1
 Rules.Touch(q, 100); Rules.Due(q, 101.4); assert(not q.Idle)
 Rules.Due(q, 101.6); assert(q.Idle and Rules.Wind(q) < Rules.WIND[q.Gear]) -- let go for 1.5 s: he flies by himself, in an easier wind
@@ -75,17 +72,6 @@ for _, d in { 1.5, 3, 5, -1.5, -3, -5 } do -- a storm cloud he would only touch 
 end
 assert(Rules.Help(22, 0, nil, 16.5) > 0 and Rules.Help(22, 0, nil, 20) < 0)
 assert(Rules.Help(3, -30, nil, 0) == 0 and Rules.Help(6, 0, 0, 0) >= 0) -- his hand wins, and the line behind the cloud does not
-assert(Rules.Lowest({ WingSize = 5, TopSpeed = 2, Glide = 2 }) == 2 and Rules.Lowest({ WingSize = 5, TopSpeed = 3, Glide = 2 }) == 2)
-assert(Rules.Lowest({ WingSize = 5, TopSpeed = 3, Glide = 3 }) == 3)
--- one gate, his wings (2026-12-29): the price of all three stats' next level; who had one of them before pays for the others
-local function lv(a, b, c) return { WingSize = a, TopSpeed = b, Glide = c, Wings = math.min(a, b, c) } end
-assert(not select(2, Rules.Offer(lv(0, 0, 0), 1, 389)))
-local o, any = Rules.Offer(lv(1, 0, 0), 1, 260)
-assert(any and #o == 1 and o[1].Stat == "Wings" and o[1].State == "open" and o[1].Cost == 260 and o[1].Level == 1)
-o = Rules.Offer(lv(0, 0, 0), 1, 390); assert(o[1].State == "open" and Rules.Pick(o) == 1)
-o = Rules.Offer(lv(1, 1, 1), 1, 1e9); assert(o[1].State == "tier")
-o, any = Rules.Offer(lv(0, 0, 0), 1, 0, { { Stat = "Wings", Level = 1, Cost = 390, At = 0 } }); assert(any and o[1].State == "asked") -- a buy on its way
-o = Rules.Offer(lv(1, 1, 1), 2, 3000, { { Stat = "Wings", Level = 1, Cost = 390, At = 0 } }); assert(o[1].State == "open") -- its level is there: it counts no longer
 -- a minute by himself against a steered one, at what the server pays (ShopConfig.TrainCeiling): the row at its longest
 local Shop = require(RS.Config.ShopConfig)
 local function rate(alone: boolean): number
@@ -106,8 +92,6 @@ local function rate(alone: boolean): number
 end
 local slow, fast = rate(true), rate(false)
 assert(slow > 2.3 and slow < 3.2 and fast > 1.9 * slow, string.format("by himself %.2f, steered %.2f times standing still", slow, fast))
-assert(Rules.Offer(lv(16, 16, 16), 16, 28e9)[1].State == "done")
-assert(Rules.Gate(-20) == 1 and Rules.Gate(0) == 1 and Rules.Gate(20) == 1 and Rules.GateX(1) == 0)
 
 -- 2026-12-26 (owner: "make sure that it always follows your mouse / fingers / keys"): one player at the training, frame by frame. The
 -- line swings from edge to edge as the coins do, and he is on the spring he flies on in Flight/WindTunnel.
@@ -201,41 +185,41 @@ for _, fps in { 30, 60, 144 } do
 	fastest = math.max(fastest, q.Fast)
 end
 assert(fastest < 150, "he jumps: " .. fastest .. " studs a second to the side")
--- the road to the next section (2026-12-31): from every pair of wings and every level, with any speed bonus, it ends, its last step brings him there and the one before does not
+-- the road to the next section (2027-01-01: nobody buys a level, the full bar gives it): from every pair of wings and every level it leads to the
+-- next section, as the server counts it (LuckMath.FlightBudget), its last step brings him there and the one before does not
 do
 	local LuckMath, Zones, Wings, Workshop = require(RS.Shared.LuckMath), require(RS.Config.ZonesConfig), require(RS.Config.WingsConfig), require(RS.Config.WorkshopConfig)
-	local starts, longest = {}, 0
-	for i, z in Zones.List do
-		starts[i] = z.StartS
+	assert(Workshop.MaxLevel == #Zones.List and Workshop.MaxLevel == #Wings.List)
+	local function zone(t, l)
+		return Zones.ZoneAt((select(2, LuckMath.FlightBudget(t, 1, "Good", { WingSize = l, TopSpeed = l, Glide = l }, 0))))
 	end
-	for _, pct in { 0, 10, 25, 50 } do
-		local function flies(t, l)
-			return (select(2, LuckMath.FlightBudget(t, 1, "Good", { WingSize = l, TopSpeed = l, Glide = l }, pct)))
-		end
-		for tier = 1, #Wings.List do
-			for level = 0, Workshop.Cap(tier) do
-				local r = Rules.Road(tier, level, flies, starts, #Wings.List)
-				local what = string.format("wings %d level %d with %d %%", tier, level, pct)
-				local t, l, before = tier, level, flies(tier, level)
-				for _, step in r.ToGo do
-					before = flies(t, l)
-					if step == "gate" then
-						l += 1
-					else
-						t += 1
-					end
-					assert(l <= Workshop.Cap(t), what .. ": a level these wings do not allow")
+	for tier = 1, #Wings.List do
+		for level = 0, tier do
+			local what = string.format("wings %d level %d", tier, level)
+			local cost = Workshop.Cost(level + 1)
+			for _, power in { 0, cost - 1, cost } do
+				local r = Rules.Road(tier, tier, level, power)
+				if level == Workshop.MaxLevel then
+					assert(r.State == "done" and r.Goal == nil and #r.ToGo == 0, what)
+					continue
 				end
-				if r.Goal then
-					assert(before < starts[r.Goal] and flies(t, l) >= starts[r.Goal], what .. ": its last step does not lead there")
-					assert(starts[r.Goal - 1] <= flies(tier, level), what .. ": it leaves one out")
-					longest = math.max(longest, #r.ToGo)
+				assert(r.Goal == math.max(level + 1, 2) and r.Goal == zone(tier, level) + 1, what .. ": not the next section")
+				assert(r.State == (if power >= cost and level == tier then "wings" else "fill"), what .. ": " .. r.State)
+				local t, l, before = tier, level, zone(tier, level)
+				local steps = table.clone(r.ToGo)
+				table.insert(steps, 1, if r.State == "wings" then "wings" else "gate") -- the one he is on
+				for i, step in steps do
+					before = zone(t, math.min(l, t))
+					l += if step == "gate" then 1 else 0
+					t += if step == "wings" then 1 else 0
 				end
-				assert(r.Done <= level, what .. ": more done than bought")
+				l += if r.State == "wings" then 1 else 0 -- its bar is full already
+				assert(l <= t and before < r.Goal and zone(t, l) == r.Goal, what .. ": its last step does not lead there")
 			end
 		end
 	end
-	print("the road: at most " .. longest .. " steps to the next section")
+	assert(Rules.Road(2, 5, 2, Workshop.Cost(3)).State == "wear" and Rules.Road(2, 5, 1, Workshop.Cost(2)).State == "fill" and Rules.Road(2, 5, 2, 0).State == "fill")
+	assert(table.concat(Rules.Road(1, 1, 0, 0).ToGo, " ") == "gate wings" and table.concat(Rules.Road(1, 1, 1, 0).ToGo, " ") == "wings" and #Rules.Road(2, 2, 1, 0).ToGo == 0)
 end
 print(string.format("tunnel_test: all passed (%.2f coins a second, %.1f storms a line, fastest line %.0f studs a second; by himself %.2f, steered %.2f times standing still; to the side at most %.0f studs a second)",
 	caught / seconds, storms / 400, far, slow, fast, fastest))

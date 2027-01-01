@@ -420,9 +420,6 @@ local function tug(w, film, power)
 	local g, FX = w.tug, w.FX
 	g.at, g.power, g.side = film.Real, power, -g.side
 	w.Sfx("ClothRush", { Volume = (0.25 + 0.4 * g.k) * power, Pitch = 1.1 + 0.6 * g.k })
-	if w.Calm then
-		return
-	end
 	w.Me:Flap(0.4 + 0.6 * g.k * power)
 	g.swing += 7 * power -- the loose end flies up
 	if g.hop <= 0 then
@@ -475,7 +472,7 @@ local function haul(w, film)
 	elseif on and not g.gone and film.Real - g.at > 0.6 then
 		tug(w, film, 0.5)
 	end
-	local age, moves = film.Real - g.at, on and not w.Calm
+	local age, moves = film.Real - g.at, on
 	g.k += ((if q then q.Value else 0) - g.k) * math.min(1, dt * 10)
 	g.legs += (g.side - g.legs) * math.min(1, dt * 12)
 	g.swing += (-42 * g.sway - 3.6 * g.swing) * math.min(dt, 0.05) -- and swings out
@@ -496,7 +493,7 @@ local function haul(w, film)
 	if T < K.burst then
 		g.open = smooth(span(T, K.pull, K.pull + 0.15)) * (0.06 + 0.26 * g.k) + 0.05 * g.jerk + 0.3 * span(T, w.hold, K.burst) ^ 2
 	end
-	if q and not w.Calm then
+	if q then
 		g.near += (math.min(1, 0.1 * (film.Real - g.from) + 0.7 * g.k) - g.near) * math.min(1, dt * 2.5)
 	end
 	return T
@@ -601,7 +598,7 @@ local function card(w, pet, seconds, still)
 	w.card = c
 	local to = UDim2.fromScale(AT.X, AT.Y)
 	c.Card.Size = UDim2.fromScale(math.min(1.8 * HIGH * a.Y / math.max(a.X, 1), WIDE), HIGH)
-	c.Card.Position = if still or w.Calm then to else to + UDim2.fromScale(0.42, 0)
+	c.Card.Position = if still then to else to + UDim2.fromScale(0.42, 0)
 	c.Card.Visible = true
 	if c.Card.Position ~= to then
 		TweenService:Create(c.Card, TweenInfo.new(0.34, Enum.EasingStyle.Back), { Position = to }):Play()
@@ -684,7 +681,7 @@ local function pick(w)
 	if not w.Short then
 		turn = 1
 	end
-	if w.Calm or not (w.Short or want == 2 or want == 3) then
+	if not (w.Short or want == 2 or want == 3) then
 		return nil
 	end
 	turn = (turn + step - 1) % 3 + 1
@@ -788,7 +785,7 @@ function Gift.Film(w)
 		end
 	end
 	-- when he starts to run, when the first comes down and he with it, and when the rarest does
-	w.flee, w.flat = if w.Calm then K.cut else math.max(K.burst + HOME, K.cut - 0.2), if w.Calm then K.cut else K.arrive
+	w.flee, w.flat = math.max(K.burst + HOME, K.cut - 0.2), K.arrive
 	local sits = K.arrive + 0.13 * math.max(#pets - 1, 0)
 
 	local cues, shots = {}, {}
@@ -868,9 +865,7 @@ function Gift.Film(w)
 	end })
 	cue(K.burst, { Sfx = "HitBoom", Do = function()
 		local p, k = w.Space * (SPOT + V(0, 26, 0)), w.power
-		if not w.Calm then
-			w.Shake(1.7 + 0.5 * k, 0.6)
-		end
+		w.Shake(1.7 + 0.5 * k, 0.6)
 		w.Flash(rare:Lerp(WHITE, 0.4), 0.28 + 0.03 * k)
 		for _, b in S.shafts do
 			b.Enabled = true
@@ -894,9 +889,7 @@ function Gift.Film(w)
 	sound(K.burst, "ChoirHit")
 	for _, t in { K.burst + TUMBLE + 0.1, w.flee } do
 		cue(t, { Do = function()
-			if not w.Calm then
-				me:Flap(1)
-			end
+			me:Flap(1)
 		end })
 	end
 	for i = 1, 4 do -- the walls hit the meadow
@@ -1030,12 +1023,10 @@ function Gift.Film(w)
 	local track = if w.Short then { { 0, "awe", 0.05 }, { K.land + 0.01, "startleJump" }, { K.land + 0.36, "reachOut", 0.15 } }
 		else { { 0, "stand", 0.01 }, { K.look + 0.4, "awe", 0.35 }, { K.chute + 0.7, "shield", 0.3 }, { K.land + 0.01, "startleJump" }, { K.grab - 0.25, "catchRibbon", 0.3 } }
 	table.insert(track, { K.pull, "fallBrace", 0.14 })
-	for _, k in if w.Calm then { { K.burst + 0.02, "shield", 0.1 }, { K.snap + 0.1, "gasp", 0.25 } }
-		-- the ribbon gives, the light folds him in half, he kicks, rolls up, lands in a crouch and jumps at his pets
-		else { { w.hold + 0.03, "startled", 0.1 }, { K.burst, "gustHit", 0.07 }, { K.burst + 0.24, "flail", 0.12 }, { K.burst + 0.5, "tumble", 0.1 }, { K.burst + TUMBLE - 0.06, "spring", 0.08 }, { K.burst + TUMBLE + 0.1, "leap", 0.12 }, { K.burst + HOME, "cheer", 0.1 } } do
+	for _, k in { { w.hold + 0.03, "startled", 0.1 }, { K.burst, "gustHit", 0.07 }, { K.burst + 0.24, "flail", 0.12 }, { K.burst + 0.5, "tumble", 0.1 }, { K.burst + TUMBLE - 0.06, "spring", 0.08 }, { K.burst + TUMBLE + 0.1, "leap", 0.12 }, { K.burst + HOME, "cheer", 0.1 } } do
 		table.insert(track, k)
 	end
-	w.acts = if w.Calm then { { K.cut, "cheer", WITH, 0.01 } } else { { w.flee, "gasp", RUNS, 0.12 }, { w.flat, "gasp", SITS, 0.1 }, { sits + 0.4, "gasp", SEES, 0.2 }, { w.gives, "cheer", WITH, 0.32 } }
+	w.acts = { { w.flee, "gasp", RUNS, 0.12 }, { w.flat, "gasp", SITS, 0.1 }, { sits + 0.4, "gasp", SEES, 0.2 }, { w.gives, "cheer", WITH, 0.32 } }
 	table.insert(w.acts, { named, "cheer", JOY, 0.16 })
 	table.insert(w.acts, { named + 0.85, "cheer", WITH, 0.35 })
 	for _, a in w.acts do
@@ -1120,7 +1111,7 @@ function Gift.Step(w, film, dt)
 	for i, b in S.leaks do
 		b.Enabled = shine > 0
 		if shine > 0 then
-			local x, sway = (i - 4) / 3, if w.Calm then 0 else math.sin(film.Real * 1.9 + i * 2)
+			local x, sway = (i - 4) / 3, math.sin(film.Real * 1.9 + i * 2)
 			local from = box * V(19 * x, 36 + 0.5 * gap, 22.8)
 			b.Attachment0.Position, b.Attachment1.Position = from, from + V(0.75 * x + 0.1 * sway, 0.5 - 0.1 * sway, 1) * (24 + 34 * g.k + 10 * g.jerk)
 			b.Width0, b.Width1 = 0.7 * gap * shine, (5 + 9 * g.k) * shine
@@ -1194,21 +1185,19 @@ function Gift.Step(w, film, dt)
 	-- him: he looks up, is pushed back a step by the landing, hangs on the ribbon with his whole weight, goes over backwards with it, comes
 	-- up running, sees what comes, runs the other way, and lies under it
 	local push = if T >= K.pull - 0.05 then 0 else 1.6 * smooth(span(T, K.land, K.land + 0.16)) * (1 - smooth(span(T, K.land + 0.3, K.land + 0.7)))
-	local tight, give = smooth(span(T, K.pull, K.pull + 0.15)), if w.Calm then 0 else span(T, w.hold, K.burst) ^ 2
-	local lean, side = tight * (0.14 + (if w.Calm then 0.2 else 0.6) * g.k + 0.14 * g.jerk) + 0.4 * give, SIDE * tight * (1 - smooth(span(T, K.burst, K.burst + 0.3)))
-	local back = tight * (1.3 + (if w.Calm then 0.8 else 1.9) * g.k + 0.3 * g.jerk) + 1.2 * give
+	local tight, give = smooth(span(T, K.pull, K.pull + 0.15)), span(T, w.hold, K.burst) ^ 2
+	local lean, side = tight * (0.14 + 0.6 * g.k + 0.14 * g.jerk) + 0.4 * give, SIDE * tight * (1 - smooth(span(T, K.burst, K.burst + 0.3)))
+	local back = tight * (1.3 + 1.9 * g.k + 0.3 * g.jerk) + 1.2 * give
 	local x, high = w.extra, 0
 	table.clear(x)
 	me.Extra = x
 	if T >= K.burst then -- the light takes him off his feet; whoever wants less motion sees him only step back
 		local gone = 1 - smooth(span(T, K.leap, K.cut))
 		local run = span(T, K.burst + TUMBLE + 0.1, K.burst + HOME)
-		lean, back = if w.Calm then lean * (1 - smooth(span(T, K.burst, K.burst + 0.2))) else 0, if w.Calm then back * gone else 12 * (1 - run * (1.5 - 0.5 * run * run))
-		if not w.Calm then
-			high = 10 * run * (1 - run)
-		end
+		lean, back = 0, 12 * (1 - run * (1.5 - 0.5 * run * run))
+		high = 10 * run * (1 - run)
 	end
-	local fly = if w.Calm then 1 else span(T, K.burst, K.burst + TUMBLE)
+	local fly = span(T, K.burst, K.burst + TUMBLE)
 	if T >= K.burst and fly < 1 then
 		local H, tip = me.StandY, 0.54 + 0.6 * g.k -- as far back as he leaned
 		local y, z = H * math.cos(tip), 2.5 + 1.9 * g.k + H * math.sin(tip)
@@ -1218,13 +1207,13 @@ function Gift.Step(w, film, dt)
 		local kick = 0.45 * math.sin(math.pi * span(T, K.burst + 0.1, K.burst + 0.6)) * math.sin(T * 26)
 		x.LArm, x.RArm, x.LLeg, x.RLeg = V(kick, 0, 0), V(-kick, 0, 0), V(-kick, 0, 0), V(kick, 0, 0)
 	elseif T >= w.flee then -- he runs for it; the thump throws him up and sits him down there, half turned to who has come
-		local q = if w.Calm then 1 else span(T, w.flat, w.flat + 0.3)
-		me.Feet = w.Space * CF(if w.Calm then w.mark else STAND:Lerp(w.mark, span(T, w.flee, w.flat)) + V(0, 7 * q * (1 - q), 0)) * CFrame.Angles(0, if w.Calm then math.pi + 0.3 else math.pi * smooth(span(T, w.flee, w.flee + 0.16)) + 0.3 * q, 0)
+		local q = span(T, w.flat, w.flat + 0.3)
+		me.Feet = w.Space * CF(STAND:Lerp(w.mark, span(T, w.flee, w.flat)) + V(0, 7 * q * (1 - q), 0)) * CFrame.Angles(0, math.pi * smooth(span(T, w.flee, w.flee + 0.16)) + 0.3 * q, 0)
 	else
 		me.Feet = w.Space * CF(stand + V(0, high, push + back)) * CFrame.Angles(lean, side, 0)
 	end
 	if tight > 0 and T < K.burst then
-		strain(x, g, tight * (if w.Calm then 1 else 1 - smooth(span(T, w.hold + 0.03, w.hold + 0.13))), if w.Calm then 0 else film.Real, lean, (lid * V(0, 8.7, 26.9) - stand - V(0, 4.3, back + 2)).Unit)
+		strain(x, g, tight * (1 - smooth(span(T, w.hold + 0.03, w.hold + 0.13))), film.Real, lean, (lid * V(0, 8.7, 26.9) - stand - V(0, 4.3, back + 2)).Unit)
 	end
 	-- the end: his poses, his legs as he runs, and his head when he is content
 	own(me, x, w.acts, T)
@@ -1238,14 +1227,14 @@ function Gift.Step(w, film, dt)
 	end
 	local last = w.pets[#w.pets]
 	me.Look = if T >= w.flee then nil elseif T > K.look - 0.3 and T < K.chute then w.Space * (SPOT + V(0, 44, 0)) -- high enough to look up, low enough for the lens to see his face
-		elseif T < K.land then w.Space * (SPOT + V(0, math.min(fall(K, T), 400) + 20, 0)) elseif T < K.pull then w.Space * (SPOT + V(0, 40, 0)) elseif T < K.burst + (if w.Calm then 0 else TUMBLE) then nil elseif T < K.leap then w.Space * (SPOT + V(0, 20, 0))
+		elseif T < K.land then w.Space * (SPOT + V(0, math.min(fall(K, T), 400) + 20, 0)) elseif T < K.pull then w.Space * (SPOT + V(0, 40, 0)) elseif T < K.burst + TUMBLE then nil elseif T < K.leap then w.Space * (SPOT + V(0, 20, 0))
 		elseif last and last.at0 then w.Space * last.at0 else nil
 	if T >= K.land and T < K.land + 0.5 or T >= K.burst and T < K.burst + TUMBLE then
 		me:Mode("shake")
-	elseif w.Calm or T < K.pull or T >= w.flat then -- in between they beat with every tug, once more as he jumps up, and as he runs
+	elseif T < K.pull or T >= w.flat then -- in between they beat with every tug, once more as he jumps up, and as he runs
 		me:Mode("idle")
 	end
-	local back2 = if T < w.flee then 0 elseif w.Calm then 1 else smooth(span(T, w.flat - 0.1, w.flat + 0.1)) -- beside them his wings lie back: spread, they stood before the pets
+	local back2 = if T < w.flee then 0 else smooth(span(T, w.flat - 0.1, w.flat + 0.1)) -- beside them his wings lie back: spread, they stood before the pets
 	local bend = if back2 > 0 then { -14 * back2, 50 * back2, -24 * back2, 36 * back2 } elseif tight > 0 and T < K.burst then { -14 * tight, 50 * tight, -24 * tight, 36 * tight } else nil -- (as he pulls they lie back: a large pair stood before his hands and the ribbon in them)
 	me:Bend(bend, bend)
 end
@@ -1271,8 +1260,7 @@ function Gift.Late(w, film)
 			b.Enabled = false
 		end
 		local sky = Lighting:FindFirstChild("FilmSky") -- its white sun stood right behind the rarest and washed it out: here they stand against blue
-		if sky and not (w.Calm and w.turned) then
-			w.turned = true
+		if sky then
 			sky.SkyboxOrientation += V(0, 80, 0)
 		end
 	end

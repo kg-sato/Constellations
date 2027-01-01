@@ -194,11 +194,6 @@ local function worldOf(rarity: string): any
 	return BARE
 end
 
-local function settings(): (boolean, boolean)
-	local State = need(Client, "ClientState")
-	return State.Settings ~= nil and State.Settings.ReducedMotion == true, FXKit.DeviceScale < 1
-end
-
 function RevealFilm.Prepare(speciesId: string?, rarity: string?)
 	if speciesId then
 		task.spawn(BossFilm.Load, speciesId)
@@ -206,8 +201,7 @@ function RevealFilm.Prepare(speciesId: string?, rarity: string?)
 	rarity = if rarity then worldName(speciesId, rarity) else nil
 	local list: { Instance } = {}
 	if not stood then
-		local calm, phone = settings()
-		local set = RevealSet.New(SPACE, calm, phone)
+		local set = RevealSet.New(SPACE, false, FXKit.DeviceScale < 1)
 		stood = set
 		list = { set.Folder }
 		table.move(set.Plain.Far, 1, #set.Plain.Far, #list + 1, list) -- it is not in the folder until the storm opens, and then it must be there at once
@@ -269,8 +263,8 @@ function RevealFilm.Play(p: any): any
 	local rarity = if PetsConfig.Rarities[data.Rarity] then data.Rarity else "Common"
 	local rar = PetsConfig.Rarities[rarity]
 	rarity = worldName(data.SpeciesId, rarity)
-	local calm, phone = settings()
-	local short = p.Only == true or not (if p.First == nil then PetsConfig.GetsWholeFilm(data.SpeciesId, isNew(data, State)) else p.First)
+	local calm, phone = false, FXKit.DeviceScale < 1 -- Reduce Shakes leaves the films whole (2027-01-01): CameraController, Cine/Film and the flashes ask for it themselves
+	local short = p.Only == true or not (if p.First == nil then PetsConfig.GetsWholeFilm(data.SpeciesId, isNew(data, State), data.Zone) else p.First)
 	local all = if p.Only or #(p.All or {}) > 1 then p.All or { data } else nil
 	local boss = not short and not p.Quick and BossFilm.Has(data.SpeciesId)
 	local light = p.Light or LightingFx.Capture()
@@ -367,7 +361,7 @@ function RevealFilm.Play(p: any): any
 		ui("Veil", alpha, color)
 	end
 	function env.Punch(k: number)
-		f.punch = if calm then 0 else math.max(f.punch, k)
+		f.punch = if FXKit.calm() then 0 else math.max(f.punch, k)
 	end
 
 	------------------------------------------------------------------------------------------------ env: the pet
@@ -704,7 +698,7 @@ function RevealFilm.Play(p: any): any
 		f.ready = true
 	end)
 	local function filmOf(o: any, length: number): any
-		o.Space, o.Calm, o.Length, o.Pace, o.Least = SPACE, calm, length, env.Pace, env.Least
+		o.Space, o.Length, o.Pace, o.Least = SPACE, length, env.Pace, env.Least
 		o.Sfx, o.Shake = env.Sfx, env.Shake
 		return Film.new(o)
 	end
@@ -857,6 +851,7 @@ function RevealFilm.Play(p: any): any
 		guest.stop = if f.skipped then "skip" else nil
 		f.guest = guest
 		CloudCover.Look(STORM)
+		CloudCover.Wind(true)
 		CloudCover.Close()
 		if f.closed then
 			CloudCover.Open(0.5)
@@ -1208,7 +1203,7 @@ function RevealFilm.Seam()
 		return
 	end
 	local lp = Players.LocalPlayer
-	local run, calm = 0, nil :: boolean? -- calm: the player's own Reduced Motion while a test has set another
+	local run, calm = 0, nil :: boolean? -- calm: the player's own Reduce Shakes while a test has set another
 	lp:GetAttributeChangedSignal("QARevealFilm"):Connect(function()
 		run += 1
 		local mine = run

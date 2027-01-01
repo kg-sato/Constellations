@@ -5,13 +5,14 @@
 
 export type StatValue = { Scale: number?, StaminaPct: number?, SpeedPct: number?, GlideSeconds: number? }
 
+local WingsConfig = require(script.Parent:WaitForChild("WingsConfig")) :: any
+
 local WorkshopConfig = {}
 
 WorkshopConfig.Stats = { "WingSize", "TopSpeed", "Glide" }
 WorkshopConfig.MaxLevel = 16 -- one a wing tier
--- What a player buys (owner, 2026-12-29: "upgrade is more streamlined so give players less options to diverge"): one upgrade, his wings. A level
--- of it is the next level of all three stats, which stay apart in the save and in the flight.
-WorkshopConfig.Offers = { "Wings" }
+-- One level is the next level of all three stats, which stay apart in the save and in the flight. Nobody buys it (2027-01-01): the training
+-- gives it as soon as its Wing Power is there (HubServer levelUp).
 
 function WorkshopConfig.Cap(wingTier: number): number
 	return math.clamp(math.floor(wingTier), 1, WorkshopConfig.MaxLevel)
@@ -31,22 +32,17 @@ function WorkshopConfig.Value(stat: string, level: number): StatValue
 	return {}
 end
 
--- Wing Power price of a stat's next level, the same for all three stats: level n costs about 3 minutes of the Wing Power
--- an average player earns on wing tier n (fitted by `python tools/playtest_sim.py 60 30 --workshop`, qa/workshop_sim.md); 4 to 11
--- cheaper since 2026-12-26: every pair of wings needs about half of its levels to reach its section (WingsConfig); 2 to 5 since 2026-12-29,
--- when the three stats became one upgrade: a level comes later, but as a whole (tools/pace.py)
-local COSTS = { 130, 500, 2500, 12000, 55000, 220000, 600000, 1.2e6, 4e6, 12e6, 45e6, 300e6, 450e6, 650e6, 900e6, 1.3e9 }
-
-function WorkshopConfig.Cost(stat: string, nextLevel: number): number
-	return COSTS[math.clamp(math.floor(nextLevel), 1, WorkshopConfig.MaxLevel)]
+-- Wing Power of the next level, all three stats together: TrainMinutes(n) of training with wings n, at three times what standing there
+-- pays (a player who flaps some of the time; ShopConfig.TrainCeiling is six). 2027-01-01 (owner: "Make the training requirements to reach each
+-- section higher too. I literally skipped the first 2 from just trianing for 2 min"): half a minute for the first, one for the second, 4.75 for the last.
+function WorkshopConfig.TrainMinutes(level: number): number
+	return math.min(0.5 * level, 0.75 + 0.25 * level)
 end
--- the price of the wings' next level: all three stats up to it. Who had some of them before 2026-12-29 pays only for the others
-function WorkshopConfig.WingsCost(levels: { [string]: number }, nextLevel: number): number
-	local sum = 0
-	for _, stat in WorkshopConfig.Stats do
-		sum += if (levels[stat] or 0) < nextLevel then WorkshopConfig.Cost(stat, nextLevel) else 0
-	end
-	return sum
+function WorkshopConfig.Cost(nextLevel: number): number
+	local n = math.clamp(math.floor(nextLevel), 1, WorkshopConfig.MaxLevel)
+	local raw = WorkshopConfig.TrainMinutes(n) * 60 * 3 * WingsConfig.List[n].WingPowerMult
+	local round = 10 ^ math.floor(math.log10(raw) - 1)
+	return math.floor(raw / round + 0.5) * round
 end
 
 -- cosmetic effects, unlocked by the total of all three stats' levels (0-48); the player can switch each off in the Settings,

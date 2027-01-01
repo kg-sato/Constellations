@@ -46,7 +46,7 @@ local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig", 10) :: Modu
 local FlightFolder = (script.Parent :: Instance):WaitForChild("Flight", 10) :: Instance
 local FallbackLaunchUI = require(FlightFolder:WaitForChild("FallbackLaunchUI", 10) :: ModuleScript) :: any
 local BodyPose = require(FlightFolder:WaitForChild("BodyPose", 10) :: ModuleScript) :: any
-local FXKit = require(FlightFolder:WaitForChild("FXKit", 10) :: ModuleScript) :: any -- Day 8 pad twinkles
+local FXKit = require(FlightFolder:WaitForChild("FXKit", 10) :: ModuleScript) :: any
 local FlightAim = require(FlightFolder:WaitForChild("FlightAim", 10) :: ModuleScript) :: any
 local Films = require((script.Parent :: Instance):WaitForChild("Cine", 10):WaitForChild("FlightFilm", 10) :: ModuleScript) :: any
 
@@ -61,10 +61,10 @@ local RAMP_SECONDS = 0.4
 local LAUNCH_BLEND = 0.5 -- pad pose -> corridor pose
 local HIT_STOP = 0.06
 -- 2026-12-22 (owner: "The launch bar, now looks a little weak, rework it"): the bar plays its hit out before he goes. Seconds
--- from the press to the take-off film and the server's call (HIT_CALM with Reduced Motion), the lens's stop, and when the bar's
+-- from the press to the take-off film and the server's call, the lens's stop, and when the bar's
 -- light is down in the pad (LaunchUI's FREEZE + LIGHT)
 local HIT_MOMENT: { [string]: number } = { Perfect = 0.34, Good = 0.3, Miss = 0.46 }
-local HIT_CALM, HIT_FREEZE, PAD_LIGHT = 0.15, 0.08, 0.28
+local HIT_FREEZE, PAD_LIGHT = 0.08, 0.28
 local FOV_PUNCH = 0.04 -- GDD 6B: 70 -> 66 in 40 ms during the hit-stop, then CameraController eases out to 80+
 local PITCH = math.rad(55) -- forward lean in flight
 -- Day 10 tilt: target at full input, hard cap, spring stiffness and damping per axis (under 1 = a small overshoot)
@@ -98,9 +98,8 @@ local INTRO_LOAD_WAIT = 130 -- s: ask without the loading screen's LoadingReady 
 -- Day 21 (owner: "There should be an animation / cutscene whenever the player hits an obstacle", picked the short
 -- tumble): steering locked, forward speed eased to TUMBLE_PACE and back (the stamina drains at the same pace, so a hit
 -- costs no way), his body thrown about, two hard flaps to recover, and the camera swings out and back:
--- three ways, by turns (MomentsFilm.Storm). ReducedMotion: TUMBLE_CALM long and no camera swing.
+-- three ways, by turns (MomentsFilm.Storm). With Reduce Shakes the picture does not roll with him.
 local TUMBLE_SECONDS = 1.2
-local TUMBLE_CALM = 0.7
 local TUMBLE_PACE = 0.25
 -- Wing Workshop glide-out (board v2-05): from stamina 0 the wings lock open flat and the speed eases from MaxSpeed to
 -- GLIDE_END of it (smoothstep, so it averages LuckMath.GLIDE_PACE); a shimmer runs root to tip every GLIDE_SHIMMER s
@@ -165,7 +164,7 @@ local prevPos = Vector3.zero
 local runEndedFired = false
 -- Day 21: obstacle tumble (os.clock() times; tumbleUntil 0 = none)
 local tumbleStart, tumbleUntil, tumbleSide = 0, 0, 1
-local tumbleCam, tumbleRel, tumbleFov = false, Vector3.zero, 70
+local tumbleCam, tumbleRel, tumbleLook, tumbleFov = false, Vector3.zero, Vector3.zero, 70 -- from him: the lens as the flight had it, and what it looked at
 local tumbleWay: any = nil -- how this one goes (MomentsFilm's TUMBLES)
 local wingsHeld = false -- the tumble holds State.CineWings
 -- Wing Workshop glide-out: 0..1 through State.Run.GlideSeconds (flight time), the s it ends at, the shimmer
@@ -247,10 +246,6 @@ local function humanoid(): Humanoid?
 	return char and char:FindFirstChildOfClass("Humanoid")
 end
 
-local function reduced(): boolean
-	return State.Settings.ReducedMotion == true
-end
-
 local function module(name: string): any
 	return if ctx then ctx.Get(name) else nil
 end
@@ -270,14 +265,10 @@ local function uiCall(fnName: string, ...: any)
 	end
 end
 
--- Day 2 P5 hero pad (Hub.luau): its PadGlow neon follows the power slider (cyan -> white -> rich gold) and its
--- PadSparks run while the player aims or times; nil = idle cyan, sparks off.
+-- Day 2 P5 hero pad (Hub.luau): its PadGlow neon follows the power slider (cyan -> white -> rich gold); nil = idle cyan.
+-- (2027-01-01: the sparks and twinkles that rose from it are gone with the lobby's other glitter.)
 local PAD_CYAN, PAD_WHITE, PAD_GOLD = Color3.fromRGB(80, 235, 255), Color3.fromRGB(205, 222, 228), Color3.fromRGB(255, 190, 40)
 local padParts: { Instance }? = nil
--- Day 8: a client-local companion to the pad's PadSparks once vfx_twinkle_fb is uploaded: looping four-point
--- twinkles riding the same updraft in the power colour (a few a second, scaled with power; off under ReducedMotion).
--- Kept out of padParts so the 15-80 / s spark rates never apply to it
-local padTwinkle: ParticleEmitter? = nil
 local padLamp: PointLight? = nil -- lights him from below as the bar's marker nears the top (heat)
 local function padGlow(frac: number?)
 	if not padParts then
@@ -287,34 +278,16 @@ local function padGlow(frac: number?)
 			return
 		end
 		padParts = {}
-		local sparkHost: Instance? = nil
 		for _, d in pad:GetDescendants() do
-			if (d:IsA("BasePart") and d:GetAttribute("PadGlow")) or d:IsA("ParticleEmitter") then
+			if d:IsA("BasePart") and d:GetAttribute("PadGlow") then
 				table.insert(padParts :: { Instance }, d)
-				local par = d.Parent
-				if d:IsA("ParticleEmitter") and par and par:IsA("BasePart") then
-					sparkHost = par
-				end
 			end
 		end
-		local tw = FXKit.T.twinkle
-		if tw and sparkHost then
-			padTwinkle = FXKit.emitter(sparkHost, {
-				tex = tw,
-				book = "loop",
-				life = NumberRange.new(1.2, 2),
-				size = FXKit.seq({ 0, 1.6, 0 }, 0.35),
-				alpha = FXKit.seq({ 0.1, 0, 1 }),
-				speed = NumberRange.new(5, 9),
-				accel = Vector3.new(0, 3, 0),
-				spread = Vector2.new(10, 10),
-				name = "PadTwinkle",
-			})
-		end
-		if sparkHost then
+		local host = pad:FindFirstChild("SparkEmitter")
+		if host then
 			local l = Instance.new("PointLight")
 			l.Name, l.Range, l.Brightness, l.Shadows = "PadLamp", 24, 0, false
-			l.Parent = sparkHost
+			l.Parent = host
 			padLamp = l
 		end
 	end
@@ -323,27 +296,14 @@ local function padGlow(frac: number?)
 		local u = math.clamp((frac - 0.1) / 0.9, 0, 1)
 		col = if u < 0.5 then PAD_CYAN:Lerp(PAD_WHITE, u * 2) else PAD_WHITE:Lerp(PAD_GOLD, u * 2 - 1)
 	end
-	local u = if frac then math.clamp((frac - 0.1) / 0.9, 0, 1) else 0
 	local hot = if frac then heat else 0
 	if padLamp then -- in the pad's own colour: whiter or stronger, his wings and the deck burn out
 		padLamp.Color, padLamp.Brightness = col, 1.4 * hot
 	end
 	for _, d in padParts :: { Instance } do
-		if d:IsA("ParticleEmitter") then
-			d.Enabled = frac ~= nil
-			d.Color = ColorSequence.new(col)
-			d.Rate = (15 + 65 * u) * (1 + hot) -- updraft sparks 15 -> 80 per second, rising faster with power
-			d.Speed = NumberRange.new(4 + 6 * u, 8 + 10 * u)
-		elseif d.Parent then
+		if d.Parent then
 			(d :: BasePart).Color = col
 		end
-	end
-	local tw = padTwinkle
-	if tw then
-		tw.Enabled = frac ~= nil and not reduced()
-		tw.Color = ColorSequence.new(Color3.new(1, 1, 1), col)
-		tw.Rate = 3 + 9 * u
-		tw.Speed = NumberRange.new(5 + 4 * u, 9 + 6 * u)
 	end
 end
 
@@ -435,19 +395,18 @@ local function stepPose(dt: number)
 	local up = if root then root.CFrame:VectorToObjectSpace(CorridorMath.UP) else Vector3.yAxis
 	local on = 1 - poseFall
 	BodyPose.FlightAdd(poseAdd, now, (if t then t.Roll else 0) * on, (if t then t.Pitch else 0) * on, (if t then t.Yaw else 0) * on,
-		if beat then beat.f else 0, (if beat then beat.w else 0) * on, if beat then beat.amp else 0, up, reduced())
+		if beat then beat.f else 0, (if beat then beat.w else 0) * on, if beat then beat.amp else 0, up)
 	BodyPose.Apply(rig, pose, w, poseAdd)
 end
 
 -- one frame of the three tilt springs; ux, uy = how hard the flyer is turning right / climbing, -1..1
 local function stepTilt(ux: number, uy: number, dt: number, now: number)
-	local calm = reduced()
 	local goal = { Roll = -ux, Yaw = -ux, Pitch = uy }
 	local n = math.max(1, math.ceil(dt * 60 - 0.01)) -- substeps of 1/60 s or less: stable at low frame rates
 	local h = dt / n
 	local out = { Roll = 0, Yaw = 0, Pitch = 0 }
 	for k, T in TILT do
-		local x, v, g = tilt[k], tiltV[k], if calm then 0 else goal[k] * T.max
+		local x, v, g = tilt[k], tiltV[k], goal[k] * T.max
 		for _ = 1, n do
 			v += (T.w * T.w * (g - x) - 2 * T.z * T.w * v) * h
 			x += v * h
@@ -455,10 +414,9 @@ local function stepTilt(ux: number, uy: number, dt: number, now: number)
 		tilt[k], tiltV[k] = x, v
 		out[k] = x
 	end
-	if not calm then -- a slow wander, so straight flight still floats
-		out.Roll += math.rad(1) * math.sin(now * 1.95)
-		out.Yaw += math.rad(0.6) * math.sin(now * 1.45 + 1.3)
-	end
+	-- a slow wander, so straight flight still floats
+	out.Roll += math.rad(1) * math.sin(now * 1.95)
+	out.Yaw += math.rad(0.6) * math.sin(now * 1.45 + 1.3)
 	for k, T in TILT do
 		out[k] = math.clamp(out[k], -T.cap, T.cap)
 	end
@@ -487,7 +445,7 @@ local function updateDestination()
 		end
 	end
 	-- Wing Workshop levels as ProfileManager shows them (FlightBudget counts each up to the tier's cap), glide included
-	local maxSpeed, baseMaxS = LuckMath.FlightBudget(tier, power, "Good", WorkshopConfig.Levels(attr("Workshop")), pct)
+	local maxSpeed, baseMaxS = LuckMath.FlightBudget(tier, power, "Good", WorkshopConfig.Levels(attr("Workshop")), pct, tonumber(attr("BestZone")) or 0)
 	State.LaunchSpeed = maxSpeed -- TakeoffFilm sets its marks by it before the server has answered
 	uiCall("SetDestination", ZonesConfig.ZoneAt(baseMaxS), baseMaxS)
 end
@@ -659,7 +617,7 @@ local function stepScene(dt: number, now: number)
 			glideFrom = nil -- hold no more: walk and jump are locked, the humanoid stands there
 		end
 	end
-	if #ringParts > 0 and not reduced() then
+	if #ringParts > 0 then
 		local u = math.clamp((power - 0.1) / 0.9, 0, 1)
 		ringAngle = (ringAngle + (1.2 + 3.3 * u) * dt) % (2 * math.pi)
 		table.clear(ringMoveCFs)
@@ -802,13 +760,13 @@ local function resolveTiming(now: number)
 	bindLaunchKeys(false)
 	setPhase("Launching")
 	uiCall("SetPhase", "Hidden") -- the card and the buttons go; the bar stays for its hit (ShowResult)
-	local token, calm = runToken, reduced()
+	local token = runToken
 	local cam = module("CameraController")
-	if cam and not calm then
+	if cam then
 		cam.HitStop(HIT_FREEZE)
 	end
 	task.delay(PAD_LIGHT, function()
-		if runToken ~= token or phase ~= "Launching" or calm or timing == "Miss" then
+		if runToken ~= token or phase ~= "Launching" or timing == "Miss" then
 			return
 		end
 		heat = 1
@@ -816,14 +774,11 @@ local function resolveTiming(now: number)
 		FXKit.pulse(padCentre() + Vector3.new(0, 5, 0), PAD_GOLD, 50, 0.45)
 		State.Signals.CameraShake:Fire(if timing == "Perfect" then 0.7 else 0.4, 0.22)
 	end)
-	task.delay(if calm then HIT_CALM else HIT_MOMENT[timing], function()
+	task.delay(HIT_MOMENT[timing], function()
 		if runToken ~= token or phase ~= "Launching" then
 			return
 		end
 		padGlow(nil)
-		if padTwinkle then -- Cine/TakeoffFilm's lens comes down among them
-			padTwinkle:Clear()
-		end
 		remotes.LaunchRequest:FireServer(power, timing)
 		-- the run starts at the take-off film's crack (onLaunchConfirmed)
 		Films.Run("TakeoffFilm", { Timing = timing, Top = padTopY(), Flash = function()
@@ -959,7 +914,7 @@ local function stepTiming(now: number)
 		lastHalf = half
 		State.PlaySfx("TimingTick", { Volume = 0.7 }) -- marker at the top of the bar (the Perfect point)
 	end
-	local h = if reduced() then 0 else math.floor(math.clamp((t - 0.35) / 0.65, 0, 1) ^ 2 * 16 + 0.5) / 16 -- in steps: the pad has many parts
+	local h = math.floor(math.clamp((t - 0.35) / 0.65, 0, 1) ^ 2 * 16 + 0.5) / 16 -- in steps: the pad has many parts
 	if h ~= heat then
 		heat = h
 		padGlow(power)
@@ -1015,7 +970,7 @@ local function tumbleView(): (CFrame, number)
 	local u = math.clamp((os.clock() - tumbleStart) / math.max(0.01, tumbleUntil - tumbleStart), 0, 1)
 	local w = math.sin(math.pi * u)
 	local eye = p + tumbleWay.Eye(tumbleRel, w, tumbleSide)
-	return CFrame.lookAt(eye, p + CorridorMath.DIR * (30 * (1 - w)), CorridorMath.UP) * CFrame.Angles(0, 0, tumbleWay.Tip * Films.Moments.Roll(u, tumbleSide)), tumbleFov
+	return CFrame.lookAt(eye, p + tumbleLook * (1 - w), CorridorMath.UP) * CFrame.Angles(0, 0, if FXKit.calm(State) then 0 else tumbleWay.Tip * Films.Moments.Roll(u, tumbleSide)), tumbleFov
 end
 
 -- Day 21: the end of a tumble (or the flight it was in): the camera back to the chase cam, the wings and body let go
@@ -1041,8 +996,7 @@ local function startTumble(now: number, cloud: any)
 	if now < tumbleUntil then
 		return
 	end
-	local calm = reduced()
-	tumbleStart, tumbleUntil = now, now + (if calm then TUMBLE_CALM else TUMBLE_SECONDS)
+	tumbleStart, tumbleUntil = now, now + TUMBLE_SECONDS
 	tumbleSide = if ox >= (tonumber(cloud.Ox) or 0) then -1 else 1
 	tumbleWay = Films.Moments.Storm(tumbleUntil - now)
 	if State.CineWings == nil or wingsHeld then
@@ -1053,9 +1007,10 @@ local function startTumble(now: number, cloud: any)
 	local cam = module("CameraController")
 	local view = workspace.CurrentCamera
 	local root = rootPart()
-	if not calm and not tumbleCam and cam and view and root and cam.GetMode() == "Flight" then
+	if not tumbleCam and cam and view and root and cam.GetMode() == "Flight" then
 		tumbleCam = true
 		tumbleRel, tumbleFov = view.CFrame.Position - root.Position, view.FieldOfView
+		tumbleLook = tumbleRel + view.CFrame.LookVector * 60
 		cam.SetMode("Cutscene")
 		cam.SetCutsceneShot({ Focus = root.Position, Yaw = 0, Distance = 0, Height = 0, Drive = tumbleView })
 	end
@@ -1183,11 +1138,11 @@ local function enterZone(z: number, r: any, now: number)
 		return
 	end
 	if new and not Films.Now() then -- (the film of the section before may still run: he is that fast)
-		slowUntil = now + SLOWMO_SECONDS -- kept with ReducedMotion (GDD 6B: it only drops shake, roll and FOV shifts)
+		slowUntil = now + SLOWMO_SECONDS
 		if z >= 2 then
 			-- Day 2 breakthrough micro-celebration (0.4 s): hit-stop, FOV kick and a jolt as the arch shatters
 			-- (CorridorVFXClient gate shatter); DynamicHUD shows "NEW SECTION UNLOCKED". CameraController drops the FOV
-			-- kick and shake with ReducedMotion.
+			-- kick and shake with Reduce Shakes.
 			local cam = module("CameraController")
 			if cam and type(cam.HitStop) == "function" then
 				cam.HitStop(0.08)

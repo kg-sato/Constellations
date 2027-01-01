@@ -153,69 +153,14 @@ function Kit.Remote(name)
 	return if ok then r else nil
 end
 
--- Wing Power a second while Flap Training, as HubServer's tick pays it (without the 2x pass)
-function Kit.trainRate()
-	local wing = WingsConfig.List[math.clamp(Kit.Num("EquippedWingTier", 1), 1, #WingsConfig.List)]
-	return (ShopConfig.LadderValue("Training", Kit.Profile().Levels)) * wing.WingPowerMult
-end
-
--- 2026-12-31: how far (studs) a pair of wings flies him with every stat of the training at `level`, his own speed bonuses counted (the Index, the pet that
--- flies along), exactly as the launch card counts it (FlightClient updateDestination): "Lands in" there and "Next" in the training never disagree
-function Kit.Flies(tier, level)
-	local pct, species, lp = Kit.Num("SpeedPctBonus", 0), Players.LocalPlayer:GetAttribute("EquippedPetSpecies"), Players.LocalPlayer
-	if type(species) == "string" and species ~= "" then
-		local ok, st = pcall(PetsConfig.EquipStatsFor, species, lp:GetAttribute("EquippedPetScale"), lp:GetAttribute("EquippedPetMut"))
-		if ok and type(st) == "table" then
-			pct += tonumber(st.SpeedPct) or 0
-		end
-	end
-	return (select(2, LuckMath.FlightBudget(tier, 1, "Good", { WingSize = level, TopSpeed = level, Glide = level }, pct)))
-end
-
--- An upgrade as every place shows it: the Sky Tree, the pen's sign and the offer card (2026-12-31; owner: "improve the skill tree and training
--- upgrades to make more sense, be more streamline, and easy to understand"). One name, one picture, one short line, and what it changes in the
--- number the player knows from the game: the money his pen earns, the Wing Power of one coin, the luck beside the clover, the pets that fit into
--- his bag and his pen. Only the words: every value stays ShopConfig's.
--- now, after = values of the upgrade's ladder (after nil: only what he has). Returns { Name, Icon, Line, Now, After, Full = his bag is full,
--- Count(k) = the words k (0 .. 1) of the way from Now to After }
-local LINES = {
-	Income = "Your pets make more money",
-	Training = "Every coin gives more Wing Power",
-	Luck = "You find rarer pets",
-	Bag = "You can carry more pets",
-	Space = "One more pet in your pen",
-}
-function Kit.Upgrade(key, now, after)
-	local l, own = ShopConfig.LadderByKey[key], ShopConfig.LadderValue(key, Kit.Profile().Levels)
-	local money, luck = Kit.Num("PenPerSec"), Kit.Num("LuckShown")
-	local function say(v)
-		if key == "Income" and money > 0 then
-			return "$" .. UITheme.fmtShort(money * v / own) .. "/s"
-		elseif key == "Training" then
-			local wing = WingsConfig.List[math.clamp(Kit.Num("EquippedWingTier", 1), 1, #WingsConfig.List)]
-			local n = v * wing.WingPowerMult * ShopConfig.Training.FlapPay
-			return "+" .. (if n < 9.95 then (string.gsub(string.format("%.1f", n), "%.0$", "")) else UITheme.fmtShort(n))
-		elseif key == "Luck" and luck > 0 then
-			local x = luck * ShopConfig.CharmX(v) / ShopConfig.CharmX(own)
-			return "x" .. (if x < 10 then (string.gsub(string.format("%.2f", x), "%.?0+$", "")) else UITheme.fmtShort(math.floor(x + 1e-6)))
-		elseif key == "Space" then
-			return tostring(math.min(math.floor(Kit.Num("MaxPedestals", 4) + v - own + 0.5), WorldConfig.PEDESTALS_PER_PLOT))
-		end
-		return ShopConfig.LadderText(key, if key == "Bag" then math.floor(v + 0.5) else v)
-	end
-	if after and say(now) == say(after) then -- (a pen of so little money that a level changes no whole dollar)
-		say = function(v)
-			return ShopConfig.LadderText(key, v)
-		end
-	end
-	local full = key == "Bag" and Kit.Num("PetCount") >= Kit.Num("BagCapacity", math.huge)
-	return {
-		Name = l.Name, Icon = l.Icon, Line = if full then "Your bag is full!" else LINES[key] or "", Full = full,
-		Now = say(now), After = after and say(after),
-		Count = function(k)
-			return say(now + ((after or now) - now) * k)
-		end,
-	}
+-- The pen's level ("Income") and the Sky Tree's ("Luck") as every place shows them: the pen's sign, the tree, the offer card and the return window.
+-- 2027-01-01 (owner: "is tehre a way to differentiate them so that theyre both unique?"): what a level gives is one line a child reads, money for the
+-- pen and rarer pets for the tree. Returns { Name, Icon, Times = "x2.2", Gives = "PETS EARN x2.2" }; level 0 = nothing bought
+local GIVES = { Income = "PETS EARN %s", Luck = "RARE PETS %s LUCK" }
+function Kit.Upgrade(key, level)
+	local l = ShopConfig.LadderByKey[key]
+	local times = ShopConfig.LadderText(key, l.Values[level + 1])
+	return { Name = l.Name, Icon = l.Icon, Times = times, Gives = string.format(GIVES[key], times) }
 end
 
 -- Day 15: where the local player trains, the ring by the pinwheel in their own pen (nil before a plot is assigned)
@@ -224,12 +169,18 @@ function Kit.trainSpot()
 	return if WorldConfig.Plots[plot] then WorldConfig.TrainSpot(plot).Position else nil
 end
 
--- Day 9: teleport to a hub station ("WingShop", or Day 15 "Train" = the own training ring) behind the block clouds, then run after() once the
+-- the sign of his own pen (nil before a plot is assigned)
+function Kit.penSpot()
+	local plot = Kit.Num("AssignedPlotIndex", 0)
+	return if WorldConfig.Plots[plot] then WorldConfig.PenSignAt(plot).Position else nil
+end
+
+-- Day 9: teleport to a hub station ("WingShop", "SkyTree", "Pen" = the own pen's sign, or Day 15 "Train" = the own training ring) behind a gust of wind, then run after() once the
 -- character stands there. The server checks and moves; a refusal shows its usual toast.
 local going = false
 function Kit.goTo(station, after)
 	local st, lp = Kit.State(), Players.LocalPlayer
-	local pos = if station == "Train" then Kit.trainSpot() else Kit.Hub()[station]
+	local pos = if station == "Train" then Kit.trainSpot() elseif station == "Pen" then Kit.penSpot() else Kit.Hub()[station]
 	if going or not st or typeof(pos) ~= "Vector3" then
 		return
 	end
@@ -247,7 +198,8 @@ function Kit.goTo(station, after)
 		end
 	end)
 	task.spawn(function()
-		CloudCover.Close(0.35)
+		CloudCover.Wind(true) -- he presses this again and again: no clouds
+		CloudCover.Close(0.2)
 		Kit.HubAction("TeleportTo", { Station = station })
 		local t0 = os.clock()
 		while os.clock() - t0 < 1.5 and reply ~= false and not (reply and Kit.near(pos)) do
@@ -257,12 +209,13 @@ function Kit.goTo(station, after)
 		local root = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
 		local there = reply == true and Kit.near(pos)
 		if there and root then -- look at the station too: the default camera keeps the turn it is given
-			local dir = (pos - root.Position) * Vector3.new(1, 0, 1)
+			local to = if station == "Pen" then WorldConfig.PlotCFrame(Kit.Num("AssignedPlotIndex", 1)).Position else pos -- (the pen, not its sign)
+			local dir = (to - root.Position) * Vector3.new(1, 0, 1)
 			if dir.Magnitude > 0.1 then
 				workspace.CurrentCamera.CFrame = CFrame.lookAt(root.Position - dir.Unit * 13 + Vector3.new(0, 6, 0), root.Position + Vector3.new(0, 2, 0))
 			end
 		end
-		task.spawn(CloudCover.Open, 0.6)
+		task.spawn(CloudCover.Open, 0.3)
 		going = false
 		if there and after then
 			after()
@@ -1209,7 +1162,7 @@ function Kit.stars(rarity)
 end
 
 -- What the pets in his pen earn right now: the server's own numbers, those of the signs over them ({ [pet record]: $ a second }), and
--- how many times its own money a pet earns there with all he has (Pet Money, a friend in the pen, a boost)
+-- how many times its own money a pet earns there with all he has (the level of the pen, a friend in the pen, a boost)
 local penRates, penTimes, penAt = {}, 1, 0
 local function pen(found)
 	if os.clock() - penAt < 0.2 then -- a list of 300 asks in one go

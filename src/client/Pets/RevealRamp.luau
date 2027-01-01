@@ -21,6 +21,7 @@ local PetsConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild
 local RevealStage = require((script.Parent :: Instance):WaitForChild("RevealStage") :: ModuleScript) :: any
 local RevealSet = require((script.Parent :: Instance):WaitForChild("RevealSet") :: ModuleScript) :: any
 local Shine = require(((script.Parent :: Instance).Parent :: Instance):WaitForChild("Flight"):WaitForChild("Shine") :: ModuleScript) :: any
+local FXKit = require(((script.Parent :: Instance).Parent :: Instance):WaitForChild("Flight"):WaitForChild("FXKit") :: ModuleScript) :: any
 
 local M = {}
 
@@ -531,7 +532,7 @@ function M.Step(env: any, film: any, dt: number)
 	local hush = smooth(seg(T, r.hushAt, r.hushAt + 0.12))
 	local thread = smooth(seg(T, film.Length - 0.3, film.Length)) * hush
 	local far = 1 - smooth(seg(T, r.air - 0.3, r.air)) -- seen from the air the cloud is the one light on the plain (a lamp does not show from there)
-	local calm = if env.Calm then 0.5 else 1
+	local calm = if FXKit.calm() then 0.5 else 1 -- Reduce Shakes: the flash at half
 	-- the cloud
 	local rest = if r.lit then 0.16 + 0.3 * r.p else 0.2
 	local bright = math.clamp(rest * (1 - 0.75 * wind) + math.max(r.flash, 0.6 * r.blink) + 0.85 * shake + 0.6 * far, 0, 1) * (1 - 0.85 * hush) + 0.4 * thread + (r.ember or 0) * hush

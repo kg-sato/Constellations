@@ -10,7 +10,7 @@
 --   PetPicture.Shadow(vf, alpha)         the soft shadow under its feet, also under one that is shown later (Kit.popOut)
 --   pic:Paint(color)                     a mutation's colour
 --   pic:Step(dt, live, reduced)          one frame (PetVisualController's tiles): it breathes and leans while live, and comes to rest after that
---   pic:Hop(), pic:Drop()                it jumps for joy; it falls into its place
+--   pic:Hop(), pic:Drop(), pic:Land()    it jumps for joy; it falls into its place; it has just landed there
 local ContentProvider = game:GetService("ContentProvider")
 local UI = game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("UI")
 local UITheme = require(UI:WaitForChild("UITheme") :: ModuleScript) :: any
@@ -42,22 +42,32 @@ function PetPicture.Of(vf: ViewportFrame): any
 	return pics[vf]
 end
 
-function PetPicture.Hide(vf: ViewportFrame)
+function PetPicture.Hide(vf: ViewportFrame, next: ImageLabel?) -- next: the picture that takes its place. Until that one is in memory this one stays
 	local pic = pics[vf]
 	if pic then
 		pics[vf] = nil
 		for _, c in pic.conns do
 			c:Disconnect()
 		end
-		pic.Frame:Destroy()
+		local t0 = os.clock()
+		if next and not next.IsLoaded then
+			task.spawn(function()
+				repeat
+					task.wait()
+				until next.IsLoaded or not next:IsDescendantOf(game) or os.clock() - t0 > 3
+				pic.Frame:Destroy()
+			end)
+		else
+			pic.Frame:Destroy()
+		end
 		vf.Visible = true
 	end
 end
 
 function PetPicture.Show(vf: ViewportFrame, id: string, o: any): any
 	local image = imageOf(id, o.Grey)
-	PetPicture.Hide(vf)
 	if not image then
+		PetPicture.Hide(vf)
 		return nil
 	end
 	local feet = PetFeet[id] or { 0.5, 0.85, 0.4 }
@@ -75,6 +85,7 @@ function PetPicture.Show(vf: ViewportFrame, id: string, o: any): any
 	local label = Instance.new("ImageLabel")
 	label.Name, label.Image, label.BackgroundTransparency, label.ZIndex, label.AnchorPoint = "Pet", image, 1, 2, Vector2.new(0.5, 0.5)
 	label.Parent = frame
+	PetPicture.Hide(vf, label)
 	local pic = setmetatable({ Frame = frame, vf = vf, label = label, feet = feet, fly = o.Fly == true, base = if o.Dark then DARK else WHITE, shadow = nil :: ImageLabel?,
 		k = 0, t = math.random() * 7, hop = HOP, drop = DROP, conns = {} :: { RBXScriptConnection } }, Pic) :: any
 	pics[vf] = pic
@@ -130,6 +141,10 @@ end
 
 function Pic.Drop(self: any)
 	self.drop, self.hop = 0, HOP
+end
+
+function Pic.Land(self: any)
+	self.drop, self.hop = DROP, 0.72 * HOP
 end
 
 -- everything turns on its feet: they stand while the body breathes, leans, crouches and jumps
@@ -197,7 +212,7 @@ function Pic.Step(self: any, dt: number, live: boolean, reduced: boolean)
 	elseif self.drop < DROP then
 		self.drop += dt
 		if self.drop >= DROP then
-			self.hop = 0.72 * HOP -- it lands
+			self:Land()
 		end
 	else
 		self.hop = math.min(HOP, self.hop + dt)

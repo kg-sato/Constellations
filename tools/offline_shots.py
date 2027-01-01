@@ -18,7 +18,7 @@ ARGS = sys.argv[2:]
 DEV = "phone" if "phone" in ARGS else "pc"
 CASES = ["12", "180", "1800", "12n", "180n", "1800n"] if DEV == "phone" else ["1800", "180", "12", "1800n", "180n", "12n"]  # the first one joins
 CASES = next((a[5:].split(",") for a in ARGS if a.startswith("only=")), CASES)
-LEVELS, FUND, CAP = {"Training": 6, "Income": 5, "Luck": 4, "Bag": 2, "Space": 1}, 40000, 24 * 3600
+LEVELS, FUND, CAP = {"V2": 1, "Income": 3, "Luck": 1}, 1400000, 24 * 3600
 PETS = ("StarHamster", "OrbitDrone", "ThunderOwl", "RadarBat")
 SAVE = {"WingPower": 4200, "WingTier": 3, "EquippedWingTier": 3, "Stardust": 88000, "TotalFlights": 12, "IntroDone": True,
         "FtueStep": 6, "BestZone": 4, "Levels": LEVELS, "TreeFund": FUND,
@@ -39,7 +39,7 @@ SERVER = """local pm = require(game:GetService('ServerScriptService').Core.Profi
 local d = pm.GetData(p)
 """
 STATE = SERVER + """local L = d.Levels
-return string.format('SERVER money %d power %d tree T%d I%d L%d B%d S%d fund %d rested %d away %d doubles %d', d.Stardust, d.WingPower, L.Training, L.Income, L.Luck, L.Bag, L.Space, d.TreeFund, d.RestedSeconds, d.AwaySeconds, d.OfflineDoubles)"""
+return string.format('SERVER money %d power %d pen %d tree %d fund %d rested %d away %d doubles %d', d.Stardust, d.WingPower, L.Income, L.Luck, d.TreeFund, d.RestedSeconds, d.AwaySeconds, d.OfflineDoubles)"""
 BANK = SERVER + """d.RestedSeconds, d.AwaySeconds, d.TreeFund = %d, %d, %d
 d.Levels = game:GetService('HttpService'):JSONDecode('%s')
 for i = 1, %d do d.PlotSlots[i].PetUid = if %s then 'u' .. (i - 1) else '' end

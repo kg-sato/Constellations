@@ -135,7 +135,7 @@ return WingStage.New({
 			return w.P(-4.6 - 0.033 * y, 15 + 0.57 * y, 20)
 		end
 		return {
-			arrive = { Cam = { V(10, 3, 62), V(8, 3.8, 59) }, Look = if w.Calm then V(0, 7, 46) else chest, Mm = { 21, 26 }, Soft = 0.1, Hand = 0.1 },
+			arrive = { Cam = { V(10, 3, 62), V(8, 3.8, 59) }, Look = chest, Mm = { 21, 26 }, Soft = 0.1, Hand = 0.1 },
 			cross = { Cam = { V(10, 11, 70), V(7, 8.6, 62) }, Look = { V(-1, 17, -30), V(-1, 15.5, -30) }, Mm = { 20, 22 }, Hand = 0.06 },
 			touch = { Cam = { V(-3.8, 5, -5.6), V(-3.1, 4.6, -4.9) }, Look = { V(0.5, 3.5, 1.4), V(0.3, 3.6, 1.9) }, Mm = { 20, 23 }, Hand = 0.1 },
 			answer = { Cam = { V(-13, 3, 35), V(-9.5, 4.2, 42) }, Look = { V(0, 20, -38), V(0, 19, -38) }, Mm = { 20, 21 }, Hand = 0.25 },

@@ -670,7 +670,7 @@ local start
 local list = {}
 function TierAura.Arrive(plot, rarity)
 	local make = ARRIVE[rarity]
-	if not make or FXKit.calm() then
+	if not make then
 		return
 	end
 	local pen, who = WorldConfig.PlotCFrame(plot), {}
@@ -887,7 +887,7 @@ function frame(dt)
 	local cam = workspace.CurrentCamera
 	local eye, look = cam.CFrame.Position, cam.CFrame.LookVector
 	lens = eye
-	local calm, near = FXKit.calm(), if FXKit.low() then 1.6 else 1 -- Performance Mode: EVENTS, FADE and OUT at 38, 50 and 72 studs
+	local near = if FXKit.low() then 1.6 else 1 -- Performance Mode: EVENTS, FADE and OUT at 38, 50 and 72 studs
 	if now > sortAt then -- who is near enough for all of it
 		sortAt = now + 0.3
 		table.sort(list, function(x, y)
@@ -930,7 +930,7 @@ function frame(dt)
 		if not shows and a.see <= 0 then
 			continue
 		end
-		local full = a.rank <= FULL and d < EVENTS and not calm
+		local full = a.rank <= FULL and d < EVENTS
 		if not full and (turn + i) % 3 ~= 0 then
 			continue
 		end
@@ -953,7 +953,7 @@ function frame(dt)
 		a.swell = max(0, a.swell - step)
 		-- the light on the ground: it breathes slowly
 		local swell = if a.swell > 0 then hump(1 - a.swell / SWELL, 0.25, 0.4) else 0
-		local breath = if calm then 0 else sin(now * 1.1 + a.seed)
+		local breath = sin(now * 1.1 + a.seed)
 		local many = a.pen and (crowd[a.pen] or 0) > 4 -- a full pen: smaller and thinner, or the marks run into one another
 		local alpha = def.Alpha * (0.93 + 0.07 * breath + 0.3 * swell) * (if many then 0.8 else 1) * a.see * a.on / (1 + 0.12 * a.hang) -- high in the air it is thinner: there it may cross another creature
 		local _, yaw = cf:ToOrientation()
@@ -961,7 +961,7 @@ function frame(dt)
 		a.hang += (max(0, foot - ground - HANG) - a.hang) * min(1, step * 5) -- a little late: a short hop leaves it near the ground
 		local at = V3(p.X, ground + a.hang + a.off, p.Z)
 		a.under = a.gy or a.under
-		lay(a.pool, CF(at) * ANG(0, if def.Turn then (if calm then a.seed else now * def.Turn + a.seed) else yaw, 0), a.wide * (if many then 0.78 else 1) * (1 + 0.015 * breath + 0.22 * swell), min(1, alpha))
+		lay(a.pool, CF(at) * ANG(0, if def.Turn then (now * def.Turn + a.seed) else yaw, 0), a.wide * (if many then 0.78 else 1) * (1 + 0.015 * breath + 0.22 * swell), min(1, alpha))
 		if a.light then
 			local rate = if full and a.on > 0.5 and a.see > 0.5 then def.Light[2] * FXKit.DeviceScale * (1 + 4 * swell) else 0
 			if math.abs(rate - (a.rate or -1)) > 0.2 or rate == 0 and a.rate ~= 0 then

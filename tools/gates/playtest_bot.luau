@@ -2,7 +2,7 @@
 -- playtest_bot (Client datamodel, during Play; started by tools/playtest_bot.py): plays the game like a person who does
 -- not stand still: walks (path finding, real collisions), launches, flies, watches the reveal, goes to the shop when it
 -- can pay, claims the freebies. Every event goes to ReplicatedStorage.BotLog as one JSON line.
-local OPT = OPTIONS -- { minutes, seed, perfect, miss, train = seconds of training after every third flight (nil: none), full = he also
+local OPT = OPTIONS -- { minutes, seed, perfect, miss, train = the most seconds of training after a flight, while his wings have a level left (nil: none), full = he also
 -- opens each window, buys training upgrades, takes index rewards and event goods, sails the pet airship, and stops when he has every section and every wing }
 local Players, RS, Run = game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("RunService")
 local Http, Path, Log = game:GetService("HttpService"), game:GetService("PathfindingService"), game:GetService("LogService")
@@ -392,17 +392,6 @@ local function window(name, again) -- OPT.full: the window as a player sees it, 
 	end
 end
 local function extras()
-	-- the wings' next training level under the wings' cap, as in econ_sim
-	while true do
-		local w = prof.Workshop or {}
-		local n = math.min(w.WingSize or 0, w.TopSpeed or 0, w.Glide or 0) + 1
-		local cost = Workshop.WingsCost(w, n)
-		if n > Workshop.Cap(num("WingTier")) or num("WingPower") < cost or not act("WorkshopBuy", { Stat = "Wings" }) then
-			break
-		end
-		say("buy", "training Wings", { cost = cost })
-		task.wait(0.6)
-	end
 	for _, z in Zones.List do
 		local all = not (prof.ClaimedIndexRewards or {})[tostring(z.Id)]
 		for _, def in Pets.List do
@@ -558,20 +547,19 @@ local function hub()
 			break
 		end
 	end
-	while true do -- the one path: at the pen's sign what the pen gets, the rest in the tree's window
+	for _, l in Shop.Ladders do -- the pen's next level at its sign, the tree's in its window
 		local w = Wings.List[num("WingTier") + 1]
-		local key, level, cost = Shop.NextUpgrade(prof.Levels, num("MaxPedestals") >= 10)
-		if not key or num("Stardust") < cost or (w and cost > w.Cost * 0.6) or not (if key == "Income" then buyAtPen(key) else act("BuyLevel", { Key = key })) then
-			break
+		local _, level, cost = Shop.LadderValue(l.Key, prof.Levels)
+		if cost and num("Stardust") >= cost and (not w or cost <= w.Cost * 0.6) and (if l.Key == "Income" then buyAtPen(l.Key) else act("BuyLevel", { Key = l.Key })) then
+			if l.Key ~= "Income" then
+				window("SkyTree")()
+			end
+			say("buy", l.Name .. " " .. level + 1, { cost = cost })
+			prof.Levels[l.Key] = level + 1
+			task.wait(0.3)
 		end
-		if key ~= "Income" then
-			window("SkyTree")()
-		end
-		say("buy", Shop.LadderByKey[key].Name .. " " .. level, { cost = cost })
-		prof.Levels[key] = level
-		task.wait(0.3)
 	end
-	if not claimed.daily and num("RunsCompleted") >= 3 then
+	if not claimed.daily and os.time() - (tonumber(prof.LastDailyClaimUnix) or 0) >= Events.Daily.CooldownHours * 3600 then
 		claimed.daily = true
 		local close = window("Daily")
 		if act("ClaimDaily") then
@@ -580,8 +568,8 @@ local function hub()
 		end
 		close()
 	end
-	for _, c in if num("RunsCompleted") >= 4 then { "1h", "6h", "24h" } else {} do
-		if os.time() >= (claimed.chest[c] or 0) then
+	for _, c in { "1h", "6h", "24h" } do
+		if os.time() >= math.max(claimed.chest[c] or 0, ((prof.IslandChestClaims or {})[c] or 0) + Events.Chests[c].CooldownSeconds) then
 			local close = window("Daily", true)
 			local ok = act("ClaimChest", { Chest = c })
 			close()
@@ -629,7 +617,7 @@ local function train()
 	if act("Train", { On = true }) then
 		mode = "train"
 		local s = os.clock()
-		while os.clock() - s < OPT.train do
+		while os.clock() - s < OPT.train and Workshop.Levels(p:GetAttribute("Workshop")).Wings < Workshop.Cap(num("WingTier")) do
 			mode = if p:GetAttribute("FilmName") then "reveal" else "train"
 			task.wait(0.1)
 		end
@@ -668,7 +656,7 @@ task.spawn(function()
 				task.wait(0.8)
 				free(100)
 			end
-			if OPT.train and num("RunsCompleted") % 3 == 2 then
+			if OPT.train and num("RunsCompleted") >= 1 and Workshop.Levels(p:GetAttribute("Workshop")).Wings < Workshop.Cap(num("WingTier")) then
 				train()
 			end
 			if not flight() then

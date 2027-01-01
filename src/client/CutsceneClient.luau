@@ -9,7 +9,7 @@
 -- never skipped) -> aerial hover summary left of the card -> ContinuePressed (AutoSkip / AutoTest continue by
 -- themselves) -> HubAction("ReturnToHub") -> cleanup -> FlightState "Hub" -> RevealFinished. Token-guarded; every
 -- wait has a timeout. Letterbox bars in and HUD hidden for the whole reveal. Exposure never drops more than 0.35.
--- ReducedMotion: no camera roll, shake or FOV change (CameraController), no lightning, slower FX (RevealStage).
+-- Reduce Shakes (Settings.ReducedMotion): no camera roll, shake or FOV punch (CameraController), no flash over the screen (RevealUI); the film itself is the same.
 -- landingCFrame: position = the stall point in the sky, LookVector = flight direction (-Z); the camera sits on the
 -- +Z side, so the pets gather on +Z of the hovering player.
 -- Day 9 (owner): with PetsConfig.RevealPlunge > 0 the player plunges to the ground first and the pets walk up to them
@@ -479,9 +479,8 @@ local function startFall(token: number, at: Vector3, tier: string, direct: boole
 		bound = nil, vel = Vector3.zero, scaleFrom = 1, scaleGoal = 1, scaleT = 0, scaleDur = 0, swoopT = nil,
 		catchAt = nil, catchT = 0, impact = 0, lead = 0, upFrom = 0, mount = nil, poseGoal = 0, poseW = 0, rideT = nil, kind = "ride", cloudV = 0,
 		ground = nil, poseFrom = "brace", face = HERO_LOOK, faceNow = HERO_LOOK }
-	local reducedOn = State.Settings.ReducedMotion == true
 	if RevealStage then
-		RevealStage.Begin(tier, reducedOn)
+		RevealStage.Begin(tier, false)
 		if type(RevealStage.WatchOccluders) == "function" then
 			RevealStage.WatchOccluders(function(): Vector3
 				return f.pos
@@ -509,7 +508,6 @@ local function startFall(token: number, at: Vector3, tier: string, direct: boole
 			return
 		end
 		local dt = math.min(dt0, 0.1)
-		local reduced = State.Settings.ReducedMotion == true
 		if f.scaleT < f.scaleDur then
 			f.scaleT = math.min(f.scaleDur, f.scaleT + dt)
 			f.scale = f.scaleFrom + (f.scaleGoal - f.scaleFrom) * smooth(f.scaleT / f.scaleDur)
@@ -558,10 +556,10 @@ local function startFall(token: number, at: Vector3, tier: string, direct: boole
 			end
 		end
 		-- after contact: the mount's nose dips and swings back past level (a damped swing), rider and mount share a slow
-		-- bob once they have settled; neither with Reduced Motion
+		-- bob once they have settled
 		local mount = f.mount
 		local pitch, bob = 0, 0
-		if f.caught and mount and not reduced then
+		if f.caught and mount then
 			if f.impact > 0 and f.catchT < 3 then
 				pitch = -CATCH_PITCH / PITCH_NORM * math.exp(-f.catchT / PITCH_TAU) * math.sin(PITCH_W * f.catchT)
 			end
@@ -953,7 +951,8 @@ local function finish(e: Ending)
 	mark("continue")
 	local since = os.clock()
 	askHome()
-	CloudCover.Close() -- the way home lies behind the block clouds
+	CloudCover.Wind(true)
+	CloudCover.Close() -- the way home lies behind a gust of wind
 	if cutsceneToken ~= token then
 		return stopFall(f)
 	end
@@ -978,9 +977,8 @@ local function playWake(token: number, box: { payload: Payload? }, landingCF: CF
 		pcall(pvc.SpawnRevealPets, {}, landingCF) -- clears the last reveal and restarts its clock
 	end
 	local homeCF = homeOf(direct)
-	local reduced = State.Settings.ReducedMotion == true
 	if RevealStage then
-		RevealStage.Begin("Pop", reduced)
+		RevealStage.Begin("Pop", false)
 	end
 	if direct then
 		local h = localPlayer().Character and localPlayer().Character:FindFirstChildOfClass("Humanoid")
@@ -1003,7 +1001,7 @@ local function playWake(token: number, box: { payload: Payload? }, landingCF: CF
 		table.clear(rescueResults) -- the QA seam plays without a run; else RunStarted does it (M.Start)
 	end
 	local W = WakeReveal.New({
-		state = State, pvc = pvc, stage = RevealStage, camera = cam, fc = flightModule(), ui = uiCall, direct = direct == true, reduced = reduced,
+		state = State, pvc = pvc, stage = RevealStage, camera = cam, fc = flightModule(), ui = uiCall, direct = direct == true,
 		from = landingCF.Position, spot = WakeSets.Spot(tonumber(localPlayer():GetAttribute("AssignedPlotIndex")) or 1), band = cardBand, mark = mark,
 		hold = if RunService:IsStudio() then tonumber(localPlayer():GetAttribute("QA_RevealHold")) or 0 else 0, -- for captures
 		wait = function(seconds: number, stop: any?): boolean
@@ -1109,7 +1107,6 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 	local n = #pets
 	local top = if n > 0 then rarityOf(pets[n]) else nil
 	local tier = if top then top.Reveal else "Pop"
-	local reducedOn = State.Settings.ReducedMotion == true
 	local cam = camera()
 	if cam and type(cam.SetMode) == "function" then
 		cam.SetMode("Cutscene")
@@ -1158,7 +1155,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 	if GroundReveal and plunge > 0 then
 		local char = localPlayer().Character
 		local hum, r = char and char:FindFirstChildOfClass("Humanoid"), rootOf()
-		gnd = GroundReveal.New({ f = f, pvc = pvc, stage = RevealStage, camera = cam, zoneId = tonumber(payload.ZoneId) or 1, reduced = reducedOn,
+		gnd = GroundReveal.New({ f = f, pvc = pvc, stage = RevealStage, camera = cam, zoneId = tonumber(payload.ZoneId) or 1, reduced = false,
 			stand = if hum and r and hum.RigType == Enum.HumanoidRigType.R15 then hum.HipHeight + r.Size.Y / 2 else STAND_DROP,
 			sfx = State.PlaySfx, skipped = function(): boolean
 				return skipped
@@ -1231,15 +1228,11 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 
 	-- Day 9: the plunge to the ground, the landing, and the lower-rarity pets walking up one by one
 	local function groundOpen(): boolean
-		if reducedOn then
-			gnd.ShotRush()
-		else
-			gnd.ShotFall()
-			if not wait(0.45) then
-				return false
-			end
-			gnd.ShotRush()
+		gnd.ShotFall()
+		if not wait(0.45) then
+			return false
 		end
+		gnd.ShotRush()
 		if not wait(0.95 - gnd.t) then -- through the cloud bank: the flash hides the clouds going
 			return false
 		end
@@ -1257,7 +1250,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		end
 		gnd.Land()
 		f.poseGoal, f.poseW = 1, 1
-		startCatch(f, 0, if reducedOn or skipped then 0 else 0.7)
+		startCatch(f, 0, if skipped then 0 else 0.7)
 		State.FallCaught = true -- the wings fold
 		mark("impact")
 		task.delay(0.15, function() -- out of the crouch
@@ -1318,7 +1311,7 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		-- Day 5: the pet itself swoops in (ESCORT_SWOOP s) instead of a comet that turned into it: it comes up past
 		-- the lens from a bottom corner, swings out over its place and drops into it. The card and the sound come 0.3 s
 		-- into the flight (0.25 + 0.3 = the 0.55 s the server times); the ring pops where and when the pet arrives.
-		local swoop = RevealStage ~= nil and not skipped and not reducedOn
+		local swoop = RevealStage ~= nil and not skipped
 		local side = if i % 2 == 1 then 1 else -1
 		local m = spawnPet(pet, preview, 0, nil, if swoop then { Side = side, Dur = ESCORT_SWOOP, From = swoopStart(side, 8, -1), Ctrl = Vector3.new(side * 9, 11, 3) } else nil)
 		if swoop then
@@ -1402,9 +1395,9 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		-- Day 5: the hero pet itself swoops in for the catch (HERO_SWOOP seconds). Day 7: one continuous catch in the
 		-- same beat (see CATCH_* at the top): the rider braces as the fall slows, the pet dives in at its full size from
 		-- a top corner, passes the rider and swings up under them, stopping at the seat as contact comes; rider and mount
-		-- then dip and rise together and the rider settles into a riding pose. With Reduced Motion or a skipped reveal
+		-- then dip and rise together and the rider settles into a riding pose. With a skipped reveal
 		-- the pet appears under the rider (no dive, dip or pitch).
-		local swoop = RevealStage ~= nil and not skipped and not reducedOn
+		local swoop = RevealStage ~= nil and not skipped
 		if RevealStage and not skipped and type(RevealStage.StarEnd) == "function" then
 			RevealStage.StarEnd()
 		end
@@ -1716,10 +1709,10 @@ local function play(token: number, payload: Payload, landingCF: CFrame, direct: 
 		return if gnd then gnd.Feet() else (f.hover or f.pos) + Vector3.new(0, if hero then mountOff - 0.4 else -2.5, 0)
 	end
 	-- the escorts flanking the rider play their species' signature trick one after another (the hero is ridden, so it
-	-- has none here); PetStyles skips it under ReducedMotion
+	-- has none here)
 	local function escortTricks()
 		local pv = if ctx then ctx.Get("PetVisualController") else nil
-		if skipped or reducedOn or not pv or type(pv.PlayPetTrick) ~= "function" then
+		if skipped or not pv or type(pv.PlayPetTrick) ~= "function" then
 			return
 		end
 		local k = 0

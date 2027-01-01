@@ -9,7 +9,6 @@
 --   ShipSailing   true = the ship is away
 -- Home -> Out -> Away -> In -> Drop -> Home; Next() is the whole rule, tools/airship_dock_test.py plays it without Studio. What changes
 -- while nobody looks (farther than FAR, before the first look) is simply there. Performance Mode: fewer steps a second at rest.
--- Reduced Motion: no bob, no flap, and the ship fades instead of flying.
 local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -24,7 +23,7 @@ type Act = "Home" | "Out" | "Away" | "In" | "Drop"
 type Ship = { Model: Model, Hull: BasePart, Parts: { BasePart }, At: { CFrame }, Hinge: { CFrame }, Side: { number }, Now: { CFrame } }
 
 local FAR = 250 -- studs from the player to the berth
-local OUT, IN, CALM = 4, 3.2, 0.8 -- seconds of a flight away, of one back, of either with Reduced Motion
+local OUT, IN = 4, 3.2 -- seconds of a flight away, of one back
 local REST = 0.8 -- seconds the ship lies at the pier before it leaves
 local HOP, NEXT_HOP, THROWN = 0.7, 0.25, 3 -- a crate's way to the pile, the time to the next one, how many are thrown at most
 local PET = 0.4 -- a pet on the deck, of its own size
@@ -58,20 +57,16 @@ local function smooth(u: number): number
 	return u * u * (3 - 2 * u)
 end
 
-local function calm(): boolean
-	return ctx.State.Settings.ReducedMotion == true
-end
-
 -- what the ship does after `at` seconds of `now`; more = it has crates that do not lie on the pier yet, throw = seconds they fly
-function M.Next(now: Act, at: number, more: boolean, away: boolean, still: boolean, throw: number): Act
+function M.Next(now: Act, at: number, more: boolean, away: boolean, throw: number): Act
 	if now == "Home" then
 		return if more then "Drop" elseif away and at >= REST then "Out" else now
 	elseif now == "Out" then
-		return if at >= (if still then CALM else OUT) then "Away" else now
+		return if at >= OUT then "Away" else now
 	elseif now == "Away" then
 		return if more or not away then "In" else now
 	elseif now == "In" then
-		return if at < (if still then CALM else IN) then now elseif more then "Drop" else "Home"
+		return if at < IN then now elseif more then "Drop" else "Home"
 	end
 	return if at >= throw then "Home" else now
 end
@@ -210,7 +205,7 @@ local function heap(n: number)
 end
 
 local function throwTime(): number
-	return if calm() then 0 else HOP + (thrown - 1) * NEXT_HOP
+	return HOP + (thrown - 1) * NEXT_HOP
 end
 
 -- 2026-12-28 (owner: "see how adding a sound looks"): it leaves with strong wing beats and the wind under it, comes home the same way, lower at the end, and each crate lands
@@ -222,7 +217,7 @@ local SOUND: { [string]: { { any } } } = { -- after so many seconds: key, volume
 local function sound(new: Act)
 	local hull = ship and ship.Hull
 	local cues = if new == "Drop" then {} else SOUND[new] or {}
-	if new == "Drop" and not calm() then
+	if new == "Drop" then
 		cues = {}
 		for k = 1, thrown do
 			table.insert(cues, { (k - 1) * NEXT_HOP + HOP, "BodyThud", 0.3, 1 + 0.08 * k })
@@ -255,7 +250,7 @@ end
 -- the crates in the air: each from the ship's deck in a bow to its place; the last of them land on top
 local function throwing()
 	local spotOnDeck = ship and ship.Hull:FindFirstChild("Crates")
-	if calm() or not (spotOnDeck and spotOnDeck:IsA("Attachment")) then
+	if not (spotOnDeck and spotOnDeck:IsA("Attachment")) then
 		return
 	end
 	for k = 1, thrown do
@@ -281,8 +276,7 @@ local function step(dt: number)
 	dt = held
 	held = 0
 	t += dt
-	local still = calm()
-	local new = M.Next(act, t, wanted > lying, sailing, still, throwTime())
+	local new = M.Next(act, t, wanted > lying, sailing, throwTime())
 	if new ~= act then
 		begin(new)
 	end
@@ -290,11 +284,8 @@ local function step(dt: number)
 		return
 	end
 	local go = act == "Out" or act == "In"
-	local u = if go then math.min(t / (if still then CALM elseif act == "Out" then OUT else IN), 1) else 0
-	if still then
-		put(berth, 0)
-		fade(if act == "Out" then u elseif act == "In" then 1 - u else 0)
-	else
+	local u = if go then math.min(t / (if act == "Out" then OUT else IN), 1) else 0
+	do
 		-- strong strokes on the way, a slow one at the pier; the bob fades while it flies
 		local strong = if act == "Out" then math.min(t / 0.5, 1) elseif act == "In" then 1 - smooth((u - 0.7) / 0.3) else 0
 		clock += dt

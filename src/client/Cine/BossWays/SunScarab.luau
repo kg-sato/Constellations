@@ -275,7 +275,6 @@ return Stage.New({
 	Chance = "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(1, { SpeciesId = "SunScarab", SizeTier = "Normal", MutMod = "None" })),
 	-- its own seconds: the fire goes into the ground; the hill tears open; its plates part; its horns swing up; its ball sets off
 	Times = { near = 6.4, rise = 7.75, strike = 9.3, bolt = 9.55, roar = 10.05, gulp = 10.8, home = 11.55, word = 12.05, still = 12.9, End = 14.5, dive = 4.5, tear = 6.5, part = 7.25, horns = 8.15, ball = 8.35 },
-	Stills = { 1.6, 3.9, 5.6, 7.35, 9.1, 10.3, 13.3 },
 	Dead = 0.02,
 	Sign = { At = SIGN, Fire = V(0, 14, 8), Behind = V(0, 12, -46), Tint = RGB(214, 200, 206), Sleep = { RGB(52, 16, 12), RGB(52, 16, 12) }, Top = V(0, 53, 0), Spark = 24, Tips = { V(-46, 24, 4), V(-21, 38, 4), V(0, 53, 4), V(21, 38, 4), V(46, 24, 4) } },
 	Stand = STAND,
@@ -333,7 +332,7 @@ return Stage.New({
 	end,
 	Root = function(w, T, shot, K) -- its back comes first, its front lifts after it
 		local u = lift(T, K)
-		return CF(SITE + V(0, -74 + 74 * u + (if w.Calm or u >= 1 then 0 else 0.5 * math.sin(33 * T) * math.sin(PI * u)), 0)) * ANG(nod(T, K), PI - (if shot == 5 then 0 else 0.06), 0)
+		return CF(SITE + V(0, -74 + 74 * u + (if u >= 1 then 0 else 0.5 * math.sin(33 * T) * math.sin(PI * u)), 0)) * ANG(nod(T, K), PI - (if shot == 5 then 0 else 0.06), 0)
 	end,
 	Limbs = function(w, T, shot, K, turns, root, k)
 		local homely = shot == 7
@@ -344,10 +343,10 @@ return Stage.New({
 			turns[j] = lie * (turns[j] or CFrame.identity)
 		end
 		local b = if homely then 1 else smooth(span(T, K.ball, K.bolt + 0.05))
-		turns.Sun = CF(V(0, -86 * (1 - b) ^ 1.15, 62 * (1 - b)) * (k or 1)) * ANG(0.3 * math.sin(0.4 * T), if w.Calm then 0 else 0.5 * T, 0)
+		turns.Sun = CF(V(0, -86 * (1 - b) ^ 1.15, 62 * (1 - b)) * (k or 1)) * ANG(0.3 * math.sin(0.4 * T), 0.5 * T, 0)
 		-- its cases and the wings under them: shut like the hill, open as it roars
 		local open = if homely then 1 else smooth(span(T, K.bolt + 0.02, K.roar + 0.12))
-		local beat = if w.Calm then 0 else math.sin(2.1 * T)
+		local beat = math.sin(2.1 * T)
 		for _, side in { "L", "R" } do
 			local s = if side == "L" then 1 else -1
 			turns["Case" .. side] = Stage.Turn({ -14 * open, -34 * s * open, 0 })
@@ -435,8 +434,8 @@ return Stage.New({
 			w.dimmed = shot
 			Sets.Look({ Light = if shot == 4 then { Ambient = RGB(178, 141, 140), OutdoorAmbient = RGB(182, 144, 140) } else { Ambient = RGB(122, 106, 119), OutdoorAmbient = RGB(129, 110, 119) } }, 0)
 		end
-		S.motes.Enabled = shot == 7 and not w.Calm
-		S.glints.Enabled = shot ~= 4 and shot ~= 7 and not w.Calm
+		S.motes.Enabled = shot == 7
+		S.glints.Enabled = shot ~= 4 and shot ~= 7
 		for _, r in S.drift do
 			r.x.Enabled = shot <= 3 or shot == 5 or shot == 6
 		end
@@ -463,7 +462,7 @@ return Stage.New({
 		for i, e in S.lick do -- the flames at its two ends
 			local u = if T < K.light then run / 8.4 else 1 - gone / 8.4
 			local a = rad(-6 + 96 * u)
-			e.Enabled = not w.Calm and shot >= 2 and shot <= 3 and T > K.wake and T < K.dive + 0.1
+			e.Enabled = shot >= 2 and shot <= 3 and T > K.wake and T < K.dive + 0.1
 			e.Parent.CFrame = w.Space * CF(SIGN + V((if i == 1 then -26 else 26) * math.cos(a), 26 * math.sin(a), 6))
 		end
 		-- what burns under the desert
@@ -530,7 +529,7 @@ return Stage.New({
 			local p0, p3 = on(-70), on(math.max(z1, -60))
 			S.vein.At(p0, p0:Lerp(p3, 0.33) + UP * 5, p0:Lerp(p3, 0.66) + UP * 5, p3)
 		end
-		S.sparks.Enabled = not w.Calm and (shot == 4 and T > K.tear or shot == 5 or shot == 6 or shot == 3 and much > 0.5)
+		S.sparks.Enabled = (shot == 4 and T > K.tear or shot == 5 or shot == 6 or shot == 3 and much > 0.5)
 		S.sparks.Parent.CFrame = w.Space * CF(if shot == 3 then at + UP * 16 elseif shot == 4 then INSIDE + V(0, -8, math.min(torn(T, K), 50)) else SITE + V(0, 20, 40))
 	end,
 
@@ -557,7 +556,7 @@ return Stage.New({
 		local boss = w.boss
 		local ball = shot >= 5 and boss.frame.Sun and boss.frame.Sun.Position or nil
 		local fire = if shot == 7 then 1 elseif shot >= 5 then span(T, K.ball + 0.2, K.bolt) else 0
-		S.blaze.Enabled = ball ~= nil and fire > 0.3 and not w.Calm
+		S.blaze.Enabled = ball ~= nil and fire > 0.3
 		if ball then
 			S.blaze.Parent.Position = ball
 			if shot == 5 then

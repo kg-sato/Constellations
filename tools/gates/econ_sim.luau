@@ -34,7 +34,7 @@ end
 local Luck, Spawn = req("Shared", "LuckMath"), req("Shared", "SpawnPlan")
 -- seconds measured in the live game (tools/wake_probe.py, 2026-12-25; the short fall and the short films 2026-12-26): the fall up to the
 -- pick (whole for the first landing in a section, the crash alone unless the section's rarest pet is in a cloud), the pick, then to the hub: a plain pet he has, the summary's pictures, what comes on top of a whole and of a short film
-local FILM = { FallWhole = 18, Fall = 8, Crash = 3.4, Pick = 1.5, Quick = 3.1, Pictures = 0, Whole = 3.5, Short = 3.5, Takeoff = 3.5, Section = 5.7, Wings = 20.7, -- (the wings: on top of shopSeconds)
+local FILM = { FallWhole = 18, Fall = 8, Crash = 3.4, Pick = 1.5, Quick = 3.1, Pictures = 0, Whole = 3.5, Short = 3.5, Takeoff = 3.5, Section = 5.7, Trained = 4, Wings = 20.7, -- (the wings: on top of shopSeconds)
 	WholeLength = { Common = 7.1, Rare = 6.9 }, -- far shorter than their RevealSeconds (the server's longest wait) since 2026-12-27
 	ShortLength = { Common = 4.6, Uncommon = 5.9, Rare = 6.6, Epic = 9.2, Legendary = 9.5 } } -- the films with the new creatures and wings, 2026-12-27
 C.Luck = Luck
@@ -42,18 +42,10 @@ do
 	LATE
 end
 
--- A run's speed, its stamina's distance, the glide-out's distance and seconds. Today (lv nil): the hidden Wing Power
--- reach bonus that the Wing Workshop removed, put back here as it was at commit 9a8055e (LuckMath.WingPowerReachMult).
--- With the Workshop (lv = its levels): LuckMath.FlightBudget's own Wing Size stamina, Top Speed and glide-out, whose
--- glideSeconds x maxSpeed x GLIDE_PACE studs the flight below adds after the rings, clouds and pickups (FlightServer: a
--- storm cloud never takes the glide's studs; FlightClient: the glide takes no hits).
-local function budget(tier, timing, pct, wp, lv)
-	if not lv then
-		local speed, _, stam = Luck.FlightBudget(tier, 1, timing, nil, pct)
-		return speed, math.min(speed * stam * (1 + math.min(0.25, 0.05 * math.log10(1 + math.max(0, wp) / 100))), Zones.CORRIDOR_LENGTH), 0, 0
-	end
-	local speed, _, stam, glide = Luck.FlightBudget(tier, 1, timing, lv, pct)
-	return speed, math.min(speed * stam, Zones.CORRIDOR_LENGTH), glide * speed * Luck.GLIDE_PACE, glide
+-- A run's speed, its stamina's distance, the glide-out's distance and seconds (LuckMath.FlightBudget)
+local function budget(tier, timing, pct, lv, best)
+	local speed, _, stam, glide = Luck.FlightBudget(tier, 1, timing, lv, pct, best)
+	return speed, speed * stam, glide * speed * Luck.GLIDE_PACE, glide
 end
 
 local TIER = {}
@@ -119,11 +111,18 @@ local function play(seed, skill)
 	-- Good flight (every stat at the tier's cap), the Workshop price of its level and the Wing Power held when it was bought
 	local function enter()
 		local full = { WingSize = wing, TopSpeed = wing, Glide = wing }
-		tiers[wing] = { 0, 0, math.floor(select(2, budget(wing, "Good", 0, wp))), math.floor(select(2, Luck.FlightBudget(wing, 1, "Good", full, 0))),
-			Workshop.Cost("WingSize", wing), math.floor(wp) }
+		tiers[wing] = { 0, 0, 0, math.floor(select(2, Luck.FlightBudget(wing, 1, "Good", full, 0))), Workshop.Cost(wing), math.floor(wp) }
 	end
 	local function trainRate()
-		return (Shop.LadderValue("Training", levels)) * Wings.List[wing].WingPowerMult * (if t < trainEnd then Shop.TrainBoost.Mult else 1)
+		return Wings.List[wing].WingPowerMult * (OPT.trainPass or 1) * (if t < trainEnd then Shop.TrainBoost.Mult else 1)
+	end
+	local function level() -- the training's level (HubServer levelUp)
+		return math.min(lv.WingSize, lv.TopSpeed, lv.Glide)
+	end
+	local function train(n) -- ProfileManager.AddWingPower: the bar of the next level, no further
+		n = if level() < Workshop.MaxLevel then math.clamp(Workshop.Cost(level() + 1) - wp, 0, n) else n
+		wp += n
+		return n
 	end
 	local function potion(minutes) -- the 2x Luck of the chests and the new sections, as HubServer's addPotion
 		potionEnd = math.max(t, potionEnd) + (minutes or 0) * 60
@@ -191,9 +190,7 @@ local function play(seed, skill)
 		local at = tiers[wing]
 		at[1] += dt
 		if training then
-			local g = trainRate() * dt
-			wp += g
-			at[2] += g
+			at[2] += train(trainRate() * dt * (OPT.flaps or 3)) -- he flaps some of the time: three times what standing there pays
 		end
 		while t >= nextSurge do
 			surgeZone, surgeEnd = rng:NextInteger(1, math.clamp(math.max(1, best) + 1, 1, #Zones.List)), nextSurge + Events.Surge.ActiveSeconds
@@ -290,21 +287,22 @@ local function play(seed, skill)
 				mark("wings " .. wing, "buy")
 				again = true
 			end
-			-- the Sky Tree is one path (2026-12-29): its next upgrade, but never one that puts the next wings far off
-			local tree, n, cost, value, nextValue = Shop.NextUpgrade(levels, peds >= 10)
-			if tree and dust >= cost and (not nw or cost <= nw.Cost * OPT.side) then
-				pass(OPT.menuSeconds)
-				dust -= cost
-				levels[tree] = n
-				note("tree", Shop.LadderByKey[tree].Name, { cost = cost, n = n })
-				mark(tree .. " " .. n, "buy")
-				if tree == "Space" then
-					peds = math.min(10, peds + nextValue - value)
-				elseif tree == "Bag" then
-					bag = math.max(bag, nextValue)
+			-- the pen's and the tree's next level, but never one that puts the next wings far off
+			for _, l in Shop.Ladders do
+				local _, n, cost = Shop.LadderValue(l.Key, levels)
+				if cost and dust >= cost and (not nw or cost <= nw.Cost * OPT.side) then
+					pass(OPT.menuSeconds)
+					dust -= cost
+					levels[l.Key] = n + 1
+					note("tree", l.Name, { cost = cost, n = n + 1 })
+					mark(l.Key .. " " .. n + 1, "buy")
+					if l.Key == "Income" then
+						bag = math.max(bag, Shop.PenBag(n + 1))
+						peds = math.min(10, peds + (if n + 1 == Shop.PenSpaceAt then 1 else 0))
+					end
+					refresh()
+					again = true
 				end
-				refresh()
-				again = true
 			end
 			local up, price = nil, math.huge -- the ship's cheapest next level
 			for _, key in Ship.Order do
@@ -324,16 +322,16 @@ local function play(seed, skill)
 			end
 			-- Wing Workshop: the wings' next level (all three stats), under the wing tier's cap, whenever it is affordable
 			if OPT.workshop then
-				local n = math.min(lv.WingSize, lv.TopSpeed, lv.Glide) + 1
-				local cost = Workshop.WingsCost(lv, n)
+				local n = level() + 1
+				local cost = Workshop.Cost(n)
 				if n <= Workshop.Cap(wing) and wp >= cost then
-					pass(OPT.menuSeconds)
+					pass(FILM.Trained)
 					wp -= cost
 					spent += cost
 					for _, s in Workshop.Stats do
 						lv[s] = math.max(lv[s], n)
 					end
-					note("training", Workshop.Names.Wings, { cost = cost, n = n })
+					note("training", "Training", { cost = cost, n = n })
 					mark("workshop " .. n, "buy")
 					again = true
 				end
@@ -380,30 +378,19 @@ local function play(seed, skill)
 			note("visit", "day " .. day)
 			local money, power = math.floor(income * gone * R.Rate), math.floor(trainRate() * gone * R.TrainShare)
 			dust += money
-			wp += power
+			train(power)
 			fund += money * R.TreeShare
 			local grown = {}
 			while #grown < R.TreeLevels do
-				local key, cost = nil, math.huge
-				for _, l in Shop.Ladders do
-					local _, _, c = Shop.LadderValue(l.Key, levels)
-					if c and c < cost and not (l.Key == "Space" and peds >= 10) then
-						key, cost = l, c
-					end
-				end
+				local key = Shop.LadderByKey.Luck
+				local _, _, cost = Shop.LadderValue("Luck", levels)
+				key = if cost then key else nil
 				if not key or fund < cost then
 					fund = if key then math.min(fund, cost) else 0
 					break
 				end
 				fund -= cost
-				local was = Shop.LadderValue(key.Key, levels)
 				levels[key.Key] = (levels[key.Key] or 0) + 1
-				local is = Shop.LadderValue(key.Key, levels)
-				if key.Key == "Space" then
-					peds = math.min(10, peds + is - was)
-				elseif key.Key == "Bag" then
-					bag = math.max(bag, is)
-				end
 				table.insert(grown, key.Name .. " " .. levels[key.Key])
 			end
 			note("free", "welcome back", { money = money, power = power, tree = table.concat(grown, ", ") })
@@ -412,7 +399,7 @@ local function play(seed, skill)
 		end
 		-- hub: freebies, shopping, training
 		if OPT.freebies then
-			if day > streakDay and flights >= 3 then
+			if day > streakDay and t >= Events.Daily.FirstMinutes * 60 then
 				streakDay = day
 				local d = Events.Daily.Rewards[(day - 1) % #Events.Daily.Rewards + 1]
 				local money = Events.Gift(d, best, if day == 1 then 0 else income)
@@ -433,7 +420,7 @@ local function play(seed, skill)
 				pass(4)
 			end
 			for key, ch in Events.Chests do
-				if flights >= 4 and t + away - (chest[key] or -1e9) >= ch.CooldownSeconds then
+				if t + away - (chest[key] or 0) >= ch.CooldownSeconds then
 					for _, g in Events.Chests[key].Gifts do
 						openGift(g, "chest " .. key)
 					end
@@ -471,17 +458,22 @@ local function play(seed, skill)
 					end
 				end
 			end
-			wp += power
+			train(power)
 			note("free", "airship crates", { n = crates })
 			crates = 0
 		end
 		doing = "shop"
 		shopping()
-		-- training: some seconds at the shrine after every flight
-		if skill.train > 0 and flights >= 2 then
+		-- training: while his wings have a level left he trains, at most skill.train seconds a visit (and longer when nothing else is left)
+		if skill.train > 0 and flights >= 1 and level() < Workshop.Cap(wing) then
 			doing = "train"
 			pass(OPT.shopSeconds)
-			pass(skill.train, true)
+			local till = t + skill.train
+			while t < till and wp < Workshop.Cost(level() + 1) do
+				pass(1, true)
+			end
+			doing = "shop"
+			shopping()
 		end
 		doing = "hub"
 		pass(OPT.padSeconds + FILM.Takeoff * skill.watch)
@@ -492,7 +484,7 @@ local function play(seed, skill)
 		local x = rng:NextNumber()
 		local timing = if x < perfect then "Perfect" elseif x > 1 - miss then "Miss" else "Good"
 		local pct = speedPct + (if equipped then stats(pets[equipped]).SpeedPct else 0)
-		local speed, baseMax, glideS, glide = budget(wing, timing, pct, wp, OPT.workshop and lv)
+		local speed, baseMax, glideS, glide = budget(wing, timing, pct, lv, best)
 		local start = Luck.WarpStart(speed, math.min(baseMax + glideS, Zones.CORRIDOR_LENGTH), best)
 		local reach, runLuck, gain = baseMax, 0, Spawn.WarpPay(start)
 		local row, longest = 0, 0 -- 2026-12-25: rings in a row
@@ -541,8 +533,7 @@ local function play(seed, skill)
 		bestS = math.max(bestS, reach)
 		local petWp = if equipped then stats(pets[equipped]).WingPowerPct else 0
 		local earned = math.floor(reach * zone.WingPowerPerStud * Wings.List[wing].WingPowerMult * (1 + petWp / 100))
-		wp += earned
-		tiers[wing][2] += earned
+		tiers[wing][2] += train(earned)
 		local card = 0
 		for k = best + 1, z do
 			local b = zone and Zones.List[k].Breakthrough
@@ -648,16 +639,16 @@ local function play(seed, skill)
 			end
 			local isNew = not index[r.speciesId]
 			if tier > shownTier then
-				shownPet, shownTier = { rarity = r.rarity, whole = Pets.GetsWholeFilm(r.speciesId, isNew) }, tier
+				shownPet, shownTier = { rarity = r.rarity, whole = Pets.GetsWholeFilm(r.speciesId, isNew, z) }, tier
 			end
-			plain = plain and not isNew and not Pets.IsChase(r.speciesId) and Pets.Sizes[size].Rank < 4 and (Pets.Mutations[mut] or Pets.Mutations.None).Shown < 6
+			plain = plain and not isNew and not Pets.IsChase(r.speciesId, z) and Pets.Sizes[size].Rank < 4 and (Pets.Mutations[mut] or Pets.Mutations.None).Shown < 6
 			add(r.speciesId, size, mut, nil, n)
 		end
 		refresh()
 		doing = "film"
 		local lucky = flights == 2
 		for _, o in offered do
-			lucky = lucky or Pets.IsChase(o.r.speciesId)
+			lucky = lucky or Pets.IsChase(o.r.speciesId, z)
 		end
 		local film = if plain then FILM.Quick + (if record or card > 0 then FILM.Pictures else 0)
 			elseif shownPet.whole then (FILM.WholeLength[shownPet.rarity] or Pets.Rarities[shownPet.rarity].RevealSeconds) + FILM.Whole

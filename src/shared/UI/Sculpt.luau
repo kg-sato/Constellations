@@ -644,7 +644,7 @@ if RunService:IsClient() and RunService:IsRunning() then
 				layout(st)
 			end
 		end
-		local at = if Sculpt.still then -math.huge else now % GLINT.Every * GLINT.Speed -- still = Reduced Motion (UIMotion)
+		local at = now % GLINT.Every * GLINT.Speed
 		for l, st in glints do
 			if st.on and at < st.used + GLINT.Width * 2 then
 				for i, c in st.cells[3] do

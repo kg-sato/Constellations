@@ -37,7 +37,7 @@ def main():
         sys.exit("Studio is in Play (the owner may be playtesting): stop it first")
     o.LOCK.mkdir()
     save = {"WingPower": 42000, "WingTier": 3, "EquippedWingTier": 3, "Stardust": 5, "TotalFlights": 12, "IntroDone": True, "TutorialDone": True, "FtueStep": 6, "BestZone": 6,
-            "Levels": {"Space": 9}, "ClaimedMilestones": {str(z): True for z in range(1, 13)},
+            "MaxPedestals": 10, "ClaimedMilestones": {str(z): True for z in range(1, 13)},
             "OwnedPets": {f"u{i}": {"SpeciesId": s, "Rarity": r, "SizeTier": z, "SizeMult": 1, "MutMod": "None", "Level": 1, "AcquiredUnix": 1, "Locked": False} for i, (s, r, z) in enumerate(PEN)},
             "PlotSlots": [{"PetUid": f"u{i}", "PendingStardust": 0, "LastTickUnix": 0} for i in range(len(PEN))]}
     srv = lambda code: o.run(code, "Server")

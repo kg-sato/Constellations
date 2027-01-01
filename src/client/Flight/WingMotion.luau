@@ -14,7 +14,7 @@
 --   lie / shake   the wake-up (State.WakePose): limp on the ground, then two quick beats on standing up
 --   ride          tucked back on the mount, so the pet that made the catch is in view   hover  the summary (State.FallHover)
 -- A ring / star pickup sweeps the wings back and snaps them open (SNAP). T4 "Thrust" emitters fire while launching / flying (full
--- flame at the launch). Settings.ReducedMotion keeps every wing still, the ring unturned and the thrusters off.
+-- flame at the launch).
 -- 2026-12-25 (the owner: "make our wings more animated"): each tier has a character of its own on the ground too (STYLE's life): a
 -- breath that runs from the shoulder to the hand and from the upper pair to the lower one, small acts now and then while he stands
 -- (ACTS), an answer to setting off, stopping, jumping and landing (MOMENTS), a proud spread when he comes home from a flight or
@@ -25,13 +25,13 @@
 -- turns round the line of flight (STROKE), so the tips go up and down whatever the body's lean. State.Beat / M.BeatOf
 -- share it with the body pose; each downstroke plays the tier's wing sound (other players': 3D, within 90 studs).
 -- Day 4: every wing draws a ribbon trail and a few sparkles off each Top Outer tip while launching / flying, in the
--- tier's own glow colour (client-local instances on the wing parts; off with ReducedMotion).
+-- tier's own glow colour (client-local instances on the wing parts).
 -- Day 8 (Flight/FXKit, each only once its texture is uploaded): the ribbon is a vfx_trail_soft strip (bright at the
 -- tip, soft edges, a bright inner line) instead of a flat untextured trail; the tip sparkles are looping
 -- vfx_twinkle_fb flipbooks; each Top Outer also sheds a few vfx_feather particles in the glow colour that tumble away
--- behind (3 a second per tip). Toggled with the trails, so nothing runs while walking or under ReducedMotion.
+-- behind (3 a second per tip). Toggled with the trails, so nothing runs while walking.
 -- Wing Workshop (Flight/WorkshopFx): each wing in range also gets its player's Workshop effects, re-read from their
--- attributes twice a second (none under Reduced Motion); WingMotion only tells them when the wings fly
+-- attributes twice a second; WingMotion only tells them when the wings fly
 -- (with the tip effects), flap (a launch, a training flap) and pass a Star Ring. The tier's own effects stay as they are.
 -- Each effect has a quiet sound at its moment (fxSound): Flap Burst a puff, Feather Trail a swish on take-off, Halo Wake a
 -- shimmer tail, Wing Aura and Mythic Plumage as they come on.
@@ -314,7 +314,7 @@ local ringPending = false -- the own Star Ring pickup, for the Workshop's Halo W
 -- They move on top of the joints (blow): each hangs on its arm by a spring in moving air, so the tips bend up on the way down, open
 -- like slats on the way up and whip through at the ends; a wave runs from the shoulder to the tip, the rear edge flutters with the
 -- speed, they fold over each other and spread one after the other, and a ruffle goes through them feather by feather. Only the own
--- wings and those of FULL_OTHERS players (30 times a second); in Reduced Motion they rest.
+-- wings and those of FULL_OTHERS players (30 times a second).
 -- Near the middle, with the wings straight up, they lift less, so the two sides stay clear of each other.
 -- A bone's Y runs to its tip, X lies in the wing, Z stands on it: a turn by + round X lifts on both sides, round Y and Z it turns
 -- the front edge up and the tip to the front on the right side, on the left the other way.
@@ -929,7 +929,7 @@ local function otherMode(plr: Player, char: Model): string
 end
 
 -- a folding pair: what this player does, for Flight/WingRig; its beat comes back for the body pose and the sound
-local function stepFold(plr: Player, me: boolean, rig: Rig, st: Style, B: any, mode: string, bank: number, full: boolean, still: boolean, wings: Model, char: Model, hrp: BasePart?, dt: number, now: number, root: BasePart, camPos: Vector3)
+local function stepFold(plr: Player, me: boolean, rig: Rig, st: Style, B: any, mode: string, bank: number, full: boolean, wings: Model, char: Model, hrp: BasePart?, dt: number, now: number, root: BasePart, camPos: Vector3)
 	-- the others 30 times a second near by, 15 further off
 	rig.wait += dt
 	if not me and rig.wait < (if full then 1 / 31 else 1 / 16) then
@@ -938,14 +938,11 @@ local function stepFold(plr: Player, me: boolean, rig: Rig, st: Style, B: any, m
 	end
 	dt, rig.wait = math.min(rig.wait, 0.1), 0
 	local I = rig.G
-	if still then -- Reduced Motion: tucked on the ground, spread in the air, the driver does it calmly
-		mode = if me then localMode(char, now) else otherMode(plr, char)
-	end
-	I.Mode, I.Calm, I.Bank, I.Climb, I.Fast = mode, still, bank, B.climb, math.clamp(B.speed / 300, 0, 1)
+	I.Mode, I.Bank, I.Climb, I.Fast = mode, bank, B.climb, math.clamp(B.speed / 300, 0, 1)
 	I.Go, I.Half, I.Air, I.Legs, I.Lag, I.Proud = math.min(B.go / RUN, 1), B.half, B.air, B.legs, B.lag, B.proud
 	I.Vy = if hrp then hrp.AssemblyLinearVelocity.Y else 0
-	I.Hang = if B.hub > 0 and not still then B.hang else nil
-	I.Jump, I.Snap = B.momentAt[JUMP], if still then nil else B.snapAt
+	I.Hang = if B.hub > 0 then B.hang else nil
+	I.Jump, I.Snap = B.momentAt[JUMP], B.snapAt
 	I.Power = if me and State then tonumber(State.LaunchPower) or 1 else 1
 	I.Blow = if me and State then tonumber(State.TrainFlapAt) else nil
 	local bend = if me and State then State.WingBend else nil -- a film's own bend (Cine/Sets, Cine/EventWays)
@@ -1266,8 +1263,8 @@ end
 local MOODS: { [string]: { number } } = { stand = { -0.35, 0, 0 }, run = { 0, 0.55, 0.3 }, fly = { 0.35, 1, 0.7 }, proud = { 1, 0.1, 0 } } -- fan, fly, wind
 local posed: { [Model]: any } = setmetatable({}, { __mode = "k" }) :: any
 -- the feathers of a pair nobody wears (a shop, a film): call it every frame after its pieces have been placed. now: the caller's own
--- seconds, mood: one of MOODS (stand); the tips trail behind however its pieces are turned. Without feathers and in
--- Reduced Motion nothing happens
+-- seconds, mood: one of MOODS (stand); the tips trail behind however its pieces are turned. Without feathers
+-- nothing happens
 function M.Pose(model: Model, tier: number, now: number, mood: string?)
 	if WingRig.Is(model) then -- a folding pair: whoever shows it calls WingRig.Pose
 		return
@@ -1278,7 +1275,7 @@ function M.Pose(model: Model, tier: number, now: number, mood: string?)
 		posed[model] = P
 	end
 	local root, dt = model.PrimaryPart or model:FindFirstChild("Root", true) :: BasePart?, math.clamp(now - P.at, 0, 0.1)
-	if #P.plumes == 0 or not root or dt < 0.001 or State and State.Settings.ReducedMotion then
+	if #P.plumes == 0 or not root or dt < 0.001 then
 		return
 	end
 	P.at = now
@@ -1320,9 +1317,8 @@ local function step(rawDt: number)
 	end
 	local cam = workspace.CurrentCamera
 	local camPos = if cam then cam.CFrame.Position else Vector3.zero
-	local still = State ~= nil and State.Settings.ReducedMotion == true
 	local others, limit = 0, if State ~= nil and State.Settings.LowEffects == true then 1 else FULL_OTHERS -- (Performance Mode)
-	local burst = burstPending and not still
+	local burst = burstPending
 	local ringNow = ringPending
 	burstPending, ringPending = false, false
 	if State then
@@ -1338,7 +1334,7 @@ local function step(rawDt: number)
 				local worn = wings:GetAttribute("Tier") or plr:GetAttribute("EquippedWingTier") -- a bought pair counts a moment before he wears it (HubServer.BuyWing)
 				local tierNum = math.clamp(tonumber(worn) or 1, 1, #STYLE)
 				local rig = rigOf(wings, tierNum, plr == me)
-				local mode = if still then "still" elseif plr == me then localMode(char, now) elseif plr:GetAttribute("Training") == true then "fly" else otherMode(plr, char)
+				local mode = if plr == me then localMode(char, now) elseif plr:GetAttribute("Training") == true then "fly" else otherMode(plr, char)
 				local hrp = char:FindFirstChild("HumanoidRootPart")
 				local st = STYLE[tierNum]
 				local B = beats[plr]
@@ -1369,7 +1365,7 @@ local function step(rawDt: number)
 						cameHome = false
 					end
 				end
-				local full = not still and (plr == me or (others < limit and far < FULL_NEAR))
+				local full = (plr == me or (others < limit and far < FULL_NEAR))
 				if full and plr ~= me then
 					others += 1
 				end
@@ -1377,13 +1373,13 @@ local function step(rawDt: number)
 				local rings = if plr == me then 0 else tonumber(plr:GetAttribute("FlightRings")) or 0
 				local ringed = (plr == me and ringNow) or rings > rig.rings
 				rig.rings = rings
-				local kicked = not still and ((plr == me and burst) or ringed)
+				local kicked = ((plr == me and burst) or ringed)
 				if kicked and now - B.snapAt > SNAP then
 					B.snapAt, kicked = now, false
 				end
 				local x = now - B.snapAt
-				local back = if x < SNAP and not still then ease(x / 0.12) * (1 - ease((x - 0.14) / 0.1)) else 0
-				local open = if x < SNAP and not still then ease((x - 0.16) / 0.12) * (1 - ease((x - 0.3) / 0.45)) else 0
+				local back = if x < SNAP then ease(x / 0.12) * (1 - ease((x - 0.14) / 0.1)) else 0
+				local open = if x < SNAP then ease((x - 0.16) / 0.12) * (1 - ease((x - 0.3) / 0.45)) else 0
 
 				local life = st.life
 				local bank = 0
@@ -1402,7 +1398,7 @@ local function step(rawDt: number)
 						bank = math.clamp(hrp.AssemblyAngularVelocity.Y / 5, -1, 1)
 					end
 				end
-				local hub = B.hub > 0 and not still
+				local hub = B.hub > 0
 				local t0 = now + plr.UserId % 7
 				for _, j in rig.joints do
 					local L, outer, low = LAYERS[j.layer], j.seg == "Outer", if j.layer == "Bottom" then 2 else 1
@@ -1425,9 +1421,7 @@ local function step(rawDt: number)
 					if outer then -- the arms sweep back alike, else the lower wing cuts through the upper one
 						gs *= L.amp
 					end
-					if still then
-						j.f, j.vf, j.s, j.vs, j.k, j.vk = 0, 0, 0, 0, 0, 0
-					else
+					do
 						local sp = SPRING[j.seg]
 						if kicked and not outer then
 							j.vk += BURST * L.amp
@@ -1444,7 +1438,7 @@ local function step(rawDt: number)
 						j.k, j.vk = springExact(j.k, j.vk, 0, sp.w, sp.z, dt)
 					end
 					local fB, sB, twist = 0, 0, 0
-					if (B.w > 0 or B.low > 0.01) and not still then
+					if (B.w > 0 or B.low > 0.01) then
 						fB, sB, twist = beatOf(st, B, j, L.lag, outer, now)
 						fB *= L.amp
 					end
@@ -1485,11 +1479,8 @@ local function step(rawDt: number)
 					j.cf = cf
 				end
 				if rig.fold then
-					stepFold(plr, plr == me, rig, st, B, mode, bank, full, still, wings, char, if hrp and hrp:IsA("BasePart") then hrp else nil, dt, now, root, camPos)
+					stepFold(plr, plr == me, rig, st, B, mode, bank, full, wings, char, if hrp and hrp:IsA("BasePart") then hrp else nil, dt, now, root, camPos)
 				elseif rig.plumes[1] then
-					if still then
-						rig.live = 0
-					end
 					feathers(rig, st, B, mode, since, bank, back, open, full, plr == me, dt, now)
 				end
 				if life.light and rig.lights[1] then -- a film reads and paints the wings' colours: hands off
@@ -1539,7 +1530,7 @@ local function step(rawDt: number)
 				-- Wing Workshop effects: which ones this player shows (re-read twice a second), then their moments
 				if now >= rig.fxAt then
 					rig.fxAt = now + 0.5
-					local list = WorkshopFx.For(plr, tierNum, FXKit.calm(State))
+					local list = WorkshopFx.For(plr, tierNum, false)
 					local key = table.concat(list, ",")
 					if key ~= rig.fxKey then
 						rig.fxKey = key

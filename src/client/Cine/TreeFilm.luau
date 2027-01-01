@@ -3,13 +3,14 @@
 -- The first visit: its lights climb the bark, both boughs lift like wings, and against a night sky a great pair of wings grows out behind it
 -- like branches (the model SkyTreeWings, tools/art/wing_looks.py): shoulder, elbow and hand one after the other, then its leaves sprout along the
 -- arm, light runs out through their veins, chains and lanterns swing, blossoms open at the tips and butterflies fly up. The lens is near for a
--- second, then the whole of it, and in to the rune, whose light stands where the window's heart will. Later visits (owner, 2026-12-27: "Just
+-- second, then the whole of it, and in to the rune, whose light stands where the window's first star will. Later visits (owner, 2026-12-27: "Just
 -- have a 1 really simple short animation and the first visit one"): by day, the wings grow out behind the tree, 1.3 s. It is the tree's only
 -- film; the window itself answers a buy.
--- TreeFilm.Play({ Short, Colors = { Pens, Wings, Pets }, Mark (where the window's heart stands, as shares of the screen: the first visit's last
--- picture has its light there), Done = fn(why) }) through FlightFilm.Run; UI/SkyTreeScreen decides and calls. Everything that moves is
--- worked out from the film's own second, so a skip lands in the right state.
--- Space: the tree's stand (WorldConfig.StationCFrame("SkyTree")): the floor at y 0, -Z the plaza, +X the pens' boughs, the trunk at z 5.6.
+-- TreeFilm.Play({ Short, Mark (where the window's first star stands, as shares of the screen: the first visit's last picture has its light
+-- there), Done = fn(why) }) through FlightFilm.Run; UI/SkyTreeScreen decides and calls. Everything that moves is worked out from the film's own
+-- second, so a skip lands in the right state.
+-- Space: the tree's stand (WorldConfig.StationCFrame("SkyTree")): the floor at y 0, -Z the plaza, the trunk at z 5.6. The places on the tree are those
+-- of the full-grown one: HubTree.At says where they are on the tree as it stands.
 local ContentProvider = game:GetService("ContentProvider")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -23,6 +24,7 @@ local FXKit = require(Flight:WaitForChild("FXKit"))
 local BodyPose = require(Flight:WaitForChild("BodyPose"))
 local LightingFx = require(Flight:WaitForChild("LightingFx"))
 local HubAmbience = require(Flight:WaitForChild("HubAmbience"))
+local HubTree = require(Flight:WaitForChild("HubTree"))
 local WorldConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("WorldConfig"))
 
 local TreeFilm = {}
@@ -31,6 +33,7 @@ local V = Vector3.new
 local C = Color3.fromRGB
 local ZERO, WHITE = Vector3.zero, Color3.new(1, 1, 1)
 local GOLD = C(255, 206, 92)
+local LUCK = C(178, 112, 250) -- the tree's own colour
 local lp = Players.LocalPlayer
 local S = CFrame.identity -- the tree's stand
 local set = nil -- the running film's folder: all it builds is in it and goes with it
@@ -39,7 +42,7 @@ local set = nil -- the running film's folder: all it builds is in it and goes wi
 local RUNE = V(-0.14, 3, 4.27)
 local BARK = { { 0.62, 1.8, 0 }, { 2.2, 1.48, -0.1 }, { 4, 1.3, -0.18 }, { 5.8, 1.14, -0.1 }, { 7.6, 1, 0.04 }, { 9.6, 0.82, 0.1 } } -- height, radius, lean
 local LOW = { V(0.6, 5.4, 5.6), V(3.1, 6.45, 5.6), V(5.3, 7.25, 5.6), V(5.3, 7.8, 5.6) }
-local BOUGH = { Pens = LOW, Pets = LOW, Wings = { V(0, 9.4, 4.6), V(0, 10.6, 4.3), V(0, 11.6, 4.1) } }
+local UP = { V(0, 9.4, 4.6), V(0, 10.6, 4.3), V(0, 11.6, 4.1) }
 
 -- the night the giants open in: the moon of section 5 stands to the north, behind them (Flight/EventSky.SECTIONS)
 local NIGHT = { Bk = "70702829844126", Dn = "83465928597667", Ft = "94843145047439", Lf = "93097677591902", Rt = "98175553013145", Up = "88414355294124" }
@@ -104,7 +107,7 @@ end
 -- The pair of wings, put together out of the model's parts as its attribute Layout says (tools/art/wing_looks.py layout(), whose pose() does the
 -- same sums for the offline pictures: keep the two alike). Set(t) = as they are t seconds after they begin to grow
 local HOT = Color3.new(1, 1, 1)
-local function giants(calm)
+local function giants()
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local props = assets and assets:FindFirstChild("Props")
 	local src = props and props:FindFirstChild("SkyTreeWings")
@@ -177,7 +180,7 @@ local function giants(calm)
 		for i in L.Bloom do
 			w.Bloom[i] = one("Blossom")
 		end
-		for i in if calm then {} else L.Fly do
+		for i in L.Fly do
 			w.Fly[i] = { one("FlitBody"), one("Flit"), one("Flit") }
 		end
 		w.Soft, w.SoftLight = lamp(34) -- they are seen at night: a soft light on each of them
@@ -196,7 +199,7 @@ local function giants(calm)
 			end
 			local at, base = V(L.Root[1], L.Root[2], 0), {}
 			for i, b in L.Bones do
-				local way = b[2] + (b[3] - b[2]) * thrown(t, b[4], b[5]) + (if calm then 0 else 2 * math.sin(3.2 * t - 1.1 * (i - 1)) * E(t, 0.5, 1))
+				local way = b[2] + (b[3] - b[2]) * thrown(t, b[4], b[5]) + (2 * math.sin(3.2 * t - 1.1 * (i - 1)) * E(t, 0.5, 1))
 				local k = 0.3 + 0.7 * O(t, 0.05 * (i - 1), 0.3 + 0.07 * (i - 1))
 				local d = V(math.cos(way * D), math.sin(way * D), 0)
 				base[i] = { At = at, Dir = d, Way = way, K = k }
@@ -207,9 +210,9 @@ local function giants(calm)
 			for i, l in L.Leaves do -- { mesh, bone, along it, across it, depth, shut, open, own turn, size, when }
 				local b, due, n = base[l[2] + 1], l[10], i - 1
 				local g = O(t, due, due + 0.34)
-				local th = b.Way + l[6] + (l[7] - l[6]) * thrown(t, due, due + 0.5) + (if calm then 0 else 1.6 * math.sin(4.6 * t - 0.5 * n) * E(t, 0.7, 1.2))
+				local th = b.Way + l[6] + (l[7] - l[6]) * thrown(t, due, due + 0.5) + (1.6 * math.sin(4.6 * t - 0.5 * n) * E(t, 0.7, 1.2))
 				local q = b.At + (b.Dir * l[3] + V(-b.Dir.Y, b.Dir.X, 0) * l[4]) * b.K + V(0, 0, l[5])
-				local roll = l[8] + 46 * (1 - E(t, due, due + 0.45)) + (if calm then 0 else 3 * math.sin(4 * t + n))
+				local roll = l[8] + 46 * (1 - E(t, due, due + 0.45)) + (3 * math.sin(4 * t + n))
 				put(w.Leaves[i], flip(q) * turn(0, 0, if side > 0 then th else 180 - th) * turn(if side > 0 then roll else 180 - roll), l[9] * g)
 				shine(w.Leaves[i], t - due - 0.2)
 				tips[i] = { q + V(math.cos(th * D), math.sin(th * D), 0) * L.Long[l[1]] * l[9] * g * 0.94, due }
@@ -219,7 +222,7 @@ local function giants(calm)
 				local q, g = b.At + b.Dir * h[2] * b.K + V(0, 0, h[3]), O(t, due - 0.1, due + 0.2)
 				for j = 0, h[4] - (if c.End then 0 else 1) do
 					local x, a = t - due - 0.05 * j, 0
-					if x > 0 and not calm then
+					if x > 0 then
 						a = 34 * math.exp(-2.1 * x) * math.sin(6.4 * x) * (1 - 0.1 * j) + 2.5 * math.sin(1.8 * t + h[1] + 0.3 * j)
 					end
 					local last = j == h[4]
@@ -237,7 +240,7 @@ local function giants(calm)
 			end
 			for i, b in L.Bloom do -- { the leaf, size }
 				local tip = tips[b[1] + 1]
-				put(w.Bloom[i], flip(tip[1] + V(0, 0, -0.3)) * turn(0, 0, side * (30 * b[1] + (if calm then 0 else 60 * t))), if t > tip[2] + 0.3 then b[2] * 1.25 * thrown(t, tip[2] + 0.3, tip[2] + 0.62) else 0)
+				put(w.Bloom[i], flip(tip[1] + V(0, 0, -0.3)) * turn(0, 0, side * (30 * b[1] + (60 * t))), if t > tip[2] + 0.3 then b[2] * 1.25 * thrown(t, tip[2] + 0.3, tip[2] + 0.62) else 0)
 			end
 			for i, e in w.Fly do -- { bone, along it, when, how far out }
 				local f = L.Fly[i]
@@ -267,10 +270,9 @@ end
 
 ------------------------------------------------------------------------------------------------ the light
 
--- its way: from the rune round the trunk, out along the group's bough and into the leaves (side: 1 the pens', -1 the pets', 0 up)
-local function way(group)
-	local side = if group == "Pens" then 1 elseif group == "Pets" then -1 else 0
-	local bough = BOUGH[group]
+-- its way: from the rune round the trunk, out along a bough and into the leaves (side: 1 and -1 the low boughs, 0 up)
+local function way(side)
+	local bough = if side == 0 then UP else LOW
 	local list, top = { RUNE }, bough[1].Y
 	local turn = if side == 0 then 360 else 450
 	for i = 1, 9 do
@@ -287,6 +289,9 @@ local function way(group)
 	end
 	for _, p in bough do
 		table.insert(list, V(p.X * side, p.Y, p.Z))
+	end
+	for i, p in list do
+		list[i] = HubTree.At(p)
 	end
 	return FlightFilm.Path(list)
 end
@@ -390,20 +395,20 @@ local function arrive(f) -- -> { Length, Shots, Still, Cues, Pose, Wings, Step(t
 	local T = if f.Short then { Open = 0.06, End = 1.3 } else { Climb = 0.8, Fork = 1.5, Open = 2, End = 4 }
 	local cues, sfx, act, burst = cueing()
 	local out = { Length = T.End, Cues = cues, Wings = { { 0, "ride" } } }
-	local G = giants(f.Calm)
-	local HEART = CFrame.new(0, 7.4, 9.8)
-	-- the three groups' lights climb the trunk side by side and run out into the leaves
+	local G = giants()
+	local HEART, rune = CFrame.new(HubTree.At(V(0, 7.4, 9.8))), HubTree.At(RUNE) -- between the wings' shoulders, behind the leaves of a small tree too
+	-- three lights climb the trunk side by side and run out into the leaves
 	local lights = {}
 	if not f.Short then
-		for _, group in { "Pets", "Pens", "Wings" } do
-			table.insert(lights, { Go = way(group), Spark = traveller(f.Colors[group]) })
+		for _, side in { -1, 1, 0 } do
+			table.insert(lights, { Go = way(side), Spark = traveller(LUCK) })
 		end
 	end
-	local at = V(if f.Calm then 12 else 9, f.Stand, -6) -- beside the tree, or his own wings cover the pair behind it
-	-- it ends on the rune's light, where the window's heart will be
+	local at = V(9, f.Stand, -6) -- beside the tree, or his own wings cover the pair behind it
+	-- it ends on the rune's light, where the window's first star will be
 	local LAST, heart = V(0, 7, -5.6), traveller(GOLD)
 	local function last()
-		return framed(LAST, RUNE, 26, f.Mark)
+		return framed(LAST, rune, 26, f.Mark)
 	end
 	if f.Short then
 		out.Shots = { { At = 0, Cam = { V(-7.8, 9.8, -8.4), V(-8.6, 11.2, -6), V(-6, 4, -27) }, Look = { V(-7.8, 13.6, 8.4), V(-9, 14, 8.4), V(1.4, 12, 5) }, Mm = 21, Ease = "InOut" } } -- near one wing as it grows, then all of it
@@ -415,7 +420,7 @@ local function arrive(f) -- -> { Length, Shots, Still, Cues, Pose, Wings, Step(t
 			{ At = T.Climb + 0.3, Cam = { V(-1.6, 2.4, 1), V(-0.8, 5.2, -0.4), V(0.3, 7.6, -2.2) }, Look = { V(0, 4, 5), V(0, 7, 5.4), V(0, 9.6, 5.6) }, Mm = { 20, 17 }, Roll = { -7, 2 }, Hand = 0.3 },
 			-- near one wing while it grows: the joints, the leaves, the lantern that swings out
 			{ At = T.Open - 0.05, Cam = { V(-8.6, 9.8, -6.4), V(-9.2, 11.6, -3.8), V(-9.6, 12.4, -3) }, Look = { V(-7.8, 13.4, 9), V(-9.4, 14.2, 8.4), V(-10, 14, 8.4) }, Mm = { 20, 20 }, Roll = { 3, 0 }, Hand = 0.2 },
-			-- from the plaza: all of it, and the lens goes in where the window's heart is
+			-- from the plaza: all of it, and the lens goes in where the window's first star is
 			{ At = T.Open + 0.92, Cam = { V(-3.4, 5.4, -28), V(-2.6, 5.8, -23), LAST }, Look = { V(0, 12.4, 5), V(0, 11, 5.4), last }, Mm = { 20, 26 }, Ease = "InOut", Hand = 0.15 },
 		}
 	end
@@ -425,17 +430,17 @@ local function arrive(f) -- -> { Length, Shots, Still, Cues, Pose, Wings, Step(t
 	if not f.Short then
 		sfx(T.Climb, "SparkleRise", { Volume = 0.45 })
 		sfx(T.Open - 1.5, "RiserShort", { Volume = 0.35, Land = 1.5 })
-		burst(T.Climb, "TfTouch", RUNE - V(0, 0, 0.2), 1)
-		burst(T.Fork + 0.25, "TfLeaves", V(5.3, 7.8, 5.2), 0.7)
-		burst(T.Fork + 0.3, "TfLeaves", V(-5.3, 7.8, 5.2), 0.7)
+		burst(T.Climb, "TfTouch", rune - V(0, 0, 0.2), 1)
+		burst(T.Fork + 0.25, "TfLeaves", HubTree.At(V(5.3, 7.8, 5.2)), 0.7)
+		burst(T.Fork + 0.3, "TfLeaves", HubTree.At(V(-5.3, 7.8, 5.2)), 0.7)
 	end
 	-- the daylight goes into the tree as he walks up; the wings open against the night
-	if not (f.Short or f.Calm) then
+	if not (f.Short) then
 		act(0, function() dusk(0.9) end)
 		act(T.Climb + 0.3, function() FlightFilm.Sky(NIGHT) end) -- behind the bark: its pictures take a moment to come up
 	end
 	if not f.Short then
-		act(if f.Calm then 0 else T.Open - 0.1, function() night(C(96, 120, 220), 0.5) end, true)
+		act(T.Open - 0.1, function() night(C(96, 120, 220), 0.5) end, true)
 	end
 	sfx(T.Open, "WingUnfurl", { Volume = 0.7 })
 	sfx(T.Open + 0.05, "HitMagic", { Volume = 0.4 })
@@ -451,14 +456,14 @@ local function arrive(f) -- -> { Length, Shots, Still, Cues, Pose, Wings, Step(t
 			local a = T.Climb + 0.14 * i
 			l.Spark(l.Go(E(t, a, T.Fork + 0.1 + 0.1 * i)), t > a and t < T.Fork + 0.6, 0.5 * E(t, a, a + 0.2) * (1 - E(t, T.Fork + 0.4, T.Fork + 0.8)))
 		end
-		heart(RUNE, not f.Short and t > T.End - 0.9, if f.Short then 0 else 0.9 * E(t, T.End - 0.9, T.End - 0.3))
+		heart(rune, not f.Short and t > T.End - 0.9, if f.Short then 0 else 0.9 * E(t, T.End - 0.9, T.End - 0.3))
 		if t < T.Open then
 			G.Gone()
 		else
-			o.T = if f.Calm then 3 else (t - T.Open) * (if f.Short then 1.3 else 1.15)
+			o.T = (t - T.Open) * (if f.Short then 1.3 else 1.15)
 			G.Set(o)
 		end
-		HubAmbience.Act.HubSkyTree = if f.Calm then 0 else 13 * thrown(t, (T.Climb or 0) + 0.3, T.Open + 0.4)
+		HubAmbience.Act.HubSkyTree = 13 * thrown(t, (T.Climb or 0) + 0.3, T.Open + 0.4)
 		return CFrame.new(V(10.4, at.Y, -15):Lerp(at, if f.Short then 1 else O(t, -0.4, 1.15))) * CFrame.Angles(0, math.pi + 0.35, 0)
 	end
 	return out
@@ -466,7 +471,7 @@ end
 
 ------------------------------------------------------------------------------------------------ playing one
 
-local WINDOW = { "tree_sky", "ui_cloud_bank", "tree_trunk", "tree_leaves", "tree_wide_1", "tree_wide_2", "tree_tall_1", "tree_tall_2", "tree_tall_3", "tree_parts", "tree_nodes" } -- the pictures of the window the film ends in
+local WINDOW = { "tree_sky", "ui_cloud_bank", "tree_trunk", "tree_leaves", "tree_nodes" } -- the pictures of the window the film ends in
 -- loads what the film shows before it is needed (the window calls it as it opens)
 local loaded = false
 function TreeFilm.Load()
@@ -517,12 +522,11 @@ function TreeFilm.Play(o)
 		return nil
 	end
 	S = WorldConfig.StationCFrame("SkyTree")
-	local calm = State.Settings.ReducedMotion == true
 	local home = root.CFrame
 	set = Instance.new("Folder")
 	set.Name, set.Parent = "Tree", FlightFilm.Room()
 	local mine = set
-	local f = { Colors = o.Colors, Short = o.Short == true, Calm = calm, T = 0, Mark = o.Mark or Vector2.new(0.35, 0.82),
+	local f = { Short = o.Short == true, T = 0, Mark = o.Mark or Vector2.new(0.476, 0.778),
 		Stand = (if hum.RigType == Enum.HumanoidRigType.R15 then hum.HipHeight else 2) + root.Size.Y / 2 }
 	effects()
 	local film = arrive(f)
@@ -584,7 +588,7 @@ function TreeFilm.Play(o)
 		Name = if f.Short then "TreeArriveShort" else "TreeArrive",
 		Mode = "Default", Hold = true, Still = true, NoSigns = true, Alone = true, Busy = "SkyTree",
 		Skip = film.Length - 0.4,
-		Film = { Pace = if f.Short then 1 else 1.25, Least = if f.Short then nil else 1.15, Space = S, Length = film.Length, Shots = if calm then film.Still else film.Shots, Cues = film.Cues },
+		Film = { Pace = if f.Short then 1 else 1.25, Least = if f.Short then nil else 1.15, Space = S, Length = film.Length, Shots = film.Shots, Cues = film.Cues },
 		Step = function(fl)
 			local t = fl.T
 			f.T = t

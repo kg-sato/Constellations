@@ -9,6 +9,8 @@
 --   PlayRarityVFX(model, rarity, view?), PlayRevealBurst(position, rarity), MoveRevealPet(model, cf, raw?) -> old base
 --   CreateViewportPreview(vf, speciesId, scale?, mutMod?) / CreateWingPreview(vf, tier) -> cleanup()
 --   PetPicture(vf, id, mutMod?, dark?, foot?) -> boolean   the pet as a picture in place of its model (Pets/PetPicture); false = there is none
+--   Fetch(speciesId)                          its meshes, for a pet that may be picked in a moment
+--   SwapPet(old?, new)                        the pet in the viewport new takes the place of the one in old, with no empty moment between them
 --   RegisterTile(vf, alive?)                  a still pet in a grid that comes alive now and then; alive = always ("hello": it drops in and greets)
 --   CardPet(vf, every, paint?) -> cleanup()   the pet that stands in vf already lives there as in the world (no window uses it since UI/EggCard has pictures)
 -- Runtime: a follower for every player with EquippedPetSpecies (local every frame, others <= 30 Hz within 150 studs;
@@ -23,6 +25,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local ContentProvider = game:GetService("ContentProvider")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = ReplicatedStorage:WaitForChild("Config", 10) :: Instance
@@ -129,7 +132,7 @@ type Pop = { model: Model, final: number, t: number, rarity: string, vfx: boolea
 	-- Day 10: a walk the pet does by itself (RevealWalkTo), the point its head follows
 	go: { from: Vector3, to: Vector3, t: number, dur: number, d: number, face: Vector3?, keep: boolean }?, look: Vector3?, yaw: number, turn: boolean? }
 type Preview = { vf: ViewportFrame, cam: Camera, centre: Vector3, dist: number, yaw: number, stop: () -> (),
-	menu: any, rig: Rig?, actor: any, leaving: boolean? } -- Day 21: a pet preview's life (PetMenuLife) instead of the turntable
+	menu: any, rig: Rig?, actor: any, mut: string?, leaving: boolean? } -- Day 21: a pet preview's life (PetMenuLife) instead of the turntable; leaving: another takes its place (SwapPet)
 
 local M = {}
 
@@ -682,7 +685,7 @@ local function poseRig(rig: Rig, cf: CFrame, off: CFrame?, rigid: boolean?, plai
 		at = cf * body
 	end
 	local gait = rig.gait
-	local still = ctx ~= nil and ctx.State.Settings.ReducedMotion == true and not sig
+	local still = false -- Reduce Shakes stills no pet (2027-01-01)
 	local t = os.clock() + rig.phase
 	local eyes = rig.eyes
 	if eyes then
@@ -1011,7 +1014,7 @@ local function petSfx(key: string, opts: any?)
 	end
 end
 
-local function attachPreview(vf: ViewportFrame, model: Model, yaw0: number, life: { species: string, rarity: string }?): () -> ()
+local function attachPreview(vf: ViewportFrame, model: Model, yaw0: number, life: { species: string, rarity: string, mut: string? }?): () -> ()
 	for _, old in table.clone(previews) do
 		if old.vf == vf then
 			old.stop()
@@ -1067,7 +1070,7 @@ local function attachPreview(vf: ViewportFrame, model: Model, yaw0: number, life
 		local ok, err = pcall(function()
 			local rig = makeRig(model)
 			local actor = PetLife.New(rig, life.species, life.rarity, math.random(1, 1000000))
-			p.rig, p.actor = rig, actor
+			p.rig, p.actor, p.mut = rig, actor, life.mut
 			p.menu = PetMenuLife.New({ vf = vf, model = model, rig = rig, cam = cam, actor = actor, species = life.species, rarity = life.rarity, sfx = petSfx })
 		end)
 		if not ok then
@@ -1089,11 +1092,11 @@ end
 function M.CreateViewportPreview(viewportFrame: ViewportFrame, speciesId: string, scale: number?, mutMod: string?): () -> ()
 	local def = PetsConfig.Get(speciesId)
 	return attachPreview(viewportFrame, M.BuildPetModel(speciesId, scale or 1, mutMod or "None", true), math.pi - 0.45,
-		{ species = speciesId, rarity = if def then def.Rarity else "Common" })
+		{ species = speciesId, rarity = if def then def.Rarity else "Common", mut = mutMod })
 end
 
 -- Day 21 (qa/canvas/15-pet-animations v1-03): what a screen tells a live preview: "place" (Place in Pen), "lock", "press",
--- "cower" / "uncower" (the Delete button is hovered), "select" (it takes over from another pet); a grid tile's "press" too.
+-- "cower" / "uncower" (the Delete button is hovered); a grid tile's "press" too.
 -- at = the button pressed, to = the pen counter the paw flies to
 function M.PreviewReact(vf: ViewportFrame?, kind: string, at: GuiObject?, to: GuiObject?)
 	if not vf then
@@ -1113,19 +1116,132 @@ function M.PreviewReact(vf: ViewportFrame?, kind: string, at: GuiObject?, to: Gu
 	end
 end
 
--- the pick (react board): the old pet hops out of its card, over the new one. host = a box where the old card's face was;
--- it and the preview are gone 0.3 s later. False when there is no live pet to send off.
-function M.PreviewLeave(vf: ViewportFrame?, host: GuiObject): boolean
-	for _, p in previews do
-		if p.vf == vf and p.menu and not p.leaving and not (ctx and ctx.State.Settings.ReducedMotion == true) then
-			p.leaving = true
-			p.vf.Parent = host
-			p.menu:React("leave")
-			task.delay(0.3, host.Destroy, host)
-			return true
+-- Is everything a model is made of in memory? What was never asked for is fetched.
+local function inMemory(model: Instance): boolean
+	local all, ask = true, false
+	for _, d in model:GetDescendants() do
+		if d:IsA("MeshPart") then
+			for _, id in { d.MeshId, d.TextureID } do
+				local status = if id ~= "" then ContentProvider:GetAssetFetchStatus(id) else Enum.AssetFetchStatus.Success
+				if status == Enum.AssetFetchStatus.None or status == Enum.AssetFetchStatus.Loading then
+					all, ask = false, ask or status == Enum.AssetFetchStatus.None
+				end
+			end
 		end
 	end
-	return false
+	if ask then
+		task.spawn(pcall, ContentProvider.PreloadAsync, ContentProvider, { model })
+	end
+	return all
+end
+
+function M.Fetch(speciesId: string) -- a pet he may pick in a moment
+	local src = asset("Pets", speciesId)
+	if src then
+		inMemory(src)
+	end
+end
+
+-- One pet takes another's place on a card (owner, 2027-01-01: "you can see the previous one dissapear before your new one drops in"). The old one stays until
+-- the new one is in memory and drawn; then both change in the same frame, and the new one lands. When he picks the next one before that, the one that is
+-- still to be seen stays on and the one in between never comes. A model that has to be fetched first is its picture until then (the tiles have it already).
+-- old may stand in a card that is about to go: it moves over to the new one's. No old: the first pet on the card, which would come together piece by piece.
+local DRAWN = 3 -- frames until the engine has drawn a new ViewportFrame (at low graphics levels one a frame: the old one, then this one)
+local PATIENCE = 2 -- seconds; then the new one comes as it is
+local BRIDGE, BRIDGE_SIZE = 0.2, 0.74 -- seconds until the picture comes; its size in a viewport in which the model fills 0.62 of the height
+type Swap = { old: ViewportFrame?, mid: ViewportFrame?, bridged: boolean?, pet: Preview?, n: number, t: number } -- mid = the picture, until it is in memory itself and takes old's place
+local swaps: { [ViewportFrame]: Swap } = {}
+function M.SwapPet(old: ViewportFrame?, new: ViewportFrame)
+	local still = old and swaps[old]
+	if old and still then
+		swaps[old] = nil
+		old:Destroy()
+		if still.mid then
+			still.mid:Destroy()
+		end
+		old = still.old
+	end
+	local to = new.Parent :: Instance
+	if old then
+		local shadow, pic = (old.Parent :: Instance):FindFirstChild(old.Name .. "Shadow"), PetPicture.Of(old)
+		old.Name = "Old"
+		if shadow then
+			shadow.Name, shadow.Parent = "OldShadow", to
+		end
+		if pic then
+			pic.Frame.Parent = to
+		end
+	end
+	local pet: Preview? = nil
+	for _, p in previews do
+		if p.vf == old and p.menu then
+			p.leaving = true
+			p.menu:Move(to)
+		elseif p.vf == new and p.menu then
+			pet = p
+			p.menu:React("wait")
+		end
+	end
+	if old then
+		old.Parent = to
+	end
+	new.ImageTransparency = 1 - PetMenuLife.HIDDEN
+	swaps[new] = { old = old, pet = pet, n = 0, t = if old then 0 else BRIDGE }
+	new.Destroying:Connect(function()
+		swaps[new] = nil
+	end)
+	local t = tiles[new]
+	if t and t.greets then
+		t.greets = 0.3 -- it does not fall: no thud
+	end
+end
+
+local function bridge(pet: Preview): ViewportFrame?
+	local menu, mid = pet.menu, Instance.new("ViewportFrame")
+	mid.Position, mid.Size, mid.AnchorPoint = menu:Rect()
+	mid.Name, mid.BackgroundTransparency, mid.ZIndex, mid.ImageTransparency, mid.Parent = "Bridge", 1, pet.vf.ZIndex, 1 - PetMenuLife.HIDDEN, pet.vf.Parent
+	if not M.PetPicture(mid, menu.species, pet.mut) then
+		mid:Destroy()
+		return nil
+	end
+	local frame: Frame = PetPicture.Of(mid).Frame
+	frame.Size = UDim2.fromScale(frame.Size.X.Scale * BRIDGE_SIZE, frame.Size.Y.Scale * BRIDGE_SIZE)
+	return mid
+end
+
+local function stepSwaps(dt: number)
+	for new, s in swaps do
+		local pic, mid = PetPicture.Of(new), s.mid
+		s.t += dt
+		s.n = if pic then (if pic.label.IsLoaded then DRAWN else 0) elseif not s.pet or inMemory(s.pet.menu.model) then s.n + 1 else 0
+		if s.n >= DRAWN or s.t > PATIENCE then
+			swaps[new] = nil
+			if s.old then
+				s.old:Destroy()
+			end
+			if mid then
+				mid:Destroy()
+			end
+			new.ImageTransparency = 0
+			if pic then
+				if tiles[new] then
+					pic:Land()
+				end
+			elseif s.old then
+				M.PreviewReact(new, "select")
+			elseif s.pet then
+				s.pet.menu:Queue({ "enter", "hello" })
+			end
+		elseif mid and PetPicture.Of(mid).label.IsLoaded then
+			if s.old then
+				s.old:Destroy()
+			end
+			mid.ImageTransparency = 0
+			mid.Name, s.old, s.mid = "Old", mid, nil
+		elseif s.pet and s.n == 0 and s.t > BRIDGE and not s.bridged then
+			s.mid, s.bridged = bridge(s.pet), true
+		end
+	end
 end
 
 function M.CreateWingPreview(viewportFrame: ViewportFrame, tier: number): () -> ()
@@ -1556,7 +1672,7 @@ local function popScale(u: number, reduced: boolean): number
 end
 
 local function stepPops(dt: number, now: number)
-	local reduced = ctx ~= nil and ctx.State.Settings.ReducedMotion == true
+	local reduced = false -- Reduce Shakes stills no pet (2027-01-01)
 	for _, p in pops do
 		if p.model.Parent then
 			p.t += dt
@@ -1630,7 +1746,7 @@ end
 
 -- Day 8: play a pet's signature trick now (PetStyles): an equipped follower, a pen pet, or a reveal pet once it
 -- has popped in (its handle is made here, opt-in: no aura, no automatic tricks). Not a ridden mount (it carries the
--- rider). Skips the near-camera cap; false under ReducedMotion or while it already plays one.
+-- rider). Skips the near-camera cap; false while it already plays one.
 function M.PlayPetMove(model: Model, on: boolean): boolean -- a creature's signature move alone: nothing for a pet without one
 	if on then
 		return CreatureMoves.Has(model.Name) and M.PlayPetTrick(model)
@@ -1874,9 +1990,10 @@ local function stepFollower(f: Follower, dt: number, now: number, inFlight: bool
 			f.wasFlight = true
 			f.snap = false
 		end
-		local accel = (want - f.rel) * 90 - f.relVel * 16
-		f.relVel += accel * dt
-		f.rel += f.relVel * dt
+		for _ = 1, 2 do -- (in two halves: at ten frames a second a whole one threw it farther every time)
+			f.relVel += ((want - f.rel) * 90 - f.relVel * 16) * dt / 2
+			f.rel += f.relVel * dt / 2
+		end
 		f.pos = hrp.Position + f.rel
 		f.vel = Vector3.zero
 		-- he lies forward in the air (his own front looks at the ground), a creature does not: its nose follows the way they really go
@@ -1938,7 +2055,7 @@ local function stepFollower(f: Follower, dt: number, now: number, inFlight: bool
 	a.air = if inFlight or aloft(f, rig) then math.min(1, a.air + dt * 2.5) else math.max(0, a.air - dt * 2)
 	a.flown = if inFlight then 1 else 0
 	a.fast = speed > (if a.fast then 1.1 else 1.35) * PetGait.Speed(a, false)
-	a.calm = ctx ~= nil and ctx.State.Settings.ReducedMotion == true
+	a.calm = false
 	if not rig.model.Parent then
 		rig.model.Parent = followFolder
 	end
@@ -2171,6 +2288,16 @@ local function queuePen(ped: BasePart)
 		for _, p in peds do
 			if penTurn[plot] ~= turn then
 				return -- it changed again meanwhile: that turn does the rest
+			end
+			-- another pet on its place (2027-01-01): the one that stands there stays until the new one's meshes are in memory
+			local was, species = displays[p], p:GetAttribute("PetSpecies")
+			local src = if was and type(species) == "string" and species ~= was.species then asset("Pets", species) else nil
+			local t0 = os.clock()
+			while src and not inMemory(src) and os.clock() - t0 < PATIENCE do
+				task.wait(0.1)
+				if penTurn[plot] ~= turn then
+					return
+				end
 			end
 			if pedestalConns[p] and refreshPedestal(p, drawn[p] or 1, seat) then
 				RunService.Heartbeat:Wait()
@@ -2526,7 +2653,7 @@ local function posePen(d: Display, now: number, server: number, lod: number, red
 	a.fast, a.calm = off0 and d.sp > 1.35 * w.speed, reduced and not w.moving
 	a.stride = if off0 then nil elseif w.moving then w.dist / math.max(1, math.floor(w.dist / PetGait.Stride(a, false) + 0.5)) else nil
 	local air = a.air * a.air * (3 - 2 * a.air)
-	local y = d.alt * (if a.home == "hover" and sitting then 0.6 else 1) * air + w.lift
+	local y = d.alt * (if a.home == "hover" and sitting then 0.6 else 1) * air + w.lift + (if reduced then 0 else PetPenLife.Hop(d))
 	d.up = y + (if live then d.life.d.y * d.life.k else 0)
 	-- it turns at its own pace, a giant slower
 	local dy = (face - d.yaw + math.pi) % (2 * math.pi) - math.pi
@@ -2716,7 +2843,7 @@ local function stepPens(now: number, camPos: Vector3, dt: number)
 		return -- Day 21 (PERF board): a menu over the hub pauses the pens
 	end
 	local server = workspace:GetServerTimeNow()
-	local reduced = ctx ~= nil and ctx.State.Settings.ReducedMotion == true
+	local reduced = false -- Reduce Shakes stills no pet (2027-01-01)
 	trainingPlot = if LocalPlayer and LocalPlayer:GetAttribute("Training") == true then tonumber(LocalPlayer:GetAttribute("AssignedPlotIndex")) else nil
 	local cam = workspace.CurrentCamera
 	local char = LocalPlayer and LocalPlayer.Character
@@ -2888,7 +3015,7 @@ function M.RegisterTile(vf: ViewportFrame, alive: string?)
 	end
 	tiles[vf] = { vf = vf, hover = false, alive = alive, untilT = 0, pivot = CFrame.new() }
 	local pic = PetPicture.Of(vf)
-	if alive == "hello" and pic and not (ctx and ctx.State.Settings.ReducedMotion == true) then
+	if alive == "hello" and pic then
 		pic:Drop()
 		pic:Pose()
 		tiles[vf].greets = 0
@@ -3142,7 +3269,7 @@ end
 
 local function onHeartbeat(dt: number)
 	local now = os.clock()
-	PetStyles.Frame(ctx ~= nil and ctx.State.Settings.ReducedMotion == true)
+	PetStyles.Frame(false)
 	local cam = workspace.CurrentCamera
 	local camPos = if cam then cam.CFrame.Position else Vector3.zero
 	table.clear(moveParts)
@@ -3164,7 +3291,8 @@ local function onHeartbeat(dt: number)
 	if now >= revealDrivenUntil then
 		stepPops(dt, now)
 	end
-	local reduced = ctx ~= nil and ctx.State.Settings.ReducedMotion == true
+	local reduced = false -- Reduce Shakes stills no pet (2027-01-01)
+	stepSwaps(dt)
 	local live = 0
 	for _, p in previews do
 		if onScreen(p.vf) then
@@ -3305,7 +3433,7 @@ function M.Init(c: any)
 	end)
 	RunService.Heartbeat:Connect(c.PerfStats.Wrap("PetVisualController", onHeartbeat))
 	CreatureMoves.Setup({ Low = low, Sfx = petSfx, Calm = function(): boolean
-		return c.State.Settings.ReducedMotion == true
+		return false
 	end, Shake = function(strength: number, seconds: number)
 		signals.CameraShake:Fire(strength, seconds)
 	end })

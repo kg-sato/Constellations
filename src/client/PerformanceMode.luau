@@ -13,8 +13,9 @@
 --           feathers and small wing acts of one other player, not three (WingMotion).
 --   GOES    shadows (LightingFx.Shadows), bloom, sun rays, every blur and lens focus (here, ScreenManager, Cine/Film, Pets/WakeReveal,
 --           Pets/AllOfThem): each is drawn over the whole picture again.
--- Reduced Motion is the other switch (FXKit.calm, UITheme.Motion.reduced): nothing here stops a motion.
--- A phone or tablet that draws under 40 frames a second for ten seconds of plain play in the hub gets it by itself, once;
+-- Reduce Shakes is the other switch (FXKit.calm): nothing here stops a motion.
+-- A phone or tablet that draws under 40 frames a second for six seconds of plain play in the hub or in a flight gets it by itself, once, and
+-- always in the hub, so that nothing changes before his eyes in a flight (2027-01-01; until then only the hub counted, half a minute of it);
 -- after the player's own touch (PerfBy = "Player") never again. tools/performance_mode.py measures all of it,
 -- tools/performance_scenery.py plays the scenery's rule offline.
 local Lighting = game:GetService("Lighting")
@@ -62,12 +63,12 @@ local function unseen(): number
 	return 1
 end
 
--- the player walks about in the hub: no film, window, training or intro
-local function plainHub(): boolean
+-- the player walks about in the hub, or flies (state = "Flying"): no film, window, training or intro
+local function plain(state: string): boolean
 	local State, lp = ctx.State, Players.LocalPlayer
 	local gui = lp:FindFirstChildOfClass("PlayerGui")
 	local loading = gui and gui:FindFirstChild("LoadingScreen")
-	return State.FlightState == "Hub" and (lp:GetAttribute("ActiveState") or "Hub") == "Hub" and State.CineBusy == nil
+	return State.FlightState == state and (lp:GetAttribute("ActiveState") or "Hub") == state and State.CineBusy == nil
 		and lp:GetAttribute("FilmName") == nil and lp:GetAttribute("FilmShot") == nil and (lp:GetAttribute("CineState") or "") == ""
 		and lp:GetAttribute("Training") ~= true and lp:GetAttribute("UIModalOpen") ~= true and lp:GetAttribute("IntroPending") ~= true
 		and not (loading and loading:FindFirstChild("Root"))
@@ -89,7 +90,7 @@ local turn, lastEye = 0, Vector3.zero
 -- where the picture is taken from; nil while a reveal or a film in the hub plays: they hide scenery of their own
 local function eyeNow(): Vector3?
 	local cam, state = workspace.CurrentCamera, ctx.State.FlightState
-	return if not cam or state == "Revealing" or (state == "Hub" and not plainHub()) then nil else cam.CFrame.Position
+	return if not cam or state == "Revealing" or (state == "Hub" and not plain("Hub")) then nil else cam.CFrame.Position
 end
 
 local function small(inst: Instance): boolean
@@ -123,11 +124,11 @@ local function stepPieces(dt: number)
 		u = math.clamp(u + (if p.hid then dt else -dt) / FADE, 0, 1)
 		p.part.LocalTransparencyModifier, fading[p] = u, if u == (if p.hid then 1 else 0) then nil else u
 	end
-	local n, eye = #pieces, eyeNow()
-	if n == 0 or not eye then
+	local n, eye, run = #pieces, eyeNow(), ctx.State.Run
+	if n == 0 or not eye or (run and run.WarpTo) then -- (the warp launch would be a cut in every frame: once, where it ends)
 		return
 	end
-	local cut, run = (eye - lastEye).Magnitude > 100, ctx.State.Run
+	local cut = (eye - lastEye).Magnitude > 100
 	lastEye = eye
 	for _ = 1, if cut then n else math.ceil(n * math.min(1, dt * LOOKS)) do
 		turn = turn % n + 1
@@ -173,6 +174,12 @@ local function drop(inst: Instance)
 	end
 end
 
+-- Flight/HubAmbience asks before it shows something again that it had hidden
+function M.Holds(inst: Instance): boolean
+	local p = pieceOf[inst]
+	return p ~= nil and p.hid
+end
+
 -- the switch --------------------------------------------------------------------------------------------------------------
 local conns: { RBXScriptConnection } = {}
 local round = 0
@@ -211,6 +218,15 @@ local function watch()
 	end)
 end
 
+local function effects() -- a phone never has the sun's rays: a pass over the whole picture for a faint shine
+	for _, name in { "ConstellationBloom", "ConstellationSunRays", "ModalBlur" } do
+		local e = Lighting:FindFirstChild(name)
+		if e and e:IsA("PostEffect") then
+			e.Enabled = not on and not (FXKit.Phone and name == "ConstellationSunRays")
+		end
+	end
+end
+
 local function apply(low: boolean)
 	if low == on then
 		return
@@ -219,21 +235,16 @@ local function apply(low: boolean)
 	FXKit.SetLow(low)
 	LightingFx.Shadows(not low)
 	UITheme.setLow(low)
-	for _, name in { "ConstellationBloom", "ConstellationSunRays", "ModalBlur" } do
-		local e = Lighting:FindFirstChild(name)
-		if e and e:IsA("PostEffect") then
-			e.Enabled = not low
-		end
-	end
+	effects()
 	watch()
 end
 
 -- by itself ---------------------------------------------------------------------------------------------------------------
-local WAIT, SPAN, SLOW = 20, 10, 1 / 40 -- seconds of plain play first; seconds measured; a frame longer than this is slow
+local WAIT, SPAN, SLOW = 8, 6, 1 / 40 -- seconds of plain play first; seconds measured; a frame longer than this is slow
 
 local function watchFrames(allSlow: boolean?)
 	local State = ctx.State
-	local age, t, n, slow = 0, 0, 0, 0
+	local age, t, n, slow, due = 0, 0, 0, 0, false
 	local conn: RBXScriptConnection
 	conn = RunService.Heartbeat:Connect(function(dt: number)
 		local s = State.Settings
@@ -242,7 +253,15 @@ local function watchFrames(allSlow: boolean?)
 		elseif s.LowEffects or s.PerfBy == "Player" then
 			conn:Disconnect()
 			return
-		elseif not plainHub() then
+		end
+		local hub = plain("Hub")
+		if hub and due then
+			s.LowEffects, s.PerfBy = true, "Auto"
+			State.Signals.SettingsChanged:Fire(s)
+			ctx.Remotes.Get("HubAction"):FireServer("SetSettings", { LowEffects = true, PerfBy = "Auto" })
+			State.Toast("Info", { Text = "Performance Mode on. Change it in Settings.", Life = 6 }) -- 44 letters at most (Shared/UI/Sculpt)
+			return
+		elseif due or not (hub or plain("Flying")) then
 			return
 		elseif age < WAIT then
 			age += math.min(dt, 0.25)
@@ -255,12 +274,7 @@ local function watchFrames(allSlow: boolean?)
 		if t < SPAN then
 			return
 		end
-		if slow * 2 > n then -- the median frame, not one hitch
-			s.LowEffects, s.PerfBy = true, "Auto"
-			State.Signals.SettingsChanged:Fire(s)
-			ctx.Remotes.Get("HubAction"):FireServer("SetSettings", { LowEffects = true, PerfBy = "Auto" })
-			State.Toast("Info", { Text = "Performance Mode on. Change it in Settings.", Life = 6 }) -- 44 letters at most (Shared/UI/Sculpt)
-		end
+		due = slow * 2 > n -- the median frame, not one hitch
 		t, n, slow = 0, 0, 0
 	end)
 end
@@ -270,6 +284,7 @@ function M.Init(c: any)
 	c.State.Signals.SettingsChanged:Connect(function(s: any)
 		apply(s.LowEffects == true)
 	end)
+	effects()
 	apply(c.State.Settings.LowEffects == true)
 end
 

@@ -15,7 +15,7 @@
 -- painted sky, asked for just before the hit), Swap() (its light and air as well, at the hit, HIT[id] seconds in), Alive() (false = stop now) and Done(swapped). Nothing here is solid or takes the camera: lights ride with it, 1,600 studs out behind all scenery.
 -- In the hub Cine/EventFilm is the camera for it, and Clock() its second: slowed down with the film, on without it once it is over;
 -- of what a skip jumps over only the cues marked `true` happen. A film may leave out Leap seconds of it at one of its cuts: the hit comes that much sooner.
--- Not under Reduced Motion, during another film, or for someone who joins later: EventSky dips the light for those.
+-- Not during another film, or for someone who joins later: EventSky dips the light for those.
 local ContentProvider = game:GetService("ContentProvider")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -192,7 +192,7 @@ end
 local function strike(r: any, flash: number, settle: number)
 	r.swapped = true
 	r.o.Swap()
-	r.o.Tint.Brightness = flash
+	r.o.Tint.Brightness = if FXKit.calm() then 0 else flash -- (Reduce Shakes: no flash)
 	tint(r, settle, r.o.Look)
 end
 
@@ -404,8 +404,10 @@ function PLAN.Storm(r: any)
 		lit = 1
 	end
 	local function flash()
-		r.o.Tint.Brightness += 0.16
-		tint(r, 0.5, { Brightness = -0.2 * r.dark })
+		if not FXKit.calm() then
+			r.o.Tint.Brightness += 0.16
+			tint(r, 0.5, { Brightness = -0.2 * r.dark })
+		end
 	end
 	wall(r, T.godray, ColorSequence.new(CYAN), WALL.High, 0.4, 0.8, 0)
 	wall(r, T.beamSoft, ColorSequence.new(PALE), 120, 0.1, 1, 0.03)
@@ -958,7 +960,7 @@ local function snowfall(h: any, at: Vector3, dt: number)
 	local hub = (Players.LocalPlayer:GetAttribute("ActiveState") or "Hub") == "Hub"
 	if hub ~= h.Hub then
 		h.Hub = hub
-		local most = (if FXKit.DeviceScale < 1 then 40 else 90) * (if FXKit.calm(h.State) then 0.4 else 1)
+		local most = (if FXKit.DeviceScale < 1 then 40 else 90) * 1
 		e.Lifetime = if hub then NumberRange.new(5, 7) else NumberRange.new(1.8, 2.6)
 		e.Size = FXKit.seq(if hub then { 0.7, 0.85, 0.7 } else { 1.3, 1.6, 1.3 }, 0.3)
 		e.Rate = most / (if hub then 6 else 2.2)

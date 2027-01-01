@@ -389,10 +389,9 @@ def HubGiftStand():
 
 H.PAL.update({"bark": (190, 122, 78), "barkM": (160, 98, 62), "barkD": (132, 78, 52), "pen": (92, 222, 112), "wingC": (88, 210, 255),
               "pet": (190, 120, 255), "vine": (92, 176, 70),
-              # the leaves of the five boughs: the shade below, the colour, the light on top
-              "penD": (52, 140, 60), "penM": (92, 190, 74), "penL": (150, 226, 96), "spaceD": (28, 132, 138), "spaceM": (56, 184, 180), "spaceL": (130, 232, 214),
-              "wingCD": (44, 110, 214), "wingCM": (84, 158, 246), "wingCL": (150, 208, 255), "petD": (112, 66, 196), "petM": (156, 104, 236), "petL": (206, 168, 255),
-              "bagD": (206, 74, 140), "bagM": (246, 122, 178), "bagL": (255, 182, 216)})
+              "penM": (92, 190, 74), "penL": (150, 226, 96), "star": (160, 62, 255),
+              # its leaves, violet and two boughs of pink (2027-01-01: the tree is only luck now; a colour an upgrade until then): the shade below, the colour, the light on top
+              "petD": (112, 66, 196), "petM": (156, 104, 236), "petL": (206, 168, 255), "bagD": (206, 74, 140), "bagM": (246, 122, 178), "bagL": (255, 182, 216)})
 TY = 5.6  # the trunk's centre line (y); the deck runs y -1.5..9.0
 TRUNK = ((0.62, 1.8, 0.0), (2.2, 1.48, 0.1), (4.0, 1.3, 0.18), (5.8, 1.14, 0.1), (7.6, 1.0, -0.04), (9.6, 0.82, -0.1))
 # the boughs in x-z (and how far they come forward) at the trunk's depth; the side ones for +x, mirrored for the left. Cine/TreeFilm's light runs out along
@@ -438,15 +437,6 @@ def leaves(part, spots, pals, blossom, seed):
             part.blk((.26, .3, .26), (x + .46 * r * math.cos(a), y - .74 * r + .021 * (q + 1), z + .1 * r + .36 * r * math.sin(a)), rot=(0, 45 * (q % 2), 0), pal=blossom, bev=0)
 
 
-def fruit(part, glow, at, pal):
-    """fruit lamp hanging under a fan: a stem, a coloured cap, a glowing core, a coloured tip"""
-    x, y, z = at
-    part.cyl(0.09, 0.55, at=(x, y, z + 0.45), pal="barkD", sides=6)
-    part.cyl(0.46, 0.24, at=(x, y, z + 0.1), pal=pal, sides=8, r2=0.3, bev=0.05)
-    glow.cyl(0.38, 0.62, at=(x, y, z - 0.32), pal="white", sides=8)
-    part.cyl(0.3, 0.2, at=(x, y, z - 0.72), pal=pal, sides=8, r2=0.42, bev=0.04)
-
-
 def sapling(p, x, y, pal):
     """a little feather sapling in a stud pot at a front corner of the deck"""
     p.m.cyl(0.62, 0.55, at=(x, y, TIER + 0.24), pal="gold", sides=8, r2=0.72, bev=0.06)
@@ -457,10 +447,16 @@ def sapling(p, x, y, pal):
 
 
 @H.prop(13500, (18, 14.5, 10.5), 0.0, (255, 226, 140), zones=[((-2.0, -1.5, 0.8), (2.0, 3.5, 9.0))],
-        yfront=-1.5, back=True, extra=("WingL", "WingR", "WingLGlow", "WingRGlow"), human=(0, 1.6, 0.7))
+        yfront=-1.5, back=True, extra=("WingL", "WingR", "Deck"), human=(0, 1.6, 0.7))
 def HubSkyTree():
-    p = M("HubSkyTree", extra=("WingL", "WingR", "WingLGlow", "WingRGlow"))
-    deck(p, 9.0, "pen", 3.2, y1=9.0)
+    p = M("HubSkyTree", extra=("WingL", "WingR", "Deck"))
+    tree, p.m = p.m, p.x["Deck"]  # a deck of its own: the tree on it grows with its player's level (src/client/Flight/HubTree.luau)
+    deck(p, 9.0, "pet", 3.2, y1=9.0)
+    for _ in p.sides():
+        sapling(p, 7.35, 0.9, "lilac")
+        puff(p, 7.25, 7.55, 1.3, 1.3, 0.612)  # cloud lumps in the back corners: the tree grows on a cloud island
+    arrow(p.m, (0, 1.0, 0.755), 1.05, "white")  # on the rug, pointing at the trunk
+    p.m = tree
     # trunk: octagonal frustums leaning a little, each sunk 0.12 into the one below, every other one turned 22.5
     for i in range(len(TRUNK) - 1):
         (z0, r0, x0), (z1, r1, x1) = TRUNK[i], TRUNK[i + 1]
@@ -508,29 +504,33 @@ def HubSkyTree():
             q = way[k].lerp(way[k + 1], u * (len(way) - 1) - k)
             out.append((q.x, q.y + fore, q.z + up, 1.16 * r))
         leaves(part, out, pals, blossom, seed)
-        return way
-    # the crown (Training): blue, the biggest fruit lamp
-    bough(p.m, CROWN, 1.5, .6, CROWN_LEAVES, ("wingCD", "wingCM", "wingCL"), "white", 1)
-    fruit(p.m, p.g, (0.0, TY - 1.5, 9.75), "wingC")
-    # the four side boughs: Luck (violet) and Bag (pink) on the right, Income (green) and Space (teal) on the left
+    bough(p.m, CROWN, 1.5, .6, CROWN_LEAVES, ("petD", "petM", "petL"), "white", 1)
+    # the four side boughs. What hangs in them is the player's: a HubStarFruit a level (src/client/Flight/HubTree.luau)
     for s in p.sides():
-        part, glow, e = p.x["WingR" if s > 0 else "WingL"], p.x["WingRGlow" if s > 0 else "WingLGlow"], 1 if s > 0 else -1
-        for i, (pts, r0, spots, name) in enumerate(((LOW, 1.35, LOW_LEAVES, "bag" if s > 0 else "space"), (HIGH[e], 1.15, HIGH_LEAVES, "pet" if s > 0 else "pen"))):
-            way = bough(part, pts, r0, .42, spots, (name + "D", name + "M", name + "L"), "white" if s > 0 else "sun", 3 + 2 * i + e, y=TY + 0.06 * i)
-            q = way[round((.62, .56)[i] * (len(way) - 1))]
-            fruit(part, glow, (q.x, q.y - .55, q.z - 1.35), "pet" if s > 0 else "pen")
-        sapling(p, 7.35, 0.9, "lilac" if s > 0 else "mint")
-        puff(p, 7.25, 7.55, 1.3, 1.3, 0.612)  # cloud lumps in the back corners: the tree grows on a cloud island
-    # floor inlay: a white arrow on the rug pointing at the trunk
-    arrow(p.m, (0, 1.0, 0.755), 1.05, "white")
+        part, e = p.x["WingR" if s > 0 else "WingL"], 1 if s > 0 else -1
+        for i, (pts, r0, spots, name) in enumerate(((LOW, 1.35, LOW_LEAVES, "pet" if s > 0 else "bag"), (HIGH[e], 1.15, HIGH_LEAVES, "bag" if s > 0 else "pet"))):
+            bough(part, pts, r0, .42, spots, (name + "D", name + "M", name + "L"), "white", 3 + 2 * i + e, y=TY + 0.06 * i)
     # self-check: the canopy narrows upward (the owner rejected top-heavy stalls); the roots spread wider than the top
     allv = verts(p.m, p.g, *p.x.values())
     hi = max((abs(v.x) for v in allv if v.z > 10.0), default=0)
-    lo = max((abs(v.x) for v in p.m.verts if 0.75 < v.z < 1.6), default=0)
+    lo = max((abs(v.x) for v in verts(p.m, p.x["Deck"]) if 0.75 < v.z < 1.6), default=0)
     print("SHAPE HubSkyTree max |x| above z 10 = %.2f (rule <= 6.5); spread over the deck |x| = %.2f (rule > it)" % (hi, lo))
     assert hi <= 6.5 and lo > hi, (hi, lo)
     return p
 
 
+@H.prop(700, (2.7, 3.2, 1.3), 0.0, (255, 226, 140))
+def HubStarFruit():
+    """the star with a clover that hangs in the Sky Tree for every level he has (as on its screen)"""
+    p = M("HubStarFruit")
+    p.m.prism(S.star_pts(5, 1.38, .8), .8, at=(0, 0, 1.12), pal="white", axis="y")
+    p.m.prism(S.star_pts(5, 1.1, .6), 1.0, at=(0, 0, 1.12), pal="star", axis="y", bev=.06)
+    for sx, sz in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+        p.m.blk((.36, 1.12 + .01 * sx + .02 * sz, .36), (.2 * sx, 0, 1.17 + .2 * sz), pal="penL" if sz > 0 else "penM", bev=.05)
+    p.m.blk((.2, .3, .6), (0, 0, 2.7), pal="barkD")
+    p.m.blk((.62, .2, .3), (.34, 0, 2.66), rot=(0, -24, 0), pal="penL")
+    return p
+
+
 if __name__ == "__main__":
-    H.main(only=["HubWingStand", "HubGiftStand", "HubSkyTree"])
+    H.main(only=["HubWingStand", "HubGiftStand", "HubSkyTree", "HubStarFruit"])

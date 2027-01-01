@@ -1,9 +1,9 @@
 --!strict
 -- CameraController (S2, Wave 1): the only module that writes the camera (CONTRACTS 8).
--- Modes: "Default" (Roblox follow cam, CameraType Custom), "Flight" (chase cam on the corridor frame: behind and
--- above, pull-back and FOV 80..92 by speed, lateral lag so steering reads, max 3 deg roll; follows the character
+-- Modes: "Default" (Roblox follow cam, CameraType Custom), "Flight" (chase cam on the corridor frame: behind and high
+-- above, looking down on him, pull-back and FOV 80..92 by speed, lateral lag so steering reads, max 3 deg roll; follows the character
 -- down the dive), "Cutscene" (scripted shots for the landing reveal, SetCutsceneShot). Listens Signals.FovPunch and
--- Signals.CameraShake; Settings.ReducedMotion turns off shake, roll, orbit and every FOV change.
+-- Signals.CameraShake; Settings.ReducedMotion ("Reduce Shakes", 2027-01-01) takes away shake, roll and FOV punches, nothing else.
 -- Runs at RenderPriority.Camera + 1, after the default camera and after FlightClient (Camera - 1) moved the character.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -21,12 +21,12 @@ export type Shot = {
 	Height: number,
 	LookHeight: number?,
 	Fov: number?,
-	OrbitSpeed: number?, -- radians per second (off with ReducedMotion)
+	OrbitSpeed: number?, -- radians per second
 	Rate: number?, -- smoothing rate (1/s); default 4
 	Snap: boolean?, -- jump straight to the shot
 	Side: number?, -- studs along the camera's right: camera and look point both shift, so Focus sits left of centre
 	Track: (() -> Vector3)?, -- Day 3 freefall: called every frame for a moving Focus (the falling player)
-	Roll: number?, -- radians of dutch tilt (off with ReducedMotion)
+	Roll: number?, -- radians of dutch tilt (off with Reduce Shakes)
 	Pos: Vector3?, -- Day 3 Launchpad scene: absolute camera position and look point (override the orbit framing)
 	Look: Vector3?,
 	KeepYaw: boolean?, -- Day 4: a reframing of the running shot keeps its orbit angle (Yaw is ignored)
@@ -42,7 +42,12 @@ local LATERAL_RATE = 6 -- 1/s: camera follows steering with a little lag
 local PULL_RATE = 3
 local FOV_RATE = 5
 local ROLL_MAX = math.rad(3) -- GDD comfort cap for camera roll
-local LOOK_AHEAD = 30
+-- 2027-01-01 (owner: "The angle for the flight is too behind / 90 deg so you cant really [see] the trail the arrows are pointing for you"): it was 16 behind and 5
+-- above him, so his back and wings stood before the way. Now he is in the lower third of the picture and the way runs up from him to the
+-- upper third. { at rest, more at SPEED_FOR_MAX } studs behind, above, and ahead of him on his line where it looks. FlightFilm.Chase ends the films on the first ones
+local BACK, ABOVE, AHEAD = { 18, 8 }, { 14, 5 }, { 30, 15 }
+local TOP = 44 -- studs over the middle of the way: the openings of the gate walls end at 46
+local DASH = { Back = 13, Above = 5, Ahead = 70, Fov = 16 } -- in the warp launch's tunnel: close behind him, a wide lens (Flight/WarpLaunch, State.Dash)
 local DIVE_OFFSET = Vector3.new(0, 18, 16)
 local DIVE_LOOK = Vector3.new(0, -20, -6)
 local MAX_SHAKES = 4
@@ -55,7 +60,7 @@ local held: CFrame? = nil -- the view as the last frame left it
 local blendFrom: CFrame? = nil
 local blendT = 1
 local camOx, camOy = 0, 0
-local camBack, camUp = 18, 6
+local pull = 0 -- 0 .. 1.3: how fast he flies, for the three above
 local roll = 0
 local diveBlend = 0
 local lastOx = 0
@@ -90,8 +95,11 @@ local function easeOut(u: number): number
 	return 1 - (1 - v) * (1 - v)
 end
 
--- decaying noise shake; translation only in Default mode (the follow cam reads camera.CFrame.LookVector)
-local function shakeOffset(now: number, withRotation: boolean): CFrame?
+-- decaying noise shake; translation only in Default mode (the follow cam reads camera.CFrame.LookVector). Under SHAKE_FPS pictures a second
+-- there is less of it and its clock takes shorter steps: at 15 (the window of a player who has tabbed out) every picture stood somewhere else altogether
+local SHAKE_FPS = 30
+local shakeClock = 0
+local function shakeOffset(now: number, withRotation: boolean, dt: number): CFrame?
 	local amp = 0
 	for i = 1, MAX_SHAKES do
 		local left = shakeEnd[i] - now
@@ -103,7 +111,10 @@ local function shakeOffset(now: number, withRotation: boolean): CFrame?
 	if amp <= 0.001 then
 		return nil
 	end
-	local t = now * 23
+	local slow = math.min(1, 1 / math.max(dt * SHAKE_FPS, 0.001))
+	shakeClock += dt * 23 * slow
+	amp *= slow
+	local t = shakeClock
 	local x = math.noise(t, 0.3, 1.7) * amp * 1.2
 	local y = math.noise(1.9, t, 0.4) * amp * 1.2
 	if not withRotation then
@@ -146,12 +157,13 @@ local function flightCFrame(cam: Camera, hrp: BasePart, dt: number): CFrame
 	camOx += (ox - camOx) * alpha(LATERAL_RATE, dt)
 	camOy += (oy - camOy) * alpha(LATERAL_RATE, dt)
 	local speed = hrp.AssemblyLinearVelocity.Magnitude
-	local k = math.clamp(speed / SPEED_FOR_MAX, 0, 1.3)
-	camBack += ((16 + 10 * k) - camBack) * alpha(PULL_RATE, dt)
-	camUp += ((5 + 2.5 * k) - camUp) * alpha(PULL_RATE, dt)
-	local focus = CorridorMath.worldPos(s, camOx, camOy)
-	local chasePos = focus - CorridorMath.DIR * camBack + CorridorMath.UP * camUp
-	local chaseLook = pos + CorridorMath.DIR * LOOK_AHEAD
+	pull += (math.clamp(speed / SPEED_FOR_MAX, 0, 1.3) - pull) * alpha(PULL_RATE, dt)
+	local dash = if State then State.Dash or 0 else 0
+	local back, above, ahead = BACK[1] + BACK[2] * pull, ABOVE[1] + ABOVE[2] * pull, AHEAD[1] + AHEAD[2] * pull
+	back, above, ahead = back + (DASH.Back - back) * dash, above + (DASH.Above - above) * dash, ahead + (DASH.Ahead - ahead) * dash
+	local focus = CorridorMath.worldPos(s, camOx, math.min(camOy + above, math.max(TOP, camOy + 2)))
+	local chasePos = focus - CorridorMath.DIR * back
+	local chaseLook = pos + CorridorMath.DIR * ahead
 
 	-- roll from lateral speed, capped at 3 deg
 	local vx = if dt > 0 then (camOx - lastOx) / dt else 0
@@ -160,7 +172,7 @@ local function flightCFrame(cam: Camera, hrp: BasePart, dt: number): CFrame
 	roll += (rollTarget - roll) * alpha(4, dt)
 
 	local diving = State ~= nil and State.FlightState == "Diving"
-	diveBlend += ((if diving and not reduced() then 1 else 0) - diveBlend) * alpha(5, dt) -- (Reduced Motion: the lens stays behind him, no swing up over his head)
+	diveBlend += ((if diving then 1 else 0) - diveBlend) * alpha(5, dt)
 	local camPos = chasePos
 	local look = chaseLook
 	local up = CorridorMath.UP
@@ -176,8 +188,8 @@ local function flightCFrame(cam: Camera, hrp: BasePart, dt: number): CFrame
 	cam.Focus = CFrame.new(pos)
 
 	-- flight FOV by speed
-	if not reduced() and not punching then
-		local target = FLIGHT_FOV_MIN + (FLIGHT_FOV_MAX - FLIGHT_FOV_MIN) * math.clamp(speed / SPEED_FOR_MAX, 0, 1)
+	if not punching then
+		local target = FLIGHT_FOV_MIN + (FLIGHT_FOV_MAX - FLIGHT_FOV_MIN) * math.clamp(speed / SPEED_FOR_MAX, 0, 1) + (if reduced() then 0 else DASH.Fov * dash)
 		fov += (target - fov) * alpha(FOV_RATE, dt)
 	end
 	return cf
@@ -188,7 +200,7 @@ local function cutsceneCFrame(cam: Camera, dt: number): CFrame?
 	if not sh then
 		return nil
 	end
-	if not reduced() and sh.OrbitSpeed then
+	if sh.OrbitSpeed then
 		shotYaw += sh.OrbitSpeed * dt
 	end
 	local drive = sh.Drive
@@ -233,7 +245,7 @@ local function cutsceneCFrame(cam: Camera, dt: number): CFrame?
 	l += (targetLook - l) * a
 	shotPos, shotLook = p, l
 	cam.Focus = CFrame.new(focus)
-	if not reduced() and not punching and sh.Fov then
+	if not punching and sh.Fov then
 		fov += (sh.Fov - fov) * alpha(3, dt)
 	end
 	local cf = CFrame.lookAt(p, l)
@@ -282,19 +294,16 @@ local function update(dt: number)
 	elseif not punching then
 		fov = if math.abs(fov - baseFov) > 0.01 then fov + (baseFov - fov) * alpha(FOV_RATE, dt) else baseFov
 	end
-	if reduced() and not (mode == "Cutscene" and shot and shot.Drive) then -- a driven view holds one FOV a shot by itself
-		fov = baseFov
-	end
 
 	if cf then
 		if blendT < 1 and blendFrom then
 			blendT = math.min(1, blendT + dt / BLEND_IN)
 			cf = blendFrom:Lerp(cf, easeOut(blendT))
 		end
-		local sh = shakeOffset(now, true)
+		local sh = shakeOffset(now, true, dt)
 		cam.CFrame = if sh then cf * sh else cf
 	elseif mode == "Default" then
-		local sh = shakeOffset(now, false)
+		local sh = shakeOffset(now, false, dt)
 		if sh then
 			cam.CFrame *= sh
 		end
@@ -340,8 +349,7 @@ function M.SetMode(newMode: string)
 				local _, ox, oy = CorridorMath.toCorridor(hrp.Position)
 				camOx, camOy, lastOx = ox, oy, ox
 			end
-			camBack, camUp = 16, 5
-			diveBlend = 0
+			pull, diveBlend = 0, 0
 		else
 			-- start the shot from the current view: the shot's Rate eases the move (no cut at the dive touchdown)
 			local cf = cam.CFrame

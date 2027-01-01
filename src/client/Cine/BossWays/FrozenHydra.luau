@@ -217,7 +217,6 @@ local X = Stage.New({
 	Dead = 0.05, Burn = 0.8, Dim = { 0.5, 0.6 },
 	-- its own seconds: the heads pass; the ice bursts; each head comes out
 	Times = { strike = 9.25, bolt = 9.42, roar = 9.9, gulp = 10.6, home = 11.3, word = 11.82, still = 12.7, End = 14.5, burst = 7.56 },
-	Stills = { 1.6, 3.95, 6.2, 7.3, 9.15, 10.2, 13.2 },
 	Sign = { At = V(0, 0, 0), Fire = V(0, 40, 8), Behind = V(0, 14, -44), Top = V(0, 76, 0), Spark = 20, Tint = RGB(150, 172, 206), Sleep = { RGB(20, 44, 78), RGB(20, 44, 78) },
 		Tips = { V(-26, 34, 8), V(-14, 34, 8), V(38, 46, 6), V(-10, 70, 6), V(0, 76, 6), V(10, 70, 6) } },
 	Stand = STAND,

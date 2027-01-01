@@ -12,7 +12,7 @@ Pet reveals (Pets/RevealRamp, RevealWorlds/Takes): rv_<Rarity>_ramp = the way to
 pictures, rv_<Rarity>_from-world = the world's own film without the way in (or from-<shot>), rv_<Rarity>[_s] = all of it (its first 28 s); with _w<way> _h<hush> _l<last picture> _z<section> _n<number> _exit-dig _end-hug _Huge _MoonRabbit _r _k _god (the potion's golden cloud),
 e.g. rv_Epic_ramp_w2_h3   rv_Rare_end_l4_Huge   rv_Common_s_w3
 Take-off (Cine/TakeoffFilm): up0 = the whole one, up1 .. = the short ones by number; up4_t14 = with the wings of tier 14 on his back (any film of a flight takes _t<tier> at its end). Homecoming alone (Cine/HomecomingFilm): home1 to home4; home4_b = with the largest pets.
-Workshop (Cine/WorkshopFilm): ws_set = all three upgrades have a new level, ws_grow2 to ws_grow5 = and it comes to that look (_v1, _v2). Sky events (Cine/EventFilm): event_Solar event_Storm
+Training (Cine/ReachFilm): reach2 to reach16 = the look at the section a new level reaches. Sky events (Cine/EventFilm): event_Solar event_Storm
 event_Eclipse event_Frost (with 2.5 s of the hub under it and Boreas' farewell), event_Frost_f = he flies and it comes, stays and goes without a film; an event
 the place does not know yet comes from disk with Flight/EventSky and EventArrival. The Olympus Potion (Cine/PotionFilm): potion. Winter Eggs (Cine/SetsEgg): egg1 (egg1_<Species> = that one), egg3, egg10.
 The entrance of a boss (Cine/SetsBoss, BossStage, BossWays; a sample in the place of SetsEgg): boss_<Id>, docs/BOSS_FILMS.md. Frostfall's own film (Cine/FrostIntro): frostintro. visit0 = walking up to the Sky Tree the first time in a session, visit1 its short version. All with _r or _k.
@@ -29,7 +29,7 @@ hit, with _v1 to _v3 = into a storm cloud, and how it throws him about (Cine/Mom
 giants1 to giants7 = every pet from Legendary up, 20 a clip, as the giant of RevealWorlds/LookUp (tools/lookup_probe.luau): dark, bent down to the lens, and in the hero picture; giants1_come = as it comes
 and as it roars, giants1_bend = only eye to eye; giants_<Id>-<Id> = those only. In the text one line a pet: where it stands in the picture and how near it gets to the lens. With _n<number> (which way it comes).
 The small gifts' picture (UI/CineUI Pop, no camera): pop popday popchest, with _k or _r; it has no shots: pictures with --still.
-A film with versions that take turns: _v<n> picks one (merge_s_v2, unbox_s_v3, ws_grow2_v2): the film reads the LocalPlayer attribute QAFilmWay.
+A film with versions that take turns: _v<n> picks one (merge_s_v2, unbox_s_v3): the film reads the LocalPlayer attribute QAFilmWay.
 A case with pets plays with others too: its name, then the creatures in the order they stand in the case, e.g. merge_s_v3_ZeusEagle   unbox3_s_v2_LunaMoth-CircuitCobra-MarbleCerberus.
 A tier brings its own module and models along (FILMS below); mod= and pack= add others. fresh = start Play anew first.
 It waits for its turn at Studio by itself: put no studio_lock.py in front. The worker's name has letters and digits only.
@@ -175,9 +175,6 @@ def reveal_of(name):
     return q, part, skip
 
 
-WS = {"set": (5, 2, None), "grow2": (3, 1, 2), "grow3": (6, 2, 3), "grow4": (9, 3, 4), "grow5": (12, 4, 5)}  # the level of all three, the pen's look, the look it grows into
-
-
 MUTS = ("Golden", "Emerald", "Ruby", "Diamond", "Rainbow", "Cosmic", "Solar", "Storm", "Eclipse")
 
 
@@ -193,7 +190,7 @@ def greet_of(name):
 def flight_of(name):
     """(kind, which, the letters after it)"""
     name = re.sub(r"_v\d|_t\d+$", "", name)
-    m = re.fullmatch(r"(up|home|visit)(\d)((?:_[rkb])*)|(ws)_(set|grow[2-5])((?:_[rk])*)|(event)_(Solar|Storm|Eclipse|Frost)((?:_[rkf])*)|(potion|frostintro)()((?:_[rk])*)", name)
+    m = re.fullmatch(r"(up|home|visit)(\d)((?:_[rkb])*)|(reach)(\d+)((?:_[rk])*)|(event)_(Solar|Storm|Eclipse|Frost)((?:_[rkf])*)|(potion|frostintro)()((?:_[rk])*)", name)
     return [x for x in m.groups() if x is not None] if m else None
 
 
@@ -372,7 +369,7 @@ def clouds_of(z):
     if z == 1:
         return CLOUDS
     text = (studio.ROOT / "src/shared/Config/PetsConfig.luau").read_text(encoding="utf-8")
-    tier = {r: int(t) for r, t in re.findall(r"^\t(\w+) = \{ Tier = (\d+), Shown", text, re.M)}
+    tier = {r: int(t) for r, t in re.findall(r"^\t(\w+) = \{ Tier = (\d+),", text, re.M)}
     own = sorted((tier[r], i, r) for i, r, s in re.findall(r'\{ Id = "(\w+)", Name = "[^"]+", Rarity = "(\w+)", Section = (\d+)', text) if int(s) == z)
     return [(i, r, t, 0) for t, i, r in (own[0], own[len(own) // 2], own[-1])]
 
@@ -620,7 +617,7 @@ def play_flight(name, st):
     kind, which, more = flight_of(name)
     if kind == "event" and "_f" in more:
         return fly_event(name, which)
-    where = {"home": "", "up": "", "visit": "local p = game:GetService('Players'):GetPlayers()[1] local W = require(game:GetService('ReplicatedStorage').Config.WorldConfig) p.Character:PivotTo(W.StationCFrame('SkyTree') * CFrame.new(6, 3.4, -6) * CFrame.Angles(0, math.pi, 0)) task.wait(1.2)", "ws": "local p = game:GetService('Players'):GetPlayers()[1] local W = require(game:GetService('ReplicatedStorage').Config.WorldConfig) p.Character:PivotTo(W.PlotCFrame(p:GetAttribute('AssignedPlotIndex')) * CFrame.new(0, 5, -8)) task.wait(1)",
+    where = {"home": "", "up": "", "reach": f"local p = game:GetService('Players'):GetPlayers()[1] for z = {which} - 1, {which} do for _, m in workspace.SkyCorridor.FloatingDecor['Zone_' .. z]:GetChildren() do if m:IsA('Model') then m:AddPersistentPlayer(p) end end end task.wait(4)", "visit": "local p = game:GetService('Players'):GetPlayers()[1] local W = require(game:GetService('ReplicatedStorage').Config.WorldConfig) p.Character:PivotTo(W.StationCFrame('SkyTree') * CFrame.new(6, 3.4, -6) * CFrame.Angles(0, math.pi, 0)) task.wait(1.2)",
              "potion": "local p = game:GetService('Players'):GetPlayers()[1] local W = require(game:GetService('ReplicatedStorage').Config.WorldConfig) p.Character:PivotTo(W.StationCFrame('FrostStall') * CFrame.new(0, 4, -9) * CFrame.Angles(0, math.pi, 0)) task.wait(1.2)",
              "event": "local p = game:GetService('Players'):GetPlayers()[1] local W = require(game:GetService('ReplicatedStorage').Config.WorldConfig) p.Character:PivotTo(W.ReturnPoint * CFrame.new(0, 3, 0)) task.wait(1)"}["event" if kind == "frostintro" else kind]
     if where:
@@ -641,9 +638,8 @@ def play_flight(name, st):
         studio.run(LP + f"p:SetAttribute('QACineFresh', true) p:SetAttribute('QATreeVisit', {which if which != '0' else 'nil'}) for _, d in workspace.HubIsland:GetDescendants() do "
                    "if d:IsA('ProximityPrompt') and d:GetAttribute('Station') == 'SkyTree' then d:InputHoldBegin() task.wait(0.1) d:InputHoldEnd() end end return 1", "Client")
     else:
-        level, look, grow = WS.get(which, (0, 0, 0))
-        key, value = ("QAWorkshopFilm", {"Levels": {"WingSize": level, "TopSpeed": level, "Glide": level}, "Look": look, "Grow": grow}) if kind == "ws" else ("QAFlightFilm", {"Film": "PotionFilm" if kind == "potion" else "FrostIntro", "Args": {}} if kind in ("potion", "frostintro") else {"Film": "HomecomingFilm", "Args": {"Pets": [pet], "Cash": 480}})
-        studio.run(LP + f"p:SetAttribute('{key}', nil) p:SetAttribute('{key}', '{json.dumps(value)}') return 1", "Client")
+        value = {"Film": "ReachFilm", "Args": {"Zone": int(which)}} if kind == "reach" else {"Film": "PotionFilm" if kind == "potion" else "FrostIntro", "Args": {}} if kind in ("potion", "frostintro") else {"Film": "HomecomingFilm", "Args": {"Pets": [pet], "Cash": 480}}
+        studio.run(LP + f"p:SetAttribute('QAFlightFilm', nil) p:SetAttribute('QAFlightFilm', '{json.dumps(value)}') return 1", "Client")
     t0, t1, skip = time.time(), None, "_k" in more
     while time.time() - t0 < 27:
         on = "<nil>" not in studio.run(LP + "return '<' .. tostring(p:GetAttribute('FilmName')) .. '>'", "Client")
@@ -893,7 +889,7 @@ def mods():
     own += [m for start, two in {"merge": "FusionWays SetsFusion", "colossal": "FusionWays SetsFusion", "unbox": "GiftWays SetsGift", "grand": "GiftWays SetsGift", "gift": "GiftWays SetsGift", "daily": "GiftWays SetsGift", "index": "SetsHall", "egg": "SetsEgg", "boss": " ".join(["BossStage", *bosses(), "SetsBoss"]), "callback": "SetsCallBack", "bundle": "SetsBundle"}.items()
             if any(a.startswith(start) for a in ARGS[1:]) for m in two.split()]
     kinds = {f[0] for f in map(flight_of, ARGS[1:]) if f}
-    own += [m for kind, two in {"up": "TakeoffWays TakeoffFilm", "home": "HomeWays HomecomingFilm", "visit": "TreeFilm", "ws": "WorkshopFilm", "event": "EventWays EventStorm EventEclipse EventFrost EventFilm", "potion": "PotionFilm", "frostintro": "EventWays EventFilm FrostIntro"}.items() if kind in kinds for m in two.split()] + [m for m in OPTS.get("mod", "").split(",") if m]
+    own += [m for kind, two in {"up": "TakeoffWays TakeoffFilm", "home": "HomeWays HomecomingFilm", "visit": "TreeFilm", "reach": "HorizonFilm ReachFilm", "event": "EventWays EventStorm EventEclipse EventFrost EventFilm", "potion": "PotionFilm", "frostintro": "EventWays EventFilm FrostIntro"}.items() if kind in kinds for m in two.split()] + [m for m in OPTS.get("mod", "").split(",") if m]
     return [m for m in dict.fromkeys(own) if file_of(m).exists()]
 
 
@@ -960,7 +956,7 @@ def mark(clip, line, sheet=None):
         C.shot_sheet(clip, line, sheet, t0)
 
 
-ALIGN = re.compile(r"_(land|open|end|fall|rv|up|home|ws|event|potion|frostintro|visit|greet|boss)[\w-]*\.mp4$")  # films without the clouds that C.film_start looks for
+ALIGN = re.compile(r"_(land|open|end|fall|rv|up|home|reach|event|potion|frostintro|visit|greet|boss)[\w-]*\.mp4$")  # films without the clouds that C.film_start looks for
 
 
 def cuts(clip):

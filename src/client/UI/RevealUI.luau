@@ -18,7 +18,7 @@
 -- Day 4 rarity ladder (the build-up before the catch, in the pet card's place at the bottom centre): LadderShow() seven
 -- dim gems Common..Secret, LadderStep(i) lights gem i and names the rarity above the row, LadderTry(i) makes the next
 -- gem flicker (will it climb?), LadderLock(i) settles on the pet's rarity, LadderHide(). Flash(color) is a short
--- rarity-coloured screen tint at the catch (never above 0.3 opacity; off with Reduced Motion).
+-- rarity-coloured screen tint at the catch (never above 0.3 opacity; off with Reduce Shakes).
 -- Day 10 wake-up (Pets/WakeReveal sets these every frame): Veil(alpha, color?, storm?) a full-screen cover, Lids(open) the eyelids
 -- (0 shut .. 1 gone), ShowOdds(pet, seconds, count?) / HideOdds(seconds) the rarity and "1 in N" fading in at the top (it counts up),
 -- TapSkips(on) a tap anywhere also skips. HoldSkip(on) neither, for as long as another button takes the taps.
@@ -35,6 +35,7 @@ local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
 local LuckMath = require(Shared:WaitForChild("LuckMath"))
 local UIText = require(script.Parent:WaitForChild("UIText"))
 local Impact = require(script.Parent:WaitForChild("Impact"))
+local FXKit = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("FXKit"))
 local PetCard = require(script.Parent:WaitForChild("PetCard"))
 local SectionCard = require(script.Parent:WaitForChild("SectionCard"))
 local OddsCount = require(script.Parent:WaitForChild("OddsCount"))
@@ -1004,10 +1005,10 @@ function RevealUI.SizeSlam(word, top, bottom, k)
 	end)
 end
 
--- short rarity-coloured tint over the scene (under the cards); capped at 0.3 opacity, none with Reduced Motion
+-- short rarity-coloured tint over the scene (under the cards); capped at 0.3 opacity, none with Reduce Shakes
 function RevealUI.Flash(color, strength)
 	local f = el.Flash
-	if not f or reduced() or typeof(color) ~= "Color3" then
+	if not f or FXKit.calm() or typeof(color) ~= "Color3" then
 		return
 	end
 	f.BackgroundColor3 = color

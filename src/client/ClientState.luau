@@ -32,7 +32,7 @@ ClientState.Run = nil :: Run?
 ClientState.FlightState = "Hub"
 ClientState.WorldEvent = nil :: any -- the last WorldEventUpdate
 ClientState.Settings = table.clone(SettingsConfig.Defaults) :: { [string]: any } -- SettingsConfig keys
-ClientState.MotionChosen = false -- he has used our Reduced Motion switch in this session (ClientBootstrap)
+ClientState.MotionChosen = false -- he has used our Reduce Shakes switch in this session (ClientBootstrap)
 
 ClientState.Signals = {
 	ProfileChanged = Signal.new(), -- (changedKeys: { string })

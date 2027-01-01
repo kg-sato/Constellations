@@ -36,7 +36,7 @@ WorldConfig.Hub = {
 	FrostStall = Vector3.new(-35.8, 2, -87.8),
 	DailyChest = Vector3.new(-50.28, 2, -85.25),
 	-- Day 23 (owner: "Make another hut similar to the wing upgrades thats basically a skill tree to upgrade there"): the
-	-- Sky Tree, where every upgrade ladder is bought, stands flush beside the Wing Shop on its row (same StationTurn, 0.25
+	-- Sky Tree, where luck is bought, stands flush beside the Wing Shop on its row (same StationTurn, 0.25
 	-- east of it, 4.25 set back), its own footprint 9 to each side (Hub.luau TREE). It is the only spot inside the 3 s
 	-- reach that keeps every gap at 10 or more or flush: its back corner meets Gate_1's east column plinth (0.28) and its
 	-- back stays 10.2 off the north rim, so moving it 0.25 any way breaks a rule (tools/hub_layout_check.py).
@@ -114,13 +114,14 @@ end
 
 -- Owner, 2026-12-24 ("make sure both the trainer and pen have upgraded models when leveled up too"): the looks of a pen's fence
 -- (Assets.Props; tools/art/hub_decor.py and hub_pens.py), all of one size and with the same openings. WorldBuilder/Plots stands
--- them in every pen and Flight/PenStations shows the last one whose At its owner's Pen Income level reaches (plot attribute PenLevel)
+-- them in every pen and Flight/PenStations shows the last one whose At the pen's level reaches (plot attribute PenLevel, 0 to 8: a new fence at
+-- the odd levels, a new ground with what stands on it at the even ones, which PenStations has)
 WorldConfig.PenLooks = {
 	{ Look = "PlotFence", At = 0 },
-	{ Look = "PlotFence2", At = 3 },
-	{ Look = "PlotFence3", At = 6 },
-	{ Look = "PlotFence4", At = 10 },
-	{ Look = "PlotFence5", At = 15 },
+	{ Look = "PlotFence2", At = 1 },
+	{ Look = "PlotFence3", At = 3 },
+	{ Look = "PlotFence4", At = 5 },
+	{ Look = "PlotFence5", At = 7 },
 }
 
 -- Day 19 (owner on the review canvas: "Has to be something related to flying but still creative and intuitive"): Flap
@@ -159,9 +160,12 @@ do -- authored against a 44-stud pen's front edge (z -22): keep every piece the 
 end
 
 -- The pen's own sign (owner, 2026-12-26: "have like have a sign on the pen like normal, and it upgrades it while the training section
--- is seperate"): it sells the next level of Pen Income. It stands before the front fence beside the way in, on the side away from the
+-- is seperate"): it sells the next level of the pen. It stands before the front fence beside the way in, on the side away from the
 -- training, turned Turn degrees toward the way in. Reach = its prompt's: from inside the pen too, and it ends before the training ring
 WorldConfig.PenSign = { At = Vector3.new(9.8, 0, -19.8), Turn = 14, Reach = 14 }
+function WorldConfig.PenSignAt(plotIndex: number): CFrame -- its foot, turned as it stands: its front is -Z
+	return WorldConfig.PlotCFrame(plotIndex) * CFrame.new(WorldConfig.PenSign.At + Vector3.new(0, WorldConfig.PLOT_TOP_Y, 0)) * CFrame.Angles(0, math.rad(WorldConfig.PenSign.Turn), 0)
+end
 
 -- where the player of this plot trains: behind the gate's string, facing it and the plaza
 function WorldConfig.TrainSpot(plotIndex: number): CFrame

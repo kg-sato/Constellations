@@ -562,13 +562,13 @@ function Hall.Film(w)
 	local x = math.clamp(w.giant.side + 9, 39, 49)
 	local way = Sets.Curve(crane(x))
 	local function up()
-		return if w.Calm then 1 else smooth(span(w.Film.T, K.hero + 0.1, K.hero + 1.45)) ^ 0.8
+		return smooth(span(w.Film.T, K.hero + 0.1, K.hero + 1.45)) ^ 0.8
 	end
 	shot({ At = K.hero, Cam = function()
 		return w.Space * (way(up()))
 	end, Look = function()
 		return w.Space * V(0, 1.6, ALONE.Z):Lerp(V(x - 88, -26, -605), smooth(span(up(), 0.3, 1))) -- he on the left, the golden head on the right
-	end, Mm = if w.Calm then 19 else { 26, 19 }, Hand = 0.12, Ease = "Out", Grade = { Tint = Color3.fromRGB(255, 246, 226), Contrast = 0.08, Saturation = 0.12, In = 0.4 } })
+	end, Mm = { 26, 19 }, Hand = 0.12, Ease = "Out", Grade = { Tint = Color3.fromRGB(255, 246, 226), Contrast = 0.08, Saturation = 0.12, In = 0.4 } })
 
 	for i, s in shots do
 		s.Pace = PACE[i]
@@ -638,7 +638,7 @@ function Hall.Step(w, film, dt)
 			s.lamp.Brightness = 2.9 * dim -- the same asleep and awake: a phone takes a changed lamp over piece by piece, with hard edges across the face
 		end
 		local v = smooth(span(T, s.at + 0.75, s.at + 1.45)) -- it turns to look after him
-		local hop = if w.Calm then 0 else span(T, s.on, s.on + 0.4) -- a little jump when its light goes on
+		local hop = span(T, s.on, s.on + 0.4) -- a little jump when its light goes on
 		local pose = u + v + hop
 		if pose ~= s.pose then
 			s.pose = pose

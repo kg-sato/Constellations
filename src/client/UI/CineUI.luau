@@ -9,7 +9,7 @@
 --   HideTitle() fades it
 --   Pop(data, opts) the gift / daily / chest pop: data.Title, data.Icon, data.Tiles = { { Icon, Text, Color } }, before a sky of
 --               its own (PopScene), opened in one of four ways by turns (PopWays).
---               Yields until it is gone. A tap goes straight to the tiles. opts.Calm: no shake, burst or flight.
+--               Yields until it is gone. A tap goes straight to the tiles.
 --   Burst(at, color, many, into) a UI celebration: a tint and falling paper, a ball of light and clouds in the frame `into`
 --               (Reduced Motion: none)
 --   Cloud(a, color, sink, light, lightColor) the clouds between two places and the light of a hit, under a film's bars (see there)
@@ -30,6 +30,7 @@ local Impact = require(script.Parent:WaitForChild("Impact"))
 local TierScene = require(script.Parent:WaitForChild("TierScene"))
 local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
 local PopScene = require(script.Parent:WaitForChild("PopScene"))
+local FXKit = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("FXKit"))
 local TierMoments = require(script.Parent:WaitForChild("TierMoments"))
 
 local CineUI = {}
@@ -111,10 +112,6 @@ function CineUI.Mount(playerGui, state)
 	return g
 end
 
-local function reduced()
-	return State ~= nil and State.Settings.ReducedMotion == true
-end
-
 ------------------------------------------------------------------------------------------------------------ title
 
 local won = nil -- the reward tiles beside a film's hero (CineUI.Won)
@@ -188,7 +185,7 @@ function CineUI.Title(o)
 		l1:SetAttribute("SculptPaint", o.Paint)
 		l1:SetAttribute("SculptGlint", true)
 	end
-	UITheme.pop(l1, if reduced() then 1 else 1.6, 0.28)
+	UITheme.pop(l1, 1.6, 0.28)
 	if o.Line2 and o.Line2 ~= "" then
 		local l2 = big(UITheme.label(root, { Name = "Line2", Text = o.Line2, Position = UDim2.fromScale(0.5, 0.61), Size = UDim2.fromScale(0.85, 0.22), ZIndex = 7, Stroke = 0.14 }))
 		if o.Paint2 then
@@ -212,7 +209,7 @@ function CineUI.Title(o)
 			local l = words(root, "Beat" .. i, b.Text, UDim2.fromScale(x, 0.76), UDim2.fromScale(wide - 0.03, 0.46), GOLD, 8, 0.12)
 			l:SetAttribute("SculptPaint", b.Paint or "white")
 			l:SetAttribute("SculptGlint", true)
-			UITheme.pop(l, if reduced() then 1 else 2, 0.26)
+			UITheme.pop(l, 2, 0.26)
 			sfx("RevealPop", { Volume = 0.5, Pitch = 0.95 + 0.1 * i })
 		end)
 	end
@@ -222,7 +219,7 @@ end
 
 -- Cine/HorizonFilm: "New Zone!" and o.Name under it in the paint o.Paint. The letters fly in one after the other from o.From (in
 -- screens), and at the end he flies through them: they part and pass the lens. o.In, o.Out = seconds on the clock At is called with.
--- o.Calm (Reduced Motion): they only come and go. It lies in the safe area, clear of a phone's camera hole. -> { At(t), Destroy() }
+-- o.Say = other words, which stand under the name (Cine/ReachFilm).  It lies in the safe area, clear of a phone's camera hole. -> { At(t), Destroy() }
 local LETTER, SPREAD, PASS = 0.26, 0.24, 0.36 -- seconds a letter flies, the last one starts after the first, and all take past the lens
 local AHEAD = 0.42 -- how far down the picture the point lies that he flies to
 
@@ -232,7 +229,8 @@ function CineUI.ZoneTitle(o)
 	g.ScreenInsets, g.ClipToDeviceSafeArea, g.ZIndexBehavior = Enum.ScreenInsets.DeviceSafeInsets, false, Enum.ZIndexBehavior.Sibling
 	g.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	local list = {}
-	for i, w in { { "New Zone!", "white", 0.6, 0.5, 0.11, Vector2.new(-o.From.X, -o.From.Y) }, { o.Name, o.Paint, 0.77, 0.88, 0.24, o.From } } do
+	local back = Vector2.new(-o.From.X, -o.From.Y)
+	for i, w in if o.Say then { { o.Name, o.Paint, 0.64, 0.88, 0.24, o.From }, { o.Say, "white", 0.83, 0.66, 0.12, back } } else { { "New Zone!", "white", 0.6, 0.5, 0.11, back }, { o.Name, o.Paint, 0.77, 0.88, 0.24, o.From } } do
 		local l = big(UITheme.label(g, { Name = "Line" .. i, Text = w[1], Position = UDim2.fromScale(0.5, 3), Size = UDim2.fromScale(w[4], w[5]), ZIndex = 5 + i })) -- out of the picture until its letters are there
 		l:SetAttribute("SculptPaint", w[2])
 		l:SetAttribute("SculptGlint", true)
@@ -252,8 +250,8 @@ function CineUI.ZoneTitle(o)
 	local title = {}
 	function title.At(t)
 		local out = math.clamp((t - o.Out) / PASS, 0, 1)
-		local near = if o.Calm then 1 else 1 / (1 - 0.88 * out * out * (3 - 2 * out)) -- how much nearer to the lens they are
-		local seen = if o.Calm then math.clamp((t - o.In) / 0.2, 0, 1) * (1 - out) else math.clamp((7 - near) / 4, 0, 1)
+		local near = 1 / (1 - 0.88 * out * out * (3 - 2 * out)) -- how much nearer to the lens they are
+		local seen = math.clamp((7 - near) / 4, 0, 1)
 		for i, w in list do
 			if not w.Rows then
 				letters(w)
@@ -264,7 +262,7 @@ function CineUI.ZoneTitle(o)
 				continue
 			end
 			for n, r in rows do
-				local u = if o.Calm then 1 else math.clamp((t - o.In - w.Late * (n - 1) / math.max(#rows - 1, 1)) / LETTER, 0, 1)
+				local u = math.clamp((t - o.In - w.Late * (n - 1) / math.max(#rows - 1, 1)) / LETTER, 0, 1)
 				local far = -(2.3 * (u - 1) ^ 3 + 1.3 * (u - 1) ^ 2) -- 1 = off the picture; a little past its place, and back
 				local x = r.X * near + w.From.X * far / w.W
 				local y = ((w.Y - AHEAD) * (near - 1) + w.From.Y * far) / w.H + r.Y * near
@@ -289,13 +287,12 @@ local COLUMN = { UDim2.fromScale(0.8, 0.36), UDim2.fromScale(0.8, 0.555), UDim2.
 
 local function statInfo(tier, worn)
 	local a, b = WingsConfig.List[worn or tier - 1] or WingsConfig.List[1], WingsConfig.List[tier] or WingsConfig.List[2]
-	local trained = WorkshopConfig.Levels(game:GetService("Players").LocalPlayer:GetAttribute("Workshop")).Wings
 	return {
 		{ Label = "SPEED", From = a.Speed, To = b.Speed, Text = function(v)
 			return string.format("%d", math.round(v))
 		end },
-		-- how far, the same number as in the Wing Shop and the training, not how long: a flight takes about as long with any wings since the warp launch (2026-12-25)
-		{ Label = "DISTANCE", From = LuckMath.Flies(a.Tier, trained), To = LuckMath.Flies(b.Tier, trained), Text = function(v)
+		-- how far each pair flies when it is trained, not how long: a flight takes about as long with any wings since the warp launch (2026-12-25)
+		{ Label = "DISTANCE", From = LuckMath.Flies(a.Tier, a.Tier), To = LuckMath.Flies(b.Tier, b.Tier), Text = function(v)
 			return UITheme.fmtShort(v, true)
 		end },
 		{ Label = "WING POWER", From = a.WingPowerMult, To = b.WingPowerMult, Solo = true, Text = function(v)
@@ -338,9 +335,7 @@ function CineUI.WingStats(st, tier)
 			rays.Size = UDim2.fromScale(2.3, 2.3)
 			rays.ZIndex = 1
 			rays.Parent = holder
-			if not st.calm then
-				TweenService:Create(rays, TweenInfo.new(9, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1), { Rotation = 360 }):Play()
-			end
+			TweenService:Create(rays, TweenInfo.new(9, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1), { Rotation = 360 }):Play()
 		end
 		local card = UITheme.frame(holder, { Name = "Card", ZIndex = 2 })
 		UITheme.corner(card, 0.22)
@@ -398,10 +393,6 @@ function CineUI.WingStats(st, tier)
 		local c = deck.cards[i]
 		at, turn = at or COLUMN[i], turn or c.holder.Rotation
 		c.free, c.scale.Scale, c.holder.Visible = true, 1, true
-		if st.calm then
-			c.holder.Position, c.holder.Rotation = at, turn
-			return
-		end
 		local off = if how == "Left" then UDim2.fromScale(-1.1, 0) elseif how == "Right" then UDim2.fromScale(1.1, 0) elseif how == "Bottom" or how == "Float" then UDim2.fromScale(0, 1.1) else UDim2.fromScale(0, -1.1)
 		local style = if how == "Drop" then Enum.EasingStyle.Bounce elseif how == "Float" then Enum.EasingStyle.Quint else Enum.EasingStyle.Back
 		c.holder.Position, c.holder.Rotation = at + off, turn + (if how == "Left" then -18 elseif how == "Right" then 18 else 10)
@@ -489,9 +480,6 @@ function CineUI.WingStats(st, tier)
 	end
 	-- speed lines whip past the card, left to right
 	function deck.streaks(i)
-		if st.calm then
-			return
-		end
 		local c = deck.cards[i]
 		for k = 1, 7 do
 			task.delay(0.04 * k, function()
@@ -512,10 +500,6 @@ function CineUI.WingStats(st, tier)
 		local c = deck.cards[i]
 		c.free = true
 		c.holder.Position, c.holder.Visible, c.holder.Rotation = at, true, -14
-		if st.calm then
-			c.scale.Scale, c.holder.Rotation = 1, -4
-			return
-		end
 		c.scale.Scale = 2.6
 		TweenService:Create(c.scale, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 1 }):Play()
 		TweenService:Create(c.holder, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Rotation = -4 }):Play()
@@ -532,10 +516,10 @@ end
 
 -- a UI celebration at `at` (UDim2): a tint and falling paper behind the scene `into`, light and clouds in it
 function CineUI.Burst(at, color, many, into)
-	if not wide or reduced() then
+	if not wide then
 		return
 	end
-	local tint = UITheme.frame(wide, { Name = "Tint", Color = color, Transparency = 0.8, ZIndex = 1, Size = UDim2.fromScale(1.2, 1.2) })
+	local tint = UITheme.frame(wide, { Name = "Tint", Color = color, Transparency = if FXKit.calm() then 1 else 0.8 --[[no flash with Reduce Shakes]], ZIndex = 1, Size = UDim2.fromScale(1.2, 1.2) })
 	tint.AnchorPoint = CENTER
 	tint.Position = UDim2.fromScale(0.5, 0.5)
 	tween(tint, 0.5, { BackgroundTransparency = 1 })
@@ -656,18 +640,18 @@ function CineUI.Cloud(a, color, sink, light, lightColor)
 		return
 	end
 	cover = cover or buildCover()
-	local c, calm = cover, reduced()
+	local c = cover
 	if a ~= c.a then
 		c.a, c.leaving = a, a < c.a
 	end
-	local way = if calm then 0 elseif c.leaving then 1 - a else a - 1 -- -1 on this side of the picture, 0 over it, 1 past it
+	local way = if c.leaving then 1 - a else a - 1 -- -1 on this side of the picture, 0 over it, 1 past it
 	c.Sheet.BackgroundColor3, c.Sheet.BackgroundTransparency = color, 1 - a
 	c.Light.BackgroundColor3, c.Light.BackgroundTransparency = lightColor, 1 - light
 	for _, q in c.puffs do
 		q.im.Visible = a > 0
 		q.im.Position = UDim2.fromScale(q.x, q.y + (if sink then -way else way) * q.v)
 		q.im.ImageColor3 = color:Lerp(WHITE, q.white)
-		q.im.ImageTransparency = if calm then 1 - a else 0
+		q.im.ImageTransparency = 0
 	end
 	c.gui.Enabled = true
 end
@@ -765,11 +749,9 @@ function CineUI.Won(tiles, step)
 			end
 			local card = tileCard(root, tiles[i], i, n, 7)
 			card.Position, card.Size = UDim2.fromScale(0.83, 0.41 + pitch * (i - 0.5)), UDim2.fromScale(0.28, 0.87 * pitch)
-			UITheme.pop(card, if reduced() then 1 else 1.7, 0.24)
+			UITheme.pop(card, 1.7, 0.24)
 			sfx(LAND_SOUND[tiles[i].Icon or ""] or "PickupChime", { Volume = 0.5, Pitch = 0.95 + 0.07 * i })
-			if not reduced() then
-				sfx("BodyThud", { Volume = 0.35, Pitch = 1.2 })
-			end
+			sfx("BodyThud", { Volume = 0.35, Pitch = 1.2 })
 		end)
 	end
 end
@@ -862,13 +844,12 @@ task.delay(12, function()
 	end
 end)
 
--- data: Title, Icon, Tiles = { { Icon, Text, Color, Count = a number the money tile counts up to } }; opts: Calm, Alive (fn -> bool).
+-- data: Title, Icon, Tiles = { { Icon, Text, Color, Count = a number the money tile counts up to } }; opts: Alive (fn -> bool).
 local function pop(data, opts)
 	if not wide then
 		return
 	end
 	opts = opts or {}
-	local calm = opts.Calm == true or reduced()
 	local tiles = data.Tiles or {}
 	local color = (tiles[1] and tiles[1].Color) or GOLD[2]
 	local root = Instance.new("Frame")
@@ -889,7 +870,7 @@ local function pop(data, opts)
 	dim.Parent = root
 	-- the hub gives way to an evening sky of the reward's own; it lies beside root, under the burst's paper
 	local scene = PopScene.Sky(wide, color)
-	PopScene.Light(if calm then 1 else 0.1, true)
+	PopScene.Light(0.1, true)
 	root.Destroying:Connect(scene.Destroy)
 	local sky = scene.Frame
 	sky.GroupTransparency = 1
@@ -907,7 +888,7 @@ local function pop(data, opts)
 	local rays = UITheme.rays(root, { Alpha = 0, Size = 0.3, Position = UDim2.fromScale(0.5, MID), Spin = 9, ZIndex = 11, Color = color })
 	local icon = data.Icon or "icon_gift"
 	local box = BOXES[icon] or { Image = icon, Size = Vector2.new(0.3, 0.3), Foot = 0.4375, Pieces = {} } -- a calendar has no lid: it swells and bursts
-	local way = if calm then TODAY else nextWay()
+	local way = nextWay()
 	local OFF, bursts = way.Off, #box.Pieces == 0
 	local gone = if bursts then { { OFF, 0, 0 }, { OFF + 0.17, 1, 0 } } else { { OFF + 0.17, 0, 0 }, { OFF + 0.37, 1, 0 } } -- the box makes room for the first reward
 	local c = { curve = curve, icon = icon, box = box, half = 0, all = 0 } -- what a way may ask for
@@ -971,7 +952,7 @@ local function pop(data, opts)
 		local bx, by, swell = 0, 0, 1
 		for i, p in pieces do
 			local q = t - OFF
-			local thrown = p.way ~= nil and q > 0 and not calm
+			local thrown = p.way ~= nil and q > 0
 			local x, y, w, h, lean, left, up = seat(if thrown then OFF else t, p)
 			if thrown then -- it leaves with the speed the jump gave it, and its own flight takes over from that
 				local x1, y1, _, _, lean1 = seat(OFF + 0.004, p)
@@ -981,7 +962,7 @@ local function pop(data, opts)
 				w, h = box.Size.X + (w - box.Size.X) * back, box.Size.Y + (h - box.Size.Y) * back
 				lean += p.way[4] * q + ((lean1 - lean) / 0.004 - p.way[4]) * from
 			elseif i == 1 or bursts then
-				local u = if calm then 0 else curve(gone, t)
+				local u = curve(gone, t)
 				p.im.ImageTransparency = u
 				if i == 1 then
 					bx, by, swell = x, y, if bursts then 1 + 0.45 * u else 1
@@ -1014,18 +995,16 @@ local function pop(data, opts)
 	local function name()
 		head = words(root, "Head", data.Title or "GIFT!", UDim2.fromScale(0.5, 0.29), UDim2.fromScale(0.7, 0.13), GOLD, 15, 0.12) -- over the clouds of the burst
 		head:SetAttribute("SculptPaint", "gold")
-		UITheme.pop(head, if calm then 1 else 1.5, 0.25)
+		UITheme.pop(head, 1.5, 0.25)
 	end
 	local function home(i)
 		local o, card = homes[i], cards[i]
 		local t = o.t
 		sfx(LAND_SOUND[t.Icon or ""] or "PickupChime", { Volume = 0.5, Pitch = 0.95 + 0.07 * i })
-		if not calm then
-			sfx("BodyThud", { Volume = 0.35, Pitch = 1.2 })
-			spray(o.at.X.Scale, o.at.Y.Scale - 0.05, t.Icon or "icon_gift", 5, 1, 12)
-		end
+		sfx("BodyThud", { Volume = 0.35, Pitch = 1.2 })
+		spray(o.at.X.Scale, o.at.Y.Scale - 0.05, t.Icon or "icon_gift", 5, 1, 12)
 		local text = card:FindFirstChild("Text")
-		if t.Count and text and not calm then -- the money counts up
+		if t.Count and text then -- the money counts up
 			local t0, total = os.clock(), t.Count
 			local conn
 			conn = RunService.RenderStepped:Connect(function()
@@ -1082,20 +1061,7 @@ local function pop(data, opts)
 
 	local over = done + 1.1 + 0.5 * math.max(shown - 1, 0) -- and has been read
 	local t, fast, due = 0, false, 1
-	if calm then -- nothing flies: the box stands there and gives way to what was in it
-		show(10)
-		for _, p in pieces do
-			tween(p.im, 0.3, { ImageTransparency = 1 })
-		end
-		name()
-		sfx("RevealPop", { Volume = 0.6 })
-		for i = 1, all do
-			home(i)
-		end
-		t, over = done, math.max(over, done + 1.5)
-	else
-		sfx("WhooshLow", { Volume = 0.5 })
-	end
+	sfx("WhooshLow", { Volume = 0.5 })
 	while t < over and alive() do
 		if tapped then -- the first tap hurries the box, a later one ends it
 			tapped = false
@@ -1104,12 +1070,10 @@ local function pop(data, opts)
 			end
 			fast = true
 		end
-		if not calm then
-			show(t)
-			while beats[due] and t >= beats[due][1] do
-				beats[due][2](fast)
-				due += 1
-			end
+		show(t)
+		while beats[due] and t >= beats[due][1] do
+			beats[due][2](fast)
+			due += 1
 		end
 		t += math.min(RunService.RenderStepped:Wait(), 0.05) * (if fast and t < done then 5 else 1)
 	end

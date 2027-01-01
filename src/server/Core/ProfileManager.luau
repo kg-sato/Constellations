@@ -54,7 +54,7 @@ local SNAPSHOT_KEYS = {
 	"PlotSlots", "PityCounter", "RollHistory", "ClaimedMilestones", "BestZone", "BestDistance", "Levels",
 	"FtueStep", "TutorialDone", "DailyStreak", "LastDailyClaimUnix",
 	"DailyLuckExpiresUnix", "DailyLuckAdd", "IslandChestClaims", "PotionLuckExpiresUnix", "RestedSeconds", "Settings", "Trails",
-	"SaveAllCredits", "TrainBoostExpiresUnix", "MoneyBoostExpiresUnix", "Workshop", "WorkshopFxOff", "WingPowerLifetime", "Bundles",
+	"SaveAllCredits", "TrainBoostExpiresUnix", "MoneyBoostExpiresUnix", "PausedBoosts", "Workshop", "WorkshopFxOff", "WingPowerLifetime", "Bundles",
 	"Snowflakes", "FrostGift", "FrostBought", "GodLuck", "FrostSeen",
 	"Airship", -- AirshipServer.Offer's view of the save field
 	"Offline", -- not a save field: what the time away pays (OfflineServer.Offer)
@@ -269,6 +269,10 @@ local function sanitize(data: any): number
 	data.OfflineDoubles = math.floor(data.OfflineDoubles)
 	data.PetUidCounter = math.floor(data.PetUidCounter)
 	data.SaveAllCredits = math.floor(data.SaveAllCredits) -- the loop above already made it finite and not negative
+	for key, rest in data.PausedBoosts do
+		rest = math.floor(finiteNonNeg(rest, 0))
+		data.PausedBoosts[key] = if ShopConfig.Pausable[key] and rest > 0 then rest else nil
+	end
 	data.Landings = math.floor(data.Landings)
 	data.Snowflakes = math.floor(data.Snowflakes)
 	data.GodLuck = math.min(math.floor(data.GodLuck), 1)
@@ -276,19 +280,23 @@ local function sanitize(data: any): number
 	for _, f in MAP_FIELDS do
 		stringKeys(data[f])
 	end
-	-- Day 11 ladders: whole levels in range; the single Bag and Pen upgrades of older saves count as the level they gave
+	-- the pen's and the tree's levels: whole and in range. A save from before 2027-01-01 had 15 and 13 small steps (and ladders for training, bag
+	-- and space, which are gone): it keeps the last of the new ones that gives no more than it had
+	local levels = data.Levels
+	local old = if levels.V2 == nil then levels else nil
+	data.Levels = { V2 = 1 }
 	for _, l in ShopConfig.Ladders do
-		local n = math.floor(finiteNonNeg(data.Levels[l.Key], 0))
-		if l.Key == "Bag" then
-			while n < #l.Costs and l.Values[n + 2] <= data.BagCapacity do
+		local n = math.floor(finiteNonNeg(levels[l.Key], 0))
+		if old then
+			local had = l.Old[math.min(n, #l.Old - 1) + 1]
+			n = 0
+			while n < #l.Costs and l.Values[n + 2] <= had do
 				n += 1
 			end
-		elseif l.Key == "Space" and data.UpgradesBought.Pedestals == true then
-			n = math.max(n, 1)
 		end
 		data.Levels[l.Key] = math.min(n, #l.Costs)
 	end
-	data.BagCapacity = math.max(data.BagCapacity, (ShopConfig.LadderValue("Bag", data.Levels)))
+	data.BagCapacity = math.max(data.BagCapacity, ShopConfig.PenBag(data.Levels.Income))
 	-- Wing Workshop: whole levels 0..16 (a level over the wing tier's cap stays; its readers clamp it). Everything ever
 	-- earned is at least the balance, so a save from before the lifetime total starts it at its balance.
 	for _, stat in WorkshopConfig.Stats do
@@ -647,12 +655,28 @@ function ProfileManager.SpendStardust(player: Player, n: number, txType: string,
 	return true
 end
 
+-- It fills the bar of the next level and waits there for new wings: nobody trains several sections ahead (owner, 2027-01-01: "the user has
+-- to train to get to the next section but cant skip"). How much still fits; whoever shows a pay beforehand asks here
+function ProfileManager.WingPowerRoom(player: Player): number
+	local data = ProfileManager.GetData(player)
+	if not data then
+		return 0
+	end
+	local w = data.Workshop
+	local level = math.min(w.WingSize, w.TopSpeed, w.Glide) + 1
+	return if level > WorkshopConfig.MaxLevel then math.huge else math.max(0, WorkshopConfig.Cost(level) - data.WingPower)
+end
+
 function ProfileManager.AddWingPower(player: Player, n: number, sku: string?): number
 	local data = ProfileManager.GetData(player)
 	if not data then
 		return 0
 	end
 	if not positive(n) then
+		return data.WingPower
+	end
+	n = math.min(n, ProfileManager.WingPowerRoom(player))
+	if n == 0 then
 		return data.WingPower
 	end
 	data.WingPower += n

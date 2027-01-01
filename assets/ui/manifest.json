@@ -525,11 +525,6 @@
   "use": "Section 12: its sky (the top 1024 x 440), and under it what moves in front of it (SceneArt.luau says where)"
  },
  {
-  "file": "tree_parts.png",
-  "name": "tree_parts",
-  "use": "Sky Tree: the heart and a light (tools/art/tree_nodes.py, SkyTreeScreen's PARTS lists the cells)."
- },
- {
   "file": "tree_sky.png",
   "name": "tree_sky",
   "use": "Sky Tree: the sky behind the tree (tools/art/tree_nodes.py sky)."
@@ -537,42 +532,17 @@
  {
   "file": "tree_nodes.png",
   "name": "tree_nodes",
-  "use": "Sky Tree: the tiles, the small levels' tokens and the tail of a price's bubble (tools/art/tree_nodes.py, CELLS lists the cells)."
- },
- {
-  "file": "tree_wide_1.png",
-  "name": "tree_wide_1",
-  "use": "Sky Tree v12: the boughs of its wide shape (Income, Luck), carved along SkyTreeLayout's curves (tools/art/tree_wood.py; SkyTreeArt has where each lies)."
- },
- {
-  "file": "tree_wide_2.png",
-  "name": "tree_wide_2",
-  "use": "Sky Tree v12: the boughs of its wide shape (Tailwind, Bag, Space), carved along SkyTreeLayout's curves (tools/art/tree_wood.py; SkyTreeArt has where each lies)."
- },
- {
-  "file": "tree_tall_1.png",
-  "name": "tree_tall_1",
-  "use": "Sky Tree v12: the boughs of its high shape (Income, Space), carved along SkyTreeLayout's curves (tools/art/tree_wood.py; SkyTreeArt has where each lies)."
- },
- {
-  "file": "tree_tall_2.png",
-  "name": "tree_tall_2",
-  "use": "Sky Tree v12: the boughs of its high shape (Luck, Bag), carved along SkyTreeLayout's curves (tools/art/tree_wood.py; SkyTreeArt has where each lies)."
- },
- {
-  "file": "tree_tall_3.png",
-  "name": "tree_tall_3",
-  "use": "Sky Tree v12: the boughs of its high shape (Tailwind), carved along SkyTreeLayout's curves (tools/art/tree_wood.py; SkyTreeArt has where each lies)."
+  "use": "Sky Tree: a star fruit that is his and one still to come, side by side (tools/art/tree_nodes.py)."
  },
  {
   "file": "tree_trunk.png",
   "name": "tree_trunk",
-  "use": "Sky Tree v12: the trunk round the heart with its roots, an island of cloud, a loose tuft of leaves (pale: the game tints it) and a firefly (tools/art/tree_wood.py)."
+  "use": "Sky Tree: its one trunk that winds up through the sky, with its roots (tools/art/tree_wood.py)."
  },
  {
   "file": "tree_leaves.png",
   "name": "tree_leaves",
-  "use": "Sky Tree v12: the heaps of leaves of its crowns, three shapes, a row a colour (tools/art/tree_wood.py)."
+  "use": "Sky Tree: three heaps of violet leaves (tools/art/tree_wood.py)."
  },
  {
   "file": "tree_clouds.png",
@@ -820,34 +790,24 @@
   "use": "Cards: a sign that repeats in rows, drifting, faint and white (Figures.Ground)"
  },
  {
-  "file": "cover_wall.png",
-  "name": "cover_wall",
-  "use": "Cloud cover: a wall of block clouds without a gap, 1024 x 1024, wraps both ways (tools/art/ui_block_clouds.py cover)."
- },
- {
-  "file": "cover_tear_l.png",
-  "name": "cover_tear_l",
-  "use": "Cloud cover: the wall's last tile with its torn edge, left half; wraps upward."
- },
- {
-  "file": "cover_tear_r.png",
-  "name": "cover_tear_r",
-  "use": "Cloud cover: the wall's last tile with its torn edge, right half; wraps upward."
- },
- {
   "file": "cover_a.png",
   "name": "cover_a",
-  "use": "Cloud cover: a big heap closed all round, a dome, 1024 x 768."
+  "use": "Cloud cover: a big heap of few blocks, see-through at the rim, a dome, 1024 x 768."
  },
  {
   "file": "cover_b.png",
   "name": "cover_b",
-  "use": "Cloud cover: a big heap closed all round, a tower, 768 x 1024."
+  "use": "Cloud cover: a big heap of few blocks, see-through at the rim, a tower, 768 x 1024."
  },
  {
   "file": "cover_c.png",
   "name": "cover_c",
-  "use": "Cloud cover: a big heap closed all round, a long bank, 1024 x 512."
+  "use": "Cloud cover: a big heap of few blocks, see-through at the rim, a long bank, 1024 x 512."
+ },
+ {
+  "file": "cover_soft.png",
+  "name": "cover_soft",
+  "use": "Cloud cover: two heaps out of focus, close before the lens and far away, 512 x 512 each (tools/art/ui_block_clouds.py cover)."
  },
  {
   "file": "cover_mid.png",

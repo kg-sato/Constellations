@@ -200,7 +200,6 @@ return Stage.New({
 	Chance = "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(1, { SpeciesId = "RadiantLlama", SizeTier = "Normal", MutMod = "None" })),
 	-- its own seconds: the stair begins; two legs stand in the light; its mane opens
 	Times = { near = 6.4, rise = 7.8, strike = 9.3, bolt = 9.45, roar = 10.1, gulp = 10.8, home = 11.55, word = 12.05, still = 12.9, End = 14.5, stair = 4.45, legs = 5.62, mane = 8.35 },
-	Stills = { 1.6, 3.9, 6.2, 7.6, 9.25, 10.4, 13.3 },
 	Sign = { At = PEAK, Fire = SUN + V(0, 0, 8), Behind = V(0, 2, -64), Tint = RGB(196, 186, 214), Sleep = { RGB(74, 40, 58), RGB(74, 40, 58) } },
 	Stand = STAND,
 	Sky = { "96957709494664", "91468728752747", "112759946465657", "127755266230094", "129673582388178", "89342570978978" }, -- Bk Dn Ft Lf Rt Up
@@ -255,7 +254,7 @@ return Stage.New({
 		for i, a in RAYS do
 			local late = 0.07 * (5 - i)
 			local open = if shot == 7 then 1 else smooth(span(T, K.mane + late, K.mane + 0.62 + late))
-			local sway = if w.Calm then 0 else 1.6 * math.sin(1.1 * T + 0.8 * i)
+			local sway = 1.6 * math.sin(1.1 * T + 0.8 * i)
 			local turn = rad((170 - a) * (1 - open) + sway * open)
 			turns["RayL" .. i], turns["RayR" .. i] = ANG(0, 0, turn), ANG(0, 0, -turn)
 		end
@@ -318,7 +317,7 @@ return Stage.New({
 	Step = function(w, T, shot, K)
 		local S = w.Set
 		local morning = if shot == 7 then 1 elseif shot >= 5 then smooth(span(T, K.mane, K.bolt + 0.3)) else 0
-		S.motes.Enabled = shot == 7 and not w.Calm
+		S.motes.Enabled = shot == 7
 		-- the clouds: where this picture has them, breathing; violet at night, rose in the light
 		local place = if shot == 7 then HIGH + V(0, -46, -30) elseif shot == 4 then INSIDE + V(0, -46, 0) elseif shot >= 5 then V(0, 2, 0) else V(0, 13, 0)
 		for i, p in S.sea do
@@ -351,7 +350,7 @@ return Stage.New({
 		end
 		for i, q in S.stars do
 			local u = (T - ({ 0.7, 1.9, 3.1, 4.7 })[i]) / 0.7
-			q.x.Enabled = shot <= 3 and u > 0 and u < 1 and not w.Calm
+			q.x.Enabled = shot <= 3 and u > 0 and u < 1
 			if q.x.Enabled then
 				local from = V(-120 + 190 * i % 330, 330 + 30 * (i % 2), -700)
 				local at = from + V(-230, -120, 0) * u
@@ -466,7 +465,7 @@ return Stage.New({
 		S.warm.Parent.CFrame = w.Space * CF(if shot == 4 then INSIDE + V(4, 40, 40) elseif shot == 3 then foot + UP * 16 else SITE + V(0, 66, 40))
 		S.moon.Brightness = if shot == 1 or shot == 3 then 1.5 elseif shot == 5 then 1.2 else 0
 		S.moon.Parent.CFrame = w.Space * CF(if shot == 5 then V(0, 46, 14) else V(-6, 42, 126))
-		S.grains.Enabled = (shot == 3 or shot == 4) and not w.Calm
+		S.grains.Enabled = (shot == 3 or shot == 4)
 		S.grains.Parent.CFrame = w.Space * CF(if shot == 4 then INSIDE + V(4, 44, 20) else foot + UP * 34)
 	end,
 
@@ -527,7 +526,7 @@ return Stage.New({
 		S.second.At(T, crown, 26, fall, 330)
 		local mouth = if shot == 6 and boss.frame.Jaw then w.Space:PointToObjectSpace(boss.Mark("Mouth")) else UP
 		S.call.Play(if shot == 6 then T else -9, K.roar + 0.12, mouth, w.Space:PointToObjectSpace(lens))
-		S.wind.Enabled = shot == 6 and T > K.roar + 0.08 and not w.Calm
+		S.wind.Enabled = shot == 6 and T > K.roar + 0.08
 		if shot == 6 then
 			local p = w.Space * mouth
 			S.wind.Parent.CFrame = CFrame.lookAt(p, lens) * ANG(-PI / 2, 0, 0) -- (particles leave along its top)

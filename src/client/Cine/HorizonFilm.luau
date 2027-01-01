@@ -8,8 +8,7 @@
 --   to 2.6 s   the lens whips back behind him, he flies through the name, and the section and the controls are his
 -- What makes the sections different is a row each in LANDS (its blocks, its sparks, its hit, its colours), and WAYS and MOVES, which
 -- take turns: four ways of the lens, three moves of his. The lens stays close to his line and goes through the gate only by its opening.
--- It comes once in a save for each section and once a flight at most (FlightClient.enterZone). A tap skips it. Reduced Motion: the lens
--- stays behind him, and there are only the name and some of the sparks.
+-- It comes once in a save for each section and once a flight at most (FlightClient.enterZone). A tap skips it.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -29,6 +28,7 @@ local MOST = 3 -- real seconds the owner gave it
 local SHORTEST = 1.7 -- seconds he is in a section at least, for its film to play
 local OPEN = { 62, 34 } -- how far from the middle of a gate the lens may pass it: the opening is 144 x 84
 local DIR, UP, RIGHT = CorridorMath.DIR, CorridorMath.UP, CorridorMath.RIGHT
+local CHASE = FlightFilm.CHASE -- where the flight's own lens stands
 local AWAY = CFrame.new(0, 5000, 0)
 local WHITE = Color3.new(1, 1, 1)
 local C, ANG = Color3.fromRGB, CFrame.Angles
@@ -110,6 +110,8 @@ local LANDS = {
 		Fx = function() return fx(T.star4, 20, { 0.6, 2.6, 0.2 }, 1.4, 26, FXKit.cs(WHITE, C(255, 226, 150))) end },
 }
 
+HorizonFilm.LANDS = LANDS -- Cine/ReachFilm shows each section in the same colours
+
 -- the ring of blocks: out of the gate before him, past the lens, and away behind him. It flies on with him; t = scene seconds
 local function ring(land)
 	local list, parts, cfs, dice = {}, {}, {}, Random.new()
@@ -165,7 +167,6 @@ function HorizonFilm.Play(o)
 		State.PlaySfx("SparkleRise", { Volume = 0.5 })
 		return nil
 	end
-	local calm = State.Settings.ReducedMotion == true
 	local way, move = WAYS[(z - 2) % #WAYS + 1], MOVES[(z - 2) % #MOVES + 1]
 	local accent = zone.Colors.Accent
 	local film = nil
@@ -176,21 +177,18 @@ function HorizonFilm.Play(o)
 	-- the lens from him: from the game's own place behind him round to his face and back
 	local function round(t)
 		local a, b = smoother((t - 0.05) / (FRONT - 0.05)), smoother((t - BACK) / (BEHIND - BACK))
-		if calm then
-			a, b = 0, 0
-		end
 		local face = math.rad(way.Angle + way.Drift * math.clamp((t - FRONT) / (BACK - FRONT), 0, 1))
 		local turn = math.pi + (face - math.pi) * a + ((if way.Round then -math.pi else math.pi) - face) * b
 		local near, out = a * (1 - b), math.sin(math.pi * a) + math.sin(math.pi * b)
-		local flat = 16 + (way.Far - 16) * near + 3 * out
-		return (DIR * math.cos(turn) + RIGHT * way.Side * math.sin(turn)) * flat + UP * (5 + (way.High - 5) * near + way.Arc * out)
+		local flat = CHASE.Back + (way.Far - CHASE.Back) * near + 3 * out
+		return (DIR * math.cos(turn) + RIGHT * way.Side * math.sin(turn)) * flat + UP * (CHASE.Up + (way.High - CHASE.Up) * near + way.Arc * out)
 	end
 	local view = workspace.CurrentCamera
 	local mm0 = 12 / math.tan(math.rad(view.FieldOfView / 2))
 	local off = view.CFrame.Position - me() - round(0) -- where the flight had the lens: the film takes it from there
-	local tilt = view.CFrame.Position + view.CFrame.LookVector * 46 - me() - DIR * 30
+	local tilt = view.CFrame.Position + view.CFrame.LookVector * (CHASE.Back + CHASE.Ahead) - me() - DIR * CHASE.Ahead
 	local function left(t)
-		return 1 - smooth(t / (if calm then 1.6 else 0.3))
+		return 1 - smooth(t / 0.3)
 	end
 	local function eye()
 		local t = film.T
@@ -201,17 +199,15 @@ function HorizonFilm.Play(o)
 	end
 	local function look()
 		local t = film.T
-		local w = if calm then 0 else smoother((t - 0.08) / (FRONT - 0.08)) * (1 - smoother((t - BACK - 0.12) / (BEHIND - BACK - 0.12)))
-		return me() + (DIR * 30 + tilt * left(t)):Lerp(UP * -0.13 * way.Far, w) -- he stands over the name
+		local w = smoother((t - 0.08) / (FRONT - 0.08)) * (1 - smoother((t - BACK - 0.12) / (BEHIND - BACK - 0.12)))
+		return me() + (DIR * CHASE.Ahead + tilt * left(t)):Lerp(UP * -0.13 * way.Far, w) -- he stands over the name
 	end
 
-	local title = CineUI.ZoneTitle({ Name = zone.ShortName, Paint = land.Paint or accent, From = way.From, In = if calm then 0.05 else 0.3, Out = if calm then LENGTH - 0.35 else BACK + 0.2, Calm = calm })
+	local title = CineUI.ZoneTitle({ Name = zone.ShortName, Paint = land.Paint or accent, From = way.From, In = 0.3, Out = BACK + 0.2 })
 	local sparks = FlightFilm.Fx("Horizon", FXKit.layers(land.Fx()))
 	sparks.part.Size = Vector3.new(20, 1, 20)
 	local fly, blocks = nil, {}
-	if not calm then
-		fly, blocks = ring(land)
-	end
+	fly, blocks = ring(land)
 	local function clear()
 		title.Destroy()
 		sparks.part:Destroy()
@@ -240,34 +236,32 @@ function HorizonFilm.Play(o)
 	sfx(0.01, land.Sfx, { Volume = 0.5 }) -- (it rings through the whole three seconds)
 	act(0.03, spray(1))
 	sfx(FRONT, "SparkleRise", { Volume = 0.5 })
-	if not calm then
-		act(0.01, function()
-			FXKit.pulse(me() + DIR * 20, accent, 50, 0.3)
-			for side = -1, if land.Bolt then 1 else -2, 2 do
-				FlightFilm.Bolt(me() + DIR * 60 + RIGHT * 34 * side, accent, 3, side < 0, 8)
-			end
-		end)
-		sfx(0.08, "WhooshFast")
-		act(0.12, function()
-			State.FilmAlone = "Clear" -- CorridorVFXClient: no rings between the lens and his face
-		end)
-		act(FRONT - 0.04, spray(0.7))
-		act(FRONT + 0.1, function()
-			State.CineWings = "flare"
-			if land.Bolt then
-				FlightFilm.Bolt(me() - DIR * 40 + RIGHT * 22 * way.Side, accent, 3, false, 8)
-			end
-		end)
-		act(BACK - 0.05, function()
-			State.CineWings = "launch"
-		end)
-		sfx(BACK - 0.02, "WingFlapBig")
-		sfx(BACK + 0.12, "WhooshBy")
-		act(BACK + 0.2, function()
-			State.CineWings, State.FilmAlone = nil, nil
-			FlightFilm.Lines(0.8, WHITE)
-		end)
-	end
+	act(0.01, function()
+		FXKit.pulse(me() + DIR * 20, accent, 50, 0.3)
+		for side = -1, if land.Bolt then 1 else -2, 2 do
+			FlightFilm.Bolt(me() + DIR * 60 + RIGHT * 34 * side, accent, 3, side < 0, 8)
+		end
+	end)
+	sfx(0.08, "WhooshFast")
+	act(0.12, function()
+		State.FilmAlone = "Clear" -- CorridorVFXClient: no rings between the lens and his face
+	end)
+	act(FRONT - 0.04, spray(0.7))
+	act(FRONT + 0.1, function()
+		State.CineWings = "flare"
+		if land.Bolt then
+			FlightFilm.Bolt(me() - DIR * 40 + RIGHT * 22 * way.Side, accent, 3, false, 8)
+		end
+	end)
+	act(BACK - 0.05, function()
+		State.CineWings = "launch"
+	end)
+	sfx(BACK - 0.02, "WingFlapBig")
+	sfx(BACK + 0.12, "WhooshBy")
+	act(BACK + 0.2, function()
+		State.CineWings, State.FilmAlone = nil, nil
+		FlightFilm.Lines(0.8, WHITE)
+	end)
 
 	local mm = 24
 	film = FlightFilm.Play({
@@ -275,7 +269,7 @@ function HorizonFilm.Play(o)
 		Brief = true,
 		Skip = BEHIND,
 		SkipAfter = 0.4,
-		Film = { Length = LENGTH, Slow = { SLOW }, Cues = cues, Shots = if calm then { { At = 0, Cam = eye, Look = look, Mm = mm0 } } else {
+		Film = { Length = LENGTH, Slow = { SLOW }, Cues = cues, Shots = {
 			{ At = 0, Cam = eye, Look = look, Mm = { mm0, mm }, Roll = { 0, way.Roll }, Ease = "In" },
 			{ At = FRONT, Cam = eye, Look = look, Mm = { mm, mm + 3 }, Roll = { way.Roll, way.Roll * 0.4 }, Ease = "Linear" },
 			{ At = BACK, Cam = eye, Look = look, Mm = { mm + 3, mm0 }, Roll = { way.Roll * 0.4, 0 }, Ease = "Out" },
@@ -284,7 +278,7 @@ function HorizonFilm.Play(o)
 		Pace = function(f)
 			return r.MaxSpeed * math.clamp(r.Stamina / (f.Length - f.T + 0.3), 0.1, 1)
 		end,
-		Turn = if calm then nil else function(t)
+		Turn = function(t)
 			local u = (t - FRONT - 0.06) / (BACK - FRONT - 0.02)
 			return if u <= 0 or u >= 1 then CFrame.identity else ANG(0, -way.Side * LOOKS * smooth(u / 0.22) * (1 - smooth((u - 0.8) / 0.2)), 0) * move.Turn(u, way.Side)
 		end,

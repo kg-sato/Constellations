@@ -79,8 +79,6 @@ local LOOK = {
 	Tree = { Pair = { hex("#F0A8FF"), hex("#7B2FF2") }, Deep = hex("#2C0A6B"), Sign = "vfx_star4", Word = "SKY TREE", Paint = "White" },
 }
 local CASH = { { 1, "icon_cash_fan" }, { 4, "icon_cash_stacks" }, { 12, "icon_cash_heap" }, { math.huge, "icon_cash_hoard" } } -- up to so many hours: a bigger pile
--- a level of the tree as the tree shows it (SkyTreeScreen): its tile in the sheet tree_nodes, and its name there
-local NODE = { Space = { 284, 0, "SPACE" }, Income = { 0, 0, "INCOME" }, Training = { 568, 0, "TRAINING" }, Luck = { 0, 284, "LUCK" }, Bag = { 284, 284, "BAG" } }
 local CORNER = 0.1 -- a tile's
 local PIC, PIC_H = 0.325, 0.54 -- where a tile's picture stands
 local WING, WING_ROOM = 0.86, 1.85 -- the wings' height in it, and how many times that their view is high
@@ -118,19 +116,17 @@ local function pays(offer)
 	return offer ~= nil and (offer.Money > 0 or offer.Power > 0 or offer.Growth > 0)
 end
 
--- one level of the tree; level: its number on the tile's chip
-local function node(parent, name, key, rect, z, level)
+-- one level of the tree, as it hangs there (SkyTreeScreen): a star fruit with its clover and its times number
+local function star(parent, name, level, rect, z)
 	local f = Kit.box(parent, name, rect, z)
 	UITheme.aspect(f, 1)
-	local at = NODE[key]
-	local tile = picture(f, "Tile", "tree_nodes", { 0.5, 0.5, 1, 1 }, z)
-	if tile and at then
-		tile.ImageRectOffset, tile.ImageRectSize = Vector2.new(at[1], at[2]), Vector2.new(280, 280)
+	local gem = picture(f, "Star", "tree_nodes", { 0.5, 0.5, 1.1, 1.1 }, z)
+	if gem then
+		gem.ImageRectSize = Vector2.new(320, 320)
 	end
-	icon(f, ShopConfig.LadderByKey[key].Icon, { Name = "Icon", Size = UDim2.fromScale(0.58, 0.58), Position = UDim2.fromScale(0.5, if level then 0.37 else 0.46), ZIndex = z + 1 })
-	if level then
-		lit(f, { Name = "Level", Text = "LV " .. level, Rect = { 0.5, 0.75, 0.8, 0.27 }, ZIndex = z + 6, Stroke = 0.12 })
-	end
+	local up = Kit.Upgrade("Luck", level)
+	icon(f, up.Icon, { Name = "Icon", Size = UDim2.fromScale(0.46, 0.46), Position = UDim2.fromScale(0.5, 0.43), ZIndex = z + 1 })
+	lit(f, { Name = "Times", Text = up.Times, Rect = { 0.5, 0.76, 0.8, 0.32 }, ZIndex = z + 6, Stroke = 0.14 })
 	return f
 end
 
@@ -220,25 +216,25 @@ function OfflineScreen.Build(body, _args, api)
 		local now, z = turn, t.Z
 		local steps = {}
 		for _, g in offer.Grown do
-			table.insert(steps, { Key = g.Key, Cost = ShopConfig.LadderByKey[g.Key].Costs[g.Level] })
+			table.insert(steps, { Level = g.Level, Cost = ShopConfig.LadderByKey[g.Key].Costs[g.Level] })
 		end
 		local n = #steps
 		if offer.Next then
-			table.insert(steps, { Key = offer.Next, Cost = offer.Cost })
+			table.insert(steps, { Level = offer.NextLevel, Cost = offer.Cost })
 		end
 		local bar = UITheme.progressBar(t.Slab, { Name = "Bar", Kind = "Gold", TrackColor = Kit.TSR.Track, Size = UDim2.fromScale(0.62, 0.07), Position = UDim2.fromScale(0.44, BAR_Y), ZIndex = z + 12 })
-		local size = 0.215
+		local size = 0.3
 		local spot = { 0.83, BAR_Y - 0.01, size * th / tw, size }
 		local goal = nil
 		local function aim(k)
-			goal = if steps[k] then node(t.Slab, "Goal", steps[k].Key, spot, z + 14) else nil
+			goal = if steps[k] then star(t.Slab, "Goal", steps[k].Level, spot, z + 14) else nil
 		end
 		local function word(k)
 			t.Amount.Text = "+" .. k .. (if k == 1 then " LEVEL" else " LEVELS")
 		end
 		local function land(k) -- level k stands on the tree
 			local s = SPOTS[k]
-			node(t.Hop, "Grown" .. k, steps[k].Key, { s[1], s[2], 0.4, 0.4 }, 8)
+			star(t.Hop, "Grown" .. k, steps[k].Level, { s[1], s[2], 0.4, 0.4 }, 8)
 			word(k)
 		end
 		local rest = if offer.Next then offer.Fund / offer.Cost else 1
@@ -545,7 +541,7 @@ local function fly(name, from)
 	end))
 end
 
--- the card, in layout units: a level's tile over its name each, and beside them the key to the tree. It slides in from the right
+-- the card, in layout units: a level's star over its name each, and beside them the key to the tree. It slides in from the right
 -- edge and out again
 local CARD_H, NODE_W, KEY_W, PAD, CARD_SECONDS = 0.122, 0.09, 0.14, 0.012, 10
 function OfflineScreen.Card(parent)
@@ -574,12 +570,12 @@ local function showGrown(list)
 	end
 	for i, g in list do
 		local x, w = (0.6 * PAD + (i - 0.5) * NODE_W) / card.W, NODE_W / card.W
-		node(body, "Node" .. i, g.Key, { x, 0.39, w, 0.68 }, 6, g.Level)
-		UITheme.label(body, { Name = "Name" .. i, Text = NODE[g.Key][3], Size = UDim2.fromScale(w * 0.96, 0.2), Position = UDim2.fromScale(x, 0.82), ZIndex = 8, Glow = true })
+		star(body, "Star" .. i, g.Level, { x, 0.39, w, 0.68 }, 6)
+		UITheme.label(body, { Name = "Name" .. i, Text = "LUCK", Size = UDim2.fromScale(w * 0.96, 0.2), Position = UDim2.fromScale(x, 0.82), ZIndex = 8, Glow = true })
 	end
 	Kit.button(body, { Name = "Tree", Text = "SKY TREE", Kind = "Lime", TSR = true, Corner = 0.3, Rect = { 1 - (PAD + KEY_W / 2) / card.W, 0.5, KEY_W / card.W, 0.6 }, ZIndex = 6, OnActivated = function()
 		leave()
-		o.Open("SkyTree", { Key = list[1].Key })
+		o.Open("SkyTree")
 	end })
 	f.Visible = true
 	o.Relayout()

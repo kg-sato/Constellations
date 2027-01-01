@@ -94,7 +94,7 @@ local function kit(c)
 	local set = Instance.new("Folder")
 	set.Name = "EventWays"
 	set.Parent = FlightFilm.Room()
-	local k = { F = F, R = R, H = h, Set = set, Cues = {}, Was = FlightFilm.Root().CFrame.Rotation, Calm = FXKit.calm(c.State), Few = FXKit.DeviceScale < 1 }
+	local k = { F = F, R = R, H = h, Set = set, Cues = {}, Was = FlightFilm.Root().CFrame.Rotation, Few = FXKit.DeviceScale < 1 }
 
 	function k.at(f, r, u)
 		return foot + (F * f + R * r + U * u) * h

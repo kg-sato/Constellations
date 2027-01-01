@@ -356,7 +356,7 @@ class Drive:
         self.plaza()
         self.mark("purchases and claims")
         self.game("local r = require(game.ReplicatedStorage.Shared.Remotes).Get('HubAction') for _, a in { { 'BuyLevel', { Key = 'Income' } }, { 'BuyLevel', { Key = 'Luck' } }, { 'BuyLevel', { Key = 'Nothing' } }, "
-                  "{ 'ClaimDaily' }, { 'ClaimPlaytime', { Index = 1 } }, { 'CollectAll' }, { 'BuyLevel', { Key = 'Bag' } } } do r:FireServer(a[1], a[2]) task.wait(0.35) end")
+                  "{ 'ClaimDaily' }, { 'ClaimPlaytime', { Index = 1 } }, { 'CollectAll' }, { 'BuyLevel', { Key = 'Income' } } } do r:FireServer(a[1], a[2]) task.wait(0.35) end")
         time.sleep(3.5)
         self.mark("a track near its end")
         self.game("local C = require(game.ReplicatedStorage.Shared.AudioConfig) for _, s in game:GetService('SoundService'):GetChildren() do local d = s:IsA('Sound') and C.Sounds[string.sub(s.Name, 5)] "

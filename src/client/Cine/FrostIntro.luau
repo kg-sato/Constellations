@@ -8,8 +8,7 @@
 --     Play() -> film | nil      now, from where he stands and back to it; nil = not now. Test: tools/film_lab.py frostintro
 --     Start(State, playing)     Cinematics: waits for its moment; playing() = another scene runs
 -- The place is measured as for the films of the sky events (Cine/EventFilm.Measure), the kit is theirs (Cine/EventWays.With). The sleigh is a
--- copy of the stand's model; the real stand is out of sight until the film goes back to the player's own picture. Reduced Motion: six
--- still pictures, each at the second of STILL.
+-- copy of the stand's model; the real stand is out of sight until the film goes back to the player's own picture.
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -41,7 +40,6 @@ local TUGS = { 3.17, 3.7, 4.36 }
 local CHOO, WORD, DAYS = 5.62, 5.7, 5.98
 local SLOW = { At = 2.54, Speed = 0.28, For = 0.3, In = 0.06, Out = 0.1 }
 local LATE = (1 - SLOW.Speed) * (SLOW.For + (SLOW.In + SLOW.Out) / 2) -- how much longer the slow beat makes it
-local STILL = { 0.85, 2.88, 4.05, 5.1, 6.8, L }
 
 local POSES = { -- degrees; the kit makes each of them a "way..." pose
 	Catch = { Waist = V(2, 16, 4), LArm = V(14, 0, -30), LElbow = V(44), RArm = V(-26, 0, 22), RElbow = V(28), LLeg = V(4, 0, -6), RLeg = V(-4, 0, 7) },
@@ -83,7 +81,7 @@ function FrostIntro.Play()
 	end
 	c.Name, c.SkipAfter = "FrostIntro", 0.5
 	local k, w = EventWays.With(c)
-	local h, calm, track, smooth, out, bump = k.H, k.Calm, w.track, w.smooth, w.out, w.bump
+	local h, track, smooth, out, bump = k.H, w.track, w.smooth, w.out, w.bump
 	if (k.near(6.4, -0.9, 4) - k.at(0, 0, 4)).Magnitude < 4.4 * h then -- no room before him for the lens
 		k.Set:Destroy()
 		return nil
@@ -278,7 +276,7 @@ function FrostIntro.Play()
 		end
 	end
 	local function wave(t)
-		local rolls = t < FRONT and not calm
+		local rolls = t < FRONT
 		for _, q in heaps do
 			local x = t - THROW - q.Late
 			if rolls and x > 0 then
@@ -298,7 +296,7 @@ function FrostIntro.Play()
 		for _, q in chunks do -- lumps of it: with the wave, and once more with the sneeze
 			local again = t >= CHOO
 			local x = t - (if again then CHOO else THROW)
-			local on = not calm and x > 0 and x < (if again then 0.9 else FRONT - THROW)
+			local on = x > 0 and x < (if again then 0.9 else FRONT - THROW)
 			if on then
 				local at = if again then V(3.6 * q.U * (0.3 + 2 * x), 2.6 + 9 * q.Up * x - 20 * x * x, -3 - 22 * q.Out * x) else V(q.U * (7 + 7 * x), 27 * q.Up * x - 33 * x * x, 5.5 - 31 * q.Out * x)
 				k.move(q.P, S * CF(at.X, math.max(at.Y, ground + 0.3), at.Z) * ANG(q.Spin * x, q.Spin, q.Spin * x * 0.7))
@@ -322,7 +320,7 @@ function FrostIntro.Play()
 		for _, q in puffs do
 			local since = if d < q.D and t >= STAGE then t - (TOUCH + (52 - math.sqrt(52 * 52 + 952 * q.D)) / 476) else -1
 			local big = q.Big * out(since / 0.14) * (1 - smooth((since - 0.2) / 0.55))
-			local clear = if since > 0 and big > 0.03 and not calm then 0 else 1
+			local clear = if since > 0 and big > 0.03 then 0 else 1
 			if clear == 0 then
 				q.P.Size = q.Size * big
 				k.move(q.P, S * CF(q.At + U * (2 * since)) * ANG(0, q.Turn + since, 0))
@@ -438,8 +436,8 @@ function FrostIntro.Play()
 			moves({ { 0, "stand", 0.3 }, { 0.3, "wayCatch", 0.24 }, { CATCH + 0.05, "wayClose", 0.18 }, { HEARS, "wayHear", 0.12 }, { FLICK - 0.05, "wayToss", 0.1 } })
 			gaze(rig, if t < HEARS or t > FLICK then drift(t) else eye + U * 14 - k.F * 4, dt * 16, 40, 50)
 		elseif n == 2 then
-			moves(if calm then { { 0, "wayStare", 0.1 } } else { { STAGE, "wayStare", 0.01 }, { TOUCH - 0.12, "wayWhoa", 0.12 }, { TOUCH + 0.22, "wayDuck", 0.14 } })
-			if t < TOUCH + 0.2 or calm then
+			moves({ { STAGE, "wayStare", 0.01 }, { TOUCH - 0.12, "wayWhoa", 0.12 }, { TOUCH + 0.22, "wayDuck", 0.14 } })
+			if t < TOUCH + 0.2 then
 				gaze(rig, sled(t).Position + U * 2, dt * 16, 40, 50)
 			end
 		elseif n == 3 then
@@ -460,11 +458,11 @@ function FrostIntro.Play()
 				moves({ { CHOO, "wayHop", 0.01 }, { CHOO + 0.05, "wayBelly", 0.14 }, { CHOO + 0.75, "wayProp", 0.2 } })
 				local kick = smooth((t - CHOO - 0.8) / 0.2)
 				local a, b = 30 * math.sin(15 * t), 30 * math.sin(15 * t + math.pi)
-				BodyPose.Apply(rig, BodyPose.Get("wayProp", rig), if kick > 0 and not calm then kick else 0, { LKnee = V(rad(a), 0, 0), RKnee = V(rad(b), 0, 0) })
+				BodyPose.Apply(rig, BodyPose.Get("wayProp", rig), if kick > 0 then kick else 0, { LKnee = V(rad(a), 0, 0), RKnee = V(rad(b), 0, 0) })
 				gaze(rig, if t > WORD + 0.35 and t < WORD + 0.75 then s(4, 14, -14) else eye, dt * 12, 20, 82, V(rad(4 * math.sin(40 * t)) * kick, 0, 0))
 			end
 		else
-			local shake = if calm then 0 else math.sin(46 * (t - HOME)) * (1 - smooth((t - HOME) / 0.4)) -- the snow off his wings
+			local shake = math.sin(46 * (t - HOME)) * (1 - smooth((t - HOME) / 0.4)) -- the snow off his wings
 			w.act(rig, t, { { HOME, "stand", 0.01 } }, { Waist = V(0, 0.22 * shake, 0) })
 			gaze(rig, eye, dt * 13, 44, 40, V(0, 0.3 * shake, 0))
 		end
@@ -507,7 +505,7 @@ function FrostIntro.Play()
 		end
 		local e = FXKit.emitter(k.part(size / h, WHITE, cf, 1), { tex = T.snow, life = NumberRange.new(4, 6), size = FXKit.seq({ 0.5, 0.62, 0.5 }, 0.3), alpha = FXKit.fade(0, 0.12, 0.25), color = FXKit.cs(WHITE), speed = NumberRange.new(0, 1.5),
 			accel = V(0.5, -2.4, 0.3), drag = 0.5, spin = NumberRange.new(-50, 50), light = 0.3, influence = 0.3, shape = Enum.ParticleEmitterShape.Box, name = "Flakes" })
-		e.Rate = rate * FXKit.DeviceScale * (if calm then 0.5 else 1)
+		e.Rate = rate * FXKit.DeviceScale * 1
 		e.Enabled = true
 		e:Emit(math.floor(e.Rate * 3)) -- the air is full of them at once
 	end
@@ -521,12 +519,10 @@ function FrostIntro.Play()
 	end
 	local function burst(t, name, where, scale)
 		k.go(t, function()
-			if not calm then
-				FlightFilm.Emit(name, CF(where()), nil, scale)
-			end
+			FlightFilm.Emit(name, CF(where()), nil, scale)
 		end)
 	end
-	local slow = if calm then 0 else LATE
+	local slow = LATE
 	k.sound(0.02, "CueGift", { Land = WORD + slow, FadeIn = 0.5 })
 	k.go(0.04, function() FlightFilm.Light(COLD, 1.1) end)
 	k.sound(0.05, "StormGust", { Volume = 0.3, Pitch = 1.1, FadeIn = 0.3 })
@@ -617,12 +613,10 @@ function FrostIntro.Play()
 
 	local real, gift, away = { Parts = {}, Fx = {} }, { Parts = {}, Fx = {} }, { Parts = {}, Fx = {} }
 	for into, station in { [real] = "FrostStall", [gift] = "DailyChest" } do
-		for folder, m in { HubIsland = station, HubAmbience = "Station_" .. station } do
-			local at = workspace:FindFirstChild(folder)
-			at = at and at:FindFirstChild(m)
-			if at then
-				FlightFilm.Cover(into, at)
-			end
+		local at = workspace:FindFirstChild("HubIsland")
+		at = at and at:FindFirstChild(station)
+		if at then
+			FlightFilm.Cover(into, at)
 		end
 	end
 	local function near(p)
@@ -698,7 +692,7 @@ function FrostIntro.Play()
 	end
 	film = k.play(L, shots, { SLOW }, function(t, dt, f)
 		local n = f:Shot()
-		t = if calm then STILL[n] else t
+		t = t
 		now = t
 		local job = table.remove(jobs, 1)
 		if job then
@@ -725,9 +719,7 @@ function FrostIntro.Play()
 			end
 			sheet(t, base)
 			clouds(t)
-			if not calm or n > 2 then
-				wave(t)
-			end
+			wave(t)
 		end
 		pet(t, dt, f.Rate)
 		if flake then
@@ -743,7 +735,7 @@ function FrostIntro.Play()
 		k.Dark = n > 2 and n < 6 -- the lens' own lamp would burn out his hair and his hands before the snow
 	end, function(t, dt, rig, f)
 		local n = f:Shot()
-		body(n, if calm then STILL[n] else t, dt, rig, f)
+		body(n, t, dt, rig, f)
 	end, function()
 		strike()
 		for _, q in { real, gift, away } do

@@ -123,7 +123,7 @@ local function build(w, S, home)
 	local pearls = w.Emitter(CF(), V(17, 10, 4), { tex = FXKit.tex("vfx_blur_fb") or TX.glow, book = "pick", grid = 2, rate = 5, life = NumberRange.new(1.6, 2.6), size = FXKit.seq({ 0.25, 0.5, 0.5 }, 0.3), alpha = FXKit.fade(0.55, 0.3, 0.6), speed = NumberRange.new(0.1, 0.4), accel = V(0.05, 0.35, 0), light = 0.7,
 		color = ColorSequence.new(PALE) })
 	A.near = function(on)
-		on = on and not w.Calm
+		on = on
 		pearls.Enabled = on
 		if on then
 			pearls.Parent.CFrame = workspace.CurrentCamera.CFrame * CF(0, -1, -9)
@@ -139,7 +139,7 @@ local function build(w, S, home)
 	end
 	A.strikes = { { Play = function(T, t0, from, to)
 		local t = T - t0
-		local k = if w.shot ~= 6 or t < 0 then 0 elseif w.Calm then 0.7 else smooth(span(t, 0, 0.12)) * (1 - smooth(span(t, 0.3, 1.15)))
+		local k = if w.shot ~= 6 or t < 0 then 0 else smooth(span(t, 0, 0.12)) * (1 - smooth(span(t, 0.3, 1.15)))
 		for i, m in moon do
 			m.x.Enabled = k > 0.02
 			if k > 0.02 then
@@ -179,6 +179,7 @@ local function sunk(i, T, K)
 end
 
 local d
+local high -- its sky from the fourth shot on
 d = {
 	Id = "SirenManatee",
 	Light = LIGHT, High = CORAL, Pale = PALE, EyeLight = RGB(255, 236, 200), LampColor = RGB(150, 224, 226), White = RGB(236, 226, 214), Dark = RGB(6, 24, 38),
@@ -186,7 +187,6 @@ d = {
 	Chance = "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(nil, { SpeciesId = "SirenManatee", SizeTier = "Normal", MutMod = "None" })),
 	-- its own seconds: the sea begins to sink, she shows in it; the water closes
 	Times = { open = 4.14, show = 5.1, close = 7.7 },
-	Stills = { 1.6, 3.9, 5.9, 7.4, 8.75, 9.95, 13 },
 	Sign = { At = V(0, 9, 0), Fire = V(2, 28, 16), Behind = V(0, 16, -40), Tint = RGB(176, 184, 206), Sleep = { RGB(58, 34, 52), RGB(58, 34, 52) } },
 	Stand = STAND,
 	Sky = { "113190274398742", "99011328075135", "78223991347762", "95081854951576", "121070573883897", "122743550848502" }, -- Bk Dn Ft Lf Rt Up
@@ -250,7 +250,7 @@ d = {
 			{ Cam = { V(-34, 3.4, 206), V(-26, 3.6, 176) }, Look = { V(8, 27, 0), V(7, 25, 0) }, Mm = { 21, 21.5 }, Hand = 0.06, Ease = "Out" },
 			{ Cam = { V(30, 8.4, 56), V(25, 8.2, 50) }, Look = { V(4, 37, 4), V(4, 40, 4) }, Mm = { 18, 19 }, Hand = 0.06 },
 			-- past the conch to the edge of the ring, and a look down into it
-			{ Cam = if w.Calm then { V(54, 33, -38), V(54, 33, -38) } else { V(72, 7, 66), V(68, 15, 4), V(54, 33, -38) }, Look = if w.Calm then { V(34, -52, -196), V(34, -52, -196) } else { V(2, 26, -70), V(30, -4, -180), V(34, -52, -196) }, Mm = { 19, 19 }, Hand = 0.12, Ease = "InOut" },
+			{ Cam = { V(72, 7, 66), V(68, 15, 4), V(54, 33, -38) }, Look = { V(2, 26, -70), V(30, -4, -180), V(34, -52, -196) }, Mm = { 19, 19 }, Hand = 0.12, Ease = "InOut" },
 			-- at the bottom of it, on the water, right before her
 			{ Cam = { INSIDE + V(-12, 5, 52), INSIDE + V(-7, 4, 46) }, Look = { INSIDE + V(2, 30, 0), INSIDE + V(2, 38, 0) }, Mm = { 17.5, 18 }, Roll = { -3, 1 }, Hand = 0.12, Ease = "Out" },
 			{ Cam = { V(24, 3.2, -34), V(26, 3.4, -44) }, Look = { HOLE + V(4, 40, 0), HOLE + V(4, 56, 0) }, Mm = { 20.5, 21 }, Hand = 0.3, Ease = "Out" },
@@ -340,7 +340,7 @@ d = {
 					local t = T - K.close - 0.38 - 0.07 * math.abs(i - 3)
 					local wave = if t < 0 then 0 else math.sin(math.min(t / 0.9, 1) * PI) ^ 1.3
 					local high = ({ [0] = 0, 0, 0, 14, 26, 18, 0 })[i]
-					at = HOLE + V(0, DEEP[i] * (1 - closed) + (if w.Calm then 0 else high * wave) - 0.3 * i / 6 - 0.2, 0)
+					at = HOLE + V(0, DEEP[i] * (1 - closed) + (high * wave) - 0.3 * i / 6 - 0.2, 0)
 					lean = 0.2 * wave * (if i > 1 and i < 6 then 1 else 0)
 				end
 				m:PivotTo(w.Space * CF(at) * ANG(lean, 0, 0))
@@ -432,7 +432,7 @@ d = {
 		end
 	end,
 }
-local high = d.GreySky
+high = d.GreySky
 local X = Stage.New(d)
 
 -- the stage loads the skies that d names ahead; the low moon of the first three pictures is one more

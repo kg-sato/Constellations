@@ -1,5 +1,9 @@
 -- Self-check of src/client/Cine/Film.luau (python tools/studio_lock.py coord -- python tools/studio.py luau tools/gates/film_test.luau)
 local cine, box = game:GetService("StarterPlayer").StarterPlayerScripts.Cine, Instance.new("Folder")
+local top, flight = Instance.new("Folder"), Instance.new("Folder") -- Film asks Flight/FXKit beside its own folder
+box.Parent, flight.Name, flight.Parent = top, "Flight", top
+local kit = cine.Parent.Flight.FXKit:Clone()
+kit.Parent = flight
 local fast = cine.FilmSpeed:Clone()
 fast.Parent = box
 local src = cine.Film:Clone()
@@ -52,5 +56,15 @@ g.Top = 1.2
 g:Step(0.1)
 assert(g.Rate == 1.2 and math.abs(g.T - 0.32) < 1e-6, "but not past the film's own limit: " .. g.T)
 g:Stop()
+local function rolled(on: boolean): number -- Reduce Shakes takes the tilt and the sway, and nothing else
+	require(kit).SetState({ Settings = { ReducedMotion = on } })
+	local r = Film.new({ Length = 10, Shots = { { At = 0, Cam = { Vector3.zero, Vector3.new(0, 0, 40) }, Look = Vector3.new(0, 0, -90), Mm = { 20, 60 }, Roll = 20, Hand = 1, Ease = "Linear" } } })
+	r:Step(2.5) -- (twice as fast since the test above)
+	local view, lens = r:View()
+	r:Stop()
+	assert(math.abs(view.Position.Z - 20) < 0.5 and math.abs(lens - Film.fov(40)) < 0.1, "the lens travels and zooms with it, too")
+	return math.abs(view.RightVector.Y)
+end
+assert(rolled(false) > 0.3 and rolled(true) < 1e-3, "Reduce Shakes: no roll")
 src:Destroy()
 return "FILM TEST PASS real=" .. string.format("%.2f", real)

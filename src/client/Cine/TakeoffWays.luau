@@ -6,10 +6,11 @@
 --                  grass and he grows out of it until he fills the lens; behind his wings the cut to the corridor. The shortest of
 --                  them, 2.4 s (2026-12-27, owner: "too long")
 --   3 one stroke   low before him: he stands, chest out, his wings go up and beat once, and he rises as he stands; in the air the
---                  lens goes half round him, from his face to his back; the second stroke takes him through the clouds (2026-12-27, for the
+--                  lens goes half round him, from his face to his back; the second stroke takes him off (2026-12-27, for the
 --                  run-up; owner: "Dont like the tripping and chasing part")
 --   4 the gust     without a cut: the lens lies on the pad behind him, just clear of the deepest pair of wings; they fold, everything trembles, and it is
---                  dragged along behind him through the hole in the clouds
+--                  dragged along behind him
+-- (None of them has the wall of clouds any more, 2027-01-01: that one belongs to the whole film, TakeoffFilm.)
 -- TakeoffWays[n](c) -> { Shots, Slow, Cues, Step = fn(film, t, x), Body = fn?, Trail = part?, Done = fn?, Go = number?, Tail = number? }
 --   t = scene second, x = since the crack; Go = the cut into the corridor and its day, Tail = the end, both since the crack, if not TakeoffFilm's own
 --   c: K (the crack), P (the pad's frame, on its deck), WallFrame, Fan() MoveFan(wide, lift, slam, t) (the pad's wings), Holo(k) (its light
@@ -19,7 +20,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 
 local FlightFilm = require(script.Parent:WaitForChild("FlightFilm"))
-local CloudWall = require(script.Parent:WaitForChild("CloudWall"))
 local Flight = script.Parent.Parent:WaitForChild("Flight")
 local BodyPose = require(Flight:WaitForChild("BodyPose"))
 local FXKit = require(Flight:WaitForChild("FXKit"))
@@ -268,7 +268,6 @@ TakeoffWays[3] = function(c)
 	local HIGH = 34 -- studs one stroke lifts him
 	local AIR, GO, HOME = 0.1, 0.98, 1.62 -- after the crack: the cut to him in the air; the second stroke; he is where the run has him
 	local film, opened, beaten = nil, nil, 0
-	local hole = V(0) -- where he comes through the wall, in its frame
 
 	local top = start.Position + V(0, HIGH)
 	local function at(t, root)
@@ -290,8 +289,8 @@ TakeoffWays[3] = function(c)
 	local function round()
 		local x = film.T - K
 		local u = smooth((x - AIR - 0.06) / (GO - AIR - 0.04))
-		local a, far = math.rad(16 + 164 * u), 9 + 7 * u
-		return him(0.05 * smooth((x - GO) / 0.12) * (1 - smooth((x - GO - 0.3) / 0.7))) + DIR * (math.cos(a) * far) + CorridorMath.RIGHT * (math.sin(a) * far) + UP * (7 * u - 2)
+		local a, far = math.rad(16 + 164 * u), 9 + (FlightFilm.CHASE.Back - 9) * u -- at the end the flight's own lens
+		return him(0.05 * smooth((x - GO) / 0.12) * (1 - smooth((x - GO - 0.3) / 0.7))) + DIR * (math.cos(a) * far) + CorridorMath.RIGHT * (math.sin(a) * far) + UP * ((FlightFilm.CHASE.Up + 2) * u - 2)
 	end
 	local function lens()
 		return if film.T < K + AIR then low() else round()
@@ -315,7 +314,6 @@ TakeoffWays[3] = function(c)
 
 	local cues = {}
 	act(cues, 0, function()
-		CloudWall.Tint(PEACH, RGB(255, 178, 104))
 		FlightFilm.Light(MORNING, 0.12)
 		c.Rim(true)
 	end)
@@ -365,9 +363,6 @@ TakeoffWays[3] = function(c)
 			if f.Skipped or x >= HOME then
 				release()
 				State.CineWings = nil
-				if f.Skipped then
-					CloudWall.Hide()
-				end
 			else
 				State.CineWings = if t < 0.14 then "ride" elseif x < GO + 0.42 then "train" else nil
 			end
@@ -386,12 +381,9 @@ TakeoffWays[3] = function(c)
 				local mid = p + DIR * 4
 				FlightFilm.Emit("TakeoffHole", CFrame.lookAt(mid, mid + DIR) * CFrame.Angles(-math.pi / 2, 0, 0), RGB(255, 206, 140), 1)
 				FXKit.pulse(mid, RGB(110, 66, 28), 60, 0.9)
-				State.PlaySfx("CloudShatter", { Volume = 0.5 })
 				State.PlaySfx("HitSub", { Volume = 0.5 })
 				State.Signals.CameraShake:Fire(1.2, 0.4)
 			end
-			hole = if opened then hole else c.WallFrame:PointToObjectSpace(p) * V(1, 1)
-			CloudWall.Move(c.WallFrame, t, math.clamp((t + 0.2) / (K + 0.6), 0, 1), if opened then t - opened else nil, hole.X, hole.Y, 1, { lens(), p })
 		end,
 		Done = function()
 			State.TrainFlapAt, State.TrainAmp = nil, nil
@@ -452,7 +444,6 @@ TakeoffWays[4] = function(c)
 
 	local cues = {}
 	act(cues, 0, function()
-		CloudWall.Tint(RGB(214, 236, 240), RGB(255, 214, 150))
 		FlightFilm.Light(GUST, 0.15)
 		c.Rim(true)
 	end)
@@ -493,7 +484,6 @@ TakeoffWays[4] = function(c)
 			shot.Roll = -26 * math.sin(8 * x) * sway
 			shot.Mm = 19 + (14.3 - 19) * smooth((x - 0.5) / 1.2)
 			if f.Skipped then
-				CloudWall.Hide()
 				State.CineWings = nil
 				FlightFilm.Lean(nil, 0)
 				return
@@ -521,11 +511,9 @@ TakeoffWays[4] = function(c)
 				local mid = c.WallFrame * V(hx, hy)
 				FlightFilm.Emit("TakeoffHole", CFrame.lookAt(mid, mid + DIR) * CFrame.Angles(-math.pi / 2, 0, 0), RGB(255, 222, 160), 1)
 				FXKit.pulse(mid, RGB(104, 74, 34), 60, 0.9)
-				State.PlaySfx("CloudShatter", { Volume = 0.5 })
 				State.PlaySfx("WhooshBig")
 				State.Signals.CameraShake:Fire(1.3, 0.45)
 			end
-			CloudWall.Move(c.WallFrame, t, math.clamp((t + 0.1) / (K + 0.35), 0, 1), if opened then t - opened else nil, hx, hy, 1, { lens(), p })
 		end,
 	}
 end

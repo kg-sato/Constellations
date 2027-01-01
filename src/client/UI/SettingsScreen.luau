@@ -18,6 +18,7 @@ local Config = ReplicatedStorage:WaitForChild("Config")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local SettingsConfig = require(Config:WaitForChild("SettingsConfig"))
 local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig"))
+local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 
 local SettingsScreen = {}
@@ -270,7 +271,7 @@ function SettingsScreen.Build(body, _args, api)
 		end
 	end
 
-	-- the effects on the wings, which the upgrades of the training open: a switch for each, a lock where one is still closed
+	-- the effects on the wings, which the levels of the training open: a switch for each, a lock where one is still closed
 	do
 		local lp = Players.LocalPlayer
 		local rows = {}
@@ -284,7 +285,7 @@ function SettingsScreen.Build(body, _args, api)
 				local r, open = rows[e.Id], total("EquippedWingTier") >= e.At
 				r.Card.Switch.Visible, r.Lock.Visible = open, not open
 				r.Set(open and not table.find(off, e.Id))
-				r.Hint.Text = if open then e.Hint elseif total("WingTier") >= e.At then "Wear your best wings" else string.format("Needs %d training upgrades", e.At)
+				r.Hint.Text = if open then e.Hint elseif total("WingTier") >= e.At then "Wear your best wings" elseif e.At > 3 then "Train to reach " .. ZonesConfig.List[e.At // 3].Name else "Train to fly farther" -- (level n is the section n, and counts three)
 			end
 		end
 		heading("Wing Effects")

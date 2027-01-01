@@ -11,7 +11,7 @@ import econ_local, playtest_sim as P  # noqa: E401,E402
 
 N, FEATURE = 16, 10
 # minutes in sections 1 .. 9, then 10 .. 16 (the last one until the last wings)
-TARGET = [0.4] + [2.8 + 0.6 * k for k in range(8)] + [4.5 + 1.0 * k for k in range(7)]
+TARGET = [4.0] + [3.6 + 0.7 * k for k in range(8)] + [6.5 + 1.0 * k for k in range(7)]  # 2027-01-01: longer, with the training in it
 SRC = (P.ROOT / "tools" / "gates" / "econ_sim.luau").read_text(encoding="utf-8")
 
 

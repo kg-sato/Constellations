@@ -1,93 +1,31 @@
-"""The Sky Tree's nodes (owner, 2026-12-22, on the round badges with a number before them: "the icons / look for the skill
-tree still isnt the best and needs some work"). Every upgrade has a colour and a shape of its own, so a level says which one it is
-without a word: a small level is the upgrade's own token, a medallion and every fifth level a chunky tile that carries its picture
-(the picture and the level's number are children in the game). Out of reach they are the same shapes in ice. Relief and gloss are the
-title letters' (wing_tree.sculpt).
+"""The Sky Tree's star fruits (2027-01-01): a fat glossy star that is his, and the same star in the dark for a level still to come. The clover on it
+and its number are children in the game (src/client/UI/SkyTreeScreen.luau, whose STAR holds the same cells). Relief and gloss are the title
+letters' (wing_tree.sculpt).
 
-    python tools/art/tree_nodes.py [nodes] [parts] [sky]        (default: all)
+    python tools/art/tree_nodes.py [nodes] [sky]        (default: both)
 
-Writes to assets/ui (drawn by src/client/UI/SkyTreeScreen.luau, whose NODES and PARTS hold the same cells):
-    tree_nodes   the tiles (one a colour, gold, locked), the tokens (in colour, locked, and the edge of one that can be bought) and the
-                 tail of a price's bubble
-    tree_parts   the heart (tools/art/tree_icons.py, in Blender: half a minute) and the soft light
-    tree_sky     the sky behind the tree: a glow behind the heart, shafts of light, and the films' block clouds (ui_cloud_a, _b and
+Writes to assets/ui:
+    tree_nodes   the two stars side by side, CELL px each
+    tree_sky     the sky behind the tree: a glow in its middle, shafts of light, and the films' block clouds (ui_cloud_a, _b and
                  _bank of tools/art/ui_block_clouds.py) standing round it
-then python tools/ui_upload.py tree_nodes tree_parts tree_sky
+then python tools/ui_upload.py tree_nodes tree_sky
 The tree itself, its wood and its leaves: tools/art/tree_wood.py"""
-import pathlib
 import sys
 
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage
 
-import tree_icons
-from wing_tree import INK, K, SHEET, U, UI, over, ramp, save, sculpt, shrink, smooth, stage
+from wing_tree import INK, K, U, UI, over, ramp, sculpt, shrink, smooth
 
 PX = U * K
 CLOUDS = UI  # where the block clouds lie
+CELL = 320
 # a colour's ramp from the foot of a face to its light top, then the side under it
 TONE = {
-    "green": ([(16, 158, 62), (42, 204, 78), (112, 240, 96), (190, 255, 140)], (6, 92, 44)),       # Income
-    "teal": ([(4, 142, 140), (16, 190, 178), (64, 230, 206), (168, 255, 232)], (2, 84, 92)),       # Space
-    "blue": ([(10, 96, 224), (22, 142, 255), (70, 190, 255), (160, 232, 255)], (6, 52, 150)),      # Tailwind
-    "violet": ([(118, 44, 224), (154, 80, 255), (192, 130, 255), (232, 192, 255)], (66, 16, 142)),  # Luck
-    "pink": ([(222, 32, 132), (255, 82, 168), (255, 138, 198), (255, 204, 228)], (138, 8, 88)),    # Bag
-    "gold": ([(240, 138, 8), (255, 178, 22), (255, 214, 60), (255, 244, 150)], (158, 72, 0)),      # maxed
-    "locked": ([(178, 204, 245), (200, 221, 252), (232, 243, 255), (255, 255, 255)], (116, 148, 214)),  # ice
+    "his": ([(150, 40, 232), (186, 84, 255), (222, 138, 255), (255, 214, 255)], (78, 14, 150)),
+    "later": ([(44, 38, 104), (58, 52, 130), (74, 70, 156), (104, 104, 192)], (22, 18, 64)),
 }
-CELL, EDGE = 160, 180  # a token's cell; that of its edge
-CELLS = {  # left, top, width, height (px)
-    "tile_green": (0, 0, 280, 280), "tile_teal": (284, 0, 280, 280), "tile_blue": (568, 0, 280, 280),
-    "tile_violet": (0, 284, 280, 280), "tile_pink": (284, 284, 280, 280), "tile_gold": (568, 284, 280, 280),
-    "tile_locked": (0, 568, 280, 280), "tail": (284, 568, 96, 96), "tail_ink": (384, 568, 96, 96), "lean": (484, 568, 96, 96), "lean_ink": (584, 568, 96, 96),
-    "bill": (852, 0, CELL, CELL), "up": (852, 164, CELL, CELL), "clover": (852, 328, CELL, CELL), "paw": (852, 492, CELL, CELL),
-    "bill_locked": (0, 852, CELL, CELL), "up_locked": (164, 852, CELL, CELL), "clover_locked": (328, 852, CELL, CELL), "paw_locked": (492, 852, CELL, CELL),
-    "bill_edge": (284, 668, EDGE, EDGE), "up_edge": (472, 668, EDGE, EDGE), "clover_edge": (660, 668, EDGE, EDGE), "paw_edge": (844, 656, EDGE, EDGE),
-}
-
-
-def bars(w, *rects):
-    """a mask of rounded blocks { x, y, wide, high, corner, turn } (units, the cell's middle at 0, 0; y down)"""
-    n = int(w * U) * K
-    out = np.zeros((n, n), bool)
-    for x, y, bw, bh, r, turn in rects:
-        im = Image.new("L", (n, n))
-        ImageDraw.Draw(im).rounded_rectangle([n / 2 - bw / 2 * PX, n / 2 - bh / 2 * PX, n / 2 + bw / 2 * PX, n / 2 + bh / 2 * PX], r * PX, fill=255)
-        im = im.rotate(-turn, Image.BICUBIC, translate=None)
-        im = im.transform((n, n), Image.AFFINE, (1, 0, -x * PX, 0, 1, -y * PX))
-        out |= np.asarray(im) > 127
-    return out
-
-
-def leaf(w, cx, cy, size, turn):
-    """a clover's leaf: a heart, its point at the clover's middle"""
-    n = int(w * U) * K
-    t = np.linspace(0, 2 * np.pi, 400)
-    hx, hy = np.sin(t) ** 3 * size * .45, -(13 * np.cos(t) - 5 * np.cos(2 * t) - 2 * np.cos(3 * t) - np.cos(4 * t)) / 17 * size / 2
-    c, s = np.cos(np.radians(turn)), np.sin(np.radians(turn))
-    im = Image.new("L", (n, n))
-    ImageDraw.Draw(im).polygon([(float(p), float(q)) for p, q in zip((hx * c - hy * s + cx) * PX + n / 2, (hx * s + hy * c + cy) * PX + n / 2)], fill=255)
-    return ndimage.gaussian_filter(np.asarray(im, np.float32) / 255, .03 * PX) > .5
-
-
-def stalk(w, a, b, c, wide):
-    """a clover's stalk: a fat line that bends from a over b to c"""
-    n = int(w * U) * K
-    im = Image.new("L", (n, n))
-    for t in np.linspace(0, 1, 60):
-        x, y = (((1 - t) ** 2 * p + 2 * t * (1 - t) * q + t * t * r) * PX + n / 2 for p, q, r in zip(a, b, c))
-        ImageDraw.Draw(im).ellipse([x - wide / 2 * PX, y - wide / 2 * PX, x + wide / 2 * PX, y + wide / 2 * PX], fill=255)
-    return np.asarray(im) > 127
-
-
-def arrow(w, y):
-    """a fat arrow up"""
-    n = int(w * U) * K
-    im = Image.new("L", (n, n))
-    pts = [(0, -.53), (.57, .03), (.31, .03), (.31, .47), (-.31, .47), (-.31, .03), (-.57, .03)]
-    ImageDraw.Draw(im).polygon([(px * PX + n / 2, (py + y) * PX + n / 2) for px, py in pts], fill=255)
-    return ndimage.gaussian_filter(np.asarray(im, np.float32) / 255, .055 * PX) > .5
 
 
 def solid(masks, tone, bevel, drop, line, gloss=1.0, relief=1.0, soft=.5, crease=.026):
@@ -120,95 +58,31 @@ def solid(masks, tone, bevel, drop, line, gloss=1.0, relief=1.0, soft=.5, crease
     return shrink(rgb, a)
 
 
-def edge(masks, drop, line):
-    """the clean edge round a token that can be bought: white, for the game gives it the upgrade's colour, in a thin dark line. Owner,
-    2026-12-23, on the yellow light such a level stood in: "I still dont like the ... golden outlines for the skill tree icons\""""
-    far = ndimage.distance_transform_edt(sculpt(np.pad(np.any(masks, 0), (EDGE - CELL) * K // 2), PX, .15, drop, line)["ink"] < .5) / PX
-    white = np.clip((.10 - far) * PX + .5, 0, 1)[..., None]
-    return shrink(np.array(INK) / 255 * (1 - white) + white, np.clip((.125 - far) * PX + .5, 0, 1))
+def star(out, into, soft):
+    """a five-pointed star's mask: its points out from the middle, its dents in (units), every corner rounded"""
+    n = CELL * K
+    a = np.radians(np.arange(10) * 36 - 90)
+    r = np.where(np.arange(10) % 2 == 0, out, into)
+    im = Image.new("L", (n, n))
+    ImageDraw.Draw(im).polygon([(float(n / 2 + q * np.cos(t) * PX), float(n / 2 + (q * np.sin(t) + .02) * PX)) for q, t in zip(r, a)], fill=255)
+    return ndimage.gaussian_filter(np.asarray(im, np.float32) / 255, soft * PX) > .5
 
 
-def shapes():
-    """a token's blocks from the back to the front and its colour. Every one has room for its level's number in the middle"""
-    w = CELL / U
-    y = -.05  # the side under a piece takes a little room at its foot
-    B = lambda *rects: bars(w, *rects)
-    bill = [B((0, y, 1.14, .86, .18, 0)), B((-.445, y, .10, .30, .05, 0)), B((.445, y, .10, .30, .05, 0)), B((0, y, .62, .62, .24, 0))]
-    clover = [stalk(w, (0, -.05), (.02, .34), (.20, .45), .15)]  # behind the leaves, which are one block with deep cuts between them
-    clover.append(np.any([leaf(w, sx * .215, sy * .215 - .105, .55, turn) for sx, sy, turn in ((-1, 1, -135), (1, 1, 135), (-1, -1, -45), (1, -1, 45))], 0))
-    paw = [B((-.40, y - .07, .25, .31, .12, -18)), B((.40, y - .07, .25, .31, .12, 18)), B((-.155, y - .34, .27, .33, .13, -6)), B((.155, y - .34, .27, .33, .13, 6)),
-           B((0, y + .20, .76, .54, .25, 0), (0, y + .05, .48, .40, .18, 0))]
-    return {"bill": (bill, "green"), "up": ([arrow(w, y)], "blue"), "clover": (clover, "violet"), "paw": (paw, "pink")}
-
-
-def tile(tone):
-    """a TSR tile that stands out as a block: its face, an inner line of light, a thick side"""
-    w = 2.8
-    locked = tone == "locked"
-    y = -.10
-    mask = bars(w, (0, y, 2.16, 2.06, .46, 0))
-    c = solid(mask, tone, .16, .22 if not locked else .16, .085 if not locked else .07, gloss=.35, relief=.55 if not locked else .3, soft=.5 if not locked else .35)
-    sd = (ndimage.distance_transform_edt(mask) / PX).reshape(280, K, 280, K).mean((1, 3))
-    line = np.clip(1 - np.abs(sd - .17) / .035, 0, 1) * (0 if tone == "gold" else .4 if locked else .65)  # (no pale gold frame, owner 2026-12-23)
-    c[..., :3] = c[..., :3] + (1 - c[..., :3]) * line[..., None]
-    if not locked:  # a light behind the picture, so green notes stand out on a green tile and a gold star on gold
-        ys, xs = (np.mgrid[0:280, 0:280] + .5) / U - 1.4
-        glow = np.exp(-((xs / .62) ** 2 + ((ys + .30) / .54) ** 2)) * .62 * np.clip((sd - .19) / .05, 0, 1)
-        c[..., :3] = c[..., :3] + (1 - c[..., :3]) * glow[..., None]
+def fruit(tone):
+    mask = star(1.56, .86, .13)
+    c = solid(mask, tone, .2, .2, .085, gloss=.5 if tone == "his" else .2, relief=.6)
+    sd = (ndimage.distance_transform_edt(mask) / PX).reshape(CELL, K, CELL, K).mean((1, 3))
+    c[..., :3] += (1 - c[..., :3]) * (np.clip(1 - np.abs(sd - .15) / .03, 0, 1) * (.6 if tone == "his" else .18))[..., None]  # an inner line of light
+    if tone == "his":  # a light behind the clover
+        ys, xs = (np.mgrid[:CELL, :CELL] + .5) / U - CELL / U / 2
+        c[..., :3] += (1 - c[..., :3]) * (np.exp(-((xs / .5) ** 2 + ((ys + .12) / .46) ** 2)) * .5 * np.clip((sd - .17) / .05, 0, 1))[..., None]
     return c
 
 
-def tail(tip=0):
-    """the pointer of a price's bubble: its face, white to tint, which melts into the bubble at its top, and the ink on its two long sides.
-    tip: how far its tip leans over to the right (units)"""
-    n = 96 * K
-    ys, xs = np.mgrid[0:n, 0:n].astype(np.float32)
-    x, y = (xs + .5) / PX - .48, (ys + .5) / PX
-    # the edge a rounded triangle: .62 wide at the top, its tip .56 down
-    half = .31 * (1 - np.clip(y / .60, 0, 1.2))
-    m = ndimage.gaussian_filter(((np.abs(x - tip * y / .60) < half) & (y < .60)).astype(np.float32), .035 * PX) > .5
-    m[: int(.06 * PX)] = np.abs(x[: int(.06 * PX)]) < .30
-    ink = np.clip(.075 * PX - ndimage.distance_transform_edt(~m) + .5, 0, 1) * ~ndimage.binary_erosion(m, iterations=K)
-    ink[: int(.085 * PX)] = 0  # as far as it lies in the bubble (SkyTreeScreen's pointTail)
-    return shrink(np.ones(m.shape + (3,)), m * np.clip(y / .07, 0, 1)), shrink(np.broadcast_to(np.array(INK) / 255, m.shape + (3,)), ink)
-
-
 def nodes():
-    sheet = np.zeros((SHEET, SHEET, 4), np.float32)
-
-    def put(name, c):
-        x, y, w, h = CELLS[name]
-        sheet[y:y + h, x:x + w] = c[:h, :w]
-    for tone in TONE:
-        put("tile_" + tone, tile(tone))
-    for name, (blocks, tone) in shapes().items():
-        put(name, solid(blocks, tone, .15, .13, .075))
-        put(name + "_locked", solid(blocks, "locked", .15, .10, .06, gloss=.4, relief=.45, soft=.35))
-        put(name + "_edge", edge(blocks, .13, .075))
-    for name, c in zip(("tail", "tail_ink", "lean", "lean_ink"), tail() + tail(.36)):
-        put(name, c)
-    save("tree_nodes", sheet)
-
-
-def heart():
-    """the tree's middle, 3.96 units wide in its cell of 4.4, its dark edge and soft shadow as thick as the levels'"""
-    tree_icons.run(["tree_heart"])
-    pic = Image.fromarray((np.clip(tree_icons.art("tree_heart", .018), 0, 1) * 255 + .5).astype("uint8"), "RGBA")
-    pic = pic.resize((396, round(396 * pic.height / pic.width)), Image.LANCZOS)
-    out = Image.new("RGBA", (440, 440), tuple(INK) + (0,))
-    out.paste(pic, (22, 244 - pic.height // 2))
-    out = np.asarray(out, np.float32) / 255
-    a = out[..., 3:]
-    dark = ndimage.gaussian_filter(np.roll(a, 7, 0), (5, 5, 0)) * .5 * (1 - a) * np.clip((440 - np.arange(440)) / 6, 0, 1)[:, None, None]
-    return np.concatenate([(out[..., :3] * a + np.array(INK) / 255 * dark) / np.maximum(a + dark, 1e-4), a + dark], -1)
-
-
-def parts():
-    sheet = np.zeros((444, 640, 4), np.float32)
-    sheet[:440, :440] = heart()
-    _, _, x, y = stage(1.92, 1.92)
-    sheet[:192, 444:636] = shrink(np.ones(x.shape + (3,)), np.clip(1 - np.hypot(x, y) / .96, 0, 1) ** 2.2)
-    save("tree_parts", sheet)
+    sheet = np.concatenate([fruit("his"), np.zeros((CELL, 4, 4)), fruit("later")], 1)
+    Image.fromarray((np.clip(sheet, 0, 1) * 255 + .5).astype("uint8"), "RGBA").save(UI / "tree_nodes.png", optimize=True)
+    print("wrote tree_nodes", sheet.shape)
 
 
 def sky():
@@ -255,5 +129,5 @@ def sky():
 
 
 if __name__ == "__main__":
-    for want in sys.argv[1:] or ["nodes", "parts", "sky"]:
+    for want in sys.argv[1:] or ["nodes", "sky"]:
         globals()[want]()

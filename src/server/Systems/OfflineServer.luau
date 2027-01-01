@@ -15,7 +15,6 @@ local Config = ReplicatedStorage:WaitForChild("Config", 10) :: Instance
 local PetsConfig = require(Config:WaitForChild("PetsConfig", 10) :: ModuleScript) :: any
 local EventsConfig = require(Config:WaitForChild("EventsConfig", 10) :: ModuleScript) :: any
 local ShopConfig = require(Config:WaitForChild("ShopConfig", 10) :: ModuleScript) :: any
-local WorldConfig = require(Config:WaitForChild("WorldConfig", 10) :: ModuleScript) :: any
 
 local R = EventsConfig.Rested
 local REPEAT_SECONDS = 15 -- a second Claim this soon after a paid one gets the same answer again: the first one was lost
@@ -35,21 +34,19 @@ local last: { [Player]: Info } = setmetatable({}, { __mode = "k" }) :: any -- th
 local still: { [Player]: { At: Vector3, Since: number, Banked: number } } = setmetatable({}, { __mode = "k" }) :: any
 local claims = 0
 
--- Which levels `fund` pays for, always the cheapest next one, at most `limit` of them; what stays saved; and the level that is the
--- bar's goal then (no key: the whole tree has grown). It changes nothing, so the window shows exactly what the claim will do.
-local function grow(player: Player, data: any, fund: number, limit: number): ({ Info }, number, string?, number, number)
-	local levels, got = table.clone(data.Levels), {}
-	local penFull = pm.MaxPedestals(player) >= WorldConfig.PEDESTALS_PER_PLOT -- as HubServer's BuyLevel: no space for a full pen
+-- Which levels of the Sky Tree `fund` pays for, at most `limit` of them; what stays saved; and the level that is the bar's goal then (no
+-- key: the whole tree has grown). It changes nothing, so the window shows exactly what the claim will do.
+local function grow(data: any, fund: number, limit: number): ({ Info }, number, string?, number, number)
+	local got: { Info } = {}
 	while true do
-		local key, level, cost = ShopConfig.NextUpgrade(levels, penFull)
-		if not key then
+		local _, level, cost = ShopConfig.LadderValue("Luck", { Luck = (data.Levels.Luck or 0) + #got })
+		if not cost then
 			return got, 0, nil, 0, 0
 		elseif #got >= limit or fund < cost then
-			return got, math.min(fund, cost), key, level, cost
+			return got, math.min(fund, cost), "Luck", level + 1, cost
 		end
 		fund -= cost
-		levels[key] = level
-		table.insert(got, { Key = key, Level = level })
+		table.insert(got, { Key = "Luck", Level = level + 1 })
 	end
 end
 
@@ -62,11 +59,11 @@ local function offer(player: Player, data: any): Info
 	local zone = math.clamp(data.BestZone, 1, #PetsConfig.SectionIncome)
 	local income = if pen > 0 then pen else PetsConfig.BaseIncomePerSec * PetsConfig.SectionIncome[zone]
 	local growth = income * away * R.Rate * R.TreeShare
-	local grown, fund, key, level, cost = grow(player, data, data.TreeFund + growth * times, if away > 0 then R.TreeLevels * times else 0)
+	local grown, fund, key, level, cost = grow(data, data.TreeFund + growth * times, if away > 0 then R.TreeLevels * times else 0)
 	return {
 		Seconds = math.floor(math.max(data.RestedSeconds, away)),
 		Money = money * times, NoPet = pen <= 0, MoneySeconds = math.floor(data.RestedSeconds),
-		Power = math.floor(train * away * R.TrainShare) * times,
+		Power = math.min(math.floor(train * away * R.TrainShare) * times, pm.WingPowerRoom(player)),
 		Growth = growth, Grown = grown, FundBefore = data.TreeFund, Fund = fund, Next = key, NextLevel = level, Cost = cost,
 		Times = times,
 	}
@@ -109,7 +106,7 @@ function OfflineServer.Offer(player: Player): Info?
 end
 
 function OfflineServer.Claim(player: Player): (boolean, Info)
-	if shop and (shop.PassUnknown(player, ShopConfig.MoneyBoost.Pass) or shop.PassUnknown(player, "DoubleWingPower") or shop.PassUnknown(player, "VIP")) then -- its owner would be paid half for good; the time stays banked
+	if shop and (shop.PassUnknown(player, ShopConfig.MoneyBoost.Pass) or shop.TrainUnknown(player) or shop.PassUnknown(player, "VIP")) then -- its owner would be paid half for good; the time stays banked
 		return false, { reason = "Try again in a moment" }
 	end
 	local data = pm.GetData(player)
@@ -142,7 +139,7 @@ function OfflineServer.Double(player: Player): { string }
 	local l = last[player]
 	if l and not l.Doubled and l.Money > 0 and os.clock() - l.At < DOUBLE_SECONDS and not waiting(data, offer(player, data)) then
 		l.Doubled = true
-		local grown, fund, key, level, cost = grow(player, data, data.TreeFund + l.Growth, R.TreeLevels)
+		local grown, fund, key, level, cost = grow(data, data.TreeFund + l.Growth, R.TreeLevels)
 		local o = { Seconds = l.Info.Seconds, Grown = grown, Fund = fund, Next = key, NextLevel = level, Cost = cost, Times = 2 }
 		pay(player, data, l.Money, l.Power, grown, fund)
 		resultRemote:FireClient(player, "ClaimRestedBonus", true, answer(o, l.Money, l.Power))

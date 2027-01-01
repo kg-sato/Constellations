@@ -1,5 +1,5 @@
 """Save All 3 as a gift, in the running game (owner, 2026-12-30: "Make sure all of those features are all built", "have it give 1 per day and remove the free choose
-all from hourly 6 hour and daily from the bottom"): day 6 is claimed with a real click and gives one, the pill in the top bar shows it, the three chests give none,
+all from hourly 6 hour and daily from the bottom"): day 6 is claimed with a real click and gives one, the bar of effects shows it, the three chests give none,
 the winter shop sells one for snowflakes, and the next landing saves all three pets and uses it up. Starts and stops Play itself, about a minute and a half.
     python tools/studio_lock.py main -- python tools/save3_test.py [pc_16x9 | phone_20x9]      pictures: qa/save3/"""
 import json, os, pathlib, re, subprocess, sys, time
@@ -88,8 +88,8 @@ def main():
         client("p:SetAttribute('QAOpenScreen', '') return 1")
         quiet()
         time.sleep(1)
-        said = client("""local d = p.PlayerGui:FindFirstChild('Disc14', true) return 'PILL ' .. tostring(d and d.Visible) .. ' ' .. tostring(d and d:FindFirstChild('Time', true).Text)""")
-        say("the pill in the top bar shows it", "PILL true x1" in said, said.strip()[-20:])
+        said = client("""local d = p.PlayerGui.HUD.Effects:FindFirstChild('SaveAll', true) return 'PILL ' .. tostring(d and d.Visible) .. ' ' .. tostring(d and d:FindFirstChild('Time', true).Text)""")
+        say("the bar of effects shows it", "PILL true All 3" in said, said.strip()[-20:])
         shot("pill")
         for key in ("1h", "6h", "24h"):
             client(f"game:GetService('ReplicatedStorage').Remotes.HubAction:FireServer('ClaimChest', {{ Chest = '{key}' }}) return 1")

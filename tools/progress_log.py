@@ -108,7 +108,7 @@ def bot(minutes, seed=1, film=None, dev=None, calm=False):
             hand = re.search(r'CHILD = """(.*?)"""', (ROOT / "tools" / "flight_wind.py").read_text(encoding="utf-8"), re.S).group(1).replace("FORGE", "false").replace("HALF", "false")
             studio.run(f"local s = Instance.new('LocalScript') s.Name = 'WatchChild' s.Source = {studio.lstr(hand)} s.Parent = game:GetService('Players').LocalPlayer.PlayerScripts return 1", "Client")
         code = (B.ROOT / "tools" / "gates" / "playtest_bot.luau").read_text(encoding="utf-8")
-        print(studio.run(code.replace("= OPTIONS --", "= " + P.lua(dict(minutes=minutes, seed=seed, perfect=sk["perfect"], miss=sk["miss"], train=30 if film else 20, full=bool(film))) + " --", 1), "Client").strip()[-20:], flush=True)
+        print(studio.run(code.replace("= OPTIONS --", "= " + P.lua(dict(minutes=minutes, seed=seed, perfect=sk["perfect"], miss=sk["miss"], train=60, full=bool(film))) + " --", 1), "Client").strip()[-20:], flush=True)
         shown = [0]
 
         def done(diary):

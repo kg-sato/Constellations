@@ -1,4 +1,4 @@
-"""The speed help in the real game: flights steered by a child's hands (tools/flight_reach.py's child: knows a ring 0.45 s after it is
+"""The speed help in the real game: flights steered by a child's hands (he knows a ring 0.45 s after it is
 drawn, turns to the next one in 0.25 s, aims 4 studs wrong, swerves round a storm cloud that would cost him), counted and filmed.
     python tools/studio_lock.py <name> -- python tools/flight_wind.py <tag> [<tier>:<top speed level>:<best section> ...] [phone] [forge] [plain] [calm] [half] [dry]
 One flight a spec (default 2:0:3 and 12:12:12), each in a Play of its own: a landing plays a minute of film. Prints per flight what the game did: speed, rings and coins passed and

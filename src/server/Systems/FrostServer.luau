@@ -12,10 +12,11 @@ local IS_STUDIO = game:GetService("RunService"):IsStudio()
 local Config = ReplicatedStorage:WaitForChild("Config", 10) :: Instance
 local EventsConfig = require(Config:WaitForChild("EventsConfig", 10) :: ModuleScript) :: any
 local PetsConfig = require(Config:WaitForChild("PetsConfig", 10) :: ModuleScript) :: any
+local ShopConfig = require(Config:WaitForChild("ShopConfig", 10) :: ModuleScript) :: any
 local LuckMath = require((ReplicatedStorage:WaitForChild("Shared", 10) :: Instance):WaitForChild("LuckMath", 10) :: ModuleScript) :: any
 
 local F = EventsConfig.Frost
-local BOUGHT = { "PotionLuckExpiresUnix", "MoneyBoostExpiresUnix", "TrainBoostExpiresUnix", "SaveAllCredits", "Trails" } -- what a purchase can change
+local BOUGHT = { "PotionLuckExpiresUnix", "MoneyBoostExpiresUnix", "TrainBoostExpiresUnix", "SaveAllCredits", "PausedBoosts", "Trails" } -- what a purchase can change
 local rng = Random.new()
 
 type Info = { [string]: any }
@@ -131,9 +132,9 @@ local function buy(player: Player, payload: any): (boolean, Info?)
 	if r.Id == "Olympus" then
 		data.GodLuck = 1
 	elseif r.Boost then
-		data[r.Boost] = math.max(os.time(), data[r.Boost]) + r.Minutes * 60
+		ShopConfig.AddBoost(data, r.Boost, r.Minutes * 60, os.time())
 	elseif r.Id == "SaveAll" then
-		data.SaveAllCredits += 1
+		ShopConfig.AddBoost(data, "SaveAllCredits", 1, os.time())
 	elseif r.Id == "Trail" then
 		data.Trails.Snow = true
 	elseif r.Id == "Freeze" then

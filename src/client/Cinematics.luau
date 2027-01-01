@@ -9,7 +9,7 @@
 --   IsPlaying / Skip / Abort / Finished (Signal kind, how: "end" | "skip" | "abort" | "drop") / Register(kind, def)
 -- Rules: a scene starts only in the hub on the ground (FlightState "Hub"), one at a time, at most 3 wait, 20 s each.
 -- A tap skips from def.SkipAfter: Settle() shows the end state at once (a skip never hides what the player got).
--- Brief form (no camera, no bars, the avatar free): Reduced Motion, AutoTest, the same kind under 25 s ago, or no clear spot
+-- Brief form (no camera, no bars, the avatar free): AutoTest, the same kind under 25 s ago, or no clear spot
 -- round the avatar. A flight, a landing reveal or a death aborts. A watchdog ends a run
 -- at Seconds + 3 whatever happens. Live attribute CineState = the kind while one plays ("" otherwise).
 -- Pets that come with a reward: a gift shows them inside its own film (Unbox: a playtime gift, a chest, a day), a bundle in its own (Bundle). Day 7 (Grand) and what
@@ -20,11 +20,11 @@
 -- AutoTest leave the reveal out; the brief form shows the pets then.
 -- Films (2026-12-21, docs/FILM_PLAN.md): a def with Film = a film module (Cine/Sets*) plays on its own set far from the hub
 -- with a copy of the character (Cine/Sets.Run), whole or as its short cut: def.Short(data, seconds since the last one), or
--- data.Short from the QA seam. def.Bosses: a boss in it has an entrance of its own (Cine/BossFilm). Under Reduced Motion a film plays with still shots instead of the brief form.
+-- data.Short from the QA seam. def.Bosses: a boss in it has an entrance of its own (Cine/BossFilm).
 -- Studio QA seam on the LocalPlayer: QACine = JSON {"Kind": "Wings", "Data": {...}}, or what the server would send:
 -- {"Result": a HubAction's name, "Info": its answer}, {"Toast": the "Reward" notice of a purchase} (or "skip" / "abort"),
 -- QA_CineHold = seconds to hold the end state, QACineMarks = the beat marks of the last run, QACineFresh = true turns off
--- the quick-repeat brief form, QAReduced = true plays the next scene under Reduced Motion. A film writes its length, shots and
+-- the quick-repeat brief form, QAReduced = true plays the next scene with Reduce Shakes. A film writes its length, shots and
 -- frame time to QAFilm (tools/cine_clip.py).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -465,7 +465,7 @@ end
 
 local function brief(item, def)
 	local s = State.Settings
-	if ((s.ReducedMotion == true or def.Reveals) and not def.Film) or testing() or (def.Film and not (Sets and Sets.Ready())) then
+	if (def.Reveals and not def.Film) or testing() or (def.Film and not (Sets and Sets.Ready())) then
 		return true
 	end
 	local fresh = IS_STUDIO and lp():GetAttribute("QACineFresh") == true -- cine_clip films the same kind back to back
@@ -481,7 +481,7 @@ end
 
 local function makeStage(item, def, full)
 	token += 1
-	local st = { data = item.data, kind = item.kind, calm = FXKit.calm(State), full = full, tok = token, t0 = os.clock(), owned = {}, marks = {} }
+	local st = { data = item.data, kind = item.kind, full = full, tok = token, t0 = os.clock(), owned = {}, marks = {} }
 	st.pvc, st.rs, st.ui, st.cine, st.cam = PVC, RS, UI, CineUI, Cam
 	st.wrap = if ctx and ctx.PerfStats then ctx.PerfStats.Wrap else function(_, fn)
 		return fn
@@ -519,20 +519,16 @@ local function makeStage(item, def, full)
 			return
 		end
 		Cam.SetCutsceneShot({ Focus = o.Focus, Yaw = st.yaw0 + math.rad(o.Yaw or 0), Distance = o.D or 14, Height = o.H or 4, LookHeight = o.L or 2,
-			Fov = o.F, Rate = o.R or 4, OrbitSpeed = if st.calm then nil else o.O, Snap = o.Snap, KeepYaw = o.Keep })
+			Fov = o.F, Rate = o.R or 4, OrbitSpeed = o.O, Snap = o.Snap, KeepYaw = o.Keep })
 	end
 	function st.shake(m, d)
-		if not st.calm then
-			State.Signals.CameraShake:Fire(m, d)
-			if m >= 0.9 and Impact then -- Day 12: the big beats (the burst, the slam) also rush speed lines in
-				Impact.Lines(math.min(1, m / 1.6))
-			end
+		State.Signals.CameraShake:Fire(m, d)
+		if m >= 0.9 and Impact then -- Day 12: the big beats (the burst, the slam) also rush speed lines in
+			Impact.Lines(math.min(1, m / 1.6))
 		end
 	end
 	function st.punch(fov, d)
-		if not st.calm then
-			State.Signals.FovPunch:Fire(fov, d)
-		end
+		State.Signals.FovPunch:Fire(fov, d)
 	end
 	function st.sfx(key, opts)
 		sfx(key, opts)
@@ -541,7 +537,7 @@ local function makeStage(item, def, full)
 	function st.burst(name, layersFn, cf, color, scale)
 		local b = burstOf(name, layersFn)
 		if b then
-			FXKit.play(b, cf, color, scale, st.calm, FXKit.Global)
+			FXKit.play(b, cf, color, scale, nil, FXKit.Global)
 		end
 	end
 	-- the avatar's body: a named BodyPose, blended in over `s` seconds
@@ -585,6 +581,7 @@ local function reveal(st)
 	st.stop, st.showing = nil, true -- a tap has cut the box short; from here on the taps are the reveal's own
 	if not CloudCover.Covered() then -- after the box he is in its film's cloud already
 		CloudCover.Look()
+		CloudCover.Wind(true)
 		CloudCover.Close()
 	end
 	if st.stop ~= "abort" then
@@ -610,6 +607,7 @@ local function reveal(st)
 		CloudCover.Look()
 	end
 	if st.stop ~= "abort" then
+		CloudCover.Wind(true)
 		CloudCover.Close()
 	end
 	RevealFilm.Close()
@@ -635,7 +633,7 @@ playOne = function(item)
 
 	if def.Weight == "Pop" then
 		-- a 2D overlay over whatever is open; CineUI.Pop yields until it is gone (a tap shortens it)
-		local ok, err = pcall(CineUI.Pop, item.data, { Calm = st.calm, Alive = st.alive })
+		local ok, err = pcall(CineUI.Pop, item.data, { Alive = st.alive })
 		if not ok then
 			warn("[Cinematics] Pop failed: " .. tostring(err))
 		end
@@ -706,7 +704,7 @@ playOne = function(item)
 			Cam.SetCutsceneShot({ Focus = st.at(0, 0, 0), Yaw = st.yaw0, Distance = 16, Height = 4, LookHeight = 2.4, Rate = 4 })
 		end
 		if RS and not away then
-			pcall(RS.Open, "Pop", st.calm)
+			pcall(RS.Open, "Pop", false)
 			pcall(RS.Ground) -- the dimmer on-the-ground look: the circles burnt the grass white
 		end
 		if PVC then
@@ -976,10 +974,6 @@ function Cinematics.Init(c)
 	if scenes and type(scenes.Install) == "function" then
 		scenes.Install(Cinematics)
 	end
-	local workshop = loadIn("Cine", "WorkshopBeat") -- the training's upgrade films
-	if workshop and type(workshop.Install) == "function" then
-		workshop.Install(Cinematics)
-	end
 	lp():SetAttribute("CineState", "")
 end
 
@@ -1047,7 +1041,7 @@ function Cinematics.Start(c)
 			elseif type(v) == "string" and v ~= "" then
 				local ok, q = pcall(HttpService.JSONDecode, HttpService, v)
 				if ok and type(q) == "table" and (q.Kind or q.Result or q.Toast) then
-					if lp():GetAttribute("QAReduced") == true then -- this one under Reduced Motion
+					if lp():GetAttribute("QAReduced") == true then -- this one with Reduce Shakes
 						local was = State.Settings.ReducedMotion
 						State.Settings.ReducedMotion = true
 						State.Signals.SettingsChanged:Fire(State.Settings)

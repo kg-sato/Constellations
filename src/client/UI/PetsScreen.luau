@@ -467,9 +467,9 @@ function PetsScreen.Build(body, args, api)
 	local hint = Kit.text(face, { Name = "Hint", Text = "Tap a pet to see its stats", Rect = { 0.5, 0.6, 0.8, 0.1 }, ZIndex = 2 })
 	UITheme.icon(hint, "icon_pets", { Name = "Paw", Size = UDim2.fromScale(0.6, 2.8), Position = UDim2.fromScale(0.5, -1.8), ZIndex = hint.ZIndex })
 	local content = nil
-	local cardUid, cardKey, stopPreview = nil, nil, nil
+	local cardUid, cardKey = nil, nil
 	local opened = os.clock()
-	-- a new pet's card snaps narrow and springs open, like a card turning to face you, and a light sweeps over it
+	-- the first pet's card snaps narrow and springs open, like a card turning to face you, and a light sweeps over it
 	local function flipIn()
 		if reduced then
 			return
@@ -479,24 +479,9 @@ function PetsScreen.Build(body, args, api)
 		card.Sheen()
 	end
 
-	-- next: another pet takes over, the old one hops out over the new card (qa/canvas/15-pet-animations v1-03)
-	local function clearCard(next)
-		if next and stopPreview and S.CardEl then
-			local host = Kit.box(card.Holder, "Leaving", { face.Position.X.Scale, face.Position.Y.Scale, face.Size.X.Scale, face.Size.Y.Scale }, card.Frame.ZIndex + 1)
-			host.Rotation = face.Parent.Rotation
-			local pv = Kit.PV()
-			if pv and pv.PreviewLeave and pv.PreviewLeave(S.CardEl.View, host) then
-				stopPreview = nil -- it stops with its box
-			else
-				host:Destroy()
-			end
-		end
-		if stopPreview then
-			pcall(stopPreview)
-			stopPreview = nil
-		end
+	local function clearCard()
 		if content then
-			content:Destroy()
+			content:Destroy() -- its pet's preview stops with it
 			content = nil
 		end
 		if world then
@@ -523,7 +508,10 @@ function PetsScreen.Build(body, args, api)
 	end
 
 	local function buildCardSkeleton(e)
-		clearCard(cardUid ~= nil and cardUid ~= e.Uid)
+		-- another pet takes over (2027-01-01): the card of the one before goes once this one stands, and its pet stays until this one is drawn (SwapPet)
+		local before, shown = content, content and S.CardEl.View
+		content = nil
+		clearCard()
 		content = Kit.box(face, "Content", { 0.5, 0.5, 1, 1 }, 2)
 		cardUid = e.Uid
 		cardKey = table.concat({ e.Pet.SpeciesId, e.Pet.SizeTier or "Normal", e.Pet.MutMod or "None" }, ":")
@@ -555,8 +543,12 @@ function PetsScreen.Build(body, args, api)
 		-- Day 25 (TSR-02's pop-out): a little bigger again, in an ink outline with a soft shadow at its feet (Kit.popOut)
 		local pop = TierScene.Pop(e.Pet.Rarity)
 		local vf = Kit.viewport(content, "View", { 0.5, (petTop + petBottom) / 2, 1.2 * pop, (petBottom - petTop) * (if compact then 1.8 else 1.6) * pop }, 1)
-		stopPreview = Kit.petPreview(vf, e.Pet.SpeciesId, e.Pet.SizeTier, e.Pet.MutMod)
+		Kit.petPreview(vf, e.Pet.SpeciesId, e.Pet.SizeTier, e.Pet.MutMod)
 		Kit.popOut(vf, { Grow = 0.022 })
+		petLife("SwapPet", shown, vf)
+		if before then
+			before:Destroy()
+		end
 		world = TierScene.Mount(card.Fill, e.Pet.Rarity, { Species = e.Pet.SpeciesId, Group = true, Corner = 0.05, Focus = Vector2.new(0.5, 0.31), Front = content, FrontZIndex = 1 })
 		el.View = vf
 		-- size and modifier badges on the pet's top corners, turned like stickers; Day 25: inside the rows' margins, so
@@ -597,7 +589,7 @@ function PetsScreen.Build(body, args, api)
 					el.Pips[k] = pip
 				end
 			end
-			if not reduced then -- the lines slide in one after another
+			if not reduced and not before then -- the lines slide in one after another
 				row.Position = UDim2.fromScale(0.72, y)
 				TweenService:Create(row, TweenInfo.new(0.38, Enum.EasingStyle.Quint, Enum.EasingDirection.Out, 0, false, 0.06 + (i - 1) * 0.07), { Position = UDim2.fromScale(0.5, y) }):Play()
 			end
@@ -892,6 +884,9 @@ function PetsScreen.Build(body, args, api)
 			while S.Alive do
 				local t0, uid, off, k = os.clock(), nextUp()
 				if not uid then
+					for id in tiles do -- all stand: what he may tap next gets its model into memory
+						petLife("Fetch", byUid[id].Pet.SpeciesId)
+					end
 					break
 				end
 				local opening = not reduced and scroll.CanvasPosition.Y == 0
@@ -1075,13 +1070,12 @@ function PetsScreen.Build(body, args, api)
 		if sel then
 			local key = table.concat({ sel.Pet.SpeciesId, sel.Pet.SizeTier or "Normal", sel.Pet.MutMod or "None" }, ":")
 			if cardUid ~= sel.Uid or cardKey ~= key then
-				local newPet, another = cardUid ~= sel.Uid, cardUid ~= nil
+				local first = cardUid == nil
 				buildCardSkeleton(sel)
-				if newPet then
+				if first then
 					flipIn()
-					if another then
-						petLife("PreviewReact", S.CardEl.View, "select")
-					end
+				else
+					card.Sheen()
 				end
 			end
 			updateCard(sel, list)

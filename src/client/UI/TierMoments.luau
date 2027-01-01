@@ -257,7 +257,7 @@ local function nearestTags()
 	local cam = workspace.CurrentCamera
 	local plots = workspace:FindFirstChild("Plots")
 	local found = {}
-	if plots and cam and not FXKit.calm() and Players.LocalPlayer:GetAttribute("UIModalOpen") ~= true then
+	if plots and cam and Players.LocalPlayer:GetAttribute("UIModalOpen") ~= true then
 		for i in WorldConfig.Plots do
 			local plot = plots:FindFirstChild("Plot_" .. i)
 			if plot and (WorldConfig.PlotCFrame(i).Position - cam.CFrame.Position).Magnitude < NEAR + 26 then
@@ -287,7 +287,7 @@ local function nearestTags()
 	for label, rarity in held do
 		if not label.Parent then
 			held[label] = nil
-		elseif not FXKit.calm() then
+		else
 			hold(keep, label, rarity)
 		end
 	end
@@ -470,7 +470,7 @@ local VOICE = PetsConfig.Likened({ Legendary = "HarpGliss", Mythic = "FireWings"
 local state = nil -- ClientState, once started
 local lastWindow = nil
 function TierMoments.Window(body, rarity, species, from)
-	if tierOf(rarity) < HIGH or FXKit.calm() then
+	if tierOf(rarity) < HIGH then
 		return
 	end
 	local panel = body.Parent
@@ -515,7 +515,7 @@ function TierMoments.Income(row, rarity, species)
 	digits = { Next = 0, Until = os.clock() + 2.3, Label = label, Rarity = rarity }
 end
 local function income()
-	if os.clock() - lastPulse < PULSE_EVERY or FXKit.calm() then
+	if os.clock() - lastPulse < PULSE_EVERY then
 		return
 	end
 	local me = Players.LocalPlayer

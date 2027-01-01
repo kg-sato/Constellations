@@ -1,7 +1,8 @@
 --!strict
 -- SectionReady (2026-12-27): is a section of the sky whole on this device? The server sends the pieces of those his wings reach while he
--- stands in the hub (Systems/SectionAhead); here their models and pictures are fetched too, one section after the other, before he
--- sees them. Flight/WarpLaunch keeps its clouds shut until the section behind them is ready.
+-- stands in the hub (Systems/SectionAhead); here their models and pictures are fetched too before he sees them, all sections at once and the
+-- farthest first (2027-01-01: one after the other from section 1 on, the goal of a flight came last, and no flight could wait for it).
+--   Here(zone)   its pieces are on this device     Is(zone)   and their models and pictures too: Flight/WarpLaunch goes by it
 local ContentProvider = game:GetService("ContentProvider")
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,7 +10,7 @@ local ZonesConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChil
 
 local SectionReady = {}
 
-local fetched: { [number]: boolean } = {}
+local fetched: { [number]: boolean } = {} -- false = on its way
 
 local function folder(zone: number): Instance?
 	local sky = workspace:FindFirstChild("SkyCorridor")
@@ -17,23 +18,26 @@ local function folder(zone: number): Instance?
 	return if decor then decor:FindFirstChild("Zone_" .. zone) else nil
 end
 
-local function whole(zone: number): boolean
+function SectionReady.Here(zone: number): boolean
 	local f = folder(zone)
 	local pieces = f and f:GetAttribute("Pieces")
 	return f ~= nil and (type(pieces) ~= "number" or #f:GetChildren() >= pieces)
 end
 
 function SectionReady.Is(zone: number): boolean
-	return whole(zone) and fetched[zone] == true
+	return fetched[zone] == true and SectionReady.Here(zone)
 end
 
 task.spawn(function()
 	while true do
-		for zone = 1, #ZonesConfig.List do
+		for zone = #ZonesConfig.List, 1, -1 do
 			local f = folder(zone)
-			if f and not fetched[zone] and whole(zone) then
-				pcall(ContentProvider.PreloadAsync, ContentProvider, { f })
-				fetched[zone] = true
+			if f and fetched[zone] == nil and SectionReady.Here(zone) then
+				fetched[zone] = false
+				task.spawn(function()
+					pcall(ContentProvider.PreloadAsync, ContentProvider, { f })
+					fetched[zone] = true
+				end)
 			end
 		end
 		task.wait(0.5)

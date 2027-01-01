@@ -1,5 +1,7 @@
 # What the Shop sells: your choice
 
+**1 January 2027: everything is cheaper and some passes have new names** (the owner: "Lower the cost of all things", "a really cheap 2x training that becomes 4x ... until like 16x", "2x final training and 2x final luck"). The prices and names that count are in `src/shared/Config/ShopConfig.luau` and on the site (`python tools/shop_site.py list` compares them); the ones below are those of December. Training is four passes now, 9, 29, 79 and 149 Robux; the Shop shows the next one.
+
 **29 December 2026: all 24 are on the Roblox site, for sale, with their numbers in the game** (made by `tools/shop_site.py`). The game is private, so nobody can buy yet. To stop selling one: `On = false` on its line and take it off sale on the site.
 
 Tick what you want to keep. Everything below already works in the game, but nothing can be bought until you make it on the Roblox site and its number is in the game (see "How to make one", further down). To take something out of the shop, set `On = false` on its line in `src/shared/Config/ShopConfig.luau`, or just say which.

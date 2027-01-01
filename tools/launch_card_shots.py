@@ -19,7 +19,7 @@ DEVS = [d for d in A[1:] if d in {x[0] for x in ui_sweep.DEVICES}] or ["pc_16x9"
 LP = "local p = game:GetService('Players').LocalPlayer "
 TIER = next((int(a[5:]) for a in A if a.startswith("tier=")), 12)
 SAVE = {"WingPower": 900000, "WingTier": TIER, "EquippedWingTier": TIER, "Stardust": 88000, "TotalFlights": 40, "TutorialDone": True, "IntroDone": True,
-        "FtueStep": 6, "BestZone": 12, "ClaimedMilestones": {str(z): True for z in range(1, 13)}, "Settings": {"ReducedMotion": "calm" in A}}
+        "FtueStep": 6, "BestZone": 12, "Workshop": {k: TIER for k in ("WingSize", "TopSpeed", "Glide")}, "ClaimedMilestones": {str(z): True for z in range(1, 13)}, "Settings": {"ReducedMotion": "calm" in A}}
 # where the slider, the card and the bar are, and the share of the slider's way at which each section begins
 WHERE = LP + """local g = p.PlayerGui.LaunchUI
 local W = require(game:GetService('ReplicatedStorage').Config.WingsConfig).List[tonumber(p:GetAttribute('EquippedWingTier')) or tonumber(p:GetAttribute('WingTier')) or 12]
@@ -27,7 +27,7 @@ local t, h, c, b = g.PowerCard:FindFirstChild('Track', true), g.PowerCard.Body.S
 local function r(f) return string.format('%.1f,%.1f,%.1f,%.1f', f.AbsolutePosition.X, f.AbsolutePosition.Y, f.AbsoluteSize.X, f.AbsoluteSize.Y) end
 local e = g:FindFirstAncestorWhichIsA('PlayerGui') local probe = Instance.new('ScreenGui') probe.ScreenInsets = Enum.ScreenInsets.None probe.Parent = e
 local f = Instance.new('Frame') f.Size = UDim2.fromScale(1, 1) f.Parent = probe task.wait() local whole = r(f) probe:Destroy()
-return 'AT ' .. table.concat({ r(t), r(h), r(c), r(b), whole, tostring(W.Speed * W.StaminaSeconds) }, '|')"""
+return 'AT ' .. table.concat({ r(t), r(h), r(c), r(b), whole, tostring(require(game:GetService('ReplicatedStorage').Shared.LuckMath).Flies(W.Tier, W.Tier)) }, '|')"""
 WATCH = LP + """local g = p.PlayerGui.LaunchUI
 local log, most, n, t0 = {}, 0, 0, os.clock()
 _G.QACard = game:GetService('RunService').Heartbeat:Connect(function()

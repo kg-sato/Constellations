@@ -98,6 +98,15 @@ function M.StormCloud(size: number?): any
 		end
 	end
 	C.tall, C.wide = hi.Y - lo.Y, math.max(hi.X - lo.X, hi.Z - lo.Z)
+	for i = 1, #C.puffs do -- a see-through one round each of the larger ones: a cloud with thin edges, not a pile of stones (owner, 2027-01-01: "too solid / opaque")
+		local e = C.puffs[i]
+		if math.min(e.size.X, e.size.Y) > 0.72 * k then
+			local p = e.p:Clone()
+			p.Name, p.Transparency, p.CastShadow = "Veil", 0.72, false
+			p.Parent = model
+			table.insert(C.puffs, { p = p, rest = e.rest, size = e.size * 1.2, joint = e.joint })
+		end
+	end
 	for _, a in root:GetChildren() do
 		if a:IsA("Attachment") then
 			C.anchors[a.Name] = pivot:PointToObjectSpace(a.WorldPosition) * k

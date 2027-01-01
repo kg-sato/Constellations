@@ -41,9 +41,9 @@ local GAP_SECONDS = 0.35
 
 -- rarest first. K = size, Life = seconds on screen, Rays = the sunburst behind the clover
 local TIERS = {
-	{ Min = 1e5, Tag = "IMPOSSIBLE!!!", K = 1.1, Life = 7.2, Rays = hex("#120A22"), TagPair = { hex("#FF8AF3"), hex("#B23CFF") }, Cycle = true },
-	{ Min = 1e4, Tag = "GODLY LUCK!!!", K = 1.065, Life = 6.5, Rays = hex("#A646FF"), TagPair = { hex("#C9F6FF"), hex("#4FA8FF") }, Cycle = true },
-	{ Min = 1e3, Tag = "LEGENDARY LUCK!!", K = 1.035, Life = 6, Rays = hex("#FF9A1F"), TagPair = { hex("#FFF2A6"), hex("#FFB31F") }, Cycle = true },
+	{ Min = 6e5, Tag = "IMPOSSIBLE!!!", K = 1.1, Life = 7.2, Rays = hex("#120A22"), TagPair = { hex("#FF8AF3"), hex("#B23CFF") }, Cycle = true },
+	{ Min = 6e4, Tag = "GODLY LUCK!!!", K = 1.065, Life = 6.5, Rays = hex("#A646FF"), TagPair = { hex("#C9F6FF"), hex("#4FA8FF") }, Cycle = true },
+	{ Min = 6e3, Tag = "LEGENDARY LUCK!!", K = 1.035, Life = 6, Rays = hex("#FF9A1F"), TagPair = { hex("#FFF2A6"), hex("#FFB31F") }, Cycle = true },
 	{ Min = 0, Tag = "INSANE LUCK!", K = 1, Life = 5.5, Rays = hex("#D8FBFF"), TagPair = { hex("#B8FFF0"), hex("#2BE8B4") } },
 }
 local FACE = { hex("#6BEBFF"), hex("#2E93FF") } -- the first tier's still face, a clear sky: Emerald's green words were lost on green

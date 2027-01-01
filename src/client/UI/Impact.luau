@@ -1,9 +1,9 @@
 --!strict
 -- Impact (Day 12, owner: reveals and upgrades should feel more dramatic): one call for a big moment. A camera shake and
--- a short FOV punch-in (Signals.CameraShake / FovPunch: CameraController drops both under ReducedMotion, the shake also
+-- a short FOV punch-in (Signals.CameraShake / FovPunch: CameraController drops both with Reduce Shakes, the shake also
 -- with the CameraShake setting off) plus radial speed lines that rush in from the screen edges on ScreenGui "ImpactFX"
 -- (DisplayOrder 51: over the reveal and scene layers (50), whose flash hid them at 48; they stay in the outer third of
--- the screen and last under half a second; none under ReducedMotion).
+-- the screen and last under half a second).
 --   Hit(power 0..1, color?)    shake + punch-in + lines (at most one every 0.25 s)
 --   Lines(power 0..1, color?)  the lines alone (for a scene that shakes the camera itself)
 local Players = game:GetService("Players")
@@ -18,11 +18,6 @@ local function getState(): any
 		state = if m and m:IsA("ModuleScript") then require(m) :: any else nil
 	end
 	return state
-end
-
-local function reduced(): boolean
-	local s = getState()
-	return s ~= nil and s.Settings ~= nil and s.Settings.ReducedMotion == true
 end
 
 local gui: ScreenGui? = nil
@@ -49,9 +44,6 @@ end
 local FADE = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.55, 0.35), NumberSequenceKeypoint.new(1, 0) })
 
 function Impact.Lines(power: number, color: Color3?)
-	if reduced() then
-		return
-	end
 	local g = overlay()
 	local cam = workspace.CurrentCamera
 	if not g or not cam then

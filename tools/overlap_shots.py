@@ -5,7 +5,7 @@ pieces of every group with every other group, with the thumbstick, the jump butt
 Devices: labels of tools/ui_sweep.py (default phone_20x9 phone_16x9). Parts, each on every device (default all):
   join     the first seconds in the hub: boost pill with every boost, welcome card, away card
   hub      pill, two notices, offer card, luck banner, event banner, grown levels, CALL THEM BACK, by themselves and together
-  tips     the boost pill's open card with notices and an offer
+  tips     the open card of an effect and of the next event with notices and an offer
   windows  every window with two notices over it
   launch   the launch screen with two notices     train   the wind tunnel with two notices     cards   a section's first-time card, the rewards
   back     CALL THEM BACK!, its card with the three pets opened, bought from and closed with real clicks
@@ -308,12 +308,12 @@ def hub(dev):
 
 def tips(dev):
     calm_hub()
-    do("State.CineBusy = 'Potion'")  # the Olympus Potion's film ends: it comes into the pill and opens its card
+    do("State.CineBusy = 'Potion'")  # the Olympus Potion's film ends: it comes into the bar of effects and opens its card
     time.sleep(1.5)
     look(f"{dev}_potion_drinks")
     do("State.CineBusy = nil")
     time.sleep(2.4)
-    look(f"{dev}_potion_in_pill")
+    look(f"{dev}_potion_in_bar")
     time.sleep(3)
     point(dev, "Events.Capsule.Disc2")
     fresh()
@@ -547,7 +547,7 @@ def main():
         sys.exit("qa/.play_lock is held by another worker: try again later")
     now = int(time.time())
     save = {"WingPower": 42000, "WingTier": 3, "EquippedWingTier": 3, "Stardust": 123456789, "TotalFlights": 12, "IntroDone": True, "TutorialDone": True, "FtueStep": 6,
-            "BestZone": 4, "Levels": {"Training": 6, "Income": 5, "Luck": 4, "Bag": 2, "Space": 1}, "LastLogoutUnix": now - 8 * 60, "GodLuck": 1,
+            "BestZone": 4, "Levels": {"V2": 1, "Income": 3, "Luck": 2}, "LastLogoutUnix": now - 8 * 60, "GodLuck": 1, "SaveAllCredits": 2,
             "TrainBoostExpiresUnix": now + 5400, "MoneyBoostExpiresUnix": now + 5400, "PotionLuckExpiresUnix": now + 5400, "DailyLuckExpiresUnix": now + 5400, "DailyLuckAdd": 0.2,
             "ClaimedMilestones": {str(z): True for z in range(1, 13)},
             "OwnedPets": {f"u{i}": {"SpeciesId": s, "Rarity": "Common", "SizeTier": "Normal", "SizeMult": 1, "MutMod": "None", "Level": 1, "AcquiredUnix": 1, "Locked": False} for i, s in enumerate(PETS)},

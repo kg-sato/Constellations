@@ -1,5 +1,5 @@
 """Pictures, without Studio, of every place that shows a boost, cash, Save All or Sky Event card with its own sign in rows: the Shop, the event
-shop, the offer card, the boost pill's cards, CALL THEM BACK and the Time Away window's 2x. tools/ui_paint.py runs the real HUD.
+shop, the offer card, the cards of the bar of effects, CALL THEM BACK and the Time Away window's 2x. tools/ui_paint.py runs the real HUD.
     python tools/shop_preview.py <out folder> [name ...]"""
 import pathlib
 import sys
@@ -29,7 +29,7 @@ end
 local function boost(key, slot)
 	State.Profile[key] = os.time() + 760
 	RUN(1.5)
-	PLAYERGUI:FindFirstChild("Disc" .. slot, true).MouseEnter:Fire()
+	PLAYERGUI.HUD.Effects:FindFirstChild(slot, true).MouseEnter:Fire()
 	RUN(0.6)
 end
 local function offer(kind)
@@ -43,7 +43,7 @@ SHOTS = {
     "shop_1_top": 'open("Shop", 0)', "shop_2_boosts": 'open("Shop", 0.42)', "shop_3_passes": 'open("Shop", 1)',
     "shop_4_save_all": 'open("Shop", 0) RUN(5.2)', "shop_5_sky_event": 'open("Shop", 0) RUN(15.4)',
     "event_shop": 'open("Frost", 1)', "offer_upgrade": 'offer("Level")', "offer_train": 'offer("Train")', "offer_wings": 'offer("Wing")',
-    "tip_training": 'boost("TrainBoostExpiresUnix", 5)', "tip_money": 'boost("MoneyBoostExpiresUnix", 6)', "tip_luck": 'boost("PotionLuckExpiresUnix", 7)',
+    "tip_training": 'boost("TrainBoostExpiresUnix", "Training")', "tip_money": 'boost("MoneyBoostExpiresUnix", "Money")', "tip_luck": 'boost("PotionLuckExpiresUnix", "Luck")',
     "call_back": 'LP:SetAttribute("ActiveState", "Hub") require(LP.PlayerScripts.UI.RescueUI).ShowCallBack(8, { Pets = {}, Buy = function() end }) RUN(1.2)',
 }
 

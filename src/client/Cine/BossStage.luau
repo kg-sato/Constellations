@@ -3,7 +3,7 @@
 --   1 sign    its sign alone in its weather, he at its foot         2 wake    close under it: its light wakes
 --   3 omen    the light goes out of it, a first piece of the creature      4 near    a piece of it close to the lens, an eye glows       5 rise    it comes up
 --   6 stroke  a stroke hits its crown, its eyes light up, it roars, and its mouth comes over the lens       7 home    it stands in its home, he small before it, the words over it
--- 1, 2, 6 and 7 are the stage's: the sign's light, sky and sun, stroke, eyes, roar, swallowing, words, sound, he, skip, Reduced Motion, clean-up. 3, 4 and 5, how it
+-- 1, 2, 6 and 7 are the stage's: the sign's light, sky and sun, stroke, eyes, roar, swallowing, words, sound, he, skip, clean-up. 3, 4 and 5, how it
 -- comes and what its place does, belong to Cine/BossWays/<Id>, which returns BossStage.New(d). docs/BOSS_FILMS.md says what d hands over and how a boss is made.
 -- It is never seen whole before 5. A click goes to the last picture. Set space: the ground is y 0, the sign stands at 0, the lens looks toward -Z; its home lies
 -- HIGH studs over that, a place for picture 4 at INSIDE.
@@ -35,7 +35,6 @@ BossStage.STRANDS, BossStage.FAR, BossStage.SPRAY = FXKit.tex("vfx_strands") or 
 
 -- the seconds at which the pictures begin (sign is the second one's: the first begins at 0) and what happens in them
 local TIMES = { wake = 2.9, sign = 2.6, call = 3.62, light = 4.1, near = 6.4, rise = 7.8, strike = 8.95, bolt = 9.15, roar = 9.65, gulp = 10.35, home = 11.1, word = 11.62, still = 12.5, End = 14.4 }
-local STILLS = { 1.6, 3.9, 5.35, 7.1, 8.7, 9.9, 13 } -- Reduced Motion: the second each picture stands at
 local UNDER = 0.285 -- at home the words fill the picture down to a quarter, its crown begins here
 local FACES = { "Bk", "Dn", "Ft", "Lf", "Rt", "Up" }
 
@@ -150,7 +149,7 @@ function BossStage.Sea(w, on, at, size, color, waves)
 	T:FillBlock(w.Space * CF(at), size, if on then Enum.Material.Water else Enum.Material.Air)
 	if on then
 		w.water = { WaterColor = T.WaterColor, WaterReflectance = T.WaterReflectance, WaterTransparency = T.WaterTransparency, WaterWaveSize = T.WaterWaveSize, WaterWaveSpeed = T.WaterWaveSpeed }
-		T.WaterColor, T.WaterReflectance, T.WaterTransparency, T.WaterWaveSize, T.WaterWaveSpeed = color, 0.7, 0, if w.Calm then 0.05 else waves or 0.62, if w.Calm then 1 else 16
+		T.WaterColor, T.WaterReflectance, T.WaterTransparency, T.WaterWaveSize, T.WaterWaveSpeed = color, 0.7, 0, waves or 0.62, 16
 	else
 		for k, v in w.water or {} do
 			T[k] = v
@@ -161,7 +160,7 @@ end
 ------------------------------------------------------------------------------------------------------------ the air
 -- What lies between the lens and the creature (31 December 2026; owner: "more / higher quality vfx, in terms of for example the tiktok video had, where it made it more cinematic"):
 -- few, large, soft pictures (tools/art/vfx_boss.py), all slow, each one call. All places in set space. Phones get fewer of them. The stage uses them in its own pictures, a way
--- takes what it needs for its place. What plays at a time (T, t0) is worked out from it, so it stands still in Reduced Motion too.
+-- takes what it needs for its place. What plays at a time (T, t0) is worked out from it.
 --   Mist(w, o)      a torn bank of cloud from one point to another     .At(from, to, rise) .Show(0..1)       o: High, Color, Speed, Tile, Glow, Tex (vfx_fog: softer, for what is near)
 --   Shafts(w, o)    light that falls in soft rays                      .At(from, to) .Show(0..1)             o: W0, W1, Color
 --   Near(w, o)      close before the lens: long streaks, a few flakes or drops out of focus      call it with true / false once a frame      o: Wind, Color, Streaks, Blobs
@@ -243,7 +242,7 @@ function BossStage.Near(w, o)
 	local streaks = w.Emitter(CF(), V(60, 34, 24), { tex = TX.line or TX.streak, rate = o.Streaks or 40, life = NumberRange.new(0.35, 0.6), size = FXKit.seq({ 3, 5.5 }, 1.2), alpha = FXKit.fade(0.5, 0.12, 0.6), speed = NumberRange.new(1, 3), accel = wind * 4,
 		orient = Enum.ParticleOrientation.VelocityParallel, light = 0.4, color = ColorSequence.new(o.Color or WHITE) })
 	return function(on)
-		on = on and not w.Calm
+		on = on
 		blobs.Enabled, streaks.Enabled = on, on
 		if on then
 			local c = workspace.CurrentCamera.CFrame
@@ -268,9 +267,6 @@ function BossStage.Strike(w, o)
 				k = a[2] + (b[2] - a[2]) * (t - a[1]) / (b[1] - a[1])
 			end
 		end
-		if w.Calm then
-			k = if t >= 0 and t < 0.9 then 0.7 else 0
-		end
 		for i, r in list do
 			r.x.Enabled = k > 0.02 and i == (if t < 0.18 then 1 else 2)
 			if r.x.Enabled then
@@ -291,7 +287,7 @@ function BossStage.Arcs(w, n, o)
 	end
 	return { Play = function(T, points, size, k, lens, often)
 		for i, c in list do
-			local slot = if w.Calm then i else math.floor(8 * T + 0.37 * i)
+			local slot = math.floor(8 * T + 0.37 * i)
 			local on = k > 0 and dice(slot, i) < (often or 0.62)
 			local at, s = points[1 + math.floor(dice(slot, i + 7) * #points)], size * (0.7 + 0.6 * dice(slot, i + 3))
 			c(at + UP * 0.14 * s + (lens - at).Unit * 5, s, s, if on then k else 0, math.floor(4 * dice(slot, i + 5)), 50 * dice(slot, i + 9) - 25)
@@ -389,7 +385,7 @@ function BossStage.Drips(w, n, o)
 	end
 	return { At = function(points, on)
 		for i, e in list do
-			e.Enabled = on and points[i] ~= nil and not w.Calm
+			e.Enabled = on and points[i] ~= nil
 			if e.Enabled then
 				e.Parent.Position = points[i]
 			end
@@ -408,7 +404,7 @@ function BossStage.Floaters(w, o)
 	table.insert(list, near)
 	return { On = function(on)
 		for _, e in list do
-			e.Enabled = on and not w.Calm
+			e.Enabled = on
 		end
 		if on then
 			near.Parent.CFrame = workspace.CurrentCamera.CFrame * CF(0, 0, -9)
@@ -546,7 +542,6 @@ function BossStage.New(d)
 		assert(not TIMES[name] or math.abs(at - TIMES[name]) <= 0.5, Id .. ": " .. name .. " is more than half a second away from the stage's")
 		K[name] = at
 	end
-	local still = d.Stills or STILLS
 	local H = d.Home -- how it is seen at home if the way does not say it: low at its foot, its crown right under the words
 	H.Cam = H.Cam or { V(6, 2, 104), V(0, 2.4, 116) }
 	H.Look = H.Look or { V(0, 80, 4), V(0, 90, 4) }
@@ -683,11 +678,6 @@ function BossStage.New(d)
 			h.FillColor, h.FillTransparency, h.OutlineTransparency, h.DepthMode, h.Parent = tint:Lerp(WHITE, 0.2), 0.55, 1, Enum.HighlightDepthMode.Occluded, w.rare
 			w.rare.Parent = w.Folder
 		end
-		for _, x in if w.Calm then w.Folder:GetDescendants() else {} do -- Reduced Motion: what streams stands
-			if x:IsA("Beam") then
-				x.TextureSpeed = 0
-			end
-		end
 
 		local cues, shots = {}, {}
 		local function cue(t, o)
@@ -805,7 +795,7 @@ function BossStage.New(d)
 	function X.Step(w, film, dt)
 		local S, me = w.Set, w.Me
 		local shot = film:Shot()
-		local T = if w.Calm then still[shot] else film.T -- Reduced Motion: each picture stands
+		local T = film.T
 		w.now, w.shot = T, shot
 		local home, out = shot == 7, shot ~= 7 and shot ~= 4
 		if home and not w.homed then
@@ -826,7 +816,7 @@ function BossStage.New(d)
 
 		-- the sign wakes
 		local wake = smooth(span(T, K.wake, K.wake + 0.75))
-		local beat = if w.Calm then 1 else 0.93 + 0.07 * math.sin(7 * T)
+		local beat = 0.93 + 0.07 * math.sin(7 * T)
 		w.wake, w.beat = wake, beat
 		if not d.Folding then
 			local lit = (d.Dead + (1 - d.Dead) * wake) * beat
@@ -942,10 +932,10 @@ function BossStage.New(d)
 		local whole = shot >= 5
 		local near = 1 - (if gentle then 0 else 0.8) * smooth(span(T, K.gulp, K.gulp + 0.3)) -- close to the lens the light on it would burn its fangs out
 		if whole then
-			local m = { T = T, home = shot == 7, breath = if w.Calm then 0 else math.sin(1.7 * T), struck = smooth(span(T, K.bolt, K.bolt + (if gentle then 0.5 else 0.14))), roar = smooth(span(T, K.roar - 0.1, K.roar + (if gentle then 0.9 else 0.16))) }
+			local m = { T = T, home = shot == 7, breath = math.sin(1.7 * T), struck = smooth(span(T, K.bolt, K.bolt + (if gentle then 0.5 else 0.14))), roar = smooth(span(T, K.roar - 0.1, K.roar + (if gentle then 0.9 else 0.16))) }
 			m.g = if m.home or gentle then 0 else smooth(span(T, K.gulp, K.gulp + 0.34))
 			m.open = if m.home then 0 else m.roar * (1 - m.g)
-			m.tremble = if w.Calm or gentle then 0 else m.open * math.sin(38 * T)
+			m.tremble = if gentle then 0 else m.open * math.sin(38 * T)
 			local turns = posed(w, m)
 			local root = w.Space * (if m.home then CF(HIGH + d.Home.At) * ANG(0, PI + rad(d.Home.Turn or 0), 0) else d.Root(w, T, shot, K))
 			boss.Only(true)
@@ -981,7 +971,7 @@ function BossStage.New(d)
 			end
 		end
 		local eyes, crown, rest = w.lit[1], w.lit[2], w.lit[3]
-		local live = if w.Calm then 1 else 0.94 + 0.06 * math.sin(2.6 * T) -- its light breathes
+		local live = 0.94 + 0.06 * math.sin(2.6 * T) -- its light breathes
 		boss.Light(if gentle then 0.62 * eyes else eyes, crown * burn * live, rest * burn * live)
 		S.crownFire.Brightness = if whole then (if shot == 7 then 0.35 else 0.5) * crown else 0
 		S.halo.Show(if whole then (if shot == 7 then 0.4 else 0.75) * crown else 0)
@@ -1079,13 +1069,13 @@ function BossStage.New(d)
 				A.strikes[i].Play(T, 99, UP, Vector3.zero)
 			end
 		end
-		A.flash.Show(if w.Calm then 0 else flash)
+		A.flash.Show(flash)
 		if from then
 			A.flashAt.Position = w.Space * from
 		end
 		if shot <= 6 and w.flashed ~= flash then
 			w.flashed = flash
-			Lighting.ExposureCompensation = (d.Storm.ExposureCompensation or 0) + (if w.Calm then 0 else 0.16 * flash)
+			Lighting.ExposureCompensation = (d.Storm.ExposureCompensation or 0) + (if FXKit.calm() then 0 else 0.16 * flash)
 		end
 		-- sparks: on the sign once it is awake, on its crown after the stroke, seldom at home
 		local tips, size, much = nil, 0, 0
@@ -1120,8 +1110,8 @@ function BossStage.New(d)
 
 		if w.pane then -- (the first second still carries the hub's bright sky in its haze and reflections: it comes out of the dark)
 			w.pane.BackgroundColor3 = if shot == 1 then d.Dark or RGB(20, 26, 66) else d.White or RGB(206, 246, 236)
-			w.pane.BackgroundTransparency = if w.Calm then 1 elseif shot == 1 then 0.35 + 0.65 * smooth(span(T, 0.75, 1.5)) elseif shot == 4 then 0.35 + 0.65 * smooth(span(T, K.near, K.near + 0.32)) elseif shot == 5 then 0.35 + 0.65 * smooth(span(T, K.rise, K.rise + 0.32)) elseif T < K.home then 1 - smooth(span(T, K.home - (if gentle then 0.75 else 0.2), K.home - 0.04)) else smooth(span(T, K.home + 0.05, K.home + 0.6))
-			if w.leapt and not w.Calm then
+			w.pane.BackgroundTransparency = if FXKit.calm() and shot > 1 then 1 elseif shot == 1 then 0.35 + 0.65 * smooth(span(T, 0.75, 1.5)) elseif shot == 4 then 0.35 + 0.65 * smooth(span(T, K.near, K.near + 0.32)) elseif shot == 5 then 0.35 + 0.65 * smooth(span(T, K.rise, K.rise + 0.32)) elseif T < K.home then 1 - smooth(span(T, K.home - (if gentle then 0.75 else 0.2), K.home - 0.04)) else smooth(span(T, K.home + 0.05, K.home + 0.6))
+			if w.leapt then
 				w.pane.BackgroundTransparency = math.min(w.pane.BackgroundTransparency, smooth((os.clock() - w.leapt - 0.3) / 0.35))
 			end
 		end

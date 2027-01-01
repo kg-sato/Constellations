@@ -237,6 +237,18 @@ local function rockUp(d: any)
 	rocks[d.plot] = { m = m, x = x - 0.2 * k, z = z + 0.12 * k, top = 1.5 * k, cx = x, cz = z, r = 1.6 * k, by = nil }
 end
 
+-- 2027-01-01: the pen has become a better one (Flight/PenStations): everybody in it jumps twice for joy, one a little after the other.
+-- Hop = how high a display is in the air for it (studs)
+local cheers: { [number]: number } = {} -- plot -> when it began
+function PetPenLife.Cheer(plot: number)
+	cheers[plot] = os.clock()
+end
+function PetPenLife.Hop(d: any): number
+	local at = cheers[d.plot]
+	local x = if at then (os.clock() - at - 0.3 * PenWalk.Rnd(d.walk.seed, 1, 3)) / 0.42 else 9
+	return if x > 0 and x < 2 then math.abs(math.sin(math.pi * x)) * math.min(0.45 * d.rig.h, 3) * (if x < 1 then 1 else 0.5) else 0
+end
+
 -- hub-wide caps
 local sigCount, sigCountNext = 0, 0
 local gloryUntil: { [number]: number } = {} -- plot -> when the show there is over: one at a time

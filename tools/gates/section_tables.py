@@ -13,7 +13,6 @@ TABLES = [
     *[(CORRIDOR, t, 0, SECTIONS) for t in ("THEMES", "LANDMARKS", "MEGAS", "SEA", "WALLS", "WALL_TALL", "STORMS", "ACCENTS")],
     (CONFIG + "EventsConfig.luau", "EventsConfig.ChestZoneMult", 0, "config"),
     (CONFIG + "PetsConfig.luau", "PetsConfig.SectionIncome", 0, "config"),
-    (CONFIG + "WorkshopConfig.luau", "COSTS", 0, "config"),
     ("src/client/Flight/EventSky.luau", "SECTIONS", 0, SECTIONS),
     *[(PETS + "WakeSets.luau", t, 0, SECTIONS) for t in ("DRESS", "WALLS", "AMBIENT")],
     (PETS + "FallLooks.luau", "LOOKS", 0, FILMS),

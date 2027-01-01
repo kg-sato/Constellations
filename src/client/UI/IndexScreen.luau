@@ -379,9 +379,6 @@ function IndexScreen.Build(body, args, api)
 		if shownKey ~= key then
 			shownKey = key
 			local old = detail:FindFirstChild("View")
-			if old then
-				old:Destroy()
-			end
 			-- the card is the rarity (TSR-05, as the Pets card): its fill, its side in the deep shade, the pill in the hue
 			local tone = Kit.tsrTone(def.Rarity)
 			card.Paint(tone.Card, tone.Edge)
@@ -397,13 +394,16 @@ function IndexScreen.Build(body, args, api)
 				Kit.petPicture(vf, def.Id, "Normal", "None", true, 1)
 			end
 			Kit.popOut(vf, { Grow = 0.024 })
+			if old then
+				petLife("SwapPet", old, vf)
+			end
 		end
 		dName.Text = if found then def.Name else "???"
 		dRarity.Label.Text = string.upper(def.Rarity)
 		local oneIn = if type(best) == "table" then tonumber(best.OneIn) else nil
 		if found then
 			local kind = if type(best) == "table" then kindOf(best) else nil
-			dOdds.Text = if oneIn then "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(oneIn, { SpeciesId = def.Id, SizeTier = best.SizeTier, MutMod = best.MutMod })) else "FOUND"
+			dOdds.Text = if oneIn then "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(oneIn, { SpeciesId = def.Id, SizeTier = best.SizeTier, MutMod = best.MutMod, Zone = best.Zone })) else "FOUND"
 			dLine.Text = if kind then "BEST: " .. kind else string.format("+%s/s in your pen", UITheme.fmtShort(Kit.PetIncome({ SpeciesId = def.Id }, 0)))
 		else
 			dOdds.Text = "NOT FOUND YET"
@@ -471,7 +471,7 @@ function IndexScreen.Build(body, args, api)
 			local best = bests[id]
 			local oneIn = if type(best) == "table" then tonumber(best.OneIn) else nil
 			t.Name.Text = if f then t.Def.Name else "???"
-			t.Odds.Text = if f and oneIn then "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(oneIn, { SpeciesId = id, SizeTier = best.SizeTier, MutMod = best.MutMod }))
+			t.Odds.Text = if f and oneIn then "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(oneIn, { SpeciesId = id, SizeTier = best.SizeTier, MutMod = best.MutMod, Zone = best.Zone }))
 				elseif d.Touch then SHORT[t.Def.Rarity] or string.upper(t.Def.Rarity) -- phone cells fit about six letters at 12 px
 				else string.upper(t.Def.Rarity)
 			tint(t.Name, "Name")

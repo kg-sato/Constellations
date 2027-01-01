@@ -150,11 +150,11 @@ def tips(dev):
     me = studio.run(LP + "return p.Name", "Client").strip().splitlines()[-1]
     print(world("'Solar'", "surgeZoneId = 2, surgeEndsAtUnix = now + 95, personalBoost = { Name = 'Lucky Gust', LuckX = 2, EndsAtUnix = now + 62 }"))
     time.sleep(19)  # the sky event arrives (9 s) and its banner passes
-    for name in ("Luck", "Disc1", "Disc3", "Disc4"):
+    for name in ("Events.Capsule.Disc5", "Events.Capsule.Disc3", "Effects.Capsule.Gust"):
         r = studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [
-            {"action": "moveTo", "instance_path": f"game.Players.{me}.PlayerGui.HUD.Events.Capsule.{name}"}]})
+            {"action": "moveTo", "instance_path": f"game.Players.{me}.PlayerGui.HUD.{name}"}]})
         time.sleep(0.6)
-        shot(f"{dev}_tip_{name}")
+        shot(f"{dev}_tip_{name.split(chr(46))[-1]}")
         print(dev, "tip", name, r[-80:], flush=True)
 
 

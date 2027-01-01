@@ -5,6 +5,8 @@
 -- back; close under him: he shoots up over the lens, punches the wall open in a ring and rises before a golden sun in a deep sky,
 -- arms and wings thrown wide; the lens behind the wall sees him come, he bursts past it into the day and the camera swings in
 -- behind him.
+-- The wall of cloud stands in the whole film only (2027-01-01, owner: "Too many cloud cutscenes that become repetitive later on"): the short ones, which come at
+-- every launch, go up through the open sky.
 -- Whole on a session's first launch (6.6 s, a Perfect 8 s: the pass by the lens in slow motion), then 3.6 s: this one's short cut
 -- and three others (Cine/TakeoffWays), by turns; the second of them only 2.4 s.
 -- FlightClient plays it at the press (resolveTiming, timing and request unchanged). The server's answer waits for the crack
@@ -40,7 +42,7 @@ local WHITE = Color3.new(1, 1, 1)
 local GOLD = Color3.fromRGB(255, 222, 150)
 -- the sky behind the clouds is section 8's painted one (Flight/EventSky, SaturnianIceRings), under a light that lets the ring, the
 -- clouds and him stand out of it; the bloom is held down, or white clouds in the hub's noon sun fill the picture with white
-local DEEP_SKY = { Bk = "85738857831502", Dn = "75091868671987", Ft = "92025312488210", Lf = "93929845819438", Rt = "110904535288788", Up = "73070737047904" }
+local DEEP_SKY = { Bk = "103634307664325", Dn = "75091868671987", Ft = "109392935009269", Lf = "75795667178420", Rt = "126684961869938", Up = "113091089945367" }
 local DEEP = { Ambient = Color3.fromRGB(66, 86, 142), OutdoorAmbient = Color3.fromRGB(80, 104, 170), Brightness = 1.5, ExposureCompensation = -0.2,
 	AtmosphereDensity = 0.36, AtmosphereColor = Color3.fromRGB(44, 92, 204), AtmosphereDecay = Color3.fromRGB(18, 46, 140), Haze = 0.8, Glare = 0, Bloom = 0.12 }
 
@@ -325,9 +327,8 @@ function TakeoffFilm.Play(o)
 		last = math.random(WAYS - 1)
 	end
 	local State = FlightFilm.State
-	local calm = State.Settings.ReducedMotion == true
 	local n = 1
-	if not first and not calm then
+	if not first then
 		n = if cut then cut else last % WAYS + 1
 		last = n
 	end
@@ -364,7 +365,9 @@ function TakeoffFilm.Play(o)
 	end
 
 	TakeoffFilm.Prepare()
-	CloudWall.Tint(WHITE, Color3.fromRGB(255, 190, 112)) -- the sun he comes out before
+	if first then
+		CloudWall.Tint(WHITE, Color3.fromRGB(255, 190, 112)) -- the sun he comes out before
+	end
 	buildFan()
 	effects()
 
@@ -419,10 +422,9 @@ function TakeoffFilm.Play(o)
 	local function crack()
 		FlightFilm.BeginRun()
 		o.Flash()
-		FlightFilm.Emit("TakeoffDust", P * CFrame.new(0, 0.6, 0), nil, if calm then 0.4 else 1)
-		if not calm then -- there the lens flies up behind him, right through it
-			FlightFilm.Emit("TakeoffLoose", P * CFrame.new(0, 1, -9) * CFrame.Angles(-0.3, 0, 0), nil, 1)
-		end
+		FlightFilm.Emit("TakeoffDust", P * CFrame.new(0, 0.6, 0), nil, 1)
+		-- there the lens flies up behind him, right through it
+		FlightFilm.Emit("TakeoffLoose", P * CFrame.new(0, 1, -9) * CFrame.Angles(-0.3, 0, 0), nil, 1)
 		local r = FlightFilm.Root()
 		if r then
 			cleanup = trail(own and own.Trail or r, color)
@@ -448,12 +450,7 @@ function TakeoffFilm.Play(o)
 	end
 
 	local shots
-	if calm then
-		shots = {
-			{ At = 0, Cam = P * V(4, 1.6, 17), Look = P * V(0, 6, -16), Mm = 22 },
-			{ At = K, Cam = function() return (FlightFilm.Chase()) end, Look = function() return select(2, FlightFilm.Chase()) end, Mm = 17.1 },
-		}
-	else
+	do
 		local dark = { Tint = Color3.fromRGB(222, 233, 255), Contrast = 0.12, Saturation = 0.06, Brightness = -0.03, In = 0.6 }
 		shots = {}
 		if first then
@@ -471,19 +468,15 @@ function TakeoffFilm.Play(o)
 	local gulp = table.clone(DEEP)
 	gulp.ExposureCompensation = -0.6
 	local cues = {
-		{ At = 0, Do = function() FlightFilm.Light(gulp, if calm then 0.01 else 0.22 * q) end },
+		{ At = 0, Do = function() FlightFilm.Light(gulp, 0.22 * q) end },
 		{ At = 0.3 * q, Do = function() FlightFilm.Light(DEEP, 0.6 * q) end },
 		{ At = if first then 1.05 else K + SKY, Do = function()
-			if not calm then
+			if first then -- (without the wall the lens sees the sky all the way: it stays the day's)
 				FlightFilm.Sky(DEEP_SKY)
 			end
 		end },
 		{ At = K + 0.03, Do = function() -- the run's first section has just asked for its own light
-			if calm then
-				FlightFilm.Day(1, 0.3)
-			else
-				FlightFilm.Light(DEEP, 0)
-			end
+			FlightFilm.Light(DEEP, 0)
 		end },
 		{ At = K + FRONT, Keep = true, Do = through },
 		{ At = heel, Do = function() setRim(true) end },
@@ -506,9 +499,6 @@ function TakeoffFilm.Play(o)
 		-- the wall
 		{ At = K + OPENS, Do = function()
 			opened = film.T
-			if calm then
-				return
-			end
 			local mid = wallMid()
 			FlightFilm.Emit("TakeoffHole", CFrame.lookAt(mid, mid + DIR) * CFrame.Angles(-math.pi / 2, 0, 0), GOLD, 1)
 			sunUp = true
@@ -518,7 +508,6 @@ function TakeoffFilm.Play(o)
 			FlightFilm.Emit("TakeoffMist", mist, nil, 1)
 			FXKit.pulse(mid, Color3.fromRGB(96, 62, 22), 60, 0.9) -- warm light on the torn rim; a full gold burnt the cloud white
 		end },
-		{ At = K + OPENS, Sfx = "CloudShatter", Opts = { Volume = 0.5 } },
 		{ At = K + OPENS, Sfx = "WhooshBig" },
 		{ At = K + OPENS, Shake = { 1.3, 0.45 } },
 		{ At = K + 1.2, Sfx = "WhooshBy" },
@@ -528,6 +517,7 @@ function TakeoffFilm.Play(o)
 		table.insert(cues, { At = 1.05, Sfx = "BreathIn" })
 		table.insert(cues, { At = 1.4, Sfx = "Hush", Opts = { For = K - 1.4, To = 0.05 } })
 		table.insert(cues, { At = K + OPENS, Sfx = "ChoirHit" })
+		table.insert(cues, { At = K + OPENS, Sfx = "CloudShatter", Opts = { Volume = 0.5 } })
 	end
 	for i, x in { 0.13, 0.3 } do -- no later: the lens under him flew through it, and all went pale
 		table.insert(cues, { At = K + x, Do = function()
@@ -576,7 +566,7 @@ function TakeoffFilm.Play(o)
 
 	local pullAt = 0
 	local tail = own and own.Tail or TAIL
-	State.FilmAlone = not calm or nil -- CorridorVFXClient: the run's rings wait until the lens is past the wall
+	State.FilmAlone = true -- CorridorVFXClient: the run's rings wait until the lens is past the wall
 	film = FlightFilm.Play({
 		Name = if first then "Takeoff" else "Takeoff short",
 		HoldsRun = true,
@@ -585,7 +575,7 @@ function TakeoffFilm.Play(o)
 		Wait = { At = K, Ready = FlightFilm.Answered },
 		Skip = K + tail - 0.65,
 		Free = K + tail - 0.75,
-		Film = { Pace = if first then 1.35 else 1.12, Least = if first then 1.2 else nil, Length = if calm then K + 0.9 else K + tail, Shots = shots, Slow = slow, Cues = cues },
+		Film = { Pace = if first then 1.35 else 1.12, Least = if first then 1.2 else nil, Length = K + tail, Shots = shots, Slow = slow, Cues = cues },
 		Pace = function(f)
 			local x = f.T - K
 			if x < 0 then
@@ -614,7 +604,7 @@ function TakeoffFilm.Play(o)
 			moveFan(back(t / (1.05 * q)) * (1 - smooth((x - 0.55) / 0.8)), if x < 0 then lift else 0, if x > 0 then out(x / 0.12) * (1 - smooth((x - 0.35) / 0.8)) else 0, t)
 			if f.Skipped then -- a tap before the punch: he is past the wall already
 				CloudWall.Hide()
-			elseif not calm then
+			elseif first then
 				sight[1], sight[2] = if x < FRONT then skyEye() else lensEye(), me()
 				CloudWall.Move(wallFrame, t, math.clamp(t / (1.5 * q), 0, 1), if opened then t - opened else nil, hx, hy, 1, sight)
 			end
@@ -633,8 +623,8 @@ function TakeoffFilm.Play(o)
 			-- he coils, looks up, is shot out straight, puts a fist through the wall, rises before the sun, then flies
 			if x < 0 then
 				FlightFilm.Lean("padCharge", smooth(t / (1.1 * q)))
-			elseif x < SKY or calm then
-				FlightFilm.Lean("skyShot", if calm then 1 - smooth((x - 0.5) / 0.35) else 1)
+			elseif x < SKY then
+				FlightFilm.Lean("skyShot", 1)
 			elseif x < FRONT then
 				local list = BodyPose.POSES
 				if x < 0.73 then
@@ -646,7 +636,7 @@ function TakeoffFilm.Play(o)
 			else
 				FlightFilm.Lean("cloudCheer", 1 - smooth((x - 1.42) / 0.5))
 			end
-			if x > SKY - 0.12 and x < FRONT and not calm then
+			if x > SKY - 0.12 and x < FRONT then
 				State.CineWings = "flare"
 			elseif x >= FRONT and (x < 1.07 or f.Skipped) then
 				State.CineWings = nil

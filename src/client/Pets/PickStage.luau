@@ -625,7 +625,7 @@ function M.New(o)
 		elseif answer then
 			over = 0
 		end
-		local seen, whirl = smooth((math.abs(2 * over - 1) - 0.22) / 0.22), smooth((1 - math.abs(2 * over - 1)) / 0.6) -- (it goes and comes behind the whirl)
+		local seen, whirl = smooth((math.abs(2 * over - 1) - 0.03) / 0.2), smooth((1 - math.abs(2 * over - 1)) / 0.6) -- (it goes and comes behind the whirl; no throne is empty for longer than a blink)
 		-- a far stroke now and then: it lights one of them, so that one sees what it is made of
 		local flash = 0
 		if not calm then

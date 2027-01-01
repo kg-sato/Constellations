@@ -164,7 +164,7 @@ return WingStage.New({
 		for _, e in S.skin.all do -- its own spots shine a little even in its sleep: they breathe
 			e.p.Color = if e.p.Name:find("Glow") then rgb(70, 150, 214):Lerp(rgb(140, 240, 255), math.max(glow, 0.3 + 0.3 * math.sin(T * 2.2))) else DUSK:Lerp(DAY, glow)
 		end
-		for i, k in if w.Calm then {} else S.kelp do -- the weed sways, every bed in its own time
+		for i, k in S.kelp do -- the weed sways, every bed in its own time
 			k.p.CFrame = k.at * ANG(rad(k.wide * math.sin(T * 1.3 + 1.7 * i)), 0, rad(k.wide * math.sin(T * 0.9 + 2.3 * i))) * k.rel
 		end
 		for _, b in S.rays do

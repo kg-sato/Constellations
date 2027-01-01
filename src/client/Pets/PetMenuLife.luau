@@ -13,7 +13,8 @@
 --       the pointer followed while hovered (menu.hover), no effects
 --   menu:Step(dt, live)           director, camera and effects for this frame (call before posing the rig)
 --   menu:After()                  outline copy and shadow follow the posed pet
---   menu:React(kind, at, to)      "enter", "select" (drops in after another pet), "leave" (hops out for the next), "hello",
+--   menu:React(kind, at, to)      "enter", "select" (it takes over from another pet: it stands there at once and lands), "wait" (not to be seen
+--                                 yet: the pet before it is still there, PetVisualController.SwapPet), "hello",
 --                                 "place" (at = the button, to = the pen counter), "lock" (at = the button), "press",
 --                                 "cower", "uncower", "smug"
 --   menu:Destroy()
@@ -77,6 +78,8 @@ local LOOK = {
 	Primordial = { mote = EMBER, vig = Color3.fromRGB(44, 6, 0), dark = 0.45, line = EMBER },
 }
 local GREEN = Color3.fromRGB(125, 255, 106)
+local HIDDEN = 0.02 -- of a pet that waits: not seen, and yet the engine draws it
+PetMenuLife.HIDDEN = HIDDEN
 local BLACK = Color3.new(0, 0, 0)
 local AMBIENT = Color3.fromRGB(220, 220, 230) -- the previews' light (PetVisualController)
 local GROW = 1.9
@@ -92,7 +95,7 @@ local DUR: { [string]: number } = {
 	hallowed = 1.8, tilt = 1.0, rise = 1.0, acc = 1.4, bless = 1.2, descend = 1.0,
 	watch = 2.0, slowblink = 1.0, step = 1.0, tap = 1.2, vanish = 0.6, reappear = 1.2, back = 1.2,
 	unfurl = 3.4, stomp = 1.4, glow = 2.2,
-	enter = 0.5, select = 0.7, leave = 0.3, hello = 1.1, place = 1.2, lock = 0.6, smug = 0.5,
+	enter = 0.5, select = 0.4, wait = math.huge, hello = 1.1, place = 1.2, lock = 0.6, smug = 0.5,
 	visit = PetLife.BIRD_GONE + 0.2,
 }
 local BASE = { "breathe", "breathe", "smoulder", "hallowed", "watch" }
@@ -243,20 +246,23 @@ function Menu.React(self: any, kind: string, at: GuiObject?, to: GuiObject?)
 		self.pressT = self.t
 		return
 	end
-	if kind == "leave" then -- its old card is gone: the effects start over in the new parent
-		for _, f in self.fx do
-			f.img:Destroy()
-		end
-		for _, x in self.extras do
-			x:Destroy()
-		end
-		table.clear(self.fx)
-		table.clear(self.pool)
-		table.clear(self.extras)
-	end
 	self:Queue(if kind == "select" then { "select", "hello" } else { kind })
 	if kind == "lock" then
 		self.sfx("RingChime", { Volume = 0.3 })
+	end
+end
+
+-- the pet goes over to another card with all that is round it
+function Menu.Move(self: any, to: Instance)
+	local from = self.vf.Parent
+	self.vf.Parent = to
+	for _, f in self.fx do
+		f.img.Parent = to
+	end
+	for _, x in self.extras do
+		if x.Parent == from then -- (the paw flies over the whole screen)
+			x.Parent = to
+		end
 	end
 end
 
@@ -852,26 +858,18 @@ local function reactBeat(self: any, k: string, u: number, bt: number, s: number,
 			self.sfx("BodyThud", { Volume = 0.3 })
 		end
 		return true
-	elseif k == "select" then -- the pick: the old pet hops out (leave), this one drops in and squashes
-		local n = span(u, 0.38, 0.8)
-		d.y = 3 * (1 - E.inn(n))
-		d.sq = if n < 1 then 1.12 elseif u < 0.9 then 0.78 else 1
-		d.alpha = sm(n / 0.15)
+	elseif k == "select" then -- it has just taken the other one's place (until 2027-01-01 the card stood empty between the two): it lands on its feet
+		d.sq = if u < 0.3 then 0.8 else 1
 		d.perk = -0.3
 		if cross(0.02) then
-			self.sfx("RevealPop", { Volume = 0.4 })
-		end
-		if cross(0.81) then
 			local x, y = self:Feet()
 			self:Dust(x, y, 8)
 			self:Ring(x, y, col, 14, 4, nil, nil, 0.7)
-			self.sfx("BodyThud", { Volume = 0.3 })
+			self.sfx("RevealPop", { Volume = 0.4 })
 		end
 		return true
-	elseif k == "leave" then
-		local o = E.inn(clamp(u))
-		d.y, d.sq, d.ry = 3.4 * o, if u < 0.2 then 0.82 else 1.12, 120 * o
-		d.alpha = 1 - sm(span(u, 0.5, 1))
+	elseif k == "wait" then
+		d.alpha = HIDDEN
 		return true
 	elseif k == "hello" then
 		local tier = self.tier
@@ -1112,6 +1110,7 @@ function Menu.Step(self: any, dt: number, live: boolean)
 	end
 	if reduced then -- Reduced Motion: breath and blinks only
 		a.d.micro = 0
+		a.d.alpha = if k == "wait" then HIDDEN else 1
 		a:Update(dt)
 		self:Camera(dt)
 		return
@@ -1141,7 +1140,7 @@ function Menu.Step(self: any, dt: number, live: boolean)
 	end
 	-- the pat (popout): the cursor rests on the pet; it rears toward it, then leans into the pat
 	local d = a.d
-	if pt and over and self.beat ~= "enter" and self.beat ~= "select" and self.beat ~= "leave" and self.beat ~= "vanish" and self.beat ~= "reappear" then
+	if pt and over and self.beat ~= "enter" and self.beat ~= "select" and self.beat ~= "wait" and self.beat ~= "vanish" and self.beat ~= "reappear" then
 		self.hoverT += dt
 	else
 		self.hoverT = math.max(0, self.hoverT - dt * 3)

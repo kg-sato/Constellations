@@ -257,7 +257,7 @@ local function pick(w)
 	if not w.Short then
 		turn = 1
 	end
-	if w.Calm or not (w.Short or want == 2 or want == 3) then
+	if not (w.Short or want == 2 or want == 3) then
 		return nil
 	end
 	turn = (turn + step - 1) % 3 + 1
@@ -401,9 +401,7 @@ function Fusion.Film(w)
 	end })
 	cue(K.burst, { Sfx = "HitBoom", Do = function()
 		local at, p = w.P(0, APEX, 0), w.power
-		if not w.Calm then
-			w.Shake(1.8 + 0.5 * p, 0.7)
-		end
+		w.Shake(1.8 + 0.5 * p, 0.7)
 		w.Flash(hot:Lerp(WHITE, 0.5), 0.28 + 0.04 * p)
 		FX.Burst("FusionBurst", knotBreaks, at, w.sizeColor, 1 + 0.25 * p)
 		FX.Ring({ At = at, R0 = 2.4 * tall + 8, R1 = 190 + 40 * p, Sec = 0.9, H = 28 + 7 * p, Color = hot, Floor = false })
@@ -481,9 +479,6 @@ function Fusion.Film(w)
 	local eye, middle = math.clamp(0.42 * tall, 2.8, 5), (right - left) / 2
 	local far, aim = Sets.Frame({ Eye = eye, Mm = 21, Top = tall + n.Lift + 0.6, Front = 0.3 * n.Feet, Near = n.Feet + 1, FeetAt = 0.64, TopAt = 0.08, From = math.max(13, (left + right) / (1.7 * 12 / 21 * view.X / math.max(view.Y, 1)) + 2) })
 	local hero = { Cam = { V(middle + 8, eye + 1.4, w.landAt.Z + far + 1), V(middle + 3, eye, w.landAt.Z + far) }, Look = { V(middle + 0.6, aim + 0.8, w.landAt.Z), V(middle, aim, w.landAt.Z) }, Mm = 21, Ease = "Out", Hand = 0.2, Grade = { Tint = WHITE:Lerp(w.day, 0.2), Contrast = 0.06, Saturation = 0.12, In = 0.5 } }
-	if w.Calm then
-		hero.Cam, hero.Look = hero.Cam[2], hero.Look[2]
-	end
 	local stormy = { Tint = Color3.fromRGB(214, 206, 255), Contrast = 0.16, Saturation = -0.05, In = 0.1 }
 	local function put(o, t)
 		o.At = t
@@ -521,16 +516,14 @@ function Fusion.Film(w)
 			local c = S.comet[3]
 			return w.Space * (c.at + (c.dir or V(-1, 0, 0)) * (w.cw * 0.6) + V(0, w.cw * 0.12, 0))
 		end, Mm = { 27, 34 }, Hand = 0.7, Roll = { -6, 5 }, Ease = "Linear" }
-		if not w.Calm then
-			put(chase, K.join[2] + 0.06)
-		end
+		put(chase, K.join[2] + 0.06)
 		-- 4: they circle him
 		sound(4.0, "WhooshLow")
 		put({ Pace = 1.1, Cam = function()
-			local t = if w.Calm then 0.7 else w.Film.T - 4
+			local t = w.Film.T - 4
 			local b = 0.45 - 0.42 * t -- between the two stones in front
 			return w.P(math.sin(b) * 63, 15 - 3 * t, math.cos(b) * 63)
-		end, Look = { V(0, 7, 7), V(0, 10, 5) }, Mm = 27, Hand = 0.25, Ease = "Linear" }, if w.Calm then K.join[2] + 0.06 else 3.95)
+		end, Look = { V(0, 7, 7), V(0, 10, 5) }, Mm = 27, Hand = 0.25, Ease = "Linear" }, 3.95)
 		strike(4.7, 260, 80, -380)
 		w.feetAt = 5.35
 		put(face, w.feetAt)
@@ -544,7 +537,7 @@ function Fusion.Film(w)
 		else { { 0, "stand", 0.01 }, { 1.5, "gasp", 0.2 }, { 2.15, "reachOut", 0.35 }, { 2.75, "shield", 0.12 }, { 3.3, "reachUp", 0.4 }, { 4.2, "cheer", 0.35 }, { 5.25, "awe", 0.25 }, { 5.95, "reachUp", 0.3 } }
 	-- he strains while the ring closes ("fallBrace" for its face, GATHER lies on top), jumps at the sky when it is struck ("cheer" for its
 	-- face, STAR on top), and the light bowls him over
-	for _, k in { { w.windAt, "fallBrace", 0.3 }, { w.hold + 0.01, "cheer", 0.08 }, { K.burst + 0.02, if w.Calm then "shield" else "flail", 0.1 }, { K.snap + 0.1, if w.Calm then "gasp" else "tumble", 0.2 } } do
+	for _, k in { { w.windAt, "fallBrace", 0.3 }, { w.hold + 0.01, "cheer", 0.08 }, { K.burst + 0.02, "flail", 0.1 }, { K.snap + 0.1, "tumble", 0.2 } } do
 		table.insert(track, k)
 	end
 	w.struckAs = { { w.hold + 0.01, "cheer", STAR, 0.08 } }
@@ -691,45 +684,40 @@ function Fusion.Step(w, film, dt)
 
 	-- him: at the middle; for the strike close to the lens and turned to it, for from behind there are only his wings. Then the light throws
 	-- him back, once head over heels (whoever wants less motion sees him only pushed), and he comes down before the pet does
-	local x, near, moves = w.extra, T >= w.windAt and T < K.burst, not w.Calm
-	local fly, up = span(T, K.burst, K.land - 0.08), if near and moves then span(T, w.hold, K.burst) else 0
+	local x, near = w.extra, T >= w.windAt and T < K.burst
+	local fly, up = span(T, K.burst, K.land - 0.08), if near then span(T, w.hold, K.burst) else 0
 	local turn = if near then 160 else 0
-	if not w.Short and moves and T >= 3.95 and T < w.feetAt then -- he turns with the first of them as they circle him
+	if not w.Short and T >= 3.95 and T < w.feetAt then -- he turns with the first of them as they circle him
 		local at = S.comet[1].at
 		turn = -math.deg(math.atan2(-at.X, -at.Z))
 	end
-	local push = if moves then 1 - (1 - fly) ^ 1.6 else 1 - (1 - span(T, K.burst, K.snap + 0.2)) ^ 2
+	local push = 1 - (1 - fly) ^ 1.6
 	local at = if near then STRIKE else STAND:Lerp(SEAT, 0.86 * push + 0.14 * smooth(span(T, K.land - 0.08, K.land + 0.3))) -- the last stud he slides
-	local high = 0
-	if moves then
-		local b = span(T, K.land + 0.02, K.land + 0.34) -- its landing throws him up once more
-		high = (27 + 9 * w.power) * fly * (1 - fly) + 2.6 * up * (2 - up) + 5.2 * b * (1 - b)
-	end
+	local b = span(T, K.land + 0.02, K.land + 0.34) -- its landing throws him up once more
+	local high = (27 + 9 * w.power) * fly * (1 - fly) + 2.6 * up * (2 - up) + 5.2 * b * (1 - b)
 	local leap = span(T, K.hero - 0.02, K.hero + 0.42)
 	if leap > 0 then -- up to its side, and round to the lens
-		at, high, turn = SEAT:Lerp(w.beside, smooth(leap)), if moves then 7 * leap * (1 - leap) else 0, 196 * smooth(leap)
+		at, high, turn = SEAT:Lerp(w.beside, smooth(leap)), 7 * leap * (1 - leap), 196 * smooth(leap)
 	end
 	local H = me.StandY
-	me.Feet = w.Space * CF(at + V(0, high + H, 0)) * CFrame.Angles(if moves then 2 * math.pi * smooth(fly) else 0, -math.rad(turn), 0) * CF(0, -H, 0)
+	me.Feet = w.Space * CF(at + V(0, high + H, 0)) * CFrame.Angles(2 * math.pi * smooth(fly), -math.rad(turn), 0) * CF(0, -H, 0)
 	table.clear(x)
 	me.Extra = x
 	if near then
 		local e = smooth(span(T, w.windAt, w.windAt + 0.3)) * (1 - span(T, w.hold, w.hold + 0.06))
-		local shake = if moves then 1.4 * math.sin(film.Real * 52) * span(T, w.windAt, w.hold) else 0 -- the longer, the harder
+		local shake = 1.4 * math.sin(film.Real * 52) * span(T, w.windAt, w.hold) -- the longer, the harder
 		for i, v in GATHER do
 			x[i] = ((v + V(shake)) * math.rad(1) - (BodyPose.POSES.fallBrace[i] or V())) * e
 		end
 		x.RootMove = V(0, -0.66 * e, 0)
-		if moves then
-			own(me, x, w.struckAs, T)
-		end
+		own(me, x, w.struckAs, T)
 	elseif T >= w.acts[1][1] then
 		own(me, x, w.acts, T)
 	end
 	me.Look = if near then w.Space * (STRIKE + V(5, if T > w.hold then 14 else 7, 13)) elseif T < K.join[1] - 0.3 then w.Space * S.comet[1].at elseif T < K.join[2] then w.Space * S.comet[2].at elseif T < K.join[3] then w.Space * S.comet[3].at
 		elseif T < K.burst then w.P(0, APEX, 0) elseif w.petAt and leap <= 0 then w.petAt * V(0, w.nose.Eye.Y, -w.nose.Z) else nil
 	if near then
-		me:Mode(if w.Calm then "idle" elseif T > w.hold then "launch" else "charge")
+		me:Mode(if T > w.hold then "launch" else "charge")
 	elseif T >= K.burst and T < K.snap + 0.1 then
 		me:Mode("shake")
 	elseif T >= K.snap + 0.1 then

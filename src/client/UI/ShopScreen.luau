@@ -59,12 +59,16 @@ local ART = {
 	-- passes
 	MultiPet = { Face = { hex("#FF74DA"), hex("#7A2BFF") }, Icon = "icon_save3", Sign = "pat_paw", Mark = "ALL 3 PETS", Title = "Save All 3", Line = "Rescue all 3 pets on every landing!" },
 	VIP = { Face = { hex("#FFE55C"), hex("#FF8F1F") }, Icon = "icon_crown", Mark = "1.5x LUCK", Title = "VIP", Line = "1.5x luck and +1 pen space, forever!" },
-	DoubleStardust = { Face = { hex("#A4FF6E"), hex("#10AE5A") }, Icon = "icon_cash", Sign = "pat_money", Mark = "2x MONEY", Title = "2x Money", Line = "Double all the money you earn!" },
-	DoubleWingPower = { Face = { hex("#8AE8FF"), hex("#2C68F5") }, Icon = "icon_wingpower", Mark = "2x POWER", Title = "2x Wing Power", Line = "Double Wing Power from flying and training!" },
+	DoubleStardust = { Face = { hex("#A4FF6E"), hex("#10AE5A") }, Icon = "icon_cash", Sign = "pat_money", Mark = "2x MONEY", Title = "2x Final Money", Line = "Double all the money you earn, forever!" },
+	-- the training passes, each hotter than the one before it
+	DoubleWingPower = { Face = { hex("#8AE8FF"), hex("#2C68F5") }, Icon = "icon_wingpower", Sign = "pat_wing", Mark = "2x TRAINING", Title = "2x Final Training", Line = "Train twice as fast, forever!" },
+	Training4 = { Face = { hex("#D9A6FF"), hex("#6A2BF0") }, Icon = "icon_wingpower", Sign = "pat_wing", Mark = "4x TRAINING", Title = "4x Final Training", Line = "Train 4 times as fast, forever!" },
+	Training8 = { Face = { hex("#FFE066"), hex("#FF7A1A") }, Icon = "icon_wingpower", Sign = "pat_wing", Mark = "8x TRAINING", Title = "8x Final Training", Line = "Train 8 times as fast, forever!" },
+	Training16 = { Face = { hex("#FF7A8A"), hex("#C4102E") }, Icon = "icon_wingpower", Sign = "pat_wing", Mark = "16x TRAINING", Title = "16x Final Training", Line = "Train 16 times as fast, forever!" },
 	AutoLaunch = { Face = { hex("#7EF7E4"), hex("#0E8FB0") }, Icon = "icon_wings", Sign = "pat_wing", Mark = "AUTO FLY", Title = "Auto-Launch", Line = "Flies for you, picks a pet and goes again!" },
-	LuckyWings = { Face = { hex("#F4FF7A"), hex("#5FBF1C") }, Icon = "icon_luck", Mark = "2x LUCK", Title = "Lucky Wings", Line = "2x luck on every flight, forever!" },
+	LuckyWings = { Face = { hex("#F4FF7A"), hex("#5FBF1C") }, Icon = "icon_luck", Mark = "2x LUCK", Title = "2x Final Luck", Line = "2x luck on every flight, forever!" },
 	SkyMagnet = { Face = { hex("#C3A8FF"), hex("#5B36E6") }, Icon = "icon_magnet", Mark = "WIDER CATCH", Title = "Sky Magnet", Line = "Catch rings and pickups from farther away!" },
-	DoubleBundle = { Face = { hex("#86F28C"), hex("#1C74EE") }, Icon = "icon_star", Mark = "", Title = "2x Bundle", Line = "" },
+	DoubleBundle = { Face = { hex("#86F28C"), hex("#1C74EE") }, Icon = "icon_star", Mark = "", Title = "2x Final Bundle", Line = "" },
 	-- one-time boosts (the cash packs' pill is their amount, see mark)
 	CashPack = { Face = { hex("#B6FF7C"), hex("#19B85E") }, Icon = "icon_cash_stack", Sign = "pat_cash", Mark = "", Title = "Cash Pack", Line = "Money in your pocket, right now!" },
 	CashPackBig = { Face = { hex("#FFEA6E"), hex("#FF9F1C") }, Icon = "icon_cash_bag", Sign = "pat_sack", Mark = "", Title = "Big Cash Pack", Line = "Five Cash Packs in one!" },
@@ -85,11 +89,13 @@ local SECTIONS = {
 	{ Key = "Passes", Text = "Gamepasses", Tab = "Passes", Icon = "icon_crown", Line = "Pay once, keep forever" },
 }
 local BOOSTS = { "CashPack", "CashPackBig", "CashPackHuge", "TrainBoost15", "LuckPotion15", "MoneyBoost15", "SaveAllThree", "PartyBoost", "ServerSkyEvent" }
-local PASSES = { "DoubleBundle", "MultiPet", "LuckyWings", "VIP", "DoubleStardust", "DoubleWingPower", "SkyMagnet", "AutoLaunch" }
+-- TRAIN stands for the next training pass (ShopConfig.TrainPasses): 2x first, and as soon as he has it the card is the 4x one, up to 16x
+local TRAIN = "TrainPass"
+local PASSES = { "DoubleBundle", TRAIN, "MultiPet", "LuckyWings", "VIP", "DoubleStardust", "SkyMagnet", "AutoLaunch" }
 -- FEATURED beside the Release Bundle and the Winter Egg: the deals (a bundle only while it can be bought, a pass until he owns it), then the
 -- small cards, in this order; the last three only stand in for what he owns
 local DEALS = { "StarterBundle", "ExplorerBundle", "VIP" }
-local SMALL = { "MultiPet", "CashPackHuge", "TrainBoost15", "ServerSkyEvent", "DoubleStardust", "AutoLaunch", "PartyBoost", "LuckPotion15" }
+local SMALL = { TRAIN, "MultiPet", "CashPackHuge", "TrainBoost15", "ServerSkyEvent", "DoubleStardust", "AutoLaunch", "PartyBoost", "LuckPotion15" }
 local DEAL_FLAG = { StarterBundle = "STARTER DEAL", ExplorerBundle = "ONE PER PLAYER" }
 -- a boost whose pill counts down while it runs: the profile key of its end time
 local TIMED = { LuckPotion15 = "PotionLuckExpiresUnix", TrainBoost15 = "TrainBoostExpiresUnix", MoneyBoost15 = "MoneyBoostExpiresUnix" }
@@ -106,6 +112,10 @@ local function owned(key)
 	return string.find("," .. (Kit.Attr("PassesOwned") or "") .. ",", "," .. key .. ",", 1, true) ~= nil
 end
 
+local function trainPass()
+	return ShopConfig.NextTrainPass(owned) or ShopConfig.TrainPasses[#ShopConfig.TrainPasses].Key
+end
+
 -- why the player cannot buy this bundle now, nil if they can (or if it is no bundle); the server asks again with its own facts
 local function barOf(key)
 	return ShopConfig.Bundles[key]
@@ -117,6 +127,7 @@ end
 
 -- an item that is on sale at all (ShopConfig On), and whether it is a pass or a product
 local function defOf(key)
+	key = if key == TRAIN then trainPass() else key
 	for _, def in ShopConfig.Passes do
 		if def.Key == key and def.On then
 			return def, "Pass"
@@ -513,7 +524,35 @@ function ShopScreen.Build(body, args, api)
 	end
 
 	-- A small card, wider than high: the emblem at the left; the title, its stat pill (mark), its line when there is room, and the price at the right
+	-- a card of the training pass: made anew with the next one when he has bought this one
+	local function trainCard(maker, ...)
+		local more = { ... }
+		return function(r, rect, w, h)
+			local key, f
+			local function make()
+				key = trainPass()
+				f = maker(key, unpack(more))(r, rect, w, h)
+				return f
+			end
+			bag.add(Players.LocalPlayer:GetAttributeChangedSignal("PassesOwned"):Connect(function()
+				if trainPass() ~= key and f.Parent then
+					for i = #entries, 1, -1 do
+						if entries[i].Card == f then
+							table.remove(entries, i)
+						end
+					end
+					f:Destroy()
+					make()
+					refresh()
+				end
+			end))
+			return make()
+		end
+	end
 	local function smallCard(key, mark)
+		if key == TRAIN then
+			return trainCard(smallCard, mark)
+		end
 		return function(r, rect, w, h)
 			local art = ART[key]
 			local def, kind = defOf(key)
@@ -690,6 +729,9 @@ function ShopScreen.Build(body, args, api)
 	-- A tall card (TSR-03's pass card): the emblem, the title, the stat pill and, when there is room, the line, over the
 	-- price button. winged = the emblem wears wings (the passes); the others have their sign in rows.
 	local function tallCard(key, winged)
+		if key == TRAIN then
+			return trainCard(tallCard, winged)
+		end
 		return function(r, rect, w, h)
 			local art = ART[key]
 			local def, kind = defOf(key)
@@ -770,7 +812,7 @@ function ShopScreen.Build(body, args, api)
 		local function free(list)
 			local out = {}
 			for _, key in list do
-				if defOf(key) and not owned(key) and barOf(key) == nil then
+				if defOf(key) and not owned(if key == TRAIN then trainPass() else key) and barOf(key) == nil then
 					table.insert(out, key)
 				end
 			end
@@ -989,7 +1031,7 @@ function ShopScreen.Build(body, args, api)
 		if collection.Count then
 			local count = 0
 			for _, key in passList do
-				count += if owned(key) then 1 else 0
+				count += if owned(if key == TRAIN then trainPass() else key) then 1 else 0
 			end
 			collection.Count.Text = string.format("Collection %d / %d", count, #passList)
 			collection.Fill.Size = UDim2.fromScale(if #passList > 0 then count / #passList else 0, 1)

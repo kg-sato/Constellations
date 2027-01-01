@@ -40,34 +40,30 @@ local function rgb(r: number, g: number, b: number): Color3
 	return Color3.fromRGB(r, g, b)
 end
 
--- Chance: base roll weight; a section rolls only the rarities of its own pets (InWindow) and the weights are renormalised there,
--- so later sections, which drop the low rarities, roll the high ones far more often; RarityPerSection adds to that. 2026-12-26: from
--- Legendary up each is 0.4 of the one below, so a section's rarest pet comes about as often as before the ladder (1 to 4 rolls in 100
--- without luck). IncomeMult: pedestal Stardust/sec multiplier. Reveal: cutscene set.
+-- IncomeMult: pedestal Stardust/sec multiplier. Reveal: cutscene set. How often a rarity comes and what "1 in N" it shows is the section's
+-- (ChaseOneIn, ShownLow and ShownHigh below), not the rarity's.
 -- RevealSeconds: the whole reveal film by the clock, slow motion counted (Pets/RevealFilm prints it, tools/reveal_film.py).
 -- WakeSeconds: from the offer's result to the way home, the longest case; the server brings a player home by itself 5 s
 -- after it (FlightServer), so too low a number cuts the reveal off. The whole reveal film (Pets/RevealFilm: the knocks before it +
 -- its RevealWorlds length + slow motion) + the 3 s home (Pets/WakeReveal).
--- Shown (Day 17, owner's table): the "1 in N" a plain Normal pet of this rarity shows, its commonest pet to its rarest (owner,
--- 2026-12-27: "not all rarity pets are the same odds ... so that the final numbers look random"; LuckMath.ShownOneIn); the true chance is Chance. 2026-12-26 (owner: "make the rarities higher in the reveal but not gameplay ...
--- sacreds ... should be revealing at around 1 in 100k and higher ones is like 10x each level"): x10 a rung from Legendary's 1,000 on. Color: text and accents. Bg (Day 17): the card background, top to bottom (Kit.raritySeq); Supreme's is a rainbow.
+-- Color: text and accents. Bg (Day 17): the card background, top to bottom (Kit.raritySeq); Supreme's is a rainbow.
 PetsConfig.Rarities = {
-	Common = { Tier = 1, Shown = { 4, 7 }, Chance = 0.55, IncomeMult = 1.0, Reveal = "Pop", RevealSeconds = 21.7, WakeSeconds = 26, Color = rgb(190, 196, 204), Bg = { rgb(96, 100, 110), rgb(40, 42, 48) } },
-	Uncommon = { Tier = 2, Shown = { 11, 23 }, Chance = 0.26, IncomeMult = 2.2, Reveal = "Pop", RevealSeconds = 24.8, WakeSeconds = 29, Color = rgb(92, 222, 92), Bg = { rgb(46, 140, 56), rgb(16, 52, 22) } },
-	Rare = { Tier = 3, Shown = { 28, 64 }, Chance = 0.12, IncomeMult = 5.0, Reveal = "Pop", RevealSeconds = 28.3, WakeSeconds = 32, Color = rgb(64, 156, 255), Bg = { rgb(34, 96, 190), rgb(12, 30, 80) } },
-	Epic = { Tier = 4, Shown = { 73, 187 }, Chance = 0.05, IncomeMult = 14.0, Reveal = "Pop", RevealSeconds = 33.5, WakeSeconds = 38, Color = rgb(176, 84, 255), Bg = { rgb(110, 46, 190), rgb(40, 14, 80) } },
-	Legendary = { Tier = 5, Shown = { 867, 2419 }, Chance = 0.021, IncomeMult = 40.0, Reveal = "GoldBeam", RevealSeconds = 39.5, WakeSeconds = 44, Color = rgb(255, 196, 40), Bg = { rgb(214, 140, 24), rgb(90, 46, 6) } },
-	Mythic = { Tier = 6, Shown = { 8643, 24180 }, Chance = 0.0084, IncomeMult = 125.0, Reveal = "DarkOrbit", RevealSeconds = 41.7, WakeSeconds = 47, Color = rgb(255, 64, 140), Bg = { rgb(196, 36, 104), rgb(80, 10, 40) } },
-	Sacred = { Tier = 7, Shown = { 87316, 241870 }, Chance = 0.0034, IncomeMult = 180.0, Reveal = "GoldBeam", RevealSeconds = 37.5, WakeSeconds = 42, Color = rgb(255, 244, 214), Bg = { rgb(246, 224, 170), rgb(150, 108, 46) } },
-	Divine = { Tier = 8, Shown = { 912467, 2483911 }, Chance = 0.00136, IncomeMult = 260.0, Reveal = "GoldBeam", RevealSeconds = 39.6, WakeSeconds = 44, Color = rgb(255, 196, 100), Bg = { rgb(255, 128, 36), rgb(120, 32, 8) } },
-	Celestial = { Tier = 9, Shown = { 9187342, 24619733 }, Chance = 0.00054, IncomeMult = 380.0, Reveal = "DarkOrbit", RevealSeconds = 42.3, WakeSeconds = 46, Color = rgb(160, 168, 255), Bg = { rgb(66, 58, 200), rgb(14, 10, 60) } },
-	Eternal = { Tier = 10, Shown = { 88_341_727, 251_906_483 }, Chance = 0.00022, IncomeMult = 550.0, Reveal = "DarkOrbit", RevealSeconds = 43.1, WakeSeconds = 48, Color = rgb(255, 120, 130), Bg = { rgb(206, 22, 44), rgb(70, 0, 14) } },
-	Cosmic = { Tier = 11, Shown = { 936_182_457, 2_387_461_913 }, Chance = 0.000088, IncomeMult = 800.0, Reveal = "Blackout", RevealSeconds = 44.2, WakeSeconds = 49, Color = rgb(240, 90, 255), Bg = { rgb(190, 40, 230), rgb(40, 120, 220) } },
-	Supreme = { Tier = 12, Shown = { 9_137_284_613, 24_618_273_904 }, Chance = 0.000035, IncomeMult = 1150.0, Reveal = "Blackout", RevealSeconds = 47.2, WakeSeconds = 51, Color = rgb(255, 255, 255),
+	Common = { Tier = 1, IncomeMult = 1.0, Reveal = "Pop", RevealSeconds = 21.7, WakeSeconds = 26, Color = rgb(190, 196, 204), Bg = { rgb(96, 100, 110), rgb(40, 42, 48) } },
+	Uncommon = { Tier = 2, IncomeMult = 2.2, Reveal = "Pop", RevealSeconds = 24.8, WakeSeconds = 29, Color = rgb(92, 222, 92), Bg = { rgb(46, 140, 56), rgb(16, 52, 22) } },
+	Rare = { Tier = 3, IncomeMult = 5.0, Reveal = "Pop", RevealSeconds = 28.3, WakeSeconds = 32, Color = rgb(64, 156, 255), Bg = { rgb(34, 96, 190), rgb(12, 30, 80) } },
+	Epic = { Tier = 4, IncomeMult = 14.0, Reveal = "Pop", RevealSeconds = 33.5, WakeSeconds = 38, Color = rgb(176, 84, 255), Bg = { rgb(110, 46, 190), rgb(40, 14, 80) } },
+	Legendary = { Tier = 5, IncomeMult = 40.0, Reveal = "GoldBeam", RevealSeconds = 39.5, WakeSeconds = 44, Color = rgb(255, 196, 40), Bg = { rgb(214, 140, 24), rgb(90, 46, 6) } },
+	Mythic = { Tier = 6, IncomeMult = 125.0, Reveal = "DarkOrbit", RevealSeconds = 41.7, WakeSeconds = 47, Color = rgb(255, 64, 140), Bg = { rgb(196, 36, 104), rgb(80, 10, 40) } },
+	Sacred = { Tier = 7, IncomeMult = 180.0, Reveal = "GoldBeam", RevealSeconds = 37.5, WakeSeconds = 42, Color = rgb(255, 244, 214), Bg = { rgb(246, 224, 170), rgb(150, 108, 46) } },
+	Divine = { Tier = 8, IncomeMult = 260.0, Reveal = "GoldBeam", RevealSeconds = 39.6, WakeSeconds = 44, Color = rgb(255, 196, 100), Bg = { rgb(255, 128, 36), rgb(120, 32, 8) } },
+	Celestial = { Tier = 9, IncomeMult = 380.0, Reveal = "DarkOrbit", RevealSeconds = 42.3, WakeSeconds = 46, Color = rgb(160, 168, 255), Bg = { rgb(66, 58, 200), rgb(14, 10, 60) } },
+	Eternal = { Tier = 10, IncomeMult = 550.0, Reveal = "DarkOrbit", RevealSeconds = 43.1, WakeSeconds = 48, Color = rgb(255, 120, 130), Bg = { rgb(206, 22, 44), rgb(70, 0, 14) } },
+	Cosmic = { Tier = 11, IncomeMult = 800.0, Reveal = "Blackout", RevealSeconds = 44.2, WakeSeconds = 49, Color = rgb(240, 90, 255), Bg = { rgb(190, 40, 230), rgb(40, 120, 220) } },
+	Supreme = { Tier = 12, IncomeMult = 1150.0, Reveal = "Blackout", RevealSeconds = 47.2, WakeSeconds = 51, Color = rgb(255, 255, 255),
 		Bg = { rgb(255, 70, 70), rgb(255, 200, 40), rgb(80, 230, 90), rgb(40, 200, 255), rgb(150, 90, 255), rgb(255, 80, 220) } },
-	Secret = { Tier = 13, Shown = { 9.26e10, 2.173e11 }, Chance = 0.000014, IncomeMult = 1650.0, Reveal = "Blackout", RevealSeconds = 48.8, WakeSeconds = 53, Color = rgb(40, 255, 230), Bg = { rgb(8, 10, 18), rgb(0, 70, 70) } },
-	Ascended = { Tier = 14, Shown = { 9.41e11, 1.87e12 }, Chance = 0.0000056, IncomeMult = 2400.0, Reveal = "GoldBeam", RevealSeconds = 42.7, WakeSeconds = 47, Color = rgb(206, 232, 255), Bg = { rgb(250, 252, 255), rgb(118, 156, 216) } },
-	Primordial = { Tier = 15, Shown = { 1.284e13, 1.284e13 }, Chance = 0.0000022, IncomeMult = 3500.0, Reveal = "Blackout", RevealSeconds = 44.5, WakeSeconds = 49, Color = rgb(255, 106, 40), Bg = { rgb(12, 7, 6), rgb(104, 28, 4) } },
+	Secret = { Tier = 13, IncomeMult = 1650.0, Reveal = "Blackout", RevealSeconds = 48.8, WakeSeconds = 53, Color = rgb(40, 255, 230), Bg = { rgb(8, 10, 18), rgb(0, 70, 70) } },
+	Ascended = { Tier = 14, IncomeMult = 2400.0, Reveal = "GoldBeam", RevealSeconds = 42.7, WakeSeconds = 47, Color = rgb(206, 232, 255), Bg = { rgb(250, 252, 255), rgb(118, 156, 216) } },
+	Primordial = { Tier = 15, IncomeMult = 3500.0, Reveal = "Blackout", RevealSeconds = 44.5, WakeSeconds = 49, Color = rgb(255, 106, 40), Bg = { rgb(12, 7, 6), rgb(104, 28, 4) } },
 }
 -- 2026-12-29 (owner: "Make a seperate rating for event / limiteds thst dont have the same rarity as other pets", then "just have 1, and have
 -- like a higher tier like timeless and eternal but something more creative"): Starborn, the one rarity of the pets that are only sold
@@ -98,10 +94,25 @@ function PetsConfig.Likened(t: any): any
 		return if e then rawget(t, e.Like) else nil
 	end })
 end
--- Owner, 2026-12-25: "Boost chances for mutations as you go up and increase natural/base pets as you increase too. Make these
--- linear." What every section after the first adds: to the weight of a rarity, this share x its place in the section (0 = the
--- lowest, 1 = the rarest); to the chance of one of the six Variants together, these points.
-PetsConfig.RarityPerSection = 0.2
+-- What a landing can give (owner, 2027-01-01: "make the lootpools bigger and include previous level pets to the next ones too. Like every
+-- other new section the lowest rarity is replaced with the next one"): a section's own pets and those of the PoolBack sections before it
+-- that are of one of its rarities; in a rarity a pet of one section earlier comes PoolShare as often as an own one.
+PetsConfig.PoolBack = 2
+PetsConfig.PoolShare = 0.5
+-- The true odds: a section's rarest rarity comes once in so many pets without luck (LuckMath.BaseOdds; with the most luck up to 10 times as often)
+function PetsConfig.ChaseOneIn(section: number): number
+	return 300 * 1.11 ^ (section - 1) -- 300, 455, ... 1,435
+end
+-- The "1 in N" players read, for a section's lowest and its rarest rarity (owner, 2027-01-01: "max out at around 1 in 10 million", "lowest
+-- rarity in world tree is like only 1 in 40"): 4 to 5,000 in section 1, 40 in World Tree, 57 to 10 million in First Light
+function PetsConfig.ShownLow(section: number): number
+	return 4 * 10 ^ ((section - 1) / 13)
+end
+function PetsConfig.ShownHigh(section: number): number
+	return 5000 * 2000 ^ ((section - 1) / 15)
+end
+-- Owner, 2026-12-25: "Boost chances for mutations as you go up": what every section after the first adds to the chance of one of the six
+-- Variants together
 PetsConfig.VariantPerSection = 0.02
 
 -- the lowest and the highest tier among a section's own pets, and which rarities they are (List never changes while the game runs)
@@ -132,8 +143,8 @@ function PetsConfig.NeededForIndexClear(def: any): boolean
 end
 
 -- The ladder (owner, 2026-12-26: "First area should only have up to mythic. ... have it similar to a ladder and just scale upwards so for
--- example thunder should also have sacred and divine or something else kicks down the lowest one"): a section rolls the rarities of its own
--- pets, five or six in a row, and every next section adds a rarer one or drops its lowest. Common to Mythic in 1, Eternal to Primordial in
+-- example thunder should also have sacred and divine or something else kicks down the lowest one"; 2027-01-01: "Push divines to be after
+-- thunder spire": the first one is in section 4): a section rolls the rarities of its own pets, five or six in a row, and every next section adds a rarer one or drops its lowest. Common to Mythic in 1, Eternal to Primordial in
 -- 16; gate0 checks List against it. The rarest of a section is its chase pet.
 -- The rare rung of a section: at and above it a roll is broadcast to the server, never auto-deleted, and what pity guarantees: the two
 -- rarest of the section.
@@ -142,16 +153,17 @@ function PetsConfig.RareTier(section: number): number
 end
 -- How long a landing tells a pet (owner, 2026-12-26, after Snipe For Animals: the length follows the luck, not whether he has it): the chase pet
 -- of a section gets the whole film every time, a new one of the rung below it too; any other new one the short film; one he has only its picture.
-function PetsConfig.IsChase(speciesId: string): boolean
+-- zone = the section it was caught in (2027-01-01: later sections give older pets too), its own without one
+function PetsConfig.IsChase(speciesId: string, zone: number?): boolean
 	local def = PetsConfig.ById[speciesId]
-	return def ~= nil and not def.Exclusive and PetsConfig.Rarities[def.Rarity].Tier >= rungs(def.Section).Hi
+	return def ~= nil and not def.Exclusive and PetsConfig.Rarities[def.Rarity].Tier >= rungs(zone or def.Section).Hi
 end
-function PetsConfig.GetsWholeFilm(speciesId: string, isNew: boolean): boolean
+function PetsConfig.GetsWholeFilm(speciesId: string, isNew: boolean, zone: number?): boolean
 	local def = PetsConfig.ById[speciesId]
-	if not def or PetsConfig.IsChase(speciesId) then
+	if not def or PetsConfig.IsChase(speciesId, zone) then
 		return def ~= nil
 	end
-	return isNew and (def.Exclusive == true or PetsConfig.Rarities[def.Rarity].Tier >= PetsConfig.RareTier(def.Section))
+	return isNew and (def.Exclusive == true or PetsConfig.Rarities[def.Rarity].Tier >= PetsConfig.RareTier(zone or def.Section))
 end
 -- the rarest rarity a player may set to auto-delete (it still only deletes where it is under the section's rare rung)
 function PetsConfig.MaxAutoDeleteTier(): number
@@ -506,7 +518,7 @@ PetsConfig.List = {
 	{ Id = "LightningGriffin", Name = "Lightning Griffin", Rarity = "Legendary", Section = 3, Role = "WingPower", Refs = { "REF-124", "REF-125" }, Colors = { Primary = c(70, 150, 255), Secondary = c(255, 205, 60), Accent = c(255, 255, 255) }, Flying = true },
 	{ Id = "TempestRhino", Name = "Tempest Rhino", Rarity = "Mythic", Section = 3, Role = "Speed", Refs = {}, Colors = { Primary = c(104, 128, 184), Secondary = c(216, 230, 250), Accent = c(70, 230, 255) }, Flying = false },
 	{ Id = "StormDragon", Name = "Storm Dragon", Rarity = "Sacred", Section = 3, Role = "WingPower", Refs = { "REF-126", "REF-127" }, Colors = { Primary = c(60, 220, 240), Secondary = c(200, 210, 225), Accent = c(255, 240, 80) }, Flying = true },
-	{ Id = "TeslaEel", Name = "Tesla Eel", Rarity = "Divine", Section = 3, Role = "Stardust", Refs = {}, Colors = { Primary = c(255, 232, 70), Secondary = c(44, 52, 120), Accent = c(90, 240, 255) }, Flying = true },
+	{ Id = "TeslaEel", Name = "Tesla Eel", Rarity = "Mythic", Section = 3, Role = "Stardust", Refs = {}, Colors = { Primary = c(255, 232, 70), Secondary = c(44, 52, 120), Accent = c(90, 240, 255) }, Flying = true },
 	-- Section 4: Starlight Orbit (Day 17: eight species, rarest last)
 	{ Id = "RadarBat", Name = "Radar Bat", Rarity = "Epic", Section = 4, Role = "WingPower", Refs = {}, Colors = { Primary = c(176, 160, 255), Secondary = c(240, 244, 255), Accent = c(60, 230, 255) }, Flying = true },
 	{ Id = "CometTadpole", Name = "Comet Tadpole", Rarity = "Epic", Section = 4, Role = "Speed", Refs = {}, Colors = { Primary = c(140, 230, 255), Secondary = c(255, 255, 255), Accent = c(255, 226, 90) }, Flying = true },

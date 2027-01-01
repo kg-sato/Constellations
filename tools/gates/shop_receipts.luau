@@ -262,14 +262,14 @@ local okAll, err = pcall(function()
 	thirdData.Bundles, thirdData.WingTier = {}, #WingsConfig.List
 	check("explorer: not to a player with every pair of wings", ask(third, "ExplorerBundle") == "You have outgrown this bundle")
 	-- 2x Bundle: both passes for ever, and nobody buys a part twice
-	check("2x bundle: gives both passes, shown as owned, and nothing else", ask(third, "DoubleBundle") == true and receipt("DoubleBundle", "d1", 3) == G and M.HasPass(third, "DoubleStardust") and M.HasPass(third, "DoubleWingPower")
-		and not M.HasPass(third, "VIP") and third.attrs.PassesOwned == "DoubleStardust,DoubleWingPower", third.attrs.PassesOwned)
-	check("2x bundle: its owner is sold neither pass nor 15 minutes of one", ask(third, "DoubleStardust", "Pass") == "You already own this pass" and ask(third, "DoubleWingPower", "Pass") == "You already own this pass"
+	check("2x bundle: gives both passes, shown as owned, and nothing else", ask(third, "DoubleBundle") == true and receipt("DoubleBundle", "d1", 3) == G and M.HasPass(third, "DoubleStardust") and M.HasPass(third, "LuckyWings")
+		and not M.HasPass(third, "VIP") and third.attrs.PassesOwned == "DoubleStardust,LuckyWings", third.attrs.PassesOwned)
+	check("2x bundle: its owner is sold neither pass nor 15 minutes of one", ask(third, "DoubleStardust", "Pass") == "You already own this pass" and ask(third, "LuckyWings", "Pass") == "You already own this pass"
 		and ask(third, "MoneyBoost15") == "Your pass already does this" and ask(third, "DoubleBundle") == "You already have this bundle")
-	bought["4:8004"] = true -- 2x Wing Power
+	bought["4:8009"] = true -- 2x Final Luck
 	local fourth, fourthData = newPlayer(4)
 	joined(fourth)
-	check("2x bundle: the owner of one of its passes is not sold it", fourth.attrs.PassesOwned == "DoubleWingPower" and ask(fourth, "DoubleBundle") == "You already own a part of this bundle", fourth.attrs.PassesOwned)
+	check("2x bundle: the owner of one of its passes is not sold it", fourth.attrs.PassesOwned == "LuckyWings" and ask(fourth, "DoubleBundle") == "You already own a part of this bundle", fourth.attrs.PassesOwned)
 	-- a pass bought in the game: his own game says so, Roblox has the last word (its "no" may be an old answer)
 	local buyer, faker = newPlayer(41), newPlayer(42)
 	joined(buyer)
@@ -294,7 +294,7 @@ local okAll, err = pcall(function()
 	passDone(faker, 8002, true)
 	check("pass: his after all when he really buys it", M.OwnsPass(faker, "VIP"))
 	mute[41], onWait = true, nil
-	passDone(buyer, 8007, true)
+	passDone(buyer, 8010, true)
 	check("pass: Roblox gives no answer = he keeps it", M.OwnsPass(buyer, "SkyMagnet"))
 	passDone(buyer, 8001, false)
 	check("pass: a closed window gives nothing", not M.OwnsPass(buyer, "MultiPet"))
@@ -309,9 +309,32 @@ local okAll, err = pcall(function()
 	local price = {}
 	for _, p in ShopConfig.Passes do price[p.Key] = p.PriceRobux end
 	for _, p in ShopConfig.Products do price[p.Key] = p.PriceRobux end
-	check("2x bundle: cheaper than its two passes", price.DoubleBundle < price.DoubleStardust + price.DoubleWingPower)
+	check("2x bundle: cheaper than its two passes", price.DoubleBundle < price.DoubleStardust + price.LuckyWings)
+	-- 2027-01-01: the training passes, 2x 4x 8x 16x, one after the other
+	local trainer = newPlayer(43)
+	joined(trainer)
+	local function times(p) return ShopConfig.TrainTimes(function(k) return M.HasPass(p, k) end) end
+	local function nextOne(p) return ShopConfig.NextTrainPass(function(k) return M.HasPass(p, k) end) end
+	local steps, dearer, was = times(trainer) == 1, true, 0
+	for i, t in ShopConfig.TrainPasses do
+		steps = steps and nextOne(trainer) == t.Key and ask(trainer, t.Key, "Pass") == true
+		dearer = dearer and price[t.Key] > was and t.Mult == 2 ^ i
+		was = price[t.Key]
+		onWait = function() bought["43:" .. 8003 + i] = true end
+		passDone(trainer, 8003 + i, true)
+		steps = steps and times(trainer) == t.Mult
+	end
+	onWait = nil
+	check("training passes: 2x, 4x, 8x, 16x, each sold after the one before, 9 Robux to start", steps and dearer and nextOne(trainer) == nil and price.DoubleWingPower == 9, times(trainer))
+	local jumper = newPlayer(44)
+	joined(jumper)
+	onWait = function() bought["44:8006"] = true end
+	passDone(jumper, 8006, true)
+	onWait = nil
+	check("training passes: with 8x the smaller ones are not sold, 16x is", times(jumper) == 8 and ask(jumper, "DoubleWingPower", "Pass") == "Your pass already does this" and ask(jumper, "Training4", "Pass") == "Your pass already does this"
+		and ask(jumper, "Training16", "Pass") == true and nextOne(jumper) == "Training16", times(jumper))
 	-- the new passes
-	check("passes: Lucky Wings and Sky Magnet do nothing before they are bought", M.PassPerk(fourth, "LuckyWings", "LuckAdd") == nil and fourth.attrs.CatchReach == 0)
+	check("passes: 2x Final Luck and Sky Magnet do nothing before they are bought", M.PassPerk(buyer, "LuckyWings", "LuckAdd") == nil and fourth.attrs.CatchReach == 0)
 	allPasses = true
 	changed.TestGrantAllPasses()
 	check("passes: Lucky Wings add 100% luck, VIP 50%, the magnet 9 studs", M.PassPerk(fourth, "LuckyWings", "LuckAdd") == 1 and M.PassPerk(fourth, "VIP", "LuckAdd") == 0.5 and fourth.attrs.CatchReach == 9)
@@ -512,12 +535,10 @@ local okAll, err = pcall(function()
 			return yes
 		end
 		check("egg card: the published game does not show it while a product has no Id", shown(false, 0) == false and shown(false, 1) == false and shown(false, 2) == false and shown(false, 3) == true and shown(true, 0) == true)
-		says = true
-		local barredCard = shown(false, 3) == false
-		says = nil
-		barredCard = barredCard and shown(false, 3) == false
+		says = true -- may not buy paid random items: the card stays, with the one egg for Snowflakes
+		local flakesOnly = shown(false, 3) == true
 		says, live = false, false
-		check("egg card: nor to a player who may not buy paid random items, nor after Frostfall", barredCard and shown(false, 3) == false)
+		check("egg card: a player who may not buy paid random items sees it too (the egg for Snowflakes), nobody after Frostfall", flakesOnly and shown(false, 3) == false)
 	end
 	-- the flags: an item that is off opens no window, and its receipts are honoured all the same
 	local offPrompt, missing = {}, {}
@@ -546,17 +567,20 @@ local okAll, err = pcall(function()
 	local src = SSS.Systems.HubServer.Source
 	local body = string.match(string.gsub(src, "\r\n", "\n"), "local function trainRate%(player: Player, data: any%): number\n(.-)\nend\n")
 	check("train: HubServer.trainRate found", body ~= nil)
-	local pass = false
+	local pass = nil
 	local make = assert(loadstring("local WingsConfig, EventsConfig, ShopConfig, hasPass = ...\nreturn function(player, data)\n" .. body .. "\nend", "=trainRate"))
-	local trainRate = make(WingsConfig, EventsConfig, ShopConfig, function() return pass end)
+	local trainRate = make(WingsConfig, EventsConfig, ShopConfig, function(_, key) return key == pass end)
 	local d = { EquippedWingTier = 1, Levels = {}, TrainBoostExpiresUnix = 0 }
 	local base = trainRate(player, d)
 	d.TrainBoostExpiresUnix = os.time() + 60
 	local boosted = trainRate(player, d)
-	pass = true
+	pass = "DoubleWingPower"
 	local both = trainRate(player, d)
 	d.TrainBoostExpiresUnix = os.time() - 1
-	check("train: the boost doubles Flap Training, times the pass, and ends on time", base == 1 and boosted == 2 and both == 4 and trainRate(player, d) == 2, string.format("%s %s %s", base, boosted, both))
+	pass = "Training16"
+	local best = trainRate(player, d)
+	pass = "DoubleWingPower"
+	check("train: the boost doubles Flap Training, times the pass, and ends on time", base == 1 and boosted == 2 and both == 4 and trainRate(player, d) == 2 and best == 16, string.format("%s %s %s", base, boosted, both))
 	check("train: the 6 x AFK ceiling is in rates, so the boost keeps it", ShopConfig.TrainCeiling() <= 6 + 1e-9)
 end)
 tmp:Destroy()

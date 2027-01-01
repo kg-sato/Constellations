@@ -105,19 +105,17 @@ try:
         if client("return tostring(p:GetAttribute('DataLoaded'))").endswith("true"):
             break
         time.sleep(2)
-    # a fresh mock profile flies its intro first, and WorkshopBuy is refused outside the hub
+    # a fresh mock profile flies its intro first, and the training's levels come in the hub only
     client("local t = os.clock() while (p:GetAttribute('RunsCompleted') or 0) < 1 and os.clock() - t < 40 do task.wait(0.25) end return 1")
     home()
     studio.run("game:GetService('ServerStorage'):SetAttribute('TestWing', '3:200000') return 1", "Server")
     rep["workshop"] = client(
         "local t = os.clock() while p:GetAttribute('EquippedWingTier') ~= 3 and os.clock() - t < 20 do task.wait(0.25) end "
-        "local remote = game:GetService('ReplicatedStorage').Remotes.HubAction "
-        "for _ = 1, 3 do local g = tonumber(string.split(tostring(p:GetAttribute('Workshop') or '0,0,0'), ',')[3]) or 0 "
-        "if g >= 3 then break end remote:FireServer('WorkshopBuy', { Stat = 'Wings' }) task.wait(0.8) end "
+        "while (tonumber(string.split(tostring(p:GetAttribute('Workshop') or '0,0,0'), ',')[3]) or 0) < 3 and os.clock() - t < 30 do task.wait(0.25) end "  # a level a second
         "task.wait(3) return tostring(p:GetAttribute('EquippedWingTier')) .. ' ' .. tostring(p:GetAttribute('Workshop'))").splitlines()[-1]
     print("tier, workshop", rep["workshop"], flush=True)
     if not re.search(r",[1-9]\d*$", rep["workshop"]):
-        sys.exit("no Glide level was bought: the flights would not glide")
+        sys.exit("no Glide level came: the flights would not glide")
     rep["honest"] = fly(False)
     print("honest", json.dumps(rep["honest"]), flush=True)
     home()

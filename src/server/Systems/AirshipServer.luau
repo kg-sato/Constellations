@@ -253,7 +253,7 @@ local function openOne(player: Player, data: any): Info
 	if give and give.Kind == "Luck" then
 		boost.L = give.Times + tier.Luck
 	elseif give and give.Kind == "WingPower" then
-		local power = math.floor(train * give.Seconds * tier.Mult)
+		local power = math.min(math.floor(train * give.Seconds * tier.Mult), pm.WingPowerRoom(player))
 		pm.AddWingPower(player, power, "AirshipCrate")
 		extra = { Kind = "WingPower", Amount = power }
 	elseif give and give.Kind == "Pet" then
@@ -298,7 +298,7 @@ local function open(player: Player, p: any): (boolean, Info)
 	if room < 1 then
 		return fail("Fly first! Your boosts are full")
 	end
-	if shop and shop.PassUnknown(player, "DoubleWingPower") then -- as OfflineServer.Claim: never half for good
+	if shop and shop.TrainUnknown(player) then -- as OfflineServer.Claim: never half for good
 		return fail("Try again in a moment")
 	end
 	local got = {}

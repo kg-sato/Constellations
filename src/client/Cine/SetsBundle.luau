@@ -348,7 +348,7 @@ function Bundle.Step(w, film, dt)
 		local u = span(T, K.come, K.down)
 		local e = 1 - (1 - u) ^ 2.1
 		w.petAt = w.to + V(-w.to.X * (1 - span(T, K.hero - 0.1, K.hero)), 62 * (1 - e), 0)
-		st.pvc.MoveRevealPet(pet.m, w.Space * CF(w.petAt) * ANG(0, PI + (if w.Calm then 0 else 2 * PI * (1 - e)), 0), true)
+		st.pvc.MoveRevealPet(pet.m, w.Space * CF(w.petAt) * ANG(0, PI + (2 * PI * (1 - e)), 0), true)
 	elseif pet and pet.m and T >= K.hero and not w.set then
 		w.set, w.petAt = true, w.to
 		st.pvc.MoveRevealPet(pet.m, w.Space * CF(w.to) * ANG(0, PI - 0.2, 0), true)

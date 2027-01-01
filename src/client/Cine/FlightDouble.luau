@@ -65,7 +65,7 @@ local function build(char)
 	local hum = char:FindFirstChildOfClass("Humanoid")
 	local room = Instance.new("Folder") -- the marks round his head stay in it when he has given way to the real one
 	room.Name, room.Parent = "FlightDouble", FlightFilm.Room()
-	local D = RevealDouble.New(CFrame.identity, room, FlightFilm.State.Settings.ReducedMotion == true)
+	local D = RevealDouble.New(CFrame.identity, room, false)
 	if not (D and hum) then
 		room:Destroy()
 		return nil

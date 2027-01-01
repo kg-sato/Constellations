@@ -198,7 +198,7 @@ return WingStage.New({
 			return w.P(-4.6 - 0.033 * y, 15 + 0.57 * y, 20)
 		end
 		return {
-			arrive = { Cam = { V(8, 3, 60), V(6.4, 3.8, 57.5) }, Look = if w.Calm then V(0, 7, 44) else function() -- his middle: he hangs head down at first
+			arrive = { Cam = { V(8, 3, 60), V(6.4, 3.8, 57.5) }, Look = function() -- his middle: he hangs head down at first
 				return w.Me.Feet * V(0, 3.4, 0)
 			end, Mm = { 21, 27 }, Soft = 0.1, Hand = 0.15 },
 			cross = { Cam = { V(12, 10, 70), V(8, 8, 63) }, Look = { V(0, 22, -30), V(0, 20, -30) }, Mm = { 20, 21 }, Hand = 0.06 },
@@ -311,7 +311,7 @@ return WingStage.New({
 		S.guide:PivotTo(CFrame.lookAt(at, look))
 		S.shine.Size(3.4 * size)
 		S.eyes.Transparency, S.shut.Transparency = if laughs then 1 else 0, if laughs then 0 else 1
-		S.tail.Parent.CFrame, S.tail.Enabled = CF(at), not w.Calm and T >= K.answer and T < K.grow + 0.5 -- near the lens it would hide him
+		S.tail.Parent.CFrame, S.tail.Enabled = CF(at), T >= K.answer and T < K.grow + 0.5 -- near the lens it would hide him
 
 		---------------------------------------------------------------- the likeness: every star flies from the sky to its place on his back
 		local own = T >= K.grow - 0.1 and T < K.hero + 0.35 -- on his way up it stays on the pair he wears, and goes out there
@@ -352,7 +352,7 @@ return WingStage.New({
 					put(l.own, space * AWAY)
 				end
 			end
-			S.trail.Enabled = own and high > 0.04 and not w.Calm
+			S.trail.Enabled = own and high > 0.04
 			if own then
 				local heart, wide = where[1], 1
 				for _, p in where do

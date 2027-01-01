@@ -71,7 +71,11 @@ function AutoDeleteScreen.Build(body, _args, api)
 			label.Size = UDim2.fromScale(lw, 0.62)
 			label.Position = UDim2.fromScale(boxW + 0.11 + lw / 2, 0.42)
 		end
-		Kit.text(b, { Name = "Chance", Text = "1 in " .. LuckMath.CardOneIn(PetsConfig.Rarities[r].Shown[1]), Rect = { boxW + 0.11 + lw / 2, 0.8, lw, 0.26 }, ZIndex = b.ZIndex + 3, Stroke = 0.12 })
+		local first = nil -- its commonest pet: a rarity's odds are those of the section
+		for _, def in PetsConfig.List do
+			first = first or (if def.Rarity == r then def else nil)
+		end
+		Kit.text(b, { Name = "Chance", Text = "1 in " .. LuckMath.CardOneIn(LuckMath.ShownOneIn(1, { SpeciesId = first.Id })), Rect = { boxW + 0.11 + lw / 2, 0.8, lw, 0.26 }, ZIndex = b.ZIndex + 3, Stroke = 0.12 })
 		local box = UITheme.frame(b, { Name = "Box", Color = C.White, Size = UDim2.fromScale(boxW, 0.7), Position = UDim2.fromScale(0.06 + boxW / 2, 0.5), ZIndex = b.ZIndex + 3 })
 		UITheme.corner(box, 0.22)
 		UITheme.stroke(box, 0.08, nil, Enum.ApplyStrokeMode.Border)

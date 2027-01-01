@@ -1,12 +1,11 @@
 --!nocheck
 -- UIMotion: the animation layer for UIKit. Loaded by UIKit before the art layer; replaces K.pressFx and K.popIn and
--- adds K.stagger, K.pulse, K.shake, K.countUp, K.endless, K.setReducedMotion, K.setLow and a K.sfx hook.
+-- adds K.stagger, K.pulse, K.shake, K.countUp, K.endless, K.setLow and a K.sfx hook.
 -- Rules (from our Animation and Juice Playbook and the Roblox UI animation docs):
 --   * Tween Size / Position with SCALE values only, on centred anchors, so layouts stay resolution-independent.
 --     Day 20: button hover and press scale a UIScale child (PressScale) with a spring and never touch Size.
 --   * Ease out for things responding to input, Back-out for a small overshoot on arrival, Sine for loops.
---   * Reduced motion: every effect applies its end state instantly and loops stand still at their rest. The switch reaches the
---     loops that already run: the HUD is built before the saved setting arrives.
+--   * Everything here moves for everybody: the setting Reduce Shakes takes nothing from menus (2027-01-01; K.Motion.reduced is gone).
 --   * Hover only exists where a mouse exists (not on phones or tablets).
 --   * Never tween a text UIStroke's thickness.
 -- Sound: set K.sfx = function(name) ... end later; it is called with "click" on press.
@@ -17,63 +16,26 @@ return function(K)
 	local UserInputService = game:GetService("UserInputService")
 	local Sculpt = require(script.Parent:WaitForChild("Sculpt"))
 
-	local M = { reduced = false, low = false, hover = true, press = 0.94, hoverScale = 1.06, sink = 0.13 }
+	local M = { low = false, hover = true, press = 0.94, hoverScale = 1.06, sink = 0.13 }
 	K.Motion = M
-
-	local loops = {} -- [endless tween] = { inst, rest = how it stands without the loop, held = it waits for the switch }
-	local PLAY = Enum.PlaybackState
-	function K.setReducedMotion(on)
-		on = on and true or false
-		if M.reduced == on then
-			return
-		end
-		M.reduced, Sculpt.still = on, on
-		for t, l in loops do
-			if on and (t.PlaybackState == PLAY.Playing or t.PlaybackState == PLAY.Delayed) then -- not one its owner has stopped
-				l.held = true
-				t:Cancel() -- (Pause does not hold one that waits between two rounds)
-				for k, v in l.rest do
-					l.inst[k] = v
-				end
-			elseif not on and l.held then
-				l.held = false
-				t:Play()
-			end
-		end
-	end
 
 	-- keeps Offset too (Day 20: dropping it is what shrank pixel-wide buttons)
 	local function mul(size, f)
 		return UDim2.new(size.X.Scale * f, size.X.Offset * f, size.Y.Scale * f, size.Y.Offset * f)
 	end
 
-	-- play a tween, or apply the end state at once when reduced motion is on
+	-- play a tween
 	local function go(inst, info, props)
-		if M.reduced then
-			for k, v in pairs(props) do
-				inst[k] = v
-			end
-			return nil
-		end
 		local t = TweenService:Create(inst, info, props)
 		t:Play()
 		return t
 	end
 	K.tween = go
 
-	-- a tween without an end (a light that sweeps, a picture that drifts), until inst goes; none under Reduced Motion
+	-- a tween without an end (a light that sweeps, a picture that drifts), until inst goes
 	function K.endless(inst, info, props)
-		if M.reduced then
-			return nil
-		end
-		local rest = {}
-		for k in props do
-			rest[k] = inst[k]
-		end
 		local t = TweenService:Create(inst, info, props)
-		loops[t] = { inst = inst, rest = rest }
 		inst.Destroying:Connect(function()
-			loops[t] = nil
 			t:Cancel()
 		end)
 		t:Play()
@@ -132,7 +94,7 @@ return function(K)
 	end
 	local spring = {}
 	function spring.set(sc, target, kick)
-		if M.reduced or not RunService:IsClient() then
+		if not RunService:IsClient() then
 			springs[sc] = nil
 			sc.Scale = target
 			return
@@ -265,13 +227,10 @@ return function(K)
 		o = o or {}
 		local base = frame.Size
 		local dim = frame.Parent
-		if dim and dim.Name == "Dim" and not M.reduced then
+		if dim and dim.Name == "Dim" then
 			local target = dim.BackgroundTransparency
 			dim.BackgroundTransparency = 1
 			go(dim, TweenInfo.new(0.18, SINE, OUT), { BackgroundTransparency = target })
-		end
-		if M.reduced then
-			return
 		end
 		frame.Size = mul(base, 0.8)
 		go(frame, TweenInfo.new(o.time or 0.28, BACK, OUT), { Size = base })
@@ -280,9 +239,6 @@ return function(K)
 	-- children of a container pop in one after another (cards, slots, rows)
 	function K.stagger(container, o)
 		o = o or {}
-		if M.reduced then
-			return
-		end
 		local step, from = o.step or 0.045, o.from or 0.55
 		local i = 0
 		for _, c in ipairs(container:GetChildren()) do
@@ -305,9 +261,6 @@ return function(K)
 	-- gentle looping grow and shrink (Claim buttons, new-item badges). Hover or press takes over and stops it.
 	function K.pulse(inst, o)
 		o = o or {}
-		if M.reduced then
-			return nil
-		end
 		-- Day 20: a UIScale child ("PulseScale"), never Size (a looping Size tween fights layout code and hover)
 		local sc = inst:FindFirstChild("PulseScale")
 		if not sc then
@@ -329,7 +282,7 @@ return function(K)
 
 	-- A row of tutorial chevrons that point at something and ripple in sequence (like the "this way" arrows on a
 	-- game's first screen). o: x, y, w, h (container, Scale of parent), count (default 5), dir ("right" | "left" |
-	-- "up" | "down"), speed (waves per second, default 0.9). Sprite is icon_chevron. Reduced motion shows it still.
+	-- "up" | "down"), speed (waves per second, default 0.9). Sprite is icon_chevron.
 	function K.chevrons(parent, o)
 		local count = o.count or 5
 		local dir = o.dir or "right"
@@ -345,11 +298,8 @@ return function(K)
 				x = horizontal and pos or 0.5, y = horizontal and 0.5 or pos,
 				w = horizontal and (0.92 / count) or 1, h = horizontal and 1 or (0.92 / count), aspect = 1,
 			})
-			img.ImageTransparency = M.reduced and 0 or 0.85
+			img.ImageTransparency = 0.85
 			imgs[i] = img
-		end
-		if M.reduced then
-			return row
 		end
 		local speed = o.speed or 0.9
 		local conn
@@ -360,7 +310,7 @@ return function(K)
 			end
 			local t = os.clock() * speed
 			for i, img in ipairs(imgs) do
-				local a = if M.reduced then 1 else 0.5 + 0.5 * math.sin((t - (i - 1) / count) * math.pi * 2) -- the wave runs tail to head
+				local a = 0.5 + 0.5 * math.sin((t - (i - 1) / count) * math.pi * 2) -- the wave runs tail to head
 				img.ImageTransparency = 0.9 - 0.9 * a
 			end
 		end)
@@ -370,9 +320,6 @@ return function(K)
 	-- a scrolling list: a rotated element is not clipped by the list.
 	function K.wiggle(inst, o)
 		o = o or {}
-		if M.reduced then
-			return
-		end
 		local base = o.base or inst.Rotation
 		local a = o.deg or 8
 		task.spawn(function()
@@ -390,9 +337,6 @@ return function(K)
 
 	-- quick left-right wiggle for "locked" or "not enough" feedback (position stays in Scale)
 	function K.shake(inst)
-		if M.reduced then
-			return
-		end
 		local base = inst.Position
 		task.spawn(function()
 			for _, dx in ipairs({ 0.012, -0.012, 0.008, -0.008, 0.004, 0 }) do
@@ -413,10 +357,6 @@ return function(K)
 		local fmt = o.format or K.fmt
 		local prefix = o.prefix or ""
 		local from, dur = o.from or 0, o.time or 1.1
-		if M.reduced then
-			label.Text = prefix .. fmt(to)
-			return
-		end
 		local start = os.clock()
 		label.Text = prefix .. fmt(from)
 		local conn

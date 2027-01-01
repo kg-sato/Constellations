@@ -170,29 +170,30 @@ def isle(p, water, az, el, wide, r=1250):
 
 def Breeze():
     """the hub and flight section 1 (owner, 2026-12-22: "the artstyle for everything is the same"): a bright morning between mountains of cloud,
-    cream where the sun lies on them, lilac in the shade, clouds drawn out across the top, islands with waterfalls, a turquoise sea; low up the
+    white where the sun lies on them, a light blue in the shade (since 2027-01-01; cream with grey seams they stood round the hub like cracked rocks: owner,
+    "too solid / opaque", "cracks in them"), clouds drawn out across the top, islands with waterfalls, a turquoise sea; low up the
     flight path (azimuth 0), so the gates stand before open sky"""
-    p = Pile(air(((122, 144, 234), (216, 206, 238), (255, 232, 196), (255, 242, 200)), 760, -60, 1.6), 131, tilt=9, bevel=.17)
+    p = Pile(air(((170, 194, 250), (222, 230, 255), (236, 242, 255), (255, 254, 248)), 760, -60, 1.6), 131, tilt=9, bevel=.17)
     for az, el, wide, crowd in ((-36, -4, 22, BANK), (-60, -4, 34, DOME), (-88, -4, 44, STACK), (-72, 11, 27, BANK), (-98, 17, 34, DOME), (-84, 29, 25, DOME), (-101, 40, 20, BANK), (-122, -4, 36, DOME), (-117, 12, 24, BANK), (-150, -4, 28, BANK),
                                 (34, -4, 20, BANK), (57, -4, 33, DOME), (86, -4, 46, STACK), (71, 12, 26, DOME), (99, 16, 35, STACK), (85, 30, 25, DOME), (102, 41, 20, BANK), (121, -4, 35, DOME), (116, 13, 25, BANK), (149, -4, 29, BANK),
                                 (-147, 8, 30, DOME), (148, 9, 28, STACK), (-165, 4, 22, BANK), (164, 5, 23, DOME),
                                 (-62, 51, 20, WISP), (64, 53, 20, WISP), (-144, 41, 16, WISP), (144, 44, 16, WISP)):
         cloud(p, az, el, wide, crowd)
-    m = Pile(((186, 190, 250), (255, 244, 222)), 137, bevel=.17)
+    m = Pile(((206, 218, 255), (255, 253, 246)), 137, bevel=.17)
     for az, el, long, way in ((-46, 53, 36, -18), (-21, 44, 12, -12), (47, 54, 38, 16), (24, 46, 17, 12), (-16, 8, 18, -4), (17, 10, 20, 4),
                               (201, 24, 28, 7), (-203, 27, 30, -7), (207, 42, 30, 10), (-207, 45, 30, -10), (188, 35, 13, 6)):          # past 180 the tail runs back to the middle
         streak(m, az, el, long, way)
-    q = Pile(air(((110, 160, 244), (190, 214, 255), (226, 232, 255), (255, 248, 232)), 900, -100, 1.6), 134, tilt=9, bevel=.17)
+    q = Pile(air(((150, 192, 250), (206, 226, 255), (230, 238, 255), (255, 253, 246)), 900, -100, 1.6), 134, tilt=9, bevel=.17)
     for az, wide, crowd in ((-13, 13, BANK), (15, 14, BANK), (-26, 17, DOME), (25, 16, DOME), (-46, 26, STACK), (45, 25, STACK), (-138, 26, STACK), (136, 27, DOME), (-168, 17, BANK), (165, 18, DOME), (180, 12, BANK)):
         cloud(q, az, -2, wide, crowd, 2500)
     i, water = Pile(None, 135, bevel=.15), Pile(None, 136, bevel=.18)
-    p.glow, i.glow, water.glow, m.glow = .18, .24, .5, .42
+    p.glow, q.glow, i.glow, water.glow, m.glow = .24, .28, .24, .5, .42
     for az, el, wide in ((-41, 35, 11), (40, 33, 10), (-29, 24, 4.4), (51, 43, 4.8), (-52, 47, 4), (138, 35, 11), (-141, 34, 10.5), (152, 25, 4.4), (-129, 44, 4.6), (127, 47, 4)):
         isle(i, water, az, el, wide)
     foam = air(((112, 150, 240), (176, 204, 254), (214, 226, 255), (255, 250, 236)), 160, -190, 1.3)
     s = Pile(lambda c, z0, z1: foam(c, z0, z1) if lands(c, 1.9) > .16 else ((26, 172, 218), (120, 240, 240)), 132, tilt=11, bevel=.17)
     sea(s, under=NADIR)
-    return [p, q, m, i, water, s], [("SUN", at(12, 60, 100), 1.9, (1, .89, .66), .05), ("SUN", at(118, 40, 100), 1.35, (1, .88, .66), .1), ("SUN", at(-122, 38, 100), 1.35, (1, .88, .66), .1), ("SUN", at(180, 30, 100), .6, (1, .93, .8), .1)], (.62, .7, 1), .42
+    return [p, q, m, i, water, s], [("SUN", at(12, 60, 100), 1.2, (1, .95, .84), .3), ("SUN", at(118, 40, 100), .8, (1, .95, .86), .3), ("SUN", at(-122, 38, 100), .8, (1, .95, .86), .3), ("SUN", at(180, 30, 100), .35, (1, .96, .9), .3)], (.66, .76, 1), .5
 
 
 GRASS, SOIL, ROCK, WATER = ((44, 146, 84), (146, 232, 98)), ((150, 104, 84), (226, 176, 120)), ((96, 70, 104), (184, 138, 122)), ((122, 208, 250), (240, 253, 255))

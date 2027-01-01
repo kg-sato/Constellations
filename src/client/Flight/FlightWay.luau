@@ -152,7 +152,7 @@ local function place(a: Arrow, s: number, x: number, y: number, dx: number, dy: 
 	a.Part.CFrame = CorridorMath.frameAt(s, x, y - UNDER) * CFrame.Angles(0, -math.atan2(dx, 26), 0) * CFrame.Angles(math.atan2(dy, 40), 0, 0) * TILT
 end
 
-local function stepLane(lane: Lane, id: number, run: any, now: number, dt: number, sight: number, apart: number, wave: boolean)
+local function stepLane(lane: Lane, id: number, run: any, now: number, dt: number, sight: number, apart: number)
 	local pts, s = lane.Points, run.S
 	while lane.At <= #pts and pts[lane.At].S < s + 2 do
 		lane.At += 1
@@ -205,7 +205,7 @@ local function stepLane(lane: Lane, id: number, run: any, now: number, dt: numbe
 				it.Glow, it.Lit = glows, -1
 				it.Part.Material = if glows then Enum.Material.Neon else Enum.Material.SmoothPlastic
 			end
-			local lit = if wave then math.floor(4 * math.max(0, math.cos(now * WAVE * 2 - at / apart * 0.9)) + 0.5) / 4 else 0.35
+			local lit = math.floor(4 * math.max(0, math.cos(now * WAVE * 2 - at / apart * 0.9)) + 0.5) / 4
 			if lit ~= it.Lit then
 				it.Lit = lit
 				local c = lane.Color:Lerp(lane.Light, lit)
@@ -216,7 +216,7 @@ local function stepLane(lane: Lane, id: number, run: any, now: number, dt: numbe
 	end
 end
 
-local function warn(run: any, now: number, gone: { [string]: boolean }, wave: boolean)
+local function warn(run: any, now: number, gone: { [string]: boolean })
 	local n = 0
 	if run.MaxSpeed < SpawnPlan.WIND_SPEED then
 		for _, item in storms do
@@ -231,7 +231,7 @@ local function warn(run: any, now: number, gone: { [string]: boolean }, wave: bo
 					l.Gui.Size, l.Gui.Enabled = UDim2.fromScale(size, size), true
 				end
 				local far, close = ease((WARN_FROM - ahead) / 90), ease((ahead + 4) / 16)
-				local beat = if wave then 0.1 * math.sin(now * 5 + item.S) else 0
+				local beat = 0.1 * math.sin(now * 5 + item.S)
 				l.Image.ImageTransparency = 1 - math.min(far, close) * (0.8 + beat)
 			end
 		end
@@ -244,8 +244,8 @@ local function warn(run: any, now: number, gone: { [string]: boolean }, wave: bo
 	end
 end
 
--- calm = Reduced Motion: nothing beats or runs. gone = the storm clouds that have burst
-function FlightWay.Step(run: any, now: number, dt: number, gone: { [string]: boolean }, calm: boolean)
+-- gone = the storm clouds that have burst
+function FlightWay.Step(run: any, now: number, dt: number, gone: { [string]: boolean })
 	table.clear(seen)
 	local sight = math.max(SIGHT, SIGHT_SECONDS * run.MaxSpeed)
 	local apart = math.max(APART, BEAT * run.MaxSpeed)
@@ -253,10 +253,10 @@ function FlightWay.Step(run: any, now: number, dt: number, gone: { [string]: boo
 		apart = sight / 14
 	end
 	apart = math.floor(apart + 0.5)
-	stepLane(main, 0, run, now, dt, sight, apart, not calm)
+	stepLane(main, 0, run, now, dt, sight, apart)
 	for i, lane in lanes do
 		if lane.At <= #lane.Points then
-			stepLane(lane, i, run, now, dt, sight, apart, not calm)
+			stepLane(lane, i, run, now, dt, sight, apart)
 		end
 	end
 	for key, a in used do
@@ -268,7 +268,7 @@ function FlightWay.Step(run: any, now: number, dt: number, gone: { [string]: boo
 	end
 	local p = main.Points[main.At]
 	nextRing = p and p.Item
-	warn(run, now, gone, not calm)
+	warn(run, now, gone)
 end
 
 return FlightWay

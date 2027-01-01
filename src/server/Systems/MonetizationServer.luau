@@ -48,7 +48,7 @@ local SERVER_EVENT_SECONDS = 900 -- "Server Sky Event (15m)"
 local STOCK_STORE = "Constellation_Limited_v1" -- Studio never touches it
 local STOCK_EVERY = 45 -- s between two looks at a limited stock (owner's brief: every server at least once a minute)
 local STOCK_TRIES = 40 -- a receipt asks for its number this often, 1, 2, 4 ... 30 s apart (18 minutes): Roblox sends a refused one again only when the player joins or buys something
-local BUNDLE_KEYS = { "Bundles", "WingTier", "EquippedWingTier", "Stardust", "TrainBoostExpiresUnix" }
+local BUNDLE_KEYS = { "Bundles", "WingTier", "EquippedWingTier", "Stardust", "TrainBoostExpiresUnix", "PausedBoosts" }
 local BUNDLE_REASON = {
 	Owned = "You already have this bundle", Outgrown = "You have outgrown this bundle", Later = "This bundle opens on your next visit",
 	Unread = "Not for sale right now, try again in a minute", SoldOut = "Sold out", HasPart = "You already own a part of this bundle",
@@ -128,6 +128,16 @@ MonetizationServer.OwnsPass = ownsPass -- without the boost: what OfflineServer 
 function MonetizationServer.PassUnknown(player: Player, key: string): boolean
 	local def, cache = PASS_BY_KEY[key], owned[player]
 	return def ~= nil and def.Id ~= 0 and not ownsPass(player, key) and (cache == nil or cache[key] == nil)
+end
+
+-- the same for any of the training passes
+function MonetizationServer.TrainUnknown(player: Player): boolean
+	for _, t in ShopConfig.TrainPasses do
+		if MonetizationServer.PassUnknown(player, t.Key) then
+			return true
+		end
+	end
+	return false
 end
 
 -- Owned, or lent by the timed 2x Money boost (ShopConfig.MoneyBoost): every money rule asks here, so none of them
@@ -357,13 +367,9 @@ end
 
 -- products -----------------------------------------------------------------------------------------------------------
 
--- a timed boost runs from now, or from the end of the one still running
-local function addTime(data: any, field: string, seconds: number)
-	data[field] = math.max(os.time(), data[field]) + seconds
-end
-
-local function addPotion(data: any)
-	addTime(data, "PotionLuckExpiresUnix", ShopConfig.LuckPotion.Seconds)
+-- a timed boost runs from now, or from the end of the one still running; returns the save field that changed
+local function addTime(data: any, field: string, seconds: number): string
+	return ShopConfig.AddBoost(data, field, seconds, os.time())
 end
 
 -- a cash pack: its base x the best section's gift multiplier, or its minutes of pen income (the Shop prints the same number)
@@ -421,8 +427,7 @@ end
 -- save untouched and the receipt NotProcessedYet. Returns the snapshot keys it changed.
 local GRANTS: { [string]: Grant } = {
 	LuckPotion15 = function(_player: Player, data: any): { string }
-		addPotion(data)
-		return { "PotionLuckExpiresUnix" }
+		return { addTime(data, "PotionLuckExpiresUnix", ShopConfig.LuckPotion.Seconds) }
 	end,
 	StarterBundle = bundle("StarterBundle"),
 	ExplorerBundle = bundle("ExplorerBundle"),
@@ -441,24 +446,22 @@ local GRANTS: { [string]: Grant } = {
 		local gacha = ctx.Get("PetGachaServer")
 		assert(gacha and type(gacha.SaveAll) == "function", "PetGachaServer missing")
 		if not gacha.SaveAll(player) then
-			data.SaveAllCredits += 1
+			return { ShopConfig.AddBoost(data, "SaveAllCredits", 1, os.time()) }
 		end
-		return { "SaveAllCredits" }
+		return {}
 	end,
 	CashPack = cashPack("CashPack"),
 	CashPackBig = cashPack("CashPackBig"),
 	CashPackHuge = cashPack("CashPackHuge"),
 	TrainBoost15 = function(_player: Player, data: any): { string }
-		addTime(data, "TrainBoostExpiresUnix", ShopConfig.TrainBoost.Seconds)
-		return { "TrainBoostExpiresUnix" }
+		return { addTime(data, "TrainBoostExpiresUnix", ShopConfig.TrainBoost.Seconds) }
 	end,
 	MoneyBoost15 = function(_player: Player, data: any): { string }
-		addTime(data, "MoneyBoostExpiresUnix", ShopConfig.MoneyBoost.Seconds)
-		return { "MoneyBoostExpiresUnix" }
+		return { addTime(data, "MoneyBoostExpiresUnix", ShopConfig.MoneyBoost.Seconds) }
 	end,
 	-- both boosts for everybody whose save is loaded; a boost that runs gets the time on top
 	PartyBoost = function(_player: Player, _data: any): { string }
-		local keys = { "MoneyBoostExpiresUnix", "TrainBoostExpiresUnix" }
+		local keys = { "MoneyBoostExpiresUnix", "TrainBoostExpiresUnix", "PausedBoosts" }
 		for _, p in Players:GetPlayers() do
 			local d = pm.GetData(p)
 			if d then
@@ -587,6 +590,20 @@ local function onTestReceipt()
 	ServerStorage:SetAttribute("TestReceiptResult", purchaseId .. ":" .. (if ok then (decision :: any).Name else "Error"))
 end
 
+-- PauseBoost HubAction { Key = a field of ShopConfig.Pausable, On = boolean } (the HUD's bar of effects) -----------------
+local function onPauseBoost(player: Player, p: any): (boolean, Info?)
+	local key = if type(p) == "table" then p.Key else nil
+	local data = if pm then pm.GetData(player) else nil
+	if type(key) ~= "string" or not ShopConfig.Pausable[key] or type(p.On) ~= "boolean" or not data then
+		return false, { reason = "Bad request" }
+	elseif not ShopConfig.RunBoost(data, key, p.On, os.time()) then
+		return false, { reason = "Nothing to pause" }
+	end
+	pm.SyncAttributes(player) -- the luck he sees
+	pm.PushSnapshot(player, { key, "PausedBoosts" })
+	return true, nil
+end
+
 -- PromptPurchase HubAction { Kind = "Pass" | "Product", Key } -------------------------------------------------------
 
 local function onPromptPurchase(player: Player, p: any): (boolean, Info?)
@@ -614,6 +631,14 @@ local function onPromptPurchase(player: Player, p: any): (boolean, Info?)
 	end
 	if kind == "Pass" and ownsPass(player, key) then
 		return false, { reason = "You already own this pass" }
+	end
+	-- the training passes count one by one, the best one only: a smaller one than his would do nothing
+	for _, t in if kind == "Pass" then ShopConfig.TrainPasses else {} do
+		if t.Key == key and t.Mult <= ShopConfig.TrainTimes(function(k: string): boolean
+			return ownsPass(player, k)
+		end) then
+			return false, { reason = "Your pass already does this" }
+		end
 	end
 	-- never sell a part the player already has, or may have as long as Roblox has not said: the boost is the pass for 15
 	-- minutes, the token is what the pass does
@@ -699,6 +724,7 @@ function MonetizationServer.Init(c: any)
 	local hub = c.Get("HubServer")
 	if hub and type(hub.RegisterAction) == "function" then
 		hub.RegisterAction("PromptPurchase", onPromptPurchase)
+		hub.RegisterAction("PauseBoost", onPauseBoost)
 	else
 		warn("[MonetizationServer] HubServer missing: PromptPurchase is not bound")
 	end

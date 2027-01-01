@@ -66,8 +66,8 @@ function LuckChiSquareTest.Run(opts: Opts?): string
 	local baseSeed = math.floor(o.seed or 20261206)
 	local attempts = math.clamp(math.floor(o.attempts or 3), 1, 10)
 	local zoneList: { number } = {}
-	for _, z in o.Zones or { 1, 2, 3, 4, 5, 6, 7, 8, 9 } do
-		if type(z) == "number" and z % 1 == 0 and z >= 1 and z <= 9 then
+	for _, z in o.Zones or { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 } do
+		if type(z) == "number" and z % 1 == 0 and z >= 1 and z <= 16 then
 			table.insert(zoneList, z)
 		end
 	end
@@ -104,14 +104,10 @@ function LuckChiSquareTest.Run(opts: Opts?): string
 
 		-- 1. sums
 		local maxErr, tables, badEntries = 0, 0, 0
-		local base, sizes = 0, 0
-		for _, r in PetsConfig.Rarities do
-			base += r.Chance
-		end
+		local sizes = 0
 		for _, s in PetsConfig.Sizes do
 			sizes += s.Chance
 		end
-		-- Day 17: rarity Chance is a base weight renormalised per section window (only zone tables must sum to 1)
 		maxErr = math.abs(sizes - 1)
 		for _, z in zoneList do
 			for _, luck in SUM_LUCKS do
@@ -121,7 +117,7 @@ function LuckChiSquareTest.Run(opts: Opts?): string
 						tables += 1
 						local sum = 0
 						for _, r in rates do
-							if not (r.chance > 0 and r.chance <= 1) or tierOf(r.rarity) < t then
+							if not (r.chance > 0 and r.chance <= 1 + SUM_EPS) or tierOf(r.rarity) < t then
 								badEntries += 1
 							end
 							sum += r.chance

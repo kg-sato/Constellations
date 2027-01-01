@@ -505,15 +505,8 @@ function EventFilm.Play(o)
 	end
 	cue(K, { Do = function() power = 2 end })
 
-	-- out of the way of the lens: his own pet, which goes round him as he turns, and the plaza's drifting stars
+	-- out of the way of the lens: his own pet, which goes round him as he turns
 	local away = { Parts = {}, Fx = {} }
-	local plaza = workspace:FindFirstChild("HubAmbience")
-	if plaza and plaza:FindFirstChild("Motes") then
-		FlightFilm.Cover(away, plaza.Motes)
-		for _, e in away.Fx do
-			e:Clear()
-		end
-	end
 	local vis = workspace:FindFirstChild("PetVisuals")
 	for _, m in if vis and vis:FindFirstChild("Followers") then vis.Followers:GetChildren() else {} do
 		if m:IsA("Model") and (m:GetPivot().Position - P).Magnitude < 14 and m:GetAttribute("SpeciesId") == Players.LocalPlayer:GetAttribute("EquippedPetSpecies") then

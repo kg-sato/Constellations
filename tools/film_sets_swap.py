@@ -70,7 +70,11 @@ if old then
 	old:Destroy()
 end
 local s = Instance.new("SurfaceAppearance")
-s.Name, s.ColorMap, s.AlphaMode, s.Parent = "__SKIN__", "__ID__", Enum.AlphaMode.Overlay, folder
+s.Name, s.ColorMap, s.AlphaMode = "__SKIN__", "__ID__", Enum.AlphaMode.Overlay
+if "__GLOW__" ~= "" then -- light from inside: the film that wants it turns it up (Cine/CloudWall), a script in the game cannot set the picture itself
+	s.EmissiveMaskContent, s.EmissiveStrength = Content.fromUri("__GLOW__"), 0
+end
+s.Parent = folder
 return "OK __SKIN__ " .. s.ColorMap
 """
 
@@ -128,7 +132,7 @@ def main():
     log = json.loads((ROOT / "assets" / "ui" / "uploads.json").read_text(encoding="utf-8"))
     for skin, name in (("Stone", "vfx_stone"), ("CloudTile", "vfx_cloudtile"), ("GoldLeaf", "vfx_goldleaf")):
         if name in log:
-            print(studio.run(SKIN.replace("__ID__", log[name]["id"]).replace("__SKIN__", skin)))
+            print(studio.run(SKIN.replace("__ID__", log[name]["id"]).replace("__SKIN__", skin).replace("__GLOW__", log["vfx_cloudglow"]["id"] if skin == "CloudTile" else "")))
 
 
 if __name__ == "__main__":

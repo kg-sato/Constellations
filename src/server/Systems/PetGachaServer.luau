@@ -36,6 +36,7 @@ export type RolledPet = {
 	Chance: number?, -- Day 9, landing rolls only: chance of this species, size and mutation together at the roll's luck
 	OneIn: number?, -- 1 / Chance
 	Guaranteed: boolean?, -- pity or a guaranteed drop cut the lower rarities out of this roll
+	Zone: number?, -- the section it was caught in
 }
 type Batch = { pets: { RolledPet }, newIds: { string }, count: number, stardust: number, paid: boolean? } -- paid: saved into a full bag too
 type Info = { [string]: any }
@@ -68,7 +69,7 @@ end)()
 local BAG_FULL_SECONDS = 60 -- a pet that does not fit pays 60 seconds of its pen income
 local LANDING_KEYS = { "OwnedPets", "UnlockedIndexIds", "IndexBest", "PityCounter", "RollHistory" }
 local GRANT_KEYS = { "OwnedPets", "UnlockedIndexIds" }
-local RESCUE_KEYS = { "OwnedPets", "UnlockedIndexIds", "IndexBest", "PityCounter", "RollHistory", "SaveAllCredits", "GodLuck" }
+local RESCUE_KEYS = { "OwnedPets", "UnlockedIndexIds", "IndexBest", "PityCounter", "RollHistory", "SaveAllCredits", "PausedBoosts", "GodLuck" }
 local RESCUE: any = PetsConfig.Rescue
 local SLOTS: number = RESCUE.Slots
 -- A pick names its slots as whole numbers. RemoteValidator lets only strings through in a payload array, so a client
@@ -133,7 +134,8 @@ end
 
 -- Unlocks the index, then saves the pet unless it is auto-deleted (never a new species) or the bag is full.
 local function addPet(data: any, b: Batch, speciesId: string, rarity: string, sizeTier: string, mutMod: string, canAutoDelete: boolean, zone: number?): RolledPet
-	local sold = (PetsConfig.ById[speciesId] or {}).Exclusive == true -- a bundle's own pet has no place in the index, so it counts for none
+	local def = PetsConfig.ById[speciesId] or {}
+	local sold = def.Exclusive == true -- a bundle's own pet has no place in the index, so it counts for none
 	local isNew = not sold and data.UnlockedIndexIds[speciesId] ~= true
 	if isNew then
 		data.UnlockedIndexIds[speciesId] = true
@@ -142,7 +144,7 @@ local function addPet(data: any, b: Batch, speciesId: string, rarity: string, si
 	local scale: number = PetsConfig.Sizes[sizeTier].Scale
 	local pet: RolledPet = {
 		Uid = "", SpeciesId = speciesId, Rarity = rarity, SizeTier = sizeTier, Scale = scale, MutMod = mutMod,
-		IsNew = isNew, AutoDeleted = false, BagFull = false,
+		IsNew = isNew, AutoDeleted = false, BagFull = false, Zone = zone,
 	}
 	if canAutoDelete and not b.paid and zone and not isNew and autoDeletes(data, rarity, zone) then -- what was bought is kept
 		pet.AutoDeleted = true
@@ -154,6 +156,7 @@ local function addPet(data: any, b: Batch, speciesId: string, rarity: string, si
 		data.OwnedPets[uid] = {
 			SpeciesId = speciesId, Rarity = rarity, SizeTier = sizeTier, SizeMult = scale, MutMod = mutMod, Level = 1,
 			AcquiredUnix = os.time(), Locked = false,
+			Zone = if zone ~= def.Section then zone else nil, -- caught in a later section than its own: its "1 in N" is that one's (LuckMath.ShownOneIn)
 		}
 		pet.Uid = uid
 		b.count += 1
@@ -188,7 +191,7 @@ local function rollOne(zone: number, luck: number, base: { any }, want: number, 
 	local chance: number = LuckMath.RollChance(base, rate.speciesId, sizeTier, mutMod, event, zone)
 	return {
 		SpeciesId = rate.speciesId, Rarity = rate.rarity, SizeTier = sizeTier, MutMod = mutMod,
-		Chance = chance, OneIn = 1 / math.max(chance, 1e-15), Guaranteed = #rates < #base,
+		Chance = chance, OneIn = 1 / math.max(chance, 1e-15), Guaranteed = #rates < #base, Zone = zone,
 	}
 end
 
@@ -201,7 +204,7 @@ local function rollGod(zone: number, base: { any }, event: string?): any
 	local chance: number = LuckMath.RollChance(base, rate.speciesId, sizeTier, mutMod, event, zone)
 	return {
 		SpeciesId = rate.speciesId, Rarity = rate.rarity, SizeTier = sizeTier, MutMod = mutMod,
-		Chance = chance, OneIn = 1 / math.max(chance, 1e-15), Guaranteed = false, God = true,
+		Chance = chance, OneIn = 1 / math.max(chance, 1e-15), Guaranteed = false, God = true, Zone = zone,
 	}
 end
 
@@ -231,7 +234,7 @@ local function savePet(player: Player, data: any, zone: number, c: any, b: Batch
 	end
 	local best = data.IndexBest[c.SpeciesId]
 	if type(best) ~= "table" or (tonumber(best.OneIn) or 0) < oneIn then
-		data.IndexBest[c.SpeciesId] = { OneIn = math.floor(oneIn * 10 + 0.5) / 10, SizeTier = c.SizeTier, MutMod = c.MutMod }
+		data.IndexBest[c.SpeciesId] = { OneIn = math.floor(oneIn * 10 + 0.5) / 10, SizeTier = c.SizeTier, MutMod = c.MutMod, Zone = zone }
 	end
 	table.insert(data.RollHistory, { ZoneId = zone, SpeciesId = c.SpeciesId, Rarity = c.Rarity, Unix = os.time() })
 	while #data.RollHistory > EventsConfig.RollHistoryCap do
@@ -241,7 +244,7 @@ local function savePet(player: Player, data: any, zone: number, c: any, b: Batch
 		-- UserId lets the roller's client hold its own banner until the reveal ends
 		local drop = {
 			Name = player.DisplayName, UserId = player.UserId, SpeciesId = c.SpeciesId, Rarity = c.Rarity,
-			SizeTier = c.SizeTier, MutMod = c.MutMod, OneIn = oneIn,
+			SizeTier = c.SizeTier, MutMod = c.MutMod, OneIn = oneIn, Zone = zone,
 		}
 		if tier >= pityTier or oneIn >= EventsConfig.RareDrop.Server then
 			notifyRemote:FireAllClients("RareDrop", drop)
@@ -492,7 +495,7 @@ local function sendResult(player: Player, data: any, offer: Offer, saved: { numb
 			-- of a pet that ran away: whether the index still lacks it
 			IsNew = if pet then pet.IsNew else data ~= nil and data.UnlockedIndexIds[c.SpeciesId] ~= true,
 			AutoDeleted = pet ~= nil and pet.AutoDeleted, BagFull = pet ~= nil and pet.BagFull,
-			OneIn = c.OneIn, Chance = c.Chance, Guaranteed = c.Guaranteed,
+			OneIn = c.OneIn, Chance = c.Chance, Guaranteed = c.Guaranteed, Zone = offer.Zone,
 		}
 	end
 	local msg = {
@@ -536,7 +539,12 @@ local function resolve(player: Player, offer: Offer, picks: { number }?, how: st
 		table.sort(saved) -- slot order, so pity counts the saved pets one after the other as it counted a landing's rolls
 		if offer.Credit then
 			-- taken here, in the step that saves the pets, so a crash between the landing and the choice cannot cost it
-			data.SaveAllCredits = math.max(0, data.SaveAllCredits - 1)
+			local paused = data.PausedBoosts
+			if paused.SaveAllCredits then -- he paused them after this landing had taken one
+				paused.SaveAllCredits = if paused.SaveAllCredits > 1 then paused.SaveAllCredits - 1 else nil
+			else
+				data.SaveAllCredits = math.max(0, data.SaveAllCredits - 1)
+			end
 		end
 		for _, c in offer.Candidates do
 			if c.God then -- the potion as well

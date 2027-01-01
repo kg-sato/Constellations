@@ -95,17 +95,8 @@ function WingStage.Pool(w, at, size, color)
 	return d
 end
 
--- with Reduced Motion the lens turns slowly (Cine/Film): it cannot go up with him, so there is one clean cut as soon as he is on his way
 local function rise(w, K, from, to, a, b)
-	local film = w.Film
-	if not w.Calm then
-		return from:Lerp(to, smooth(span(film.T, a, b)))
-	elseif span(film.T, K.up, K.hero) < 0.35 then
-		return from
-	elseif not film.Risen then
-		film.Risen, film.lastShot = true, nil -- as if a new shot began
-	end
-	return to
+	return from:Lerp(to, smooth(span(w.Film.T, a, b)))
 end
 
 -- where the lens of the last picture looks (its Look): up with him in the beat, so that his head is never cut, then it stands still at `to`

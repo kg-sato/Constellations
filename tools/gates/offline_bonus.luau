@@ -62,6 +62,8 @@ local okAll, err = pcall(function()
 		return passes[key] == true
 	end, PassUnknown = function()
 		return unsure
+	end, TrainUnknown = function()
+		return unsure
 	end, PassPerk = function()
 		return 0
 	end } }
@@ -84,6 +86,10 @@ local okAll, err = pcall(function()
 	local function join(save, pets)
 		save = save or {}
 		save.OwnedPets, save.PlotSlots = {}, {}
+		save.Workshop = { WingSize = 10, TopSpeed = 10, Glide = 10 } -- a bar with room: a full one takes no more Wing Power (AddWingPower)
+		if save.Levels then
+			save.Levels.V2 = 1 -- today's levels, not an older save's (ProfileManager)
+		end
 		for i, species in pets or {} do
 			save.OwnedPets["p" .. i] = { Uid = "p" .. i, SpeciesId = species, SizeTier = "Normal", MutMod = "None", Level = 1 }
 			save.PlotSlots[i] = { PetUid = "p" .. i, PendingStardust = 0, LastTickUnix = 0 }
@@ -145,20 +151,20 @@ local okAll, err = pcall(function()
 	check("bank: 30 hours away stop at the 24 hour cap", data.RestedSeconds == 86400 and data.AwaySeconds == 86400)
 
 	-- a claim
-	join({ WingTier = 4, EquippedWingTier = 4, Levels = { Training = 3, Income = 2 } }, { commons[1], commons[2] })
+	join({ WingTier = 4, EquippedWingTier = 4, Levels = { Income = 2 }, TreeFund = 5000 }, { commons[1], commons[2] })
 	away(3 * 3600)
 	local pen = 0
 	for i = 1, 2 do
 		pen += LuckMath.PedestalIncome(data.OwnedPets["p" .. i], 0, 0, (ShopConfig.LadderValue("Income", data.Levels)))
 	end
-	local train = (ShopConfig.LadderValue("Training", data.Levels)) * WingsConfig.List[4].WingPowerMult
+	local train = WingsConfig.List[4].WingPowerMult
 	data.TrainBoostExpiresUnix = os.time() + 900 -- a boost that runs now was not there while away
 	local offer = Offline.Offer(player)
 	check("offer: money is 25 % of the pen's income", offer.Money == math.floor(pen * 10800 * 0.25), offer.Money)
 	check("offer: Wing Power is 2 % of the training, without the timed boost", offer.Power == math.floor(train * 10800 * 0.02), offer.Power)
 	check("offer: the tree grows by half of the money", near(offer.Growth, pen * 10800 * 0.125), offer.Growth)
 	check("offer: it says how long, and that this absence opens the window", offer.Seconds == 10800 and offer.Away >= R.WindowSeconds and offer.Afk == 0)
-	check("offer: asking changes nothing", data.RestedSeconds == 10800 and data.AwaySeconds == 10800 and data.TreeFund == 0 and data.Stardust == 0)
+	check("offer: asking changes nothing", data.RestedSeconds == 10800 and data.AwaySeconds == 10800 and data.TreeFund == 5000 and data.Stardust == 0)
 	passes.DoubleWingPower = true
 	check("offer: the 2x Wing Power pass counts, as in the training", Offline.Offer(player).Power == math.floor(train * 2 * 10800 * 0.02))
 	passes = {}
@@ -167,22 +173,18 @@ local okAll, err = pcall(function()
 	passes.DoubleStardust = true
 	check("offer: the 2x Money pass counts, 15 minutes of it do not", lent == offer.Money and Offline.Offer(player).Money == math.floor(pen * 2 * 10800 * 0.25), lent)
 	passes, data.MoneyBoostExpiresUnix = {}, 0
-	local cheap = {} -- what the tree should buy, worked out by hand: the cheapest next level, twice at the most
-	local levels, fund = table.clone(data.Levels), offer.Growth
-	for _ = 1, 2 do
-		local best
-		for _, l in ShopConfig.Ladders do
-			local cost = l.Costs[(levels[l.Key] or 0) + 1]
-			if cost and (not best or cost < best.Cost) then
-				best = { Key = l.Key, Cost = cost }
-			end
+	-- what the tree should grow out of a sum, worked out by hand: its next levels, `most` at the most; what stays: at most the next one's price
+	local luck = ShopConfig.LadderByKey.Luck.Costs
+	local function grown(level, fund, most)
+		local got = {}
+		while #got < most and luck[level + 1] and fund >= luck[level + 1] do
+			level += 1
+			fund -= luck[level]
+			table.insert(got, "Luck" .. level)
 		end
-		if fund >= best.Cost then
-			fund -= best.Cost
-			levels[best.Key] = (levels[best.Key] or 0) + 1
-			table.insert(cheap, best.Key .. levels[best.Key])
-		end
+		return table.concat(got, ","), if luck[level + 1] then math.min(fund, luck[level + 1]) else 0, level
 	end
+	local cheap, fund = grown(0, 5000 + offer.Growth, 2)
 	unsure = true
 	local okU, infoU = claim()
 	check("claim: while Roblox has not said whether he has 2x Money nothing is paid and the time stays", okU == false and infoU.reason == "Try again in a moment"
@@ -192,7 +194,7 @@ local okAll, err = pcall(function()
 	local ok, info, whole = claim()
 	check("claim: pays the money and the Wing Power it showed", ok and data.Stardust == offer.Money and data.WingPower == power0 + offer.Power and info.Stardust == offer.Money
 		and info.Power == offer.Power, `{data.Stardust} and {data.WingPower - power0}`)
-	check("claim: the tree took the cheapest next levels and kept the rest, without the player's money", keysOf(info.Grown) == table.concat(cheap, ",") and near(data.TreeFund, fund)
+	check("claim: the tree took its next levels and kept the rest, without the player's money", keysOf(info.Grown) == cheap and near(data.TreeFund, fund)
 		and data.Stardust == offer.Money, `{keysOf(info.Grown)}, {data.TreeFund} left`)
 	check("claim: done in one step without a yield, so nobody can leave in the middle of it", whole and data.RestedSeconds == 0 and data.AwaySeconds == 0)
 	local before = `{data.Stardust} {data.WingPower} {data.TreeFund}`
@@ -227,41 +229,49 @@ local okAll, err = pcall(function()
 	data.PlotSlots[1].PetUid = "p1"
 	data.TreeFund = 100000
 	local power, grownBefore = data.WingPower, keysOf(Offline.Offer(player).Grown)
-	local income = ShopConfig.LadderValue("Income", data.Levels) -- the tree may have grown it above
 	ok, info = claim()
-	check("empty pen: with a pet in it the money comes, the training and the tree are not paid twice", ok and info.Stardust == math.floor(7200 * 0.25 * income) and data.WingPower == power
+	check("empty pen: with a pet in it the money comes, the training and the tree are not paid twice", ok and info.Stardust == math.floor(7200 * 0.25) and data.WingPower == power
 		and grownBefore == "" and #info.Grown == 0 and data.TreeFund == info.Cost, info.Stardust)
 
-	-- the tree's levels
-	join({ TreeFund = 1e6 }, { commons[1] })
+	-- the tree's levels: luck, and nothing else (2027-01-01)
+	join({ TreeFund = 1e15 }, { commons[1] })
 	away(700)
 	local money = data.Stardust
 	ok, info = claim()
-	check("tree: two levels for one absence, however much is saved, and at most the next one's price stays (600)", #info.Grown == 2 and keysOf(info.Grown) == "Income1,Training1"
-		and info.Next == "Training" and data.TreeFund == 600, data.TreeFund)
+	check("tree: two levels for one absence, however much is saved, and at most the next one's price stays", keysOf(info.Grown) == "Luck1,Luck2" and info.Next == "Luck" and info.NextLevel == 3
+		and data.TreeFund == luck[3] and data.Levels.Luck == 2, data.TreeFund)
 	check("tree: the player's money only got the bonus", data.Stardust == money + info.Stardust)
-	join({ TreeFund = 100, Levels = { Training = 15, Income = 15, Luck = 13, Bag = 1, Space = 0 }, MaxPedestals = 4 }, {})
-	away(8 * 3600) -- the pen is empty: 3,600 of growth. Bag 2 costs 15,000
+	join({ TreeFund = 100, Levels = { Luck = 3 } }, {})
+	away(8 * 3600) -- the pen is empty: 3,600 of growth
 	ok, info = claim()
-	check("tree: what does not reach stays saved and is the bar toward the next level", #info.Grown == 0 and near(data.TreeFund, 3700) and info.Next == "Bag" and info.NextLevel == 2
-		and info.Cost == 15000 and info.Fund == data.TreeFund, data.TreeFund)
-	data.TreeFund = 34600
+	check("tree: what does not reach stays saved and is the bar toward the next level", #info.Grown == 0 and near(data.TreeFund, 3700) and info.Next == "Luck" and info.NextLevel == 4
+		and info.Cost == luck[4] and info.Fund == data.TreeFund, data.TreeFund)
+	join({ TreeFund = 1e15, Levels = { Luck = #luck } }, { commons[1] })
 	away(3600)
 	ok, info = claim()
-	check("tree: a grown Bag and Pen Space level do what a bought one does", keysOf(info.Grown) == "Bag2,Space1" and data.BagCapacity == 100 and data.MaxPedestals == 5
-		and player:GetAttribute("BagCapacity") == 100, `{keysOf(info.Grown)}, bag {data.BagCapacity}, pen {data.MaxPedestals}`)
-	join({ TreeFund = 1e9, Levels = { Training = 15, Income = 15, Luck = 13, Bag = 5 }, MaxPedestals = WorldConfig.PEDESTALS_PER_PLOT }, { commons[1] })
-	away(3600)
-	ok, info = claim()
-	check("tree: a full pen gets no Pen Space level, and a tree with nothing left to grow has no bar", ok and #info.Grown == 0 and info.Next == nil and data.MaxPedestals == 10)
+	check("tree: with nothing left to grow it has no bar", ok and #info.Grown == 0 and info.Next == nil)
 	join({ Stardust = 1000, Levels = {} }, { commons[1] })
-	local bought, buy = actions.BuyLevel(player, { Key = "Income" })
-	check("tree: a bought level still costs its price and answers as before", bought and buy.Key == "Income" and buy.Level == 1 and buy.Value == 1.2 and data.Stardust == 850 and data.Levels.Income == 1)
-	local early, first = actions.BuyLevel(player, { Key = "Luck" })
-	check("tree: a level that is not the next one is refused", early == false and first.reason == "Another upgrade comes first" and data.Stardust == 850)
-	data.Stardust = 300
-	local poor, why = actions.BuyLevel(player, { Key = "Training" })
-	check("tree: a level the player cannot pay for is still refused", poor == false and why.reason == "Not enough money" and why.Cost == 400 and data.Stardust == 300)
+	local spaces = data.MaxPedestals
+	local bought, buy = actions.BuyLevel(player, { Key = "Income", Level = 1 })
+	check("pen: a level costs its price, pays more and brings a bigger bag", bought and buy.Key == "Income" and buy.Level == 1 and buy.Value == ShopConfig.LadderByKey.Income.Values[2] and data.Stardust == 850
+		and data.Levels.Income == 1 and data.BagCapacity == ShopConfig.PenBag(1) and data.MaxPedestals == spaces, data.BagCapacity)
+	local twice, again2 = actions.BuyLevel(player, { Key = "Income", Level = 1 })
+	check("pen: a second press on the same level buys nothing", twice == false and again2.reason == "Already bought" and data.Stardust == 850)
+	local poor, why = actions.BuyLevel(player, { Key = "Luck", Level = 1 })
+	check("tree: a level the player cannot pay for is refused", poor == false and why.reason == "Not enough money" and why.Cost == luck[1] and data.Stardust == 850)
+	data.Stardust = 1e15
+	for _ = 2, ShopConfig.PenSpaceAt do
+		actions.BuyLevel(player, { Key = "Income" })
+	end
+	check("pen: one space more, once", data.MaxPedestals == spaces + 1 and data.Levels.Income == ShopConfig.PenSpaceAt, data.MaxPedestals)
+	-- a save from before 2027-01-01: its many small steps become the last big one that gives no more than it had
+	local older = { OwnedPets = {}, PlotSlots = {}, Levels = { Income = 7, Luck = 5, Training = 6, Bag = 2, Space = 1 }, BagCapacity = 200, MaxPedestals = 7, Stardust = 123 }
+	reconcile(older, T)
+	sanitize(older)
+	local once = older.Levels.Income .. " " .. older.Levels.Luck
+	sanitize(older)
+	check("save: an older save's levels are turned into the new ones, once, and it keeps its bag, spaces and money", once == "3 2" and older.Levels.Income .. " " .. older.Levels.Luck == once and older.Levels.Training == nil and older.Levels.Bag == nil
+		and older.BagCapacity == 200 and older.MaxPedestals == 7 and older.Stardust == 123 and ShopConfig.LadderValue("Income", older.Levels) <= 3.5, once)
 
 	-- standing around (AFK)
 	local function stand(seconds, busy)
@@ -307,14 +317,16 @@ local okAll, err = pcall(function()
 	Offline.Double(player)
 	check("2x: bought after a claim, it pays that bonus once more", data.Stardust == 2 * s1 and data.WingPower == 2 * w1 and data.OfflineDoubles == 0 and #sent == 1 and sent[1][1] == "ClaimRestedBonus"
 		and sent[1][3].Stardust == info.Stardust and sent[1][3].Id ~= info.Id, data.Stardust)
-	check("2x: the tree grew twice as well (1,800 twice; 600 stayed after the first)", keysOf(info.Grown) == "Income1,Training1" and keysOf(sent[1][3].Grown) == "Training2,Luck1" and near(data.TreeFund, 800),
+	local first, left, at = grown(0, 1800, 2)
+	local second, rest = grown(at, left + 1800, 2)
+	check("2x: the tree grew twice as well (1,800 twice)", keysOf(info.Grown) == first and keysOf(sent[1][3].Grown) == second and near(data.TreeFund, rest),
 		`{keysOf(info.Grown)} then {keysOf(sent[1][3].Grown)}, {data.TreeFund} left`)
 	Offline.Double(player)
 	check("2x: a second one waits for the next bonus instead of paying the same one a third time", data.Stardust == 2 * s1 and data.OfflineDoubles == 1)
 	away(3600)
 	offer = Offline.Offer(player)
 	local plain = math.floor(3600 * 0.25 * ShopConfig.LadderValue("Income", data.Levels))
-	check("2x: the waiting one shows in the next offer", offer.Times == 2 and offer.Money == 2 * plain and offer.Power == 2 * 72 * (ShopConfig.LadderValue("Training", data.Levels)), offer.Money)
+	check("2x: the waiting one shows in the next offer", offer.Times == 2 and offer.Money == 2 * plain and offer.Power == 2 * 72, offer.Money)
 	local s2 = data.Stardust
 	ok, info = claim()
 	check("2x: and pays in the next claim, once", data.Stardust == s2 + 2 * plain and data.OfflineDoubles == 0 and info.Times == 2)

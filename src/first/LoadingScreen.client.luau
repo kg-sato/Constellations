@@ -18,15 +18,14 @@
 -- It is whole from the first frame on (owner, 2026-12-29: "the loading screens vfx such as cloud and text glow doesnt load fast enough
 -- and it looks bad for the first few seconds"): pictures have to be fetched, so until they are here the engine draws the same clouds
 -- (SHAPES), the sun, the name, the percent and the tip by itself, each where its picture will be, and the world's pictures fade in
--- together. They come first: ClientBootstrap waits for the attribute LoadingArt with the game's own scripts and pictures. Reduced Motion: no heaps, no
--- snow, steady lights, the tips only fade. Slow devices: no heaps, no snow.
+-- together. They come first: ClientBootstrap waits for the attribute LoadingArt with the game's own scripts and pictures. Slow
+-- devices: no heaps, no snow.
 -- Every decoration is built and moved inside a pcall: a fault there loses that one piece with a warning, never the
 -- screen's waits, LoadingReady or its way out. Laid out in shares of the screen, phone and PC.
 local Players = game:GetService("Players")
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ContentProvider = game:GetService("ContentProvider")
-local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
@@ -67,7 +66,7 @@ local TIPS: { { any } } = {
 	{ 4, BLUE, "paw", "Every landing lets you", "save a new pet!" }, { 6, PINK, "paw", "Bigger pets earn", "more money!" },
 	{ 7, VIOLET, "paw", "Golden and Rainbow pets", "earn way more!" }, { 6, PINK, "paw", "Merge 3 matching pets", "into a bigger one!" },
 	{ 8, BLUE, "coin", "Pets in your pen earn", "money all the time!" }, { 9, VIOLET, "star", "You earn money even", "while you are away!" },
-	{ 10, GREEN, "star", "Grow the Sky Tree", "to earn more money!" }, { 11, GOLD, "feather", "Train your wings", "to fly even farther!" },
+	{ 10, GREEN, "star", "Grow the Sky Tree", "to find rarer pets!" }, { 11, GOLD, "feather", "Train your wings", "to fly even farther!" },
 	{ 12, GREEN, "star", "Play longer to open", "more free gifts!" }, { 13, BLUE, "paw", "Come back every day", "for better free pets!" },
 	{ 14, VIOLET, "star", "Sky events can make", "pets extra special!" }, { 15, GOLD, "star", "Each new pet in the", "Index earns you more!" },
 	{ 8, PINK, "paw", "Put your best pets", "in your pen!" },
@@ -498,7 +497,7 @@ end
 
 ---------------------------------------------------------------------------------------------------------- the world
 local A = 16 / 9
-local calm, slow, still = false, false, 0 -- Reduced Motion; most frames come late; 1 = the heaps and the snow are gone for either of them
+local slow, still = false, 0 -- most frames come late; 1 = the heaps and the snow are gone for it
 local function arrived(name: string, now: number): number
 	name = if inWorld[name] then "world" else name
 	return if here[name] then io(cl((now - here[name]) / (if name == "text" then 0.1 else 0.4))) else 0
@@ -511,7 +510,7 @@ local function placeWorld(t: number, now: number, H: number)
 	if WINTER then
 		sx, sy = 0.5, LOGO_Y
 	end
-	rays.Position, rays.Size, rays.Rotation = UDim2.fromScale(sx, sy), UDim2.fromScale(1.9 / A, 1.9), if calm then 0 else 4 * t
+	rays.Position, rays.Size, rays.Rotation = UDim2.fromScale(sx, sy), UDim2.fromScale(1.9 / A, 1.9), 4 * t
 	halo.Position, halo.Size = UDim2.fromScale(sx, sy - 0.01), UDim2.fromScale(0.95 * swell / A, 0.46 * swell)
 	sun.Position, sun.Size = UDim2.fromScale(sx, sy), UDim2.fromScale(0.34 * swell / A, 0.34 * swell)
 	veil.Position, veil.Size = UDim2.fromScale(sx, sy + 0.04), UDim2.fromScale(1.3 / A, 0.42)
@@ -522,9 +521,9 @@ local function placeWorld(t: number, now: number, H: number)
 	end
 	for i, p in curtains do
 		local m = if i == 1 then 1 else -1
-		p.im.Position = UDim2.fromScale(0.5 + (if calm then 0 else 0.16 * m * math.sin(t * 0.16 + i)), if i == 1 then 0.27 else 0.19)
-		p.im.Size = UDim2.fromScale(1.55, 0.86 + (if calm then 0 else 0.06 * math.sin(t * 0.5 + 2 * i)))
-		p.alpha = if calm then 0.8 else 0.78 + 0.22 * math.sin(t * (0.5 + 0.23 * i) + 2 * i)
+		p.im.Position = UDim2.fromScale(0.5 + (0.16 * m * math.sin(t * 0.16 + i)), if i == 1 then 0.27 else 0.19)
+		p.im.Size = UDim2.fromScale(1.55, 0.86 + (0.06 * math.sin(t * 0.5 + 2 * i)))
+		p.alpha = 0.78 + 0.22 * math.sin(t * (0.5 + 0.23 * i) + 2 * i)
 	end
 	for i, s in SEAS do
 		local w, foot, h = s[2] :: number, s[3] :: number, (s[2] :: number) * (s[4] :: number)
@@ -556,7 +555,7 @@ local function placeNests(t: number, F: number)
 	for i, n in NESTS do
 		local m = if i == 1 then -1 else 1
 		nests[i].Position = UDim2.fromScale((A / 2 + m * (barWide() / 2 + (n[2] :: number))) / A,
-			(n[3] :: number) + 0.3 * io(cl(F / 0.8)) + (if calm then 0 else 0.006 * math.sin(t * 1.1 + i * 2)))
+			(n[3] :: number) + 0.3 * io(cl(F / 0.8)) + (0.006 * math.sin(t * 1.1 + i * 2)))
 		nests[i].Size = UDim2.fromScale((n[4] :: number) / A, n[4] :: number)
 		local im, p = laidThere[i], if i == 1 then GIFTS else CANE
 		if im then
@@ -576,7 +575,7 @@ local function placeString(t: number, H: number)
 	end
 	for j, b in string_ do
 		local x, y = at(j)
-		local on = if calm then 0.8 else 0.5 + 0.5 * math.sin(t * 2.6 + j % 3 * 2.1)
+		local on = 0.5 + 0.5 * math.sin(t * 2.6 + j % 3 * 2.1)
 		b.bulb.ImageColor3 = b.colour:Lerp(WHITE, 0.35 * on):Lerp(INK, 0.4 * (1 - on))
 		b.glow.alpha = 0.15 + 0.6 * on
 		if strung ~= A or t < 0.8 then
@@ -604,7 +603,7 @@ end
 local function placeLogo(t: number, now: number)
 	local c = if here.text then now - here.text else -1
 	local z = LOGO_Z * (1 + 0.010 * math.sin(t * 1.9))
-	local cx, cy = A / 2, LOGO_Y - 0.5 * (1 - back(if calm then 1 else cl(t / 0.5))) + 0.004 * math.sin(t * 1.9 + 1) -- it drops in from above
+	local cx, cy = A / 2, LOGO_Y - 0.5 * (1 - back(cl(t / 0.5))) + 0.004 * math.sin(t * 1.9 + 1) -- it drops in from above
 	local open = back(cl((c - 0.35) / 0.6))
 	local beat = (1 - open) * 0.9 + 0.055 * math.sin(t * 2.6)
 	title.Position = UDim2.fromScale((cx + LOGO_NAME[1] * z) / A, cy + (LOGO_NAME[2] - LOGO_MY) * z)
@@ -786,14 +785,14 @@ local function placeCard(t: number, now: number, H: number, out: number)
 	local w = math.min(1.14, A * 0.7)
 	local come, go = 1 - (1 - cl((now - tipFrom) / TIP_SLIDE)) ^ 3, if leaveAt then io(cl((now - leaveAt) / TIP_SLIDE)) else 0
 	local seen = come * (1 - go)
-	local x = if calm then 0 else 0.12 * (1 - come) - 0.12 * go -- it comes from the right and leaves to the left
+	local x = 0.12 * (1 - come) - 0.12 * go -- it comes from the right and leaves to the left
 	card.Position = UDim2.fromScale(0.5, CARD_Y + (1 - back(cl((t - 0.05) / 0.5))) * 0.4 + 0.5 * io(out))
 	card.Size = UDim2.fromScale(w / A, CARD_H)
 	sideEdge.Thickness, cardEdge.Thickness, cardRim.Thickness = 0.006 * H, 0.006 * H, math.max(1, 0.004 * H)
 	local high, low = (was[2][1] :: Color3):Lerp(tip[2][1], come), (was[2][2] :: Color3):Lerp(tip[2][2], come)
 	groundRun.Color, side.BackgroundColor3 = ColorSequence.new(high, low), low:Lerp(INK, 0.45)
 	local tile = 0.085
-	local run = if calm then 0 else t / 10 % 1
+	local run = t / 10 % 1
 	signs.Size = UDim2.fromScale(1 + 2 * tile / w, 1 + 2 * tile / CARD_H)
 	signs.TileSize = UDim2.fromScale(tile / (w + 2 * tile), tile / (CARD_H + 2 * tile))
 	signs.Position = UDim2.fromScale(0.5 + run * tile / w, 0.5 - run * tile / CARD_H)
@@ -801,7 +800,7 @@ local function placeCard(t: number, now: number, H: number, out: number)
 	local function at(o: any, px: number, py: number, pw: number, ph: number) -- in screen heights from the card's middle
 		o.Position, o.Size = UDim2.fromScale(0.5 + px / w, 0.5 + py / CARD_H), UDim2.fromScale(pw / w, ph / CARD_H)
 	end
-	local left, bob = -w / 2, if calm then 0 else math.sin(t * 1.9)
+	local left, bob = -w / 2, math.sin(t * 1.9)
 	at(word, left + 0.345, -0.098 + 0.003 * bob, 0.1 * TIP[2] / CELL, 0.1)
 	for _, c in wordCuts or {} do
 		c.label.Position = UDim2.fromScale(0.5 + (left + 0.345) / w, 0.5 + (-0.096 + 0.003 * bob + (if c.layer == 2 then 0.005 else 0)) / CARD_H)
@@ -868,10 +867,9 @@ local render = RunService.RenderStepped:Connect(function(dt: number)
 	local t = now - t0
 	local size = gui.AbsoluteSize
 	A = math.max(size.X, 1) / math.max(size.Y, 1)
-	calm = GuiService.ReducedMotionEnabled or theme ~= nil and theme.Motion.reduced == true
 	late += ((if dt > 0.04 then 1 else 0) - late) * 0.03
 	slow = slow or t > 3 and late > 0.6
-	still = cl(still + (if calm or slow then dt else -dt) / 0.5)
+	still = cl(still + (if slow then dt else -dt) / 0.5)
 	for _, p in pics do
 		p.im.ImageTransparency = 1 - p.alpha * arrived(p.name, now) * (if p.near then 1 - still else 1)
 	end
@@ -985,7 +983,7 @@ end)
 local newcomer = player:GetAttribute("IntroPending") == true -- before LoadingReady: the opening film answers that by clearing it
 player:SetAttribute("LoadingReady", true)
 -- the way out: the bar reaches 100% and sinks with the tip, and the clouds rush in from the sides and shut over the screen (owner,
--- 2026-12-23: "I really liked that look of the clouds"). After SKIP or in Reduced Motion they shut at once
+-- 2026-12-23: "I really liked that look of the clouds"). After SKIP they shut at once
 if not skipped then
 	waitUntil(function(): boolean
 		return shown >= 1
@@ -997,7 +995,7 @@ if player:GetAttribute("ClientModules") ~= nil then -- it is loaded, so the requ
 		clouds = (require :: any)(player:FindFirstChild("PlayerScripts"):FindFirstChild("UI"):FindFirstChild("CloudCover"))
 	end)
 end
-rushes = not skipped and not calm
+rushes = not skipped
 doneAt = os.clock()
 if rushes then
 	task.wait(0.35)

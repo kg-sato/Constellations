@@ -115,7 +115,7 @@ function BossFilm.Stage(pet, o)
 	function st.mark() end
 	function st.shut() end
 	function st.shake(m, s)
-		if not o.Calm then
+		if not FXKit.calm() then
 			o.State.Signals.CameraShake:Fire(m, s)
 		end
 	end

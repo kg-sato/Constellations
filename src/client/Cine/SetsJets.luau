@@ -256,7 +256,7 @@ return WingStage.New({
 		for i, r in S.runs do
 			local a = math.pi * math.clamp(u, 0, 1) * (if i == 1 then 1 else -1)
 			r.p.CFrame = w.Space * ANG(0, a, 0) * CF(0, 3, 46.4)
-			r.p.Transparency, r.t.Enabled = if u > 0 and u < 1 then 0 else 1, u > 0 and u < 1 and not w.Calm
+			r.p.Transparency, r.t.Enabled = if u > 0 and u < 1 then 0 else 1, u > 0 and u < 1
 		end
 		for i, e in S.eyes do
 			e.Color = OFF:Lerp(CYAN, smooth((T - K.grab - 0.15 - 0.05 * i) / 0.1))

@@ -4,16 +4,20 @@
 -- been to in this session is empty but for its gates. A fast flight goes through that in less than two seconds. So the sections his
 -- wings will take him through load while he still stands in the hub: each piece of them is kept on his device
 -- (Model.AddPersistentPlayer; for everybody else they stay as they are). What his wings no longer pass is let go again.
+-- 2027-01-01: the last BEFORE sections before his start too: the warp launch dashes through them (Flight/WarpLaunch). None in Performance Mode: its tunnel
+-- of light looks full without them.
 -- Each section's folder says how many pieces it has (attribute "Pieces"), so the client knows when it is whole (Flight/SectionReady).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ZonesConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("ZonesConfig")) :: any
+local CorridorMath = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CorridorMath")) :: any
 
 local SectionAhead = {}
 
 local EVERY = 1.5 -- seconds between two looks at what his wings reach
 local BATCH = 25 -- pieces a frame
+local BEFORE = 2
 local OPENING = { 1, 2, 3, 5, 7, 12 } -- the sections a new player's first film flies through (Cine/OpeningRoute)
 
 local held: { [Player]: { [number]: boolean } } = {}
@@ -43,8 +47,12 @@ local function hold(player: Player, zone: number, on: boolean)
 	end
 end
 
--- a launch that goes elsewhere than his best one (less power): its sections at once
+-- a launch: what stands round the place a warp sets him down at, obstacles and all, is sent while he is still on his way there; and when it goes
+-- elsewhere than his best one (less power), its sections at once
 function SectionAhead.Flight(player: Player, from: number, to: number)
+	if from > 0 then
+		task.spawn(pcall, player.RequestStreamAroundAsync, player, CorridorMath.worldPos(from), 10)
+	end
 	local has = held[player] or {}
 	held[player] = has
 	for zone = ZonesConfig.ZoneAt(from), math.min(#ZonesConfig.List, ZonesConfig.ZoneAt(to) + 1) do
@@ -55,8 +63,8 @@ function SectionAhead.Flight(player: Player, from: number, to: number)
 	end
 end
 
--- reach(player) -> from, to: the corridor distances of the farthest flight he can start now, nil = not known yet
-function SectionAhead.Start(reach: (Player) -> (number?, number?))
+-- reach(player) -> from, to: the corridor distances of the farthest flight he can start now, nil = not known yet; few = his device is in Performance Mode
+function SectionAhead.Start(reach: (Player) -> (number?, number?, boolean?))
 	for zone = 1, #ZonesConfig.List do
 		local f = folder(zone)
 		if f then
@@ -74,10 +82,10 @@ function SectionAhead.Start(reach: (Player) -> (number?, number?))
 	task.spawn(function()
 		while true do
 			for _, player in Players:GetPlayers() do
-				local from, to = reach(player)
+				local from, to, few = reach(player)
 				if from and to then
 					local want: { [number]: boolean } = {}
-					for zone = ZonesConfig.ZoneAt(from), math.min(#ZonesConfig.List, ZonesConfig.ZoneAt(to) + 1) do
+					for zone = math.max(1, ZonesConfig.ZoneAt(from) - (if few then 0 else BEFORE)), math.min(#ZonesConfig.List, ZonesConfig.ZoneAt(to) + 1) do
 						want[zone] = true
 					end
 					if player:GetAttribute("IntroPending") == true then

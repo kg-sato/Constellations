@@ -306,7 +306,7 @@ return Stage.New({
 	Step = function(w, T, shot, K)
 		local S = w.Set
 		w.Show(S.halves, shot == 1)
-		S.motes.Enabled = shot == 7 and not w.Calm
+		S.motes.Enabled = shot == 7
 		S.nets.Show(shot == 7)
 		if shot ~= 4 and shot ~= 7 then -- the floes rock; one breaks in the first picture
 			for i, f in S.floes do
@@ -324,7 +324,7 @@ return Stage.New({
 		for _, q in S.ribbon do
 			q.x.Enabled = up > 0.02
 			if up > 0.02 then
-				local a = q.a + (if w.Calm then 0 else 0.5 * T)
+				local a = q.a + (0.5 * T)
 				local c, s = math.cos(a) * q.r, math.sin(a) * q.r
 				local foot = FIRE + V(9 + 7 * c, -4, -14 + 5 * s)
 				q.At(Stage.First(up, foot, foot + V(34 * c + 16, 165 + 26 * s, 34 * s - 50), w.eye3 + w.right3 * (-250 + 40 * c) + UP * (50 + 60 * s), w.eye3 + w.right3 * 14 * c + UP * 16 * s))

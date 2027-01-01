@@ -56,8 +56,8 @@ Remotes.HubActions = {
 	CollectSlot = true, CollectAll = true, ClaimDaily = true, ToggleAutoDelete = true,
 	ClaimRestedBonus = true, ClaimIndexReward = true, BuyLevel = true,
 	ClaimChest = true, ClaimPlaytime = true, GiftGate = true, DeletePet = true, LockPet = true, PlaceBest = true, Train = true, SetFtueStep = true,
-	ReturnToHub = true, PromptPurchase = true, RequestSnapshot = true, SetSettings = true, TeleportTo = true, Flap = true,
-	ChooseRescue = true, WorkshopBuy = true, WorkshopFx = true, FrostGift = true, FrostBuy = true, FrostSeen = true,
+	ReturnToHub = true, PromptPurchase = true, PauseBoost = true, RequestSnapshot = true, SetSettings = true, TeleportTo = true, Flap = true,
+	ChooseRescue = true, WorkshopFx = true, FrostGift = true, FrostBuy = true, FrostSeen = true,
 	FrostTrail = true, AutoFly = true, AirshipCrew = true, AirshipTrip = true, AirshipOpen = true, AirshipUpgrade = true, AirshipSeen = true,
 } :: { [string]: boolean }
 

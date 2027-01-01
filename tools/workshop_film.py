@@ -1,16 +1,13 @@
-"""Films the Workshop's films (src/client/Cine/WorkshopFilm.luau) in Play and cuts them into contact sheets with every shot
+"""Films the look at the section a new level of the training reaches (src/client/Cine/ReachFilm.luau) in Play and cuts it into contact sheets with every shot
 at its first, middle and last tenth (docs/FILM_PLAN.md section 5). One Play on a seeded save; refuses while Studio is in Play,
-starts and stops it itself.
+starts and stops it itself. tools/tree_film.py uses its parts for the Sky Tree's film.
     python tools/workshop_film.py [case ...] [out=<folder>] [nocut]     (default: every case, qa/workshop_film)
     python tools/workshop_film.py cut [case ...] [out=<folder>]         the sheets of the last run: no Studio, so outside the lock
-  set  p_set                all three upgrades have come to their next level, on the PC and on the phone
-  w_set   with the widest wings      t1_set   with the white ones
-  grow2 grow3 grow4 grow5   and the Workshop comes to its next look: two versions, by turns
-  p_...                     on the phone (20:9)
+  r2 r7 r12 r16             section 2, 7, 12, 16 on the PC      p_r3 p_r9   on the phone (20:9)
   skip                      one with a real click on the picture after a second
-  calm_set calm_grow        under Reduced Motion
+  calm                      with Reduce Shakes
   bare                      one without the recorder, for its frame times
-All of them through the Studio seam QAWorkshopFilm at the pad; the buys that bring them are tools/tunnel_shots.py's.
+All of them through the Studio seam QAFlightFilm; in the training itself: tools/tunnel_shots.py level.
 Prints per case the runner's own line (FilmLog: length and every shot), frame times, the most particles emitted in a second, draw
 calls and triangles, what the film did not give back (light, effects, camera, HUD, music groups, player), and the session's script
 errors; everything goes to <out>/report.json. A magenta patch in the corner before and after each film ties the clip's clock to the
@@ -27,24 +24,11 @@ OUT = pathlib.Path(next((a[4:] for a in ARGS if a.startswith("out=")), ROOT / "q
 FFMPEG = r"C:\Users\kgsat\AppData\Local\Microsoft\WinGet\Links\ffmpeg.exe"
 LP = "local p = game:GetService('Players').LocalPlayer "
 PC, PHONE = "pc_16x9", "phone_20x9"
-CASES = {  # device, wing tier (the save's 36 levels count up to it: all three have come to that level), the pen's look, the look it grows into, the version (None = the film's own choice), how
-    "t1_set": (PC, 1, 1, None, None, ""),  # white wings: does the light bleach them?
-    "set": (PC, 2, 1, None, None, ""),
-    "grow2": (PC, 3, 1, 2, None, ""),
-    "calm_set": (PC, 4, 2, None, None, "Calm"),
-    "skip": (PC, 5, 2, None, None, "Tap"),
-    "grow3": (PC, 6, 2, 3, None, ""),
-    "p_grow3": (PHONE, 6, 2, 3, None, ""),
-    "p_set": (PHONE, 7, 3, None, None, ""),
-    "grow4": (PC, 9, 3, 4, None, ""),
-    "w_set": (PC, 12, 5, None, None, ""),
-    "grow5": (PC, 12, 4, 5, None, ""),
-    "bare": (PC, 12, 5, None, None, "Bare"),
-    "calm_grow": (PC, 12, 4, 5, None, "Calm"),
-    "p_grow5": (PHONE, 12, 4, 5, 1, ""),
+CASES = {  # device, section and wing tier, how
+    "r2": (PC, 2, ""), "calm": (PC, 4, "Calm"), "skip": (PC, 5, "Tap"), "r7": (PC, 7, ""), "p_r3": (PHONE, 3, ""), "p_r9": (PHONE, 9, ""), "r12": (PC, 12, ""), "bare": (PC, 12, "Bare"), "r16": (PC, 16, ""),
 }
 WANT = [a for a in ARGS if a in CASES] or list(CASES)
-SAVE = {"WingPower": 4e8, "WingTier": 3, "EquippedWingTier": 3, "Workshop": {"WingSize": 12, "TopSpeed": 12, "Glide": 12}, "Stardust": 0, "TotalFlights": 12, "TutorialDone": True, "IntroDone": True, "FtueStep": 6}
+SAVE = {"WingPower": 4e8, "WingTier": 3, "EquippedWingTier": 3, "Workshop": {"WingSize": 12, "TopSpeed": 12, "Glide": 12}, "BestZone": 16, "Stardust": 0, "TotalFlights": 12, "TutorialDone": True, "IntroDone": True, "FtueStep": 6}
 
 READY = """if p:GetAttribute('DataLoaded') == true and p:GetAttribute('ActiveState') == 'Hub' and p:GetAttribute('IntroPending') ~= true and not p.PlayerGui:FindFirstChild('LoadingScreen')
 	and (tonumber(p:GetAttribute('AssignedPlotIndex')) or 0) > 0 then return 'ready' end return 'not yet'"""
@@ -135,7 +119,7 @@ for _, d in rig:GetDescendants() do if d:IsA('BasePart') then mod += d.LocalTran
 o.pen, o.penHidden = table.concat(seen, ' '), mod
 return 'STATE ' .. H:JSONEncode(o)"""
 REDUCED = "game:GetService('ReplicatedStorage').Remotes.HubAction:FireServer('SetSettings', { ReducedMotion = %s }) task.wait(1.5) return 1"
-ERRORS = r"error|Stack Begin|attempt to|unknown sound|FlightFilm\]|WorkshopFilm|WorkshopBeat|infinite yield"
+ERRORS = r"error|Stack Begin|attempt to|unknown sound|FlightFilm\]|ReachFilm|infinite yield"
 
 
 def client(code):
@@ -192,7 +176,7 @@ def main():
         print("at the pad", at_pad(), flush=True)
         report["hub before"] = grab("STATE", client(STATE))
         for name in WANT:
-            d, t, look, grow, way, how = CASES[name]
+            d, t, how = CASES[name]
             rec, t0 = {}, time.time()
             if d != dev:
                 print("device", ui_sweep.set_device(*label[d][1:], "Client").strip()[-14:])
@@ -212,9 +196,8 @@ def main():
                 film(True)
             client(WATCH)
             time.sleep(0.4)
-            attr("QAFilmWay", way or "nil")
-            attr("QAWorkshopFilm", "nil")
-            attr("QAWorkshopFilm", studio.lstr(json.dumps({"Levels": {"WingSize": t, "TopSpeed": t, "Glide": t}, "Look": look, "Grow": grow})))
+            attr("QAFlightFilm", "nil")
+            attr("QAFlightFilm", studio.lstr(json.dumps({"Film": "ReachFilm", "Args": {"Zone": t}})))
             for _ in range(4 if how == "Tap" else 0):
                 time.sleep(0.6)
                 if not client("return tostring(p:GetAttribute('FilmName'))").endswith("nil"):

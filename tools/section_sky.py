@@ -175,7 +175,7 @@ def breeze(d, elev, az):
     col = over(col, (255, 246, 220), 0.7 * np.exp(-(a / 17) ** 2) + 0.36 * np.exp(-(a / 34) ** 2))
     col = screen(col, (255, 226, 160), np.exp(-a / 5.0) * 0.6 + rays * smooth(48, 26, a))
     col = over(col, (255, 254, 244), smooth(4.6, 3.6, a))
-    return photo(col, d, "Breeze", *WHOLE)
+    return photo(col, d, "Breeze", *WHOLE, rim=26)
 
 
 def rainbow(d, elev, az):
@@ -195,7 +195,7 @@ def rainbow(d, elev, az):
         col = over(col, (255, 246, 255), smooth(r, r * 0.6, a) + 0.45 * np.exp(-(a / (2.6 * r)) ** 2))
     col = sparkles(col, d, rand_pts(7, 26, el=(24, 84), r=(0.5, 1.3)), (255, 246, 255))
     col = sparkles(col, d, rand_pts(8, 14, el=(24, 80), r=(0.4, 1.0)), (255, 200, 236))
-    return photo(col, d, "Rainbow", *WHOLE)
+    return photo(col, d, "Rainbow", *WHOLE, rim=26)
 
 
 def thunder(d, elev, az):
@@ -413,7 +413,7 @@ def saturn(d, elev, az):
         qx, qy = np.degrees(qx), np.degrees(qy)
         t, side = qx * math.cos(math.radians(ta)) + qy * math.sin(math.radians(ta)), -qx * math.sin(math.radians(ta)) + qy * math.cos(math.radians(ta))
         col[m] = screen(col[m], (140, 220, 255), 0.75 * np.exp(-(side / (0.5 + 1.3 * np.clip(1 - t / L, 0, 1))) ** 2) * smooth(L, 0, t) * smooth(-1.5, 0, t) + 0.8 * np.exp(-np.hypot(qx, qy) / 1.4))
-    return photo(col, d, "Saturn", *WHOLE)
+    return photo(col, d, "Saturn", *WHOLE, rim=26)
 
 
 def cyber(d, elev, az):
@@ -501,10 +501,28 @@ def horizon(d, elev, az):
     return screen(col, (255, 190, 100), np.exp(-(elev / 0.32) ** 2))
 
 
-def photo(col, d, name, el0=-62, el1=48, tone=None):
+def thin(im, r, low):
+    """a cloud's edge against the sky lets it through (owner, 2027-01-01: "too solid / opaque"): r pixels deep; only what is white, and nothing under row `low`"""
+    a = im[..., 3] / 255
+    f = np.pad(a, r, "edge")
+    for ax in (0, 1):                                                                     # two box blurs each way add up to a soft one
+        for _ in range(2):
+            c = np.cumsum(np.concatenate([np.zeros_like(f.take([0], ax)), np.pad(f, [(r // 2, r // 2) if k == ax else (0, 0) for k in (0, 1)], "edge")], ax), ax, np.float64)
+            n = f.shape[ax]
+            f = (c.take(range(2 * (r // 2) + 1, n + 2 * (r // 2) + 1), ax) - c.take(range(n), ax)) / (2 * (r // 2) + 1)
+    k = smooth(.42, .98, f[r:-r, r:-r])
+    white = smooth(130, 190, im[..., :3].min(-1)) * (np.arange(im.shape[0]) < low)[:, None]
+    im = im.copy()
+    im[..., 3] *= 1 - white * .72 * (1 - k)
+    return im
+
+
+def photo(col, d, name, el0=-62, el1=48, tone=None, rim=0):
     """the block clouds of tools/art/sky_clouds.py (assets/sky_events/raw/Clouds<name>.webp, all round, elevation el1 to el0) over col;
-    tone: ramp stops by the photograph's green that repaint it"""
+    tone: ramp stops by the photograph's green that repaint it; rim = how deep in pixels its white clouds are thin at their edges"""
     im = np.asarray(Image.open(RAW / f"Clouds{name}.webp").convert("RGBA"), np.float32)
+    if rim:
+        im = thin(im, rim, int((el1 + 1) / (el1 - el0) * im.shape[0]))
     if tone:
         im = np.concatenate([ramp(im[..., 1], tone), im[..., 3:]], -1).astype(np.float32)
     im = np.concatenate([im[..., :3] * im[..., 3:] / 255, im[..., 3:] / 255], -1)
@@ -526,7 +544,7 @@ def morning(d, elev, az):
     for rr, al in ((44, 0.16), (28, 0.24), (16, 0.4), (8, 0.7)):
         col = over(col, (255, 250, 226), smooth(rr, rr * 0.35, a) * al)
     col = over(col, (255, 254, 244), smooth(5.4, 4.2, a))
-    return photo(col, d, "Morning")
+    return photo(col, d, "Morning", rim=26)
 
 
 def candy(d, elev, az):
@@ -539,7 +557,7 @@ def candy(d, elev, az):
         col = over(col, (255, 236, 250), smooth(29, 34, a) * smooth(51, 45, a) * 0.3)
         col = col + (bow - col) * (smooth(32.4, 33, a) * smooth(45.8, 45.2, a) * 0.8)[..., None]
     col = sparkles(col, d, rand_pts(7, 26, el=(24, 84), r=(0.5, 1.3)), (255, 246, 255))
-    return photo(col, d, "Candy")
+    return photo(col, d, "Candy", rim=26)
 
 
 def golden(d, elev, az):
@@ -648,7 +666,7 @@ def olympus(d, elev, az):
     col = over(col, (255, 246, 214), (np.cos(phi * 14) > 0.6) * (a > 7) * smooth(42, 10, a) * 0.26 * ok)
     col = over(col, (255, 248, 226), a < 7.4)
     col = over(col, (255, 254, 246), a < 5.8)
-    col = photo(col, d, "Olympus", *WHOLE)
+    col = photo(col, d, "Olympus", *WHOLE, rim=26)
     return sparkles(col, d, [p for p in rand_pts(113, 22, el=(12, 80), r=(0.4, 1.0)) if ang(dirv(p[0], p[1]), sun) > 16], (255, 236, 160))
 
 

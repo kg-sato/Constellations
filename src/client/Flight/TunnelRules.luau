@@ -12,7 +12,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = ReplicatedStorage:WaitForChild("Config")
 local ShopConfig = require(Config:WaitForChild("ShopConfig") :: ModuleScript) :: any
-local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig") :: ModuleScript) :: any
+local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig") :: ModuleScript) :: any -- the levels and their Wing Power
 
 export type Item = { T: number, X: number, Y: number } -- T = seconds after its phrase began, when it passes the player
 export type Phrase = { Seconds: number, Coins: { Item }, Storms: { Item } }
@@ -43,20 +43,16 @@ export type Hand = {
 }
 -- one frame of it: the keys and the stick (-1 .. 1), the pointer (nil = none here), the screen, the setting Steering Speed, where he is
 export type Input = { Push: number, MouseX: number?, MouseY: number?, Width: number, Height: number, Speed: number, X: number, Dt: number }
-export type Gate = { Stat: string, Level: number, Cost: number, State: string }
-export type Order = { Stat: string, Level: number, Cost: number, At: number } -- a level the server was asked for (At = os.clock())
 
 local Rules = {}
 
 Rules.WIND = { 62, 76, 90, 104, 118, 132 } -- studs a second, one for each gear: slow enough that the next line is read long before it is there
 Rules.EASY = 0.75 -- of it while he flies by himself
-Rules.REACH = 22 -- how far to each side the player flies: with a gate's rim it is the whole picture (Flight/WindTunnel lookOf)
+Rules.REACH = 22 -- how far to each side the player flies: it is the whole picture (Flight/WindTunnel lookOf)
 Rules.RISE = 4.5 -- how far the lines climb and sink; his height follows them
-Rules.LANE = 17 -- from one gate's middle to the next one's
 
 local STEP = 1 / ShopConfig.Training.FlapRate
 local CAP = 12 -- flaps that can wait: four seconds of the server's pace
-local KEEP = ShopConfig.Training.ComboGap - STEP - 0.65 -- how long the last one waits when no coin comes for a while
 local THIRDS = 3 -- coins to a flap while he flies by himself: about one a second, 2.7 x standing still, where steering pays 6 x
 local IDLE = 1.5 -- seconds without a hand on it
 local REST = 5 -- a pointer that lies still is obeyed longer: it still shows a place
@@ -221,13 +217,10 @@ function Rules.Goal(run: Run, hand: number?, line: number, dt: number): number
 	return run.Rest + (line - run.Rest) * run.Own * run.Own * (3 - 2 * run.Own)
 end
 
--- every frame: whether a flap goes to the server now. The pace holds over uneven frames; after a pause it starts afresh. dry = the
--- gates stand ahead, so no coin comes for a while: the last one waits, or the server ends the row (Lift) at every upgrade
-function Rules.Due(run: Run, now: number, dry: boolean?): boolean
+-- every frame: whether a flap goes to the server now. The pace holds over uneven frames; after a pause it starts afresh
+function Rules.Due(run: Run, now: number): boolean
 	run.Idle = now - run.TouchAt >= IDLE
 	if run.Queue < 1 or now < run.DueAt then
-		return false
-	elseif dry and run.Queue == 1 and now < run.DueAt + KEEP and run.Gauge + run.Sent + 1 < ShopConfig.Training.GaugeFlaps then
 		return false
 	end
 	run.DueAt = math.max(run.DueAt, now - 0.1) + STEP
@@ -261,7 +254,7 @@ function Rules.Struck(dx: number): boolean
 end
 
 -- Aim Assist (owner, 2026-12-24: "help players do both the training and gameplay section"): how many studs beside his aim he flies.
--- hand = studs a second his aim moves: a part that works against it is left out. to = the line or the open gate he nearly points at: the
+-- hand = studs a second his aim moves: a part that works against it is left out. to = the line he nearly points at: the
 -- whole way there from 5 studs, less and less of it up to 13. storm = a storm cloud close ahead: a little to the side of it he is on, or,
 -- right before it, to the one with more room
 function Rules.Help(aim: number, hand: number, to: number?, storm: number?): number
@@ -283,96 +276,32 @@ function Rules.Help(aim: number, hand: number, to: number?, storm: number?): num
 	return push + (if pull * push < 0 then 0 else pull)
 end
 
--- the gate (WorkshopConfig.Offers: one, his wings; three until 2026-12-29) for a player's Workshop levels, equipped wing tier and Wing Power: "open", "poor" (not enough Wing Power), "tier"
--- (waits for the next wing tier), "done" (every level bought), "asked" (one of `orders`, which wait for the server's answer: what they
--- cost is no longer there for another); and whether any of them opens
-function Rules.Offer(levels: { [string]: number }, tier: number, power: number, orders: { Order }?): ({ Gate }, boolean)
-	local gates, any, asked = {}, false, {}
-	for _, o in orders or {} do
-		if levels[o.Stat] < o.Level then
-			asked[o.Stat] = true
-			power -= o.Cost
-		end
+-- The road to the next section, as the foot of the training shows it (2027-01-01, owner: "The purchasing thing for the training doesnt make sense at all";
+-- until then a level was bought, at a gate or at the bar). The bar fills with Wing Power up to the next level, and that comes by itself. Level n
+-- flies into section n and needs the wings n. worn, owned = the tiers of the wings on his back and of his best ones, level = his own, power = his Wing Power.
+--   Goal   the next section he will reach; nil = he reaches the last one
+--   State  "fill" the bar fills, "wings" it is full and waits for the next pair out of the Wing Shop, "wear" for a better pair he has already, "done" = every level
+--   ToGo   what comes after the bar he is on, up to the goal: "gate" = one bar more, "wings" = the next pair
+export type Road = { Goal: number?, State: string, ToGo: { string } }
+function Rules.Road(worn: number, owned: number, level: number, power: number): Road
+	if level >= WorkshopConfig.MaxLevel then
+		return { Goal = nil, State = "done", ToGo = {} }
 	end
-	for _, stat in WorkshopConfig.Offers do
-		local level = levels[stat]
-		local cost = WorkshopConfig.WingsCost(levels, level + 1)
-		local state = if asked[stat] then "asked" elseif level >= WorkshopConfig.MaxLevel then "done" elseif level >= WorkshopConfig.Cap(tier) then "tier" elseif power < cost then "poor" else "open"
-		any = any or state == "open" or state == "asked"
-		table.insert(gates, { Stat = stat, Level = level + 1, Cost = cost, State = state })
-	end
-	return gates, any
-end
-
--- The road to the next section (2026-12-31, owner: "make more sense, be more streamline, and easy to understand"): what the bar at the foot of the
--- training shows. flies(tier, level) = how far a pair of wings goes with that level, starts[i] = where section i begins, tiers = how many pairs there are.
---   Goal   the first section he does not reach yet; nil = he reaches the last one
---   ToGo   the steps to it from where he is, one after the other: "gate" = a level of the training, "wings" = the next pair out of the Wing Shop. A level
---          while his wings allow one (WorkshopConfig.Cap), else the next pair. Without a goal: the levels that are left
---   Done   the levels of these wings that already belong to this road: without them he would not even reach the section he reaches now
-export type Road = { Goal: number?, ToGo: { string }, Done: number }
-function Rules.Road(tier: number, level: number, flies: (number, number) -> number, starts: { number }, tiers: number): Road
-	local function reached(far: number): number
-		local n = 1
-		for i, s in starts do
-			if far >= s then
-				n = i
-			end
-		end
-		return n
-	end
-	local here = reached(flies(tier, level))
-	local goal: number? = if here < #starts then here + 1 else nil
-	local steps: { string } = {}
-	local t, l = tier, level
-	while true do
-		if goal and flies(t, l) >= starts[goal] then
-			break
-		elseif l < WorkshopConfig.Cap(t) then
-			l += 1
+	local goal, steps, tier = math.max(level + 1, 2), {}, owned -- (with level 1 he still lands in section 1)
+	local state = if level < worn or power < WorkshopConfig.Cost(level + 1) then "fill" elseif level < owned then "wear" else "wings"
+	for n = level + 1, goal do
+		if n > level + 1 then
 			table.insert(steps, "gate")
-		elseif goal and t < tiers then
-			t += 1
+		end
+		if n > tier then
+			tier = n
 			table.insert(steps, "wings")
-		else
-			break
 		end
 	end
-	local done = 0
-	while done < level and reached(flies(tier, level - done - 1)) == here do
-		done += 1
+	if state == "wings" then
+		table.remove(steps, 1) -- he is on it
 	end
-	return { Goal = goal, ToGo = steps, Done = done }
-end
-
--- how far all three have come. Its next level is a film, every other one a popup (owner, 2026-12-24: "only cutscenes for when all 3 are
--- upgraded by 1 level")
-function Rules.Lowest(levels: { [string]: number }): number
-	local low = math.huge
-	for _, stat in WorkshopConfig.Stats do
-		low = math.min(low, levels[stat])
-	end
-	return low
-end
-
--- the gates stand side by side round the middle of the lane, and there is no way past them: which one a player at x flies through, and the
--- middle of the i-th
-function Rules.GateX(i: number): number
-	return Rules.LANE * (i - (#WorkshopConfig.Offers + 1) / 2)
-end
-function Rules.Gate(x: number): number
-	return math.clamp(math.floor(x / Rules.LANE + (#WorkshopConfig.Offers + 1) / 2 + 0.5), 1, #WorkshopConfig.Offers)
-end
-
--- the one he takes by himself: the cheapest that is open
-function Rules.Pick(gates: { Gate }): number
-	local best, cost = math.ceil(#gates / 2), math.huge
-	for i, g in gates do
-		if g.State == "open" and g.Cost < cost then
-			best, cost = i, g.Cost
-		end
-	end
-	return best
+	return { Goal = goal, State = state, ToGo = steps }
 end
 
 return Rules

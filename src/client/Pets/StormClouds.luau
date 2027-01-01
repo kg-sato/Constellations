@@ -156,7 +156,7 @@ local function gild(cloud: Model, light: PointLight)
 	for _, d in cloud:GetChildren() do
 		if d:IsA("MeshPart") and d.Name ~= "Core" then
 			n += 1
-			local white, size = CutsceneArt.FilmCloud(string.format("W%02d", (n - 1) % 12 + 1)), d.Size
+			local white, size = CutsceneArt.FilmCloud("Wad" .. n % 2 + 1), d.Size
 			if white then
 				d:ApplyMesh(white)
 				d.Size, d.Color, d.Parent = size, Color3.fromRGB(255, 178, 96), gold

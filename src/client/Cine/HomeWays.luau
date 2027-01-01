@@ -5,8 +5,8 @@
 -- scene second FROM, 0.6: what is told here before that only leads there, and no sound or cue belongs into it. After L he has the stick:
 -- of what is made here only Pets still runs then, until all of them are down.
 --   2 too fast     he comes in flat over the lawn beside the lens, digs his heels in, turf flying, and stops with his nose at the glass
---   3 express      a small fat cloud trots in with him on its back, shakes itself like a wet dog and trots off past the lens: there he
---                  sits among the pets he saved
+--   3 express      a small fat cloud trots in with him on its back, shakes itself like a wet dog, and as he thuds on his seat it bursts into
+--                  puffs that fade: there he sits among the pets he saved
 --   4 there he is  between blades of grass: a winged shadow on the lawn, the pets run together round it and look up; he comes down flat, arms
 --                  wide, they catch him in the air and go down with him in one movement: his face at the bottom of the heap (2026-12-27,
 --                  owner: "you landed then did the fall"; he never stands before they let him up)
@@ -17,6 +17,7 @@
 local FlightFilm = require(script.Parent:WaitForChild("FlightFilm"))
 local Flight = script.Parent.Parent:WaitForChild("Flight")
 local BodyPose = require(Flight:WaitForChild("BodyPose"))
+local CloudWall = require(script.Parent:WaitForChild("CloudWall"))
 local FXKit = require(Flight:WaitForChild("FXKit"))
 local BlockFx = require(script.Parent.Parent:WaitForChild("Pets"):WaitForChild("BlockFx"))
 local UITheme = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("UI"):WaitForChild("UITheme"))
@@ -49,6 +50,14 @@ end
 local made = {} -- what stands in the hub for this film only
 local function mine(p)
 	table.insert(made, p)
+	return p
+end
+-- a puff of the cloud that brings him, `wide` studs across. high = 0 its underside, 1 its back in the sun
+local SHADE, SUN = RGB(196, 204, 246), RGB(255, 246, 234)
+local function puff(c, pic, wide, high, clear)
+	local p = CloudWall.Puff(pic, wide, SHADE:Lerp(SUN, high), FlightFilm.Room())
+	p.P.CFrame, p.Im.ImageTransparency, p.Clear, p.Big = CFrame.new(c.h(0, -40, 0)), clear, clear, wide
+	mine(p.P)
 	return p
 end
 local function clear(c, pets)
@@ -153,9 +162,6 @@ HomeWays[2] = function(c)
 		end
 		return to:Lerp(c.home, smooth((t - K - 0.3) / (L - K - 0.4)))
 	end
-
-	-- the cloud of the next version, tiny, under the lawn: a mesh shown for the first time comes a quarter of a second late
-	mine(FlightFilm.Cloud("Puff1", 0.05, CFrame.new(h(0, -40, 0)), FLUFF))
 
 	-- two short furrows as wide as his shoes, piece behind piece, and the turf out of them
 	local furrows, clods = {}, {}
@@ -322,34 +328,37 @@ HomeWays[3] = function(c)
 	local K, L, h, stand, smooth, State = c.K, c.L, c.h, c.stand, c.smooth, FlightFilm.State
 	local STOP, SHAKE, TOSS = 0.86, 0.88, 1.14 -- the cloud stands, between his seat and the lens; shakes itself; he goes off its back
 	local come, comeLong = FlightFilm.Path({ h(30, 0, 1), h(12, 0, 0.6), h(5.6, 0, 2.8), h(2.6, 0, 5.8) })
-	local go, goLong = FlightFilm.Path({ h(2.6, 0, 5.8), h(0.2, 0, 7.6), h(-8, 0, 9), h(-18, 0, 10), h(-38, 0, 10) })
 	local film, seen, puffAt = nil, false, 0
-	local mix = {}
+	local mix, mid = {}, c.home.Position -- mid = the cloud's middle
 	local lamp = shine(V(0, 0, 0))
 
-	local body = FlightFilm.Cloud("Puff1", V(0.21, 0.27, 0.34), CFrame.new(h(0, -40, 0)), FLUFF)
-	local tail = FlightFilm.Cloud("Wad2", 0.17, CFrame.new(h(0, -40, 0)), FLUFF)
-	for _, p in { body, tail } do
-		mine(p)
+	-- the cloud (2027-01-01, owner: clouds "feel too solid / opaque"; it was one pile of bricks): soft heaps, the pictures of the screen's clouds, large ones in
+	-- the middle and thinner ones of all sizes over its rim, before him and behind him. { across, up, along, picture, width, how see-through }
+	local TALL = 4.1
+	local HIGH = 0.5 + TALL / 2 -- its middle over the grass: its feet show under its hem
+	local puffs, feet = {}, {}
+	for i, o in {
+		{ 0, 0, 0, 1, 8.2, 0 }, { 0.4, -0.5, -1.9, -3, 7, 0 }, { -0.4, -0.5, 1.9, 3, 7.2, 0 }, { -1.9, -0.3, 0.3, -1, 6, 0.05 }, { 1.9, -0.3, -0.3, 1, 6.2, 0.05 },
+		{ -2.4, 0.2, -2.4, 1, 3.8, 0.12 }, { 2.4, 0.3, 2.3, -1, 4, 0.12 }, { 2.3, 0.4, -2.6, 3, 3.6, 0.2 }, { -2.4, 0.5, 2.5, -3, 3.8, 0.2 }, { 0.2, -0.2, -4, -1, 3.2, 0.2 }, { -0.2, -0.1, 4, 1, 3.4, 0.2 },
+		{ -3, -0.9, 0.4, 4, 4.4, 0.3 }, { 3, -0.9, -0.4, -5, 4.6, 0.3 }, { 0.5, -1.3, -3.2, 5, 4, 0.35 }, { -0.5, -1.3, 3.2, -4, 4.2, 0.35 },
+		{ -1.7, 1.5, -1.6, 3, 2, 0.35 }, { 1.8, 1.4, 1.7, 1, 2.1, 0.35 }, { 3.6, 0.5, 0.6, -3, 1.8, 0.45 }, { -3.6, 0.6, -0.7, 1, 1.7, 0.45 }, { 1.2, 0.9, -4.4, -1, 1.5, 0.45 }, { -1.2, 1, 4.5, 3, 1.6, 0.45 },
+	} do
+		local p = puff(c, o[4], o[5], math.clamp(0.7 + o[2] / 2.6, 0, 1), o[6])
+		p.At, p.Im.Rotation = V(o[1], o[2], o[3]), 10 * math.sin(2 * i)
+		p.Roll = p.Im.Rotation
+		table.insert(puffs, p)
 	end
-	local full = if body then body.Size else V(7, 4, 5.3)
-	local HIGH = 0.5 + full.Y / 2 -- its middle over the grass: its feet show under its hem
-	local feet = {}
 	for i = 1, 4 do
-		feet[i] = mine(FlightFilm.Cloud("Wad2", 0.2, CFrame.new(h(0, -40, 0)), FLUFF))
+		feet[i] = puff(c, if i % 2 == 0 then 3 else -1, 2.6, 0.3, 0.05)
+		feet[i].Roll = 0
+		table.insert(puffs, feet[i])
 	end
 
 	local function trot(t) -- where the cloud is, its stride's turn, how much it is on its way
-		local off = t - TOSS - 0.02
-		local way, long, s, fast = come, comeLong, 0, 0
-		if off < 0 then
-			local u = math.clamp(t / STOP, 0, 1)
-			s, fast = 1 - (1 - u) ^ 1.7, math.min(1, 2.4 * (1 - u))
-		else -- 30 studs a second after 0.2 s
-			way, long, s, fast = go, goLong, math.min(1, 30 * (if off < 0.2 then 2.5 * off * off else off - 0.1) / goLong), math.min(1, 7 * off)
-		end
-		local p, d = way(s), way(math.min(s + 0.02, 1)) - way(math.max(s - 0.02, 0))
-		return CFrame.lookAt(p, p + d * V(1, 0, 1)), 2 * math.pi * s * long / 5, fast
+		local u = math.clamp(t / STOP, 0, 1)
+		local s, fast = 1 - (1 - u) ^ 1.7, math.min(1, 2.4 * (1 - u))
+		local p, d = come(s), come(math.min(s + 0.02, 1)) - come(math.max(s - 0.02, 0))
+		return CFrame.lookAt(p, p + d * V(1, 0, 1)), 2 * math.pi * s * comeLong / 5, fast
 	end
 	local function back(t) -- its body: up and down with the stride, down in front as it stops, shaken from side to side
 		local base, ph, fast = trot(t)
@@ -359,7 +368,7 @@ HomeWays[3] = function(c)
 	end
 	local arrive = c.home * CFrame.Angles(0, math.pi, 0) -- his face to the lens
 	local function seat(t)
-		return back(t) * CFrame.new(0, full.Y / 2 - 0.45 + stand, 0.3)
+		return back(t) * CFrame.new(0, TALL / 2 - 0.45 + stand, 0.3)
 	end
 	local function him(t)
 		local x = t - K
@@ -407,10 +416,7 @@ HomeWays[3] = function(c)
 	sfx(cues, K, "RevealPop", { Volume = 0.7 })
 	table.insert(cues, { At = K, Shake = { 0.8, 0.25 } })
 	act(cues, K, function() FlightFilm.Emit("HomeDust", c.home * CFrame.new(0, 0.6 - stand, 0), nil, 0.3) end)
-	sfx(cues, K - 0.02, "WhooshLow", { Volume = 0.6 }) -- it brushes past the lens
-	for i = 1, 5 do
-		sfx(cues, K - 0.06 + 0.1 * i, "BodyThud", { Volume = 0.2 - 0.03 * i, Pitch = if i % 2 == 0 then 1.9 else 1.7 })
-	end
+	sfx(cues, K, "CloudHit", { Volume = 0.45 }) -- and the cloud bursts
 
 	local close = { At = CLOSE, Cam = spot, Look = spotLook, Mm = 32, Hand = 0.2, Ease = "Linear" }
 	return {
@@ -434,7 +440,7 @@ HomeWays[3] = function(c)
 					mix.LArm += V(0, 0, 26 * shake) * D
 					mix.RArm += V(0, 0, 26 * shake) * D
 				end
-			else -- a look after the cloud, and he has to laugh
+			else -- where is the cloud? and he has to laugh
 				local ha = math.sin(x * 46) * smooth((x - 0.18) / 0.06) * (1 - smooth((x - 0.34) / 0.08))
 				mix.Neck += V(5 + 8 * ha, -50 * c.sx * smooth(x / 0.1) * (1 - smooth((x - 0.14) / 0.1))) * D
 				if mix.Waist then
@@ -477,19 +483,33 @@ HomeWays[3] = function(c)
 				FlightFilm.Lamp()
 			end
 			close.Mm = 32 - 6 * smooth((t - TOSS + 0.06) / 0.18) -- it opens as he goes up
-			if not body then
+			if x >= 0 then -- it bursts: every puff flies out of its middle, slows down in the air and fades; the large ones are gone at once, the small ones are what is left of it
+				for i, o in puffs do
+					o.Burst = o.Burst or o.P.Position
+					local small = math.clamp((5 - o.Big) / 3, 0, 1)
+					local way = (o.Burst - mid + V(0, 1.2)).Unit
+					local far = (2.5 + (3.5 + 3 * (i * 0.618 % 1)) * small) * (1 - math.exp(-7 * x))
+					o.P.CFrame = CFrame.new(o.Burst + way * far + V(0, 1.1 * x))
+					o.Size(1 + 0.9 * (1 - math.exp(-5 * x)))
+					o.Im.Rotation = o.Roll + 70 * x * (i % 3 - 1)
+					o.Im.ImageTransparency = o.Clear + (1 - o.Clear) * smooth((x + 0.03) / (0.2 + 0.36 * small))
+				end
 				return
 			end
 			local base, ph, fast = trot(t)
 			local cf, shake, brake = back(t)
-			lamp.CFrame = CFrame.new(cf.Position + (h(0, 1, 7.5) - h(0, 0, 0)))
 			local flat = 0.1 * math.abs(math.cos(ph)) * fast + 0.16 * brake + 0.05 * math.abs(shake) -- its weight comes down: flat and wide
-			body.Size = full * V(1 + 0.5 * flat, 1 - flat, 1 + 0.5 * flat)
-			body.CFrame = cf * CFrame.Angles(0, math.pi / 2, 0)
-			tail.CFrame = cf * CFrame.new(0.5 * math.sin(2 * ph + 20 * t), 0.7, full.X / 2 + 0.2)
+			for i, o in puffs do
+				if o.At then -- the loose ones at its rim come after it
+					o.P.CFrame = cf * CFrame.new(o.At * V(1 + 0.5 * flat, 1 - flat, 1 + 0.5 * flat) + V(0.2 * math.sin(9 * t + i), 0.26 * math.sin(ph * 2 + i), 0.2 * math.cos(8 * t + 2 * i)) * o.Clear * (1 + fast))
+					o.Im.Rotation = o.Roll + 14 * shake
+				end
+			end
+			mid = cf.Position
+			lamp.CFrame = CFrame.new(mid + (h(0, 1, 7.5) - h(0, 0, 0)))
 			for i, p in feet do
 				local a = ph + (if i == 1 or i == 4 then 0 else math.pi)
-				p.CFrame = base * CFrame.new(if i % 2 == 0 then 1.7 else -1.7, 0.55 + 0.8 * math.max(0, math.sin(a)) * fast, (if i < 3 then -1.9 else 1.9) - 1.05 * math.cos(a) * fast)
+				p.P.CFrame = base * CFrame.new(if i % 2 == 0 then 1.7 else -1.7, 0.55 + 0.8 * math.max(0, math.sin(a)) * fast, (if i < 3 then -1.9 else 1.9) - 1.05 * math.cos(a) * fast)
 			end
 			if x < 0.9 and t > puffAt then -- it sheds a little as it trots, and a lot as it shakes
 				local wild = t > SHAKE and t < TOSS + 0.06

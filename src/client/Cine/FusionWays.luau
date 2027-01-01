@@ -625,7 +625,7 @@ local function raiseStep(w, film, dt)
 	end
 	me.Grounded = true
 	kit.own(me, x, w.acts, T)
-	if not w.Calm and T < K.hold then -- the weight of it goes through him
+	if T < K.hold then -- the weight of it goes through him
 		local k = 1.6 * span(T, 1.5, K.hold)
 		local a = V(k * math.sin(film.Real * 47)) * math.rad(1)
 		x.LArm, x.RArm, x.Waist = x.LArm + a, x.RArm - a, x.Waist + 0.5 * a

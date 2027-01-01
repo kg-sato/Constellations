@@ -8,7 +8,6 @@
 -- Cinematics.Offer starts it (a FrostBuy of the potion). Play({ Done = fn(why)? }) -> film?; nil = not now (in the air, no room at all).
 -- The bottle goes its own way before him (hold) and his hands are laid on it (grasp), so the two always meet.
 -- State.GodLit = the gold is on him; until then Flight/GodGlow holds his glow back.
--- Reduced Motion: the gulp, the gold and the grin, in still pictures and with his feet on the ground (cuts).
 -- Studio: tools/film_lab.py <worker> potion
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
@@ -135,7 +134,6 @@ function PotionFilm.Play(o)
 	if not (root and hum and head and src) or hum.Health <= 0 or hum.Sit or hum.FloorMaterial == Enum.Material.Air or State.CineBusy or FlightFilm.Now() then
 		return nil
 	end
-	local calm = State.Settings.ReducedMotion == true
 	local cam = workspace.CurrentCamera
 	local view, lens = cam.CFrame, 12 / math.tan(math.rad(cam.FieldOfView / 2)) -- the player's own camera: the film ends on it
 	local P0 = root.Position
@@ -193,8 +191,7 @@ function PotionFilm.Play(o)
 
 	------------------------------------------------------------------------------------------------ the clock
 
-	-- Reduced Motion leaves out what lives by moving: the cork's flight, the shaking, the floating
-	local cuts = if calm then { { SIP, PEEK }, { BIG, LENGTH } } else { { 0, LENGTH } }
+	local cuts = { { 0, LENGTH } }
 	local function filmAt(t) -- the film's second of a second of the story; nil = left out
 		local sum = 0
 		for i, c in cuts do
@@ -276,7 +273,7 @@ function PotionFilm.Play(o)
 	-- the clouds over him: they draw together after the first hiccup, and the third blows them to both sides
 	local clouds, sky = {}, Instance.new("Model")
 	sky.Name, sky.Parent = "PotionClouds", kit
-	for i, c in if calm then {} else { { "T05", 0.85, -13, 36, -20 }, { "T07", 0.85, 13, 37, -21 }, { "T11", 0.9, -2, 43, -35 }, { "Puff1", 0.9, 1, 30, -9 }, { "T09", 0.8, -27, 34, -28 }, { "T10", 0.8, 27, 35, -27 },
+	for i, c in { { "T05", 0.85, -13, 36, -20 }, { "T07", 0.85, 13, 37, -21 }, { "T11", 0.9, -2, 43, -35 }, { "Puff1", 0.9, 1, 30, -9 }, { "T09", 0.8, -27, 34, -28 }, { "T10", 0.8, 27, 35, -27 },
 		{ "Puff2", 1, -13, 29, 1 }, { "Puff2", 1, 14, 30, 2 } } do
 		local p = FlightFilm.Cloud(c[1], c[2], AWAY, WHITE)
 		if p then
@@ -448,9 +445,6 @@ function PotionFilm.Play(o)
 	------------------------------------------------------------------------------------------------ his way, the bottle's, the cork's
 
 	local function height(t) -- how far his feet are off the grass
-		if calm then
-			return 0
-		end
 		local up = 1.25 * out((t - TWO) / 0.34) + 0.1 * math.sin(5 * (t - TWO)) * smooth((t - TWO) / 0.4)
 		up += -0.35 * between(t, BIG, THREE, 0.24, 0.08) + 2.7 * out((t - THREE) / 0.8)
 		if t >= DOWN then
@@ -519,7 +513,7 @@ function PotionFilm.Play(o)
 		return corkAt(now()).Position:Lerp(headAt(), 0.3 + 0.15 * smooth((now() - POP) / 0.6))
 	end
 	local function gulpLook() -- the bottle over his face, then before his chest
-		return at(0, 4.65 - (if calm then 0.2 else 0.75 * smooth((now() - GULP - 0.2) / 0.4)), 0.85)
+		return at(0, 4.65 - (0.75 * smooth((now() - GULP - 0.2) / 0.4)), 0.85)
 	end
 	local function lowLook()
 		return hero(now()) + V(0, -1.7 + 1.5 * smooth((now() - TWO) / 0.8), 0) * s
@@ -591,7 +585,7 @@ function PotionFilm.Play(o)
 	end
 	-- stars of solid gold: the first is the hiccup's, the others fly apart round him at the third
 	local stars, spit = {}, nil
-	for i = 1, if calm then 0 elseif FXKit.DeviceScale < 1 then 6 else 9 do
+	for i = 1, if FXKit.DeviceScale < 1 then 6 else 9 do
 		local p = FlightFilm.Cloud("Star", 1, AWAY, RGB(255, 244, 214))
 		if p then
 			p.Reflectance, p.Parent = 0.1, kit
@@ -628,7 +622,7 @@ function PotionFilm.Play(o)
 		local l = UITheme.label(gui, { Name = "Luck", Text = "x" .. LuckMath.WholeOneIn(EventsConfig.Frost.LuckMult) .. " LUCK", Size = UDim2.fromScale(0.66, 0.18), Position = UDim2.fromScale(0.5, 0.79), ZIndex = 5, Stroke = 0.14 })
 		l:SetAttribute("SculptPaint", "gold")
 		l:SetAttribute("SculptGlint", true)
-		UITheme.pop(l, if calm then 1 else 1.9, 0.3)
+		UITheme.pop(l, 1.9, 0.3)
 	end
 
 	local power = 0 -- the last beat, still on him as light
@@ -798,7 +792,7 @@ function PotionFilm.Play(o)
 				nectar.P.Size = V(nectar.P.Size.X, whole * full, nectar.P.Size.Z)
 				nectar.Rest = CFrame.new(nectar.Home.Position - V(0, whole * (1 - full) / 2, 0)) * nectar.Home.Rotation
 			end
-			if t < SIP or t >= DOWN and not calm then
+			if t < SIP or t >= DOWN then
 				putCork(corkAt(t))
 			else
 				putCork(nil)
@@ -861,10 +855,8 @@ function PotionFilm.Play(o)
 			go("potionTip", between(t, POP + 0.1, SIP, 0.3, 0.2))
 			go("potionDrink", between(t, SIP + 0.08, GULP + 0.2, 0.3, 0.35))
 			go("potionAsk", between(t, PEEK - 0.1, ONE, 0.2, 0.08))
-			if not calm then
-				go("potionLift", between(t, TWO, BIG, 0.16, 0.2))
-				go("potionSwell", between(t, BIG, THREE, 0.2, 0.05))
-			end
+			go("potionLift", between(t, TWO, BIG, 0.16, 0.2))
+			go("potionSwell", between(t, BIG, THREE, 0.2, 0.05))
 			go("potionPower", between(t, THREE, DOWN - 0.02, 0.09, 0.02))
 			go("potionTouch", between(t, DOWN, DOWN + 0.42, 0.02, 0.26))
 			local h = math.max(jerk(t - ONE), jerk(t - TWO), jerk(t - THREE), jerk(t - LAST))

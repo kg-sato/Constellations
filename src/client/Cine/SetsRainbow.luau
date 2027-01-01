@@ -293,7 +293,7 @@ return WingStage.New({
 			S.dropGlow.Size(6.6 + 3 * grab + 0.4 * math.sin(T * 5))
 		end
 		S.shine.Parent.Position, S.shine.Color, S.shine.Brightness = w.P(DROP.X, DROP.Y, DROP.Z - 1.6), now, 1.1 * left
-		S.glints.Enabled = left > 0 and T >= K.cross and not w.Calm
+		S.glints.Enabled = left > 0 and T >= K.cross
 		S.sun.Enabled = back > 0.4
 		S.sun.Parent.Position = workspace.CurrentCamera.CFrame.Position + V(0.52, 0.56, -0.65).Unit * 700
 	end,

@@ -451,22 +451,22 @@ function BodyPose.ReactSeconds(name: string): number
 	return s
 end
 
--- see REACTIONS at the top. calm (Reduced Motion): no hops, no going round
-function BodyPose.React(name: string, t: number, from: Pose, out: Pose, calm: boolean?): Vector3
+-- see REACTIONS at the top
+function BodyPose.React(name: string, t: number, from: Pose, out: Pose): Vector3
 	local act = REACTIONS[name]
 	local i, was, stood = 1, from, ZERO
 	while true do
 		local key = act[i]
 		local pose, move = keyPose(key), key.Move or ZERO
 		local len = key[2] + (key.Hold or 0)
-		local last = i == #act and (calm or not act.Loop)
+		local last = i == #act and not act.Loop
 		if t < len or last then
 			local u = math.clamp(t / key[2], 0, 1)
 			BodyPose.Mix(was, pose, ease(key[3], u), out)
-			if key.Turn and not calm then
+			if key.Turn then
 				out.Root = (out.Root or ZERO) + V(0, math.rad(key.Turn) * u * u * (3 - 2 * u))
 			end
-			return stood:Lerp(move, u * (2 - u)) + V(0, if calm then 0 else 4 * (key.Hop or 0) * u * (1 - u), 0)
+			return stood:Lerp(move, u * (2 - u)) + V(0, 4 * (key.Hop or 0) * u * (1 - u), 0)
 		end
 		t -= len
 		was, stood = pose, move
@@ -485,14 +485,14 @@ end
 
 -- the moving layer over "flight": the body rides the wing beat and leans into the turn and the climb.
 -- roll, pitch, yaw = the body's tilt in radians (FlightClient State.Tilt); f, w, amp = the wing beat (+1 wings up .. -1
--- wings down, its weight, body travel in studs); upLocal = the world's up in HumanoidRootPart space; calm = ReducedMotion
-function BodyPose.FlightAdd(out: Pose, now: number, roll: number, pitch: number, yaw: number, f: number, w: number, amp: number, upLocal: Vector3, calm: boolean): Pose
+-- wings down, its weight, body travel in studs); upLocal = the world's up in HumanoidRootPart space
+function BodyPose.FlightAdd(out: Pose, now: number, roll: number, pitch: number, yaw: number, f: number, w: number, amp: number, upLocal: Vector3): Pose
 	local D = math.rad(1)
 	local b = roll / math.rad(18)
 	local p = math.clamp(pitch / math.rad(9), -1, 1)
 	local up, down = f * w, -f * w -- wings up, wings down
-	local fl = if calm then 0 else math.sin(now * 9) * 0.06 -- the legs flutter in the wind
-	local fa = if calm then 0 else math.sin(now * 7 + 1) * 0.03
+	local fl = math.sin(now * 9) * 0.06 -- the legs flutter in the wind
+	local fa = math.sin(now * 7 + 1) * 0.03
 	local arm = 4 * D * up - 6 * D * math.max(0, p) + 11 * D * math.max(0, -p)
 	out.Root = V(1.5 * D * down)
 	out.RootMove = upLocal * (-amp * up)

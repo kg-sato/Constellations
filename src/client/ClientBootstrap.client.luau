@@ -84,7 +84,8 @@ end
 
 -- server -> client plumbing (before controllers load, so queued events are not lost)
 local S = ClientState.Signals
--- Roblox's own Reduced Motion counts as ours, until he uses our switch in this session
+-- Roblox's own Reduced Motion switches our Reduce Shakes on (camera shake, roll, flashes and FOV punches; nothing else since 2027-01-01), until he uses our
+-- switch in this session
 local function robloxMotion()
 	if GuiService.ReducedMotionEnabled and not ClientState.MotionChosen then
 		(ClientState.Settings :: any).ReducedMotion = true

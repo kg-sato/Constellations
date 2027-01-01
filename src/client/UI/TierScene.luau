@@ -1126,7 +1126,7 @@ local scenes, moving, still = {}, { Card = {}, Tile = {} }, false
 local conn, look, turn, debt, cost, note, rate = nil, 0, 0, 0, 0, "", 0
 local beat, since, busy, looking = 0, 0, false, 0
 local STAY = 0.15 -- s in view before a waiting tile's layers are built: one that flies past stays a picture
-local CALM = 0.08 -- s a card has to keep its size before its layers are built: it unfolds with a spring that stands still for a moment at its widest
+local CALM = 0.25 -- s a card has to keep its size before its layers are built: it unfolds with a spring, and who taps from pet to pet sees the skies only
 
 -- on screen: every parent visible, its ScreenGui on, inside the viewport and inside every parent that clips it
 local function onScreen(m)

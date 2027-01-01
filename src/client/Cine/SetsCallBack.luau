@@ -210,7 +210,7 @@ end
 function CallBack.Film(w)
 	local K, me, st, d = if w.Short then SHORT else WHOLE, w.Me, w.St, w.Data
 	w.K, w.ran, w.swing = K, nil, 0
-	w.fx = BlockFx.New(w.Space, w.Calm)
+	w.fx = BlockFx.New(w.Space, false)
 	w.pets, w.back = {}, {}
 	for k, list in { d.Pets or {}, d.With or {} } do
 		for _, src in list do
@@ -328,17 +328,13 @@ function CallBack.Film(w)
 		end
 		return V(0, (low + high) / 2, z)
 	end
-	if w.Calm then
-		shot(K.race, { Cam = V(-26, 10, -52), Look = V(2, 4, -98), Mm = 28 }) -- one still picture: small and far off, they come up to it
-	else
-		shot(K.race, { Cam = function()
-			local at, u = pack(), span(w.Film.T, K.race, K.see)
-			return w.P((3 * u - 27) * g, 6.5 - 1.5 * u, at.Z + (15 - 5 * u) * g)
-		end, Look = function()
-			local at = pack()
-			return w.P(0, at.Y + 1, at.Z - 1)
-		end, Mm = 25, Hand = 0.3 })
-	end
+	shot(K.race, { Cam = function()
+		local at, u = pack(), span(w.Film.T, K.race, K.see)
+		return w.P((3 * u - 27) * g, 6.5 - 1.5 * u, at.Z + (15 - 5 * u) * g)
+	end, Look = function()
+		local at = pack()
+		return w.P(0, at.Y + 1, at.Z - 1)
+	end, Mm = 25, Hand = 0.3 })
 	-- 4: his arms wide, the lens at his side a little behind him: they come over the last isles out of the sun and take him along
 	local off, mark = lead.half + math.max(16.5, 1.4 * (lead.tall + 5)), math.max(4.6, 0.5 * (lead.tall + 5))
 	shot(K.see, { Cam = { V(-off, 3.6, 1), V(0.8 - off, 3.4, -1.5) }, Look = { V(-1, mark, -15), V(0, mark, 0) }, Mm = 25, Hand = 0.25, Ease = "InOut" })
@@ -518,7 +514,7 @@ function CallBack.Step(w, film, dt)
 					y, slope = math.max(3 + 2 * smooth(span(z, FAR, FAR + 40)) - 3 * smooth(span(z, -46, -8)) + 0.8 * math.sin(5 * T + i), y + 2.2), 0 -- clear of the bridges' humps
 				elseif bank and bank ~= p.bank and T < K.hit then
 					if p.bank > 0 then -- its feet come down: cloud flies up behind it
-						for j = 1, if w.Calm then 1 else 4 do
+						for j = 1, 4 do
 							puff(w, V(side + (j - 2.5) * 0.5 * p.half, y + 0.8, z - 0.5 * p.back), V((j - 2.5) * 5, 7 + 3 * (j % 2), 0.25 * speed), 1.7 + 0.12 * p.tall, 0.55)
 						end
 						w.Sfx("PawStep", { Volume = 0.7, Pitch = 0.92 + 0.1 * n })
@@ -535,7 +531,7 @@ function CallBack.Step(w, film, dt)
 	-- the burst they bowl him over in, and what of it still flies round them at the end
 	if T >= K.hit and not w.burst then
 		w.burst = true
-		for j = 1, if w.Calm then 8 else 26 do
+		for j = 1, 26 do
 			local a = 2.4 * j
 			puff(w, V(math.cos(a) * 1.5, 1 + j % 3, math.sin(a) * 1.5), V(math.cos(a) * (12 + j % 5 * 4), 6 + j % 4 * 4, math.sin(a) * (12 + j % 4 * 4) + 6), 2.4 + 0.5 * (j % 4), 0.9)
 		end
@@ -543,7 +539,7 @@ function CallBack.Step(w, film, dt)
 	if T >= K.sit and not w.sat then
 		w.sat = true
 		w.fx.Cut(true)
-		for j = 1, if w.Calm then 6 else 18 do
+		for j = 1, 18 do
 			local a = PI * (j / 18 * 1.3 - 0.15)
 			puff(w, SEAT + V(math.cos(a) * 13, 0.6 + j % 3, 9 + math.sin(a) * 7), V(math.cos(a) * 10, 5 + j % 3 * 3, 6 + 4 * math.sin(a)), 2.2 + 0.4 * (j % 4), 1) -- behind them: before them it took their colours
 		end

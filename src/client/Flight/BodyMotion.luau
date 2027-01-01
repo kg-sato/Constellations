@@ -24,7 +24,6 @@ end
 local function step()
 	local cam = workspace.CurrentCamera
 	local now = os.clock()
-	local calm = State ~= nil and State.Settings.ReducedMotion == true
 	for _, plr in Players:GetPlayers() do
 		if plr ~= Players.LocalPlayer then
 			local char = plr.Character
@@ -50,11 +49,11 @@ local function step()
 				if rig and pose == "flight" then
 					local cf = (hrp :: BasePart).CFrame
 					local f, w, amp = WingMotion.BeatOf(plr)
-					BodyPose.FlightAdd(add, now, if calm then 0 else math.clamp(cf.RightVector.Y, -0.35, 0.35), 0, 0, f, w, amp, cf:VectorToObjectSpace(Vector3.yAxis), calm)
+					BodyPose.FlightAdd(add, now, math.clamp(cf.RightVector.Y, -0.35, 0.35), 0, 0, f, w, amp, cf:VectorToObjectSpace(Vector3.yAxis))
 					BodyPose.Apply(rig, BodyPose.POSES.flight, 1, add)
 				elseif rig then
 					for i, k in { "LArm", "RArm", "LLeg", "RLeg" } do
-						FALL_ADD[k] = Vector3.new(if calm then 0 else 0.07 * math.sin(9 * now + i * 1.7), 0, 0)
+						FALL_ADD[k] = Vector3.new(0.07 * math.sin(9 * now + i * 1.7), 0, 0)
 					end
 					BodyPose.Apply(rig, BodyPose.Get(pose, rig), 1, FALL_ADD)
 				end

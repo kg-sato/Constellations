@@ -90,15 +90,16 @@ end
 
 -- Where Frostfall stands at the UTC second `now`: the server asks with os.time(), a client with workspace:GetServerTimeNow(), and
 -- both get the same answer. Cycle numbers the half hours. start: another StartUnix (gate0). The workspace attribute FrostStart
--- is the second of the release (FrostServer), nil before it. In Studio the event always runs, also before its first
--- day (a FrostStart set there goes before StartUnix), and the workspace attribute FrostShift (seconds) moves its clock.
+-- is the second of the release (FrostServer), nil before it: until then the event runs, a new season every day. In Studio it always runs
+-- (a FrostStart set there goes before StartUnix), and the workspace attribute FrostShift (seconds) moves its clock.
 function EventsConfig.FrostState(now: number, start: number?): { Live: boolean, Cycle: number, Active: boolean, StartsAt: number, EndsAt: number, NextAt: number, SeasonStarts: number, SeasonEnds: number }
 	local F = EventsConfig.Frost
 	local set = tonumber(workspace:GetAttribute("FrostStart"))
 	local from, shift = start or (if F.StartUnix > 0 and not (IS_STUDIO and set) then F.StartUnix else set or 0), 0
-	if IS_STUDIO and not start then
-		from = if set or from > 0 and now >= from then from else now - now % 86400
-		shift = tonumber(workspace:GetAttribute("FrostShift")) or 0
+	if not start then
+		-- before the release it runs all the time, for the owner to play it (2027-01-01: "The winter event isnt on yet so i can play it")
+		from = if from == 0 or IS_STUDIO and not set and now < from then now - now % 86400 else from
+		shift = if IS_STUDIO then tonumber(workspace:GetAttribute("FrostShift")) or 0 else 0
 	end
 	local cycle = math.floor((now + shift) / F.CycleSeconds)
 	local starts, seasonEnds = cycle * F.CycleSeconds - shift, from + F.Days * 86400
@@ -148,7 +149,10 @@ end
 -- section after the player's best.
 -- 2026-12-28 (owner: "The day 1-7 ones should only have pets on 2,3, 5, and 7. Give other rewards for the other days").
 -- 2026-12-30 (owner: "the rewards are too generous. have it give 1 per day"): one Save All 3 a day where it was two and three.
+-- FirstMinutes (owner, 2027-01-01: "Make sure that the 6 hour and daily rewards arent reloaded at the start of the playthrough and only given
+-- later on"): how long after his very first join a player gets day 1; the island chests start their own time then (HubServer onLoaded).
 EventsConfig.Daily = {
+	FirstMinutes = 20,
 	GraceHours = 48,
 	CooldownHours = 20,
 	Rewards = {
@@ -241,8 +245,8 @@ end
 -- Island Chests (HubAction "ClaimChest", payload { Chest = "1h" | "6h" | "24h" }), claimable anywhere in the hub.
 -- 2026-12-26 (owner: "Increase the rewrads for hourly 6 hour and daily instead of money"): boosts and pets in place of money.
 -- 2026-12-28 (owner: "change the small time increment rewards to not give pets"). 2026-12-30 (owner: "remove the free choose all from hourly
--- 6 hour and daily from the bottom"): no Save All 3 in them any more, only boosts. No 2x Money in the 24 hour one: all three
--- open within a new player's first minutes, and 30 minutes more of it took him to the last wings a tenth sooner (tools/pace.py).
+-- 6 hour and daily from the bottom"): no Save All 3 in them any more, only boosts. 2027-01-01: none is open at a new player's start, each
+-- begins its time at his first join.
 EventsConfig.Chests = {
 	["1h"] = { CooldownSeconds = 3600, Gifts = { { Kind = "Potion", Minutes = 10 }, { Kind = "Train", Minutes = 10 } } },
 	["6h"] = { CooldownSeconds = 6 * 3600, Gifts = { { Kind = "Potion", Minutes = 20 }, money(15) } },
@@ -285,7 +289,7 @@ EventsConfig.FriendLuckAdd = 0.15
 
 -- Day 11, rare rolls (PetGachaServer -> LuckBanner): the roll's odds decide. Own = the roller's own banner from 1 in N,
 -- Server = everyone in the server sees it, Big = the only ones shown with the Rare Pet Alerts setting on "Big".
-EventsConfig.RareDrop = { Own = 200, Server = 1000, Big = 10000 }
+EventsConfig.RareDrop = { Own = 1000, Server = 6000, Big = 60000 } -- 2027-01-01: five times as much, a section gives three times as many pets
 
 -- First-join hazard grace (storm clouds visible but harmless).
 EventsConfig.FirstJoinHazardGraceSeconds = 90

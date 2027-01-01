@@ -639,8 +639,8 @@ end
 -- breakthroughs ------------------------------------------------------------------------------------------------------
 
 -- N minutes more of the Shop's luck potion (2x Luck), pushed on as a second bought one is; commit works out the luck
-local function addPotion(data: any, minutes: number)
-	data.PotionLuckExpiresUnix = math.max(os.time(), data.PotionLuckExpiresUnix) + minutes * 60
+local function addPotion(data: any, minutes: number): string
+	return ShopConfig.AddBoost(data, "PotionLuckExpiresUnix", minutes * 60, os.time())
 end
 
 -- Claims every unclaimed ClaimedMilestones zone <= reachedZoneId, applies ZonesConfig.Breakthrough, notifies,
@@ -699,7 +699,7 @@ function HubServer.AwardBreakthroughs(player: Player, reachedZoneId: number): In
 		end
 	end
 	if changed then
-		commit(player, data, { "ClaimedMilestones", "BestZone", "MaxPedestals", "PotionLuckExpiresUnix", "AutoDeleteUnlocked", "MultiPetTier", "Trails" })
+		commit(player, data, { "ClaimedMilestones", "BestZone", "MaxPedestals", "PotionLuckExpiresUnix", "PausedBoosts", "AutoDeleteUnlocked", "MultiPetTier", "Trails" })
 	end
 	return best
 end
@@ -757,7 +757,7 @@ end
 -- training ring. Only from the hub, and only to these two points, so it moves nobody out of a run.
 actions.TeleportTo = function(player: Player, p: any): (boolean, Info?)
 	local key = p and p.Station
-	if key ~= "WingShop" and key ~= "Train" then
+	if key ~= "WingShop" and key ~= "SkyTree" and key ~= "Train" and key ~= "Pen" then
 		return fail("Bad request")
 	end
 	if not inHub(player) then
@@ -772,13 +772,17 @@ actions.TeleportTo = function(player: Player, p: any): (boolean, Info?)
 	if os.clock() - st.lastTeleport < TELEPORT_COOLDOWN then
 		return fail("Slow down a little")
 	end
-	if key == "Train" and not st.plot then
+	if (key == "Train" or key == "Pen") and not st.plot then
 		return fail("Not right now")
 	end
 	st.lastTeleport = os.clock()
 	hum.Sit = false
 	if key == "Train" then
 		char:PivotTo(WorldConfig.TrainSpot(st.plot :: number) + Vector3.new(0, 3.4, 0)) -- in the ring, under the Workshop's bar
+	elseif key == "Pen" then -- before the way in, beside its sign: the pen is built anew before his eyes
+		local pen = WorldConfig.PlotCFrame(st.plot :: number)
+		local at = pen * Vector3.new(2.5, WorldConfig.PLOT_TOP_Y + 3, -29)
+		char:PivotTo(CFrame.lookAt(at, Vector3.new(pen.X, at.Y, pen.Z)))
 	else
 		local cf = WorldConfig.StationCFrame(key)
 		local at = cf * Vector3.new(0, 3, -9) -- 9 studs in front of the stand, facing it
@@ -1055,13 +1059,11 @@ local function openGifts(player: Player, data: any, defs: { any }, last: number,
 			elseif def.Kind == "Money" and not ctx.Get("MonetizationServer").OwnsPass(player, ShopConfig.MoneyBoost.Pass) then "MoneyBoostExpiresUnix"
 			else nil
 		if field then -- a timed boost: pushed Minutes on, as a second bought one is
-			data[field] = math.max(os.time(), data[field]) + def.Minutes * 60
+			table.insert(keys, ShopConfig.AddBoost(data, field, def.Minutes * 60, os.time()))
 			got.Minutes = def.Minutes
-			table.insert(keys, field)
 		elseif def.Kind == "SaveAll" then
-			data.SaveAllCredits += def.Count
+			table.insert(keys, ShopConfig.AddBoost(data, "SaveAllCredits", def.Count, os.time()))
 			got.Count = def.Count
-			table.insert(keys, "SaveAllCredits")
 		elseif def.Kind == "Pet" then
 			local gacha = ctx.Get("PetGachaServer")
 			local ok, pet = pcall(gacha.GrantPet, player, EventsConfig.GiftPet(def, data.BestZone), def.Size, def.Mut, true) -- true: also into a full bag
@@ -1094,6 +1096,7 @@ actions.ClaimDaily = function(player: Player, _p: any): (boolean, Info?)
 	end
 	local day = if last > 0 and now - last <= daily.GraceHours * 3600 then data.DailyStreak % #daily.Rewards + 1 else 1
 	local r = daily.Rewards[day]
+	last = if data.DailyStreak == 0 then 0 else last -- the very first one pays no minutes of the pen (gift)
 	data.DailyStreak = day
 	data.LastDailyClaimUnix = now
 	data.DailyLuckAdd = r.LuckAdd
@@ -1279,38 +1282,35 @@ actions.ClaimPlaytime = function(player: Player, p: any): (boolean, Info?)
 	return true, { Opened = opened }
 end
 
--- Wing Power a second while Flap Training: the Training ladder x the wings x the 2x pass (tick and Flap). Day 15: declared
+-- Wing Power a second while Flap Training: the wings x the best training pass (tick and Flap). Day 15: declared
 -- above BuyLevel, which calls it (below it the call hit a nil global and the in-training UPGRADE threw after buying)
 -- Day 22: x the timed 2x Training boost (ShopConfig.TrainBoost, product TrainBoost15) while it runs
 local function trainRate(player: Player, data: any): number
 	local wing = WingsConfig.List[math.clamp(data.EquippedWingTier, 1, #WingsConfig.List)]
-	local passMult = if hasPass(player, "DoubleWingPower") then ShopConfig.PassPerks.DoubleWingPower.WingPowerMult else 1
+	local passMult = ShopConfig.TrainTimes(function(key: string): boolean
+		return hasPass(player, key)
+	end)
 	local boostMult = if data.TrainBoostExpiresUnix > os.time() then ShopConfig.TrainBoost.Mult else 1
-	return (ShopConfig.LadderValue("Training", data.Levels)) * wing.WingPowerMult * passMult * boostMult
+	return wing.WingPowerMult * passMult * boostMult
 end
 
 -- One level more of a ShopConfig.Ladders upgrade that has a next one, and all that follows from a level: for a bought one
 -- (BuyLevel) and one the tree grew while the player was away (OfflineServer, 2026-12-23). Returns the level and its value.
 function HubServer.RaiseLevel(player: Player, key: string): (number, number)
 	local data = pm.GetData(player)
-	local value, level, _, nextValue = ShopConfig.LadderValue(key, data.Levels)
+	local _, level, _, nextValue = ShopConfig.LadderValue(key, data.Levels)
 	data.Levels[key] = level + 1
-	if key == "Bag" then
-		data.BagCapacity = math.max(data.BagCapacity, nextValue)
-	elseif key == "Space" then
-		data.MaxPedestals = math.min(PEDESTALS, data.MaxPedestals + nextValue - value)
+	if key == "Income" then -- a better pen brings a bigger bag, and once a space more
+		data.BagCapacity = math.max(data.BagCapacity, ShopConfig.PenBag(level + 1))
+		data.MaxPedestals = math.min(PEDESTALS, data.MaxPedestals + (if level + 1 == ShopConfig.PenSpaceAt then 1 else 0))
 	end
 	commit(player, data, { "Levels", "BagCapacity", "MaxPedestals" })
-	local st = state[player]
-	if key == "Training" and st and st.training then -- Day 14: the minigame's UPGRADE button
-		custom(player, "TrainUpgrade", level + 1)
-		player:SetAttribute("TrainRate", trainRate(player, data))
-	end
 	return level + 1, nextValue
 end
 
--- The next upgrade of the Sky Tree's one path (ShopConfig.NextUpgrade), from anywhere (Day 11: no walk to a station for an upgrade).
--- Key = the one the player saw: another one is refused, so two quick presses never buy something he has not read yet.
+-- The pen's next level (Key = "Income", bought at the pen) or the Sky Tree's ("Luck", bought at the tree), from anywhere (Day 11: no walk to
+-- a station for an upgrade). 2027-01-01: two upgrades of their own (owner: "a way to differentiate them so that theyre both unique").
+-- Level = the one the player saw: another one is refused, so two quick presses never buy something he has not read yet.
 actions.BuyLevel = function(player: Player, p: any): (boolean, Info?)
 	local data = pm.GetData(player)
 	local key = p and p.Key
@@ -1322,11 +1322,8 @@ actions.BuyLevel = function(player: Player, p: any): (boolean, Info?)
 	if not cost then
 		return fail("Already at the highest level")
 	end
-	if key == "Space" and maxPed(player) >= PEDESTALS then
-		return fail("Your pen is already full size")
-	end
-	if key ~= ShopConfig.NextUpgrade(data.Levels, maxPed(player) >= PEDESTALS) then
-		return fail("Another upgrade comes first")
+	if p.Level ~= nil and p.Level ~= level + 1 then
+		return fail("Already bought")
 	end
 	if pm.SpendStardust(player, cost, "Shop", key) ~= true then -- without the level: past 100 names the dashboard says "Other"
 		return fail("Not enough money", { Cost = cost })
@@ -1336,25 +1333,17 @@ actions.BuyLevel = function(player: Player, p: any): (boolean, Info?)
 	return true, { Key = key, Level = now, Value = value }
 end
 
--- Wing Workshop (docs/superpowers/specs/2026-12-19-wing-workshop-design.md): the wings' next level, all three stats at once
--- (WorkshopConfig.Offers), for Wing Power, from anywhere in the hub like BuyLevel. It must lie within the equipped wing tier's cap; `why`
--- names a refusal for the training screen ("state", "stat", "cap", "power"). Other clients read the Workshop attribute (ProfileManager.SyncAttributes).
-actions.WorkshopBuy = function(player: Player, p: any): (boolean, Info?)
-	if not inHub(player) then -- as EquipWing: a Wing Size level re-attaches the wings, never on a flying character
-		return fail("Land first", { why = "state" })
-	end
-	local data = pm.GetData(player)
-	local stat, w = p and p.Stat, data.Workshop
-	if not table.find(WorkshopConfig.Offers, stat) then
-		return fail("Bad request", { why = "stat" })
-	end
+-- The training's next level, all three stats at once, as soon as its Wing Power is there (2027-01-01, owner: "The purchasing thing for the training
+-- doesnt make sense at all"): nobody buys it, the tick below gives it in the hub. It must lie within the equipped wings' cap. The client hears
+-- HubActionResult "WorkshopUp" { Level, WingPower }; other clients read the Workshop attribute (ProfileManager.SyncAttributes).
+local function levelUp(player: Player, data: any): boolean
+	local w = data.Workshop
 	local level = math.min(w.WingSize, w.TopSpeed, w.Glide) + 1
-	if not int(level, 1, WorkshopConfig.Cap(data.EquippedWingTier)) then
-		return fail(if level > WorkshopConfig.MaxLevel then "Already at the highest level" else "Locked until tier " .. level, { why = "cap" })
+	if level > WorkshopConfig.Cap(data.EquippedWingTier) or not inHub(player) then -- never on a flying character: a level re-attaches the wings
+		return false
 	end
-	local cost = WorkshopConfig.WingsCost(w, level)
-	if pm.SpendWingPower(player, cost, "Workshop" .. stat) ~= true then
-		return fail("Not enough Wing Power", { why = "power", Cost = cost })
+	if pm.SpendWingPower(player, WorkshopConfig.Cost(level), "WorkshopWings") ~= true then
+		return false
 	end
 	for _, s in WorkshopConfig.Stats do
 		w[s] = math.max(w[s], level)
@@ -1362,7 +1351,7 @@ actions.WorkshopBuy = function(player: Player, p: any): (boolean, Info?)
 	funnel(player, "FirstUpgrade")
 	commit(player, data, { "Workshop" })
 	HubServer.AttachWing(player) -- the wings on the back grow at once
-	return true, { Stat = stat, Level = level, WingPower = data.WingPower }
+	return true
 end
 
 -- Switches an unlocked Workshop effect off or on again (saved in WorkshopFxOff, which other clients read as an attribute).
@@ -1503,9 +1492,8 @@ actions.SetFtueStep = function(player: Player, p: any): (boolean, Info?)
 	local keys = { "FtueStep" }
 	if step >= FTUE_DONE_STEP and not data.TutorialDone then
 		data.TutorialDone = true
-		addPotion(data, FTUE_POTION_MINUTES)
 		table.insert(keys, "TutorialDone")
-		table.insert(keys, "PotionLuckExpiresUnix")
+		table.insert(keys, addPotion(data, FTUE_POTION_MINUTES))
 	end
 	commit(player, data, keys)
 	return true, { Step = step }
@@ -1591,6 +1579,13 @@ local function onLoaded(player: Player, data: any)
 		return
 	end
 	normalize(data)
+	if data.TotalFlights == 0 and data.LastDailyClaimUnix == 0 and next(data.IslandChestClaims) == nil then -- his first join: nothing to claim yet
+		local now = os.time()
+		for key in EventsConfig.Chests do
+			data.IslandChestClaims[key] = now
+		end
+		data.LastDailyClaimUnix = now - EventsConfig.Daily.CooldownHours * 3600 + EventsConfig.Daily.FirstMinutes * 60
+	end
 	local st: PlayerState = { plot = nil, closest = {}, training = false, trainAcc = 0, trainStreak = 0, trainGust = 0, trainMegas = 0, flapNext = 0, flapAt = 0, flapAcc = 0, trainStats = {}, lastEquip = -math.huge, lastPen = -math.huge, collectAcc = 0, lastTeleport = -math.huge, conns = {}, giftStart = workspace:GetServerTimeNow(), gifts = {} }
 	state[player] = st
 	takeGifts(data, st)
@@ -1731,7 +1726,10 @@ local function tickPlayer(player: Player, st: PlayerState, dt: number, nowUnix: 
 		st.collectAcc = 0
 		collect(player, data, 1, PEDESTALS)
 	end
-	-- Flap Training: the Training ladder x wing WingPowerMult x DoubleWingPower per second
+	-- Flap Training: trainRate per second, and the next level as soon as it is paid
+	if levelUp(player, data) then
+		reply(player, "WorkshopUp", true, { Level = math.min(data.Workshop.WingSize, data.Workshop.TopSpeed, data.Workshop.Glide), WingPower = data.WingPower })
+	end
 	if st.training then
 		if not atTrainSpot(player, st.plot) or not inHub(player) then
 			setTraining(player, st, false)
