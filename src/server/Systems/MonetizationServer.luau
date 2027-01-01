@@ -704,6 +704,17 @@ end
 
 -- lifecycle ----------------------------------------------------------------------------------------------------------
 
+-- AdminServer: every pass on or off for the maker, until he leaves (he owns them all for nothing and plays without, see onJoin)
+function MonetizationServer.LendPasses(player: Player, on: boolean)
+	local cache = owned[player]
+	if cache then
+		for key in PASS_BY_KEY do
+			cache[key] = on
+		end
+		applyPasses(player)
+	end
+end
+
 function MonetizationServer.Init(c: any)
 	ctx = c
 	pm = c.Get("ProfileManager")

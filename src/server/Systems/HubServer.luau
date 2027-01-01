@@ -1848,6 +1848,15 @@ function HubServer.RefreshPedestals(player: Player)
 	commit(player, data, { "PlotSlots", "MaxPedestals" })
 end
 
+-- AdminServer: the playtime gifts count so many seconds more
+function HubServer.SkipGiftTime(player: Player, seconds: number)
+	local st = state[player]
+	if st then
+		st.giftStart -= seconds
+		player:SetAttribute("GiftStart", st.giftStart - studioSessionOffset())
+	end
+end
+
 function HubServer.Init(c: any)
 	ctx = c
 	-- new characters are born with this speed, so no later server write can undo FlightClient's launch-pad lock

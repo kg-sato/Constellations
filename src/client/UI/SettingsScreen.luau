@@ -235,6 +235,12 @@ function SettingsScreen.Build(body, _args, api)
 	local switchW = switchH * 0.88 * rowPx * 2.15 / (0.97 * d.W)
 	local SWITCH = { 0.972 - switchW / 2, 0.5, switchW, switchH }
 
+	if Players.LocalPlayer.UserId == game.CreatorId then -- the maker's own (UI/AdminScreen)
+		local card, z = entry("Cutscenes", "Admin", "Admin Panel", "Only you have this")
+		UITheme.candyButton(card, { Name = "Open", Text = "Open", Kind = "Lime", TSR = true, Size = UDim2.fromScale(0.2, 0.7), Position = UDim2.fromScale(0.86, 0.5), ZIndex = z, OnActivated = function()
+			Kit.Open("Admin")
+		end })
+	end
 	for _, section in SettingsConfig.Sections do
 		heading(section)
 		for _, def in SettingsConfig.List do

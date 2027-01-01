@@ -834,6 +834,18 @@ function ProfileManager.SaveNow(player: Player): boolean
 	return confirmed
 end
 
+-- AdminServer: this save begins anew. He is sent out, and is a new player at his next join
+function ProfileManager.StartOver(player: Player)
+	local data = ProfileManager.GetData(player)
+	if data then
+		table.clear(data)
+		for k, v in deepCopy(T) do
+			data[k] = v
+		end
+		player:Kick("Fresh start! Join again.")
+	end
+end
+
 function ProfileManager.Init(c: any)
 	ctx = c
 	local module = ServerScriptService:FindFirstChild("ProfileStore")

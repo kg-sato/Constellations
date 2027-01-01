@@ -69,6 +69,7 @@ local SCREENS = {
 	{ "Frost", "FrostScreen", "FROSTFALL", "HeaderBlue" }, -- the three-week event: its stand's prompt opens it
 	{ "Airship", "AirshipScreen", "AIRSHIP", "HeaderCyan" }, -- the pet airship of section 10: its dock's prompt opens it
 	{ "Settings", "SettingsScreen", "SETTINGS", "HeaderSilver" },
+	{ "Admin", "AdminScreen", "ADMIN", "HeaderRed" }, -- 2027-01-01: the maker's own (a row in his Settings opens it)
 }
 
 local ctxRef = nil

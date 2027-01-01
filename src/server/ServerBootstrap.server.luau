@@ -27,6 +27,7 @@ local ORDER = {
 	{ "Systems", "MonetizationServer" },
 	{ "Systems", "FriendServer" }, -- 2026-12-25: luck for friends in the server
 	{ "Systems", "AchievementServer" }, -- 2027-01-01: the Roblox badges
+	{ "Systems", "AdminServer" }, -- 2027-01-01: the maker's own panel
 }
 
 local ctx = { Remotes = Remotes, PerfStats = PerfStats, Modules = {} :: { [string]: any } }
