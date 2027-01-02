@@ -7,7 +7,7 @@
 -- out since 2027-01-02: an X on the card did the same) and the launch bar beside them. Hidden while a modal is open (LocalPlayer attribute UIModalOpen). Space / ButtonA belong to
 -- FlightClient: this module never binds them. Day 17: during Aim a click or tap anywhere off the buttons and the
 -- power card launches too (the same LaunchPressed as the LAUNCH button).
--- Wave 3 (GDD 6B): 2+ Perfects in a row show a gold "FLAWLESS?" sticker on the power card; Good and missed stops add the
+-- Wave 3 (GDD 6B): Good and missed stops add the
 -- signed direction (TOO EARLY / TOO LATE) under GOOD! or MISS!.
 -- The launch bar (owner, 2026-12-22: "looks a little weak", 2026-12-23: "looks low quality again, the wings dont look the best and
 -- the UI doesnt really match"): the thrower's power tube (TFA-24), red at the foot to green on top, in the finish of our own
@@ -100,7 +100,6 @@ local power = 1.0
 local markerT = -1
 local lastBand = 0
 local dragging = nil
-local perfectStreak = 0 -- consecutive Perfect launches (from ShowResult); 2+ shows the FLAWLESS? prompt (GDD 6B)
 -- Day 4 first launch: a player who has never flown gets LAUNCH, the timing bar and a tap hint; the power card (slider,
 -- MAX, destination) waits for the second launch, when there is something to choose
 local firstRun = false
@@ -622,14 +621,6 @@ local function build()
 	dest.RichText = true
 	cplace(dest, r, r / 2, 1 - pad - 0.075, r - 2 * pad, 0.14)
 	el.Dest = dest
-	-- "FLAWLESS?" gold sticker on the destination row (2+ Perfects in a row); the destination text gives it room
-	local fw = 0.95
-	local flawless = UITheme.frame(body, { Name = "FlawlessHolder", Transparency = 1, ZIndex = 9, Visible = false })
-	cplace(flawless, r, r - pad - fw / 2, 1 - pad - 0.075, fw, 0.19)
-	flawless.Rotation = -5
-	el.Flawless = flawless
-	el.FlawlessPill = UITheme.pill(flawless, { Name = "Flawless", Kind = "Gold", Text = "FLAWLESS?", Size = UDim2.fromScale(1, 1), Corner = 0.5, Stroke = 0.1, ZIndex = 10, LabelSize = UDim2.fromScale(0.84, 0.72) })
-	el.DestFull, el.DestShort = { r / 2, r - 2 * pad }, { pad + (r - 2 * pad - fw - 0.04) / 2, r - 2 * pad - fw - 0.04 }
 
 	-------------------------------------------------------------------------------------------------- LAUNCH button
 	local launch = UITheme.cluster(gui, "LaunchHolder", Vector2.new(0.5, 1), "pinned to the bottom centre, clear of thumbstick and jump", 5)
@@ -811,17 +802,6 @@ function LaunchUI.SetPhase(p)
 		clearShow()
 	end
 	updateVisibility()
-	-- FLAWLESS? prompt: sticker on the power card
-	local flawless = perfectStreak >= 2
-	if el.Flawless and el.Flawless.Visible ~= (flawless and p == "Aim") then
-		el.Flawless.Visible = flawless and p == "Aim"
-		local d = if el.Flawless.Visible then el.DestShort else el.DestFull
-		el.Dest.Position = UDim2.fromScale(d[1] / el.Ratio, el.Dest.Position.Y.Scale)
-		el.Dest.Size = UDim2.fromScale(d[2] / el.Ratio, el.Dest.Size.Y.Scale)
-		if el.Flawless.Visible then
-			UITheme.pop(el.FlawlessPill, 0.6, 0.3)
-		end
-	end
 	if p == "Aim" and prev ~= "Aim" and firstRun then -- the hint breathes until the first tap
 		task.delay(0.3, function()
 			if phase == "Aim" and firstRun and not tapPulse and UITheme.pulse then
@@ -898,7 +878,6 @@ end
 -- signedOffset < 0 = stopped before the Green centre (GDD 6B signed feedback)
 function LaunchUI.ShowResult(timing, signedOffset, streak)
 	local n = tonumber(streak) or 0
-	perfectStreak = if timing == "Perfect" then n else 0
 	if not gui then
 		return
 	end
