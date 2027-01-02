@@ -11,8 +11,14 @@
 --   attribute SculptGlow = true   only the light behind the letters, in their own colour (the HUD's currencies)
 -- The engine's text stays where sprites would read worse: small lines in Montserrat, letters under EM_MIN px, dark words on
 -- light boxes, more than LONG letters, characters the sheets do not have; and everywhere until the sheets have loaded.
+-- Other languages (2027-01-02): Roblox writes the translation (assets/locale/words.csv, tools/locale_words.py) into LocalizedText and
+-- leaves Text alone, so the letters read LocalizedText. A translation with letters the sheets lack (accents, Cyrillic, Japanese
+-- ...) shows in Roblox's own font with the same colour and an outline, as small as its box asks: in Fredoka One where it has the
+-- letters, else in the small lines' Montserrat, whose stand-ins for other scripts are as bold as ours (Fredoka One's are thin).
 -- A hidden window's labels wait until it is first shown; warm-up lays them out a little every frame before that.
 local ContentProvider = game:GetService("ContentProvider")
+local LocalizationService = game:GetService("LocalizationService")
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TextService = game:GetService("TextService")
 
@@ -25,6 +31,9 @@ local INK = Color3.fromRGB(16, 26, 92)
 local WHITE = Color3.new(1, 1, 1)
 local EM_MIN = 10 -- px of an em on the screen
 local LONG = 44 -- letters
+local OTHER = "[\196-\225\227-\237]" -- letters beyond Western Europe's (not \226: dots, arrows, stars)
+local BOLD = Enum.Font.MontserratBlack -- the small lines' font (an Enum.Font, not a Font.new: who measures words asks the label for it)
+local TINY = 7 -- px: a translation may go down to this size, our own words stop at their label's least
 local LINE = 1.16 -- ems a line takes in its box
 local SIDE = F.Outline -- ems the outline reaches past the words left and right
 -- 2026-12-22 (owner: the text "looks a little cheaper"): the letters are cut fatter than the font's, so they stand that much
@@ -40,15 +49,20 @@ end
 local LIGHT = ids[F.Set .. "glow"] :: string? -- the light behind the words: its colour by paint, and how strong it is
 local GLOWS = { sky = Color3.fromRGB(56, 200, 255), gold = Color3.fromRGB(255, 166, 34), white = Color3.fromRGB(150, 196, 255), cash = Color3.fromRGB(90, 240, 90) }
 local GLOW = 0.8
+local PLAIN = { sky = Color3.fromRGB(96, 214, 255), gold = Color3.fromRGB(255, 208, 64), white = WHITE, cash = Color3.fromRGB(128, 236, 104) } -- the paints in one colour
 local ready = false -- the sheets are in memory
 local keep = Instance.new("ScreenGui") -- a speck of each sheet stays on screen, so none drops out of memory and comes back late
 keep.Name, keep.ResetOnSpawn, keep.DisplayOrder = "SculptSheets", false, -100
+local me = Players.LocalPlayer
+local probe: TextLabel? = nil -- tells what a text becomes in the player's language
 local spent, words = 0, 0 -- this run's cost, readable on the gui above in Studio (tools/text_shots.py)
 
 type Run = { ch: string, paint: any } -- paint nil = the label's own
 type State = {
 	label: TextLabel, holder: Frame?, shape: UIAspectRatioConstraint?, layers: { Frame }, cells: { { ImageLabel } }, used: number,
 	runs: { Run }?, text: string, typed: number, ratio: number, on: boolean, world: boolean, glint: boolean, glow: boolean, scaled: boolean,
+	ink: UIStroke?, -- a translation's outline
+	was: Enum.Font?, -- the label's own font, while a translation stands in BOLD
 }
 
 local states: { [TextLabel]: State } = {}
@@ -91,10 +105,9 @@ local ENTITY = { ["&lt;"] = "<", ["&gt;"] = ">", ["&amp;"] = "&", ["&quot;"] = '
 -- fell back to the engine's plain letters)
 local ALIKE = { ["\194\160"] = " ", ["\226\128\153"] = "'", ["\194\183"] = "•", ["|"] = "I" }
 
--- the label's letters one by one with their colours; nil when the sheets cannot draw them
-local function read(l: TextLabel): { Run }?
-	local text = l.Text
-	local rich = l.RichText and (string.find(text, "<", 1, true) or string.find(text, "&", 1, true)) ~= nil
+-- a text's letters one by one with their colours; nil when the sheets cannot draw them
+local function read(text: string, tags: boolean): { Run }?
+	local rich = tags and (string.find(text, "<", 1, true) or string.find(text, "&", 1, true)) ~= nil
 	local out: { Run } = {}
 	local stack: { any } = {}
 	local i, n = 1, #text
@@ -192,12 +205,34 @@ local function widestOf(rows: { { number } }): number
 	return w
 end
 
+-- does the player read another language than ours? (QALocale: tools/locale_words.py shows every language on an English account)
+local function foreign(): boolean
+	return me ~= nil and string.sub(LocalizationService:GetAttribute("QALocale") or me.LocaleId, 1, 2) ~= "en"
+end
+
+-- what the player reads for `text`, for who measures words before a label has them
+function Sculpt.said(text: string): string
+	if not foreign() then
+		return text
+	end
+	local p = probe
+	if not p then
+		p = Instance.new("TextLabel")
+		p.Visible, p.Parent = false, keep
+		probe = p
+	end
+	p.Text = text
+	return (p :: any).LocalizedText
+end
+
 -- For plates and rows that are sized before their words: how wide `text` comes out in a one-line box `h` high (in h's
 -- unit), and the TextSize that fills a box w x h with it
 function Sculpt.wide(text: string, h: number): number
-	local runs = read({ Text = text, RichText = false } :: any)
+	text = Sculpt.said(text)
+	local runs = read(text, false)
 	if not runs then
-		return TextService:GetTextSize(text, 100, Enum.Font.FredokaOne, Vector2.new(1e5, 1e5)).X / 100 * h
+		local font = if string.find(text, OTHER) then BOLD else Enum.Font.FredokaOne
+		return TextService:GetTextSize(text, 100, font, Vector2.new(1e5, 1e5)).X / 100 * h
 	end
 	return (widestOf(lines(runs, math.huge) :: { { number } }) + 2 * SIDE) * h / LINE
 end
@@ -279,6 +314,45 @@ local function cell(st: State, k: number, i: number): ImageLabel
 	return c
 end
 
+-- its outline fades with it, as the letters' own does
+local function inkFades(l: TextLabel)
+	for _, s in l:GetChildren() do
+		if s:IsA("UIStroke") then
+			s.Transparency = l.TextTransparency
+		end
+	end
+end
+
+-- a translation in Roblox's own font: it may be longer than the English its box was made for, and has the letters' paint and outline
+local function translated(st: State, painted: boolean) -- painted = not a small line, not dark words on a light box
+	local l = st.label
+	local limit = l:FindFirstChildOfClass("UITextSizeConstraint")
+	if limit then
+		limit.MinTextSize = math.min(limit.MinTextSize, TINY)
+	end
+	if not painted then
+		return
+	end
+	local paint = l:GetAttribute("SculptPaint") :: any
+	if paint ~= nil then
+		l.TextColor3 = if typeof(paint) == "Color3" then paint else PLAIN[paint]
+	end
+	if not st.ink then
+		local ink = Instance.new("UIStroke")
+		ink.Name, ink.Color, ink.LineJoinMode, ink.ZIndex = "SaidInk", INK, Enum.LineJoinMode.Round, 0
+		ink:SetAttribute("TextOutline", true) -- for UIValidate
+		local function fit()
+			local b = l.TextBounds
+			local em = math.sqrt(b.X * b.Y / (0.72 * math.max(utf8.len(st.text) or 1, 1))) -- from the room the words take, in however many lines
+			ink.Thickness = math.clamp(0.5 + 0.08 * em, 1, 6)
+		end
+		l:GetPropertyChangedSignal("TextBounds"):Connect(fit)
+		fit()
+		ink.Parent, st.ink = l, ink
+	end
+	inkFades(l)
+end
+
 local function layout(st: State)
 	local l = st.label
 	local box = l.AbsoluteSize
@@ -286,8 +360,13 @@ local function layout(st: State)
 		st.ratio = 0 -- a sign out of sight has no size: when it has one again its letters are laid out anew, or it would show the old words
 		return
 	end
-	if st.text ~= l.Text or not st.runs then
-		st.text, st.runs, st.ratio = l.Text, read(l), 0
+	local text = (l :: any).LocalizedText :: string
+	if st.text ~= text or not st.runs then
+		st.text, st.runs, st.ratio = text, read(text, l.RichText), 0
+	end
+	if l.RichText and text ~= l.Text and not string.find(text, "<", 1, true) then -- a translation comes without its colours: the line takes the first one
+		local c = string.match(l.Text, 'color%s*=%s*["\']([^"\']+)["\']')
+		l.TextColor3 = if c then colorOf(c) or l.TextColor3 else l.TextColor3
 	end
 	local runs = st.runs
 	local own = l:GetAttribute("SculptPaint") :: any
@@ -301,7 +380,20 @@ local function layout(st: State)
 		end
 		own = paintOf(c)
 	end
-	if not ready or not runs or own == nil or l.Font ~= Enum.Font.FredokaOne then
+	local font = st.was or l.Font
+	if st.was or text ~= l.Text then
+		st.was = if string.find(text, OTHER) then font else nil
+		if st.was then
+			l.Font = BOLD
+		else
+			l.Font = font
+		end
+	end
+	local ours = font == Enum.Font.FredokaOne
+	if not ready or not runs or own == nil or not ours then
+		if text ~= l.Text then
+			translated(st, ours and own ~= nil)
+		end
 		native(st, true)
 		return
 	end
@@ -332,6 +424,9 @@ local function layout(st: State)
 		end
 	end
 	if em < EM_MIN and #runs > 0 and not st.world then
+		if text ~= l.Text then
+			translated(st, ours)
+		end
 		native(st, true)
 		return
 	end
@@ -520,7 +615,7 @@ function Sculpt.attach(l: TextLabel)
 		l.TextScaled = true
 		l:SetAttribute("Words", nil)
 	end
-	local st: State = { label = l, holder = nil, shape = nil, layers = {}, cells = {}, used = 0, runs = nil, text = "", typed = l.MaxVisibleGraphemes, ratio = 0, on = false, world = false, glint = false, glow = false, scaled = true }
+	local st: State = { label = l, holder = nil, shape = nil, layers = {}, cells = {}, used = 0, runs = nil, text = "", typed = l.MaxVisibleGraphemes, ratio = 0, on = false, world = false, glint = false, glow = false, scaled = true, ink = nil, was = nil }
 	states[l] = st
 	local function again()
 		mark(l)
@@ -547,6 +642,9 @@ function Sculpt.attach(l: TextLabel)
 		end
 		for _, c in st.cells[4] or {} do
 			c.ImageTransparency = 1 - GLOW * (1 - l.TextTransparency)
+		end
+		if st.ink then
+			inkFades(l)
 		end
 	end)
 	l:GetPropertyChangedSignal("ZIndex"):Connect(function()
@@ -636,11 +734,27 @@ task.spawn(function()
 end)
 
 if RunService:IsClient() and RunService:IsRunning() then
+	-- translations may come after the words they belong to, and a player can change his language while he plays
+	task.spawn(function()
+		local was = false
+		while true do
+			local is = foreign()
+			if is or was then
+				for l, st in states do
+					if st.text ~= (l :: any).LocalizedText then
+						mark(l)
+					end
+				end
+			end
+			was = is
+			task.wait(2)
+		end
+	end)
 	RunService.Heartbeat:Connect(function()
 		local now = os.clock()
 		while #warm > 0 and ready and time() > 6 and os.clock() - now < WARM do
 			local st = states[table.remove(warm) :: TextLabel]
-			if st and (not st.on or st.text ~= st.label.Text) then -- its first letters, or a text that changed while hidden
+			if st and (not st.on or st.text ~= (st.label :: any).LocalizedText) then -- its first letters, or a text that changed while hidden
 				layout(st)
 			end
 		end
