@@ -72,7 +72,8 @@ function M.New(o)
 
 	local quick, sky, light = false, nil, nil -- while the world jumps ahead, of the skies and the lights on the way only the last ones come
 	local due = 0 -- the second from which the sky may turn its own way
-	local env = { Space = space, Folder = folder, Calm = o.Calm, Short = false, Phone = o.Phone or o.Many, SpeciesId = o.SpeciesId, Rarity = rarity, Tier = rar.Tier, Color = rar.Color, Data = {},
+	-- Low: there are no puddles here and three pets stand in the middle of it, so what lies over the puddles elsewhere lies lower
+	local env = { Low = true, Space = space, Folder = folder, Calm = o.Calm, Short = false, Phone = o.Phone or o.Many, SpeciesId = o.SpeciesId, Rarity = rarity, Tier = rar.Tier, Color = rar.Color, Data = {},
 		Plain = plain, Set = set, Stage = RevealStage, Rate = 1, Pace = 1, PetSize = o.Size, Marks = { Cloud = V(0, 2.1, 0), Pet = Vector3.zero, Avatar = o.Avatar },
 		Take = { N = 0, Exit = "own", End = {}, Place = { Far = {} } }, Prop = set.Prop, Shake = o.Shake }
 	for _, name in { "AvatarAt", "Act", "Mark", "Gaze", "Wings", "Tremble", "Face", "PetAir", "PetLook", "PetBlack", "PetTrick", "PetMove", "Card", "Flash", "Veil", "Punch", "After", "OnBeat" } do

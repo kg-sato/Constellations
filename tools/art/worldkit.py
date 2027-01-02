@@ -299,7 +299,7 @@ def export(world):
     if world in OWN_LIGHT:
         relight.mark(glb)
     else:
-        relight.relight(glb, glb, 1 if world == "TierBits" else 1.28, 0, True, keep=[i["name"] for _, _, i in WORLDS[world] if i["kind"] != "part"])  # TierBits: many copies of them float in the hub
+        relight.relight(glb, glb, 1 if world == "TierBits" else 1.22, 0, True, keep=[i["name"] for _, _, i in WORLDS[world] if i["kind"] != "part"])  # TierBits: many copies of them float in the hub
     print("WORLD %s: %d pieces, %d tris -> %s.glb" % (world, len(obs), sum(i["tris"] for _, _, i in WORLDS[world]), world), flush=True)
     return obs
 

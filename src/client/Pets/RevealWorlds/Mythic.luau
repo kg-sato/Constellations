@@ -284,7 +284,7 @@ function World.Step(env: any, film: any, dt: number)
 	if crack > 0 then
 		for i, c in r.cracks do
 			set:Size(c, V(math.max(0.05, crack), 1, math.max(0.05, crack)))
-			set:Put(c, CFrame.new(0, if i == 1 then 0.34 else 0.605, 0)) -- over the puddles, and in no plane with the steps of the ground
+			set:Put(c, CFrame.new(0, (if i == 1 then 0.34 else 0.605) - (if env.Low then 0.26 else 0), 0)) -- over the puddles, and in no plane with the steps of the ground
 			if c.Part then
 				c.Part.Color = FIRE:Lerp(GOLD, 0.25 + 0.2 * math.sin(w * 5))
 			end

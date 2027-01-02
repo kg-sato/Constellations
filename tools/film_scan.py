@@ -4,6 +4,7 @@ clipping into them"): measures a film as it stood while it played. tools/gates/f
     python tools/studio_lock.py --side <you> -- python tools/film_scan.py meshes            reads the meshes that are new to it out of Studio (qa/lab/scan/mesh)
     python tools/film_scan.py report <case or part of a name ...> [z] [shade] [pets] [all]   no Studio. z = faces that lie in each other, shade = the kind of light on every part,
                                                                                   pets = feet, touching, living; none of them = all three. all = every line, not the worst
+    python tools/film_scan.py table <out.txt> <pattern ...>                 one line a film: the worst of each, PASS or FAIL
     python tools/film_scan.py preview SetsMoon:5 SunScarab:16 [all]         the faces alone, of a set film or a boss's entrance as tools/film_preview.py plays it: no Studio
 feet   the gap between its lowest point and the ground under it, while it stands (not carried, not in the air); at most 0.15 studs (a giant: a hundredth of its height)
 touch  how deep the player's arms, legs, body and head stick in a pet: points on its real skin inside his boxes; at most 0.12 studs
@@ -170,6 +171,12 @@ def frames(path):
             p.t, p.size, p.on, p.stamp = float(t), np.array([float(a) for a in x]), True, n
         elif k == "D":
             parts[int(line[1:])].on = False
+        elif k == "K":
+            i, up = line[1:].split("|")
+            parts[int(i)].up = [int(x) - 1 for x in up.split(",")]
+        elif k == "B":
+            i, at = line[1:].split("|")
+            parts[int(i)].bones = np.array([[float(x) for x in b.split()] for b in at.split(",")])
     if now:
         yield *now, parts, full
 
@@ -184,6 +191,7 @@ def seen(cam, v):
 
 # ---------------------------------------------------------------------------------------------------------------- faces that lie in each other
 
+PAIR = re.compile(r"(.*(?:Wings|LunarShards|FeatherStarter|PrismFeathers))\.Wing([LR])")  # a pair of wings is recorded as it was drawn, not as it is folded: its lit parts lie .015 over it and more (measured 2027-01-01)
 BODY = re.compile(r"(Upper|Lower)(Torso|Leg|Arm)$|^(Left|Right)(Foot|Hand)$|^Handle$|WingDisplays")  # the player's own body (his twins and mirror pictures in some films), and the hub's stands
 NEAR = .012  # studs between two faces that the lens takes for one (from 30 studs on; nearer, a 2,500th of the way)
 
@@ -218,13 +226,63 @@ def picture(stands, cam, parts, found, shot, t):
     w, who, n = np.concatenate(P), np.concatenate(who), np.concatenate(tri)
     d = ((w[:, 0] - cam[0]) * n).sum(1)  # (from the lens, so the numbers stay small)
     key = np.c_[np.round(n * 500), np.zeros(len(n))].astype(np.int64)
+    here, first = {}, None
     for off in (0, 1):  # two rasters, so that no pair falls between two boxes
         key[:, 3] = np.floor(d / (2 * NEAR) + off / 2)
         code = key @ np.array([1, 1009, 1009 ** 2, 1009 ** 3 + 7])
         order = np.argsort(code, kind="stable")
         for g in np.split(order, np.flatnonzero(np.diff(code[order])) + 1):
             if len(g) > 1 and (who[g] != who[g[0]]).any():  # (a mesh's faces in itself: tools/art/unflicker.py)
-                pairs(w, who, n, g, parts, found, shot, t, lens=cam[0])
+                pairs(w, who, n, g, parts, here, shot, t, lens=cam[0], once=first if off else None)
+        first = code if first is None else first
+    for k, r in here.items():
+        one, two = PAIR.match(k[0]), PAIR.match(k[1])
+        if one and two and one.groups() == two.groups():
+            continue
+        if r["area"] > .05 and hidden(cam[0], np.array(r["spots"]), w):
+            continue
+        f = found.setdefault(k, {**r, "area": 0, "shots": {}})
+        f["shots"].setdefault(shot, t)
+        if r["area"] > f["area"]:
+            f.update(area=r["area"], deep=r["deep"], normal=r["normal"])
+
+
+def hidden(eye, spots, w):
+    """whether something stands between the lens and every one of these places"""
+    spots = spots[np.linspace(0, len(spots) - 1, min(len(spots), 9)).astype(int)]
+    a, e1, e2 = w[:, 0], w[:, 1] - w[:, 0], w[:, 2] - w[:, 0]
+    for s in spots:
+        far = np.linalg.norm(s - eye)
+        d = (s - eye) / far
+        h = np.cross(d, e2)
+        det = (e1 * h).sum(1)
+        ok = np.abs(det) > 1e-9
+        inv = 1 / np.where(ok, det, 1)
+        q = eye - a
+        u = (q * h).sum(1) * inv
+        c = np.cross(q, e1)
+        v, at = (d * c).sum(1) * inv, (e2 * c).sum(1) * inv
+        if not (ok & (u > 0) & (v > 0) & (u + v < 1) & (at > .3) & (at < far - max(.05, far / 800))).any():
+            return False
+    return True
+
+
+def lap(A, B):
+    """the area that two triangles have in common and a place in it, for many pairs at once: (k, 3, 2) each"""
+    turned = lambda T: np.where((((T[:, 1, 0] - T[:, 0, 0]) * (T[:, 2, 1] - T[:, 0, 1]) - (T[:, 1, 1] - T[:, 0, 1]) * (T[:, 2, 0] - T[:, 0, 0])) < 0)[:, None, None], T[:, ::-1], T)  # noqa: E731
+    P, B = turned(A), turned(B)
+    for e in range(3):
+        o, d = B[:, e], B[:, (e + 1) % 3] - B[:, e]
+        s = d[:, None, 0] * (P[..., 1] - o[:, None, 1]) - d[:, None, 1] * (P[..., 0] - o[:, None, 0])
+        N, z = np.roll(P, -1, 1), np.roll(s, -1, 1)
+        cut = P + (N - P) * (s / np.where(s == z, 1, s - z))[..., None]
+        Q = np.stack([P, cut], 2).reshape(len(P), -1, 2)
+        on = np.stack([s >= 0, (s >= 0) != (z >= 0)], 2).reshape(len(P), -1)
+        k = on.shape[1]
+        at = np.maximum.accumulate(np.where(np.c_[on, on], np.arange(2 * k), -1), 1)[:, k:] % k  # a corner that is cut off falls on the last one before it
+        P = np.where(on.any(1)[:, None, None], np.take_along_axis(Q, at[..., None], 1), 0)
+    N = np.roll(P, -1, 1)
+    return np.abs((P[..., 0] * N[..., 1] - P[..., 1] * N[..., 0]).sum(1)) / 2, P.mean(1)
 
 
 def preview(module, tier, short):
@@ -288,7 +346,7 @@ def own(i, size):
     return _own[i]
 
 
-def pairs(w, who, n, g, parts, found, shot, t, alone=False, lens=None):
+def pairs(w, who, n, g, parts, found, shot, t, alone=False, lens=None, once=None):
     a = n[g[0]]
     x = np.cross(a, (0, 1, 0) if abs(a[1]) < .9 else (1, 0, 0))
     x /= np.linalg.norm(x)
@@ -307,6 +365,9 @@ def pairs(w, who, n, g, parts, found, shot, t, alone=False, lens=None):
     J = np.arange(len(I)) - start[I] + I + 1
     ok = ((ids[I] != ids[J]) | alone) & (np.minimum(hi[I, 1], hi[J, 1]) - np.maximum(lo[I, 1], lo[J, 1]) > 1e-3) & (np.minimum(hi[I, 0], hi[J, 0]) - np.maximum(lo[I, 0], lo[J, 0]) > 1e-3)
     I, J = I[ok], J[ok]
+    if once is not None:  # the first raster has had them
+        k = once[g][order]
+        I, J = I[k[I] != k[J]], J[k[I] != k[J]]
     if lens is not None and len(I):  # near the lens a depth picture tells far less than a hundredth of a stud
         at, far = (w[g][order][:, 0] @ a), np.linalg.norm(w[g][order].mean(1) - lens, axis=1)
         ok = np.abs(at[I] - at[J]) < np.minimum(NEAR, far[I] / 2500)
@@ -322,18 +383,23 @@ def pairs(w, who, n, g, parts, found, shot, t, alone=False, lens=None):
                 m /= np.maximum(np.linalg.norm(m, axis=1), 1e-9)[:, None]
                 pa, pb = (A * m[:, None]).sum(2), (B * m[:, None]).sum(2)
                 deep = np.minimum(deep, np.minimum(pa.max(1), pb.max(1)) - np.maximum(pa.min(1), pb.min(1)))
+        common, mid = lap(A, B)
         for k in np.flatnonzero(deep > .02):
             a_, b_ = ids[i[k]], ids[j[k]]
+            if not alone and min(parts[a_].t, parts[b_].t) > .02:  # two see-through ones are drawn one over the other, in no depth picture: nothing flickers
+                continue
             if not alone:
                 spot, go = w[g][order][i[k]].mean(0), []
                 for o in (parts[a_], parts[b_]):
                     go.append(float(a @ (spot - (o.old[1] @ (o.r.T @ (spot - o.at)) + o.old[0]))))
                 if abs(go[0] - go[1]) > .02:
                     continue
-            size = min(abs((T[k, 1, 0] - T[k, 0, 0]) * (T[k, 2, 1] - T[k, 0, 1]) - (T[k, 1, 1] - T[k, 0, 1]) * (T[k, 2, 0] - T[k, 0, 0])) / 2 for T in (A, B))
+            size = float(common[k]) if not alone else min(abs((T[k, 1, 0] - T[k, 0, 0]) * (T[k, 2, 1] - T[k, 0, 1]) - (T[k, 1, 1] - T[k, 0, 1]) * (T[k, 2, 0] - T[k, 0, 0])) / 2 for T in (A, B))
             key = tuple(np.round(w[g][order][i[k]].mean(0), 1)) if alone else tuple(sorted((parts[a_].path, parts[b_].path)))
-            r = found.setdefault(key, {"area": 0, "shots": {}, "normal": " ".join(f"{x:.2f}" for x in a), "deep": 0, "at": None, "ids": (a_, b_)})
-            r["area"] = max(r["area"], size)
+            r = found.setdefault(key, {"area": 0, "shots": {}, "normal": " ".join(f"{x:.2f}" for x in a), "deep": 0, "at": None, "ids": (a_, b_), "spots": []})
+            r["area"] = max(r["area"], size) if alone else r["area"] + size
+            if not alone:
+                r["spots"].append(mid[k, 0] * x + mid[k, 1] * y + float(w[g][order][i[k], 0] @ a) * a)
             r["deep"] = max(r["deep"], float(deep[k]))
             r["shots"].setdefault(shot, t)
 
@@ -432,9 +498,9 @@ def ground(v, parts, top):
     return best
 
 
-SOLID = re.compile(r"UpperTorso|LowerTorso|Head$|Arm|Hand|Leg|Foot|Torso$")
+SOLID = re.compile(r"Torso$|Head$|Arm$|Hand$|Leg$|Foot$")  # (Handle = what he wears: its box is mostly air, its skin is measured)
 FEET = re.compile(r"^(Leg|Shin|Foot|Paw)")
-SKIP = re.compile(r"Blob|Trail|Aura|Spark|Lid")
+SKIP = re.compile(r"Blob|Trail|Aura|Spark|Lid|^Net\d")  # (Net: the light that water throws on the stones of Rare)
 
 
 def pets(path):
@@ -444,9 +510,11 @@ def pets(path):
         on = [p for p in parts.values() if p.on and p.t < .9]
         his = [p for p in on if p.owner == "A" and SOLID.search(p.name)]
         floor = [p for p in on if p.owner == "S" and p.mat != "ForceField" and not SKIP.search(p.name) and p.t < .6]
+        wings = [p for p in on if p.owner == "W" and p.size.max() > .3]
+        wings = [p for p in wings if hasattr(p, "bones")] or wings
         by = {}
         for p in on:
-            if p.owner[0] == "P" and not SKIP.search(p.name):
+            if p.owner[0] in "PB" and not SKIP.search(p.name):
                 by.setdefault((p.owner, p.path.rsplit(".", 1)[0]), []).append(p)
         for (who, model), own in by.items():
             pts = {p.i: cloud(p) @ p.r.T + p.at for p in own}
@@ -455,14 +523,14 @@ def pets(path):
             if not ((np.abs(xy) < 1).all(1) & (far > .3)).any():
                 continue
             high = float(np.ptp(body[:, 1]))
-            row = rows.setdefault((who, shot), {"n": 0, "gap": [], "sink": [], "touch": 0, "where": "", "t": t, "high": high, "pose": [], "base": [], "at": []})
+            row = rows.setdefault((who, shot), {"n": 0, "gap": [], "sink": [], "touch": 0, "where": "", "wing": 0, "winged": "", "t": t, "high": high, "pose": [], "base": [], "at": []})
             row["n"] += 1
             # its feet
             legs = [p for p in own if FEET.search(p.name)] or own
             foot = np.concatenate([pts[p.i] for p in legs])
             low = foot[foot[:, 1] < foot[:, 1].min() + .02 * high + .05]
             low = low[np.linspace(0, len(low) - 1, min(len(low), 24)).astype(int)]
-            y = ground(low, floor, 1.2 + .1 * high)
+            y = ground(low, floor if high < 20 else [p for p in floor if not re.match("Caps|Moss|Pebble|Tuft|Grass", p.name)], 1.2 + .1 * high)  # (a giant treads on pebbles and mushrooms)
             shown, far = seen(cam, low)  # (a giant's feet below the picture or behind its card are nobody's business)
             if not np.isnan(y).all() and (high < 20 or ((np.abs(shown[:, 0]) < 1) & (shown[:, 1] > -.4) & (far > 0)).any()):
                 gap = low[:, 1] - y
@@ -471,6 +539,9 @@ def pets(path):
                 row["legs"] = sum(bool(FEET.search(p.name)) for p in own)
             # he in it
             for a in his:
+                xy, far = seen(cam, a.at[None])
+                if np.abs(xy).max() > 1.05 or far[0] < .3:  # (out of the picture)
+                    continue
                 half = a.size / 2 - .06
                 for p in own:
                     q = (pts[p.i] - a.at) @ a.r
@@ -478,11 +549,82 @@ def pets(path):
                     k = int(inside.argmax())
                     if inside[k] > row["touch"]:
                         row["touch"], row["where"], row["t"] = float(inside[k]), f"{a.name} in {p.name}", t
+            for a, deep in deepest(his + [p for p in on if p.owner == "A" and p.name == "Handle"], own, cam):
+                if deep > row["touch"]:
+                    row["touch"], row["where"], row["t"] = deep, f"{a.name} in {who}", t
+            for a, deep in deepest(wings, own, cam):
+                if deep > row["wing"]:
+                    row["wing"], row["winged"] = deep, f"{a.name} @{t:.1f}"
             # alive: how far each of its members turns against what carries it, and the whole of it against the ground
             trunk = next((p for p in own if p.name == "Body"), own[0])
             row["pose"].append((t, {p.name: trunk.r.T @ p.r for p in own if p is not trunk}, trunk.r, trunk.at - own[0].at * 0))
             row["base"].append(float(trunk.at[1]))
     return rows
+
+
+def skin(p):
+    """points on a part's skin and where each looks, in the world"""
+    key = ("skin", p.mesh or p.kind, *np.round(p.size, 2))
+    if key not in _cloud:
+        v, f = p.shape()
+        w = v[f]
+        n = np.cross(w[:, 1] - w[:, 0], w[:, 2] - w[:, 0])
+        big = np.linalg.norm(n, axis=1)
+        w, n = w[big > 1e-6], n[big > 1e-6] / big[big > 1e-6, None]
+        edge = np.linalg.norm(w - np.roll(w, 1, 1), axis=2).max(1)
+        k, out, way = np.ceil(edge / max(.3, .012 * float(p.size.max()))).astype(int).clip(1, 30), [], []
+        for m in np.unique(k):
+            g = np.array([(i + 1 / 3, j + 1 / 3) for i in range(m) for j in range(m - i)] + [(i + 2 / 3, j + 2 / 3) for i in range(m) for j in range(m - i - 1)]) / m
+            q = w[k == m]
+            out.append((q[:, None, 0] + (q[:, 1] - q[:, 0])[:, None] * g[None, :, :1] + (q[:, 2] - q[:, 0])[:, None] * g[None, :, 1:]).reshape(-1, 3))
+            way.append(np.repeat(n[k == m], len(g), 0))
+        _cloud[key] = np.concatenate(out), np.concatenate(way)
+    v, n = _cloud[key]
+    return v @ p.r.T + p.at, n @ p.r.T
+
+
+def limbs(p):
+    """points along the bones of a folding wing, out to the fingers' tips"""
+    leaf = set(range(len(p.up))) - set(p.up)
+    out = []
+    for i, u in enumerate(p.up):
+        if u >= 0:
+            a, b = p.bones[u], p.bones[i]
+            out.append(a + (b - a) * np.linspace(0, 1, 2 + int(np.linalg.norm(b - a) / .3))[:, None])
+            if i in leaf:  # (the last link has no bone at its end: as long as the one before it)
+                out.append(b + (b - a) * np.linspace(.2, 1, 5)[:, None])
+    return np.concatenate(out)
+
+
+def deepest(his, own, cam):
+    """how deep the skin of each of these parts of his lies under the skin of that creature, where the lens sees it: [(part, studs)]"""
+    from scipy.spatial import cKDTree
+    if not his:
+        return []
+    feet = [p.at[1] + p.size[1] / 2 for p in his if p.name.endswith("Foot")]
+    V = [limbs(p) if hasattr(p, "bones") else skin(p)[0] for p in his]
+    # (his coat hangs .2 under his own soles: of what he wears only what is over his ankles counts, his feet are measured themselves)
+    V = [v[v[:, 1] > max(feet)] if p.name == "Handle" and feet else v for p, v in zip(his, V)]
+    his, V = [p for p, v in zip(his, V) if len(v)], [v for v in V if len(v)]
+    lo, hi = np.min([v.min(0) for v in V], 0), np.max([v.max(0) for v in V], 0)
+    near = [p for p in own if (p.at - np.linalg.norm(p.size) / 2 < hi).all() and (p.at + np.linalg.norm(p.size) / 2 > lo).all()]
+    if not near:
+        return []
+    got = [skin(p) for p in near]
+    at, way = np.concatenate([g[0] for g in got]), np.concatenate([g[1] for g in got])
+    most = np.concatenate([np.full(len(g[0]), p.size.min() / 2 + .02) for p, g in zip(near, got)])  # (nothing lies deeper in a piece than half its thickness)
+    ok = ((at > lo - 1) & (at < hi + 1)).all(1)
+    if not ok.any():
+        return []
+    tree, at, way, most, out = cKDTree(at[ok]), at[ok], way[ok], most[ok], []
+    for p, v in zip(his, V):
+        far, k = tree.query(v, distance_upper_bound=4)
+        k[~np.isfinite(far)] = 0
+        deep = -((v - at[k]) * way[k]).sum(1)
+        xy, before = seen(cam, v)
+        deep[~np.isfinite(far) | (deep > most[k]) | (deep < .7 * far) | (np.abs(xy) > 1).any(1) | (before < .3)] = 0  # (nearest is not beside it: it lies under that skin, not beyond an edge)
+        out.append((p, float(deep.max(initial=0))))
+    return out
 
 
 def stands(r):
@@ -535,6 +677,41 @@ def tell(found, every):
     return len(z)
 
 
+def row(f):
+    """one film for the table: its worst pair of faces, its worst gap under a standing foot, the deepest that he and his wings get into a pet or a boss"""
+    z = max(zfight(f).items(), key=lambda x: x[1]["area"], default=(None, {"area": 0}))
+    gap, deep, wing = (0, ""), (0, ""), (0, "")
+    for (who, shot), r in pets(f).items():
+        for g in stands(r) if r.get("legs") else []:
+            over = abs(g[0]) / max(1, r["high"] / 15)  # (a giant: a hundredth of its height)
+            if g[0] > .1 * r["high"]:  # it flies or leaps
+                continue
+            if over > gap[0]:
+                gap = (over, f"{who.split(':')[1]} {g[0]:+.2f} @{g[2]:.1f}")
+        if r["touch"] > deep[0]:
+            deep = (r["touch"], f"{r['where']} of {who.split(':')[1]} @{r['t']:.1f}")
+        if r["wing"] > wing[0]:
+            wing = (r["wing"], f"{r['winged']} in {who.split(':')[1]}")
+    name = " <> ".join(x.split(".")[-1] for x in z[0]) + f" @{list(z[1]['shots'].values())[0]:.1f}" if z[0] else ""
+    return f.stem, (z[1]["area"], name), gap, deep, wing, len(unread)
+
+
+def table(names, out):
+    from concurrent.futures import ProcessPoolExecutor
+    films = [f for f in sorted(DIR.glob("*.txt")) if any(re.search(n, f.stem) for n in names)]
+    lines, bad = ["PASS = no pair over 1 square stud, no standing foot over 0.15 studs off the ground or in it (a giant: a hundredth of its height; over a tenth of its height it flies or leaps), he and his wings no deeper than 0.15 studs in a pet or a boss", "",
+                  f"{'film':56} {'':5} {'pair sq':>8} {'foot':>5} {'body':>5} {'wings':>5}   where"], 0
+    with ProcessPoolExecutor(6) as ex:
+        for stem, z, gap, deep, wing, more in ex.map(row, films):
+            ok = z[0] <= 1 and gap[0] <= .15 and deep[0] <= .15 and wing[0] <= .15 and not more
+            bad += not ok
+            lines.append(f"{stem:56} {'PASS' if ok else 'FAIL'} {z[0]:8.2f} {gap[0]:5.2f} {deep[0]:5.2f} {wing[0]:5.2f}   " + "; ".join(x[1] for x, most in ((z, .3), (gap, .1), (deep, .1), (wing, .1)) if x[0] > most) + (f"  {more} MESHES NOT READ" if more else ""))
+            print(lines[-1][:230], flush=True)
+    lines.append(f"\n{len(films) - bad} of {len(films)} PASS")
+    pathlib.Path(out).write_text("\n".join(lines), encoding="utf-8")
+    print(lines[-1], out)
+
+
 def report(names, what, every):
     bad = {"z": 0, "feet": 0, "touch": 0, "still": 0}
     for f in sorted(DIR.glob("*.txt")):
@@ -560,6 +737,8 @@ def report(names, what, every):
                     bad["feet"] += 1
                 if r["touch"] > .12:
                     notes.append(f"TOUCH {r['touch']:.2f} {r['where']} @{r['t']:.1f}")
+                if r["wing"] > .12:
+                    notes.append(f"WINGS {r['wing']:.2f} {r['winged']}")
                     bad["touch"] += 1
                 if live and live.get("head", 99) < 4 and live["body"] < 2.5 and live.get("wings", 0) < 20:
                     notes.append("STIFF")
@@ -578,6 +757,8 @@ if __name__ == "__main__":
         flags = {"z", "shade", "pets", "all"}
         what = {x for x in a[1:] if x in flags - {"all"}} or flags
         report([x for x in a[1:] if x not in flags] or [""], what, "all" in a)
+    elif a[:1] == ["table"]:  # table <out.txt> <part of a name, or a pattern ...>
+        table(a[2:], a[1])
     elif a[:1] == ["preview"]:
         n = 0
         for x in a[1:]:

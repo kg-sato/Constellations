@@ -789,8 +789,8 @@ function Gift.Film(w)
 		local out = b.half * math.cos(p.turn) + 0.5 * p.deep * math.abs(math.sin(p.turn))
 		if p == star then
 			p.to, H, D = END - V(0, b.low, 0), math.max(H, b.tall - b.low), 0.4 * p.deep
-			w.mark = END + V(-out - 2.7, 0, -0.6)
-			left, right = out + 5.1, out
+			w.mark = END + V(-out - 3.4, 0, -0.6) -- (his shut wings are up to 3.6 wide a side)
+			left, right = out + 6.8, out
 		elseif i == #w.pets - 1 then
 			p.to = END + V(right + out + 0.4, -b.low, 1)
 			right += 2 * out + 0.4
@@ -901,7 +901,7 @@ function Gift.Film(w)
 	end })
 	sound(K.burst, "HitMagic")
 	sound(K.burst, "ChoirHit")
-	for _, t in { K.burst + TUMBLE + 0.1, w.flee } do
+	for _, t in { K.burst + TUMBLE, w.flee - 0.25 } do -- (the second is over before he is beside them)
 		cue(t, { Do = function()
 			me:Flap(1)
 		end })
@@ -1245,10 +1245,10 @@ function Gift.Step(w, film, dt)
 		elseif last and last.at0 then w.Space * last.at0 else nil
 	if T >= K.land and T < K.land + 0.5 or T >= K.burst and T < K.burst + TUMBLE then
 		me:Mode("shake")
-	elseif T < K.pull or T >= w.flat then -- in between they beat with every tug, once more as he jumps up, and as he runs
+	elseif T < K.pull or T >= w.flat - 0.45 then -- in between they beat with every tug, once more as he jumps up, and as he runs (the widest pair needs 0.4 s to close beside them)
 		me:Mode("idle")
 	end
-	local back2 = if T < w.flee then 0 else smooth(span(T, w.flat - 0.1, w.flat + 0.1)) -- beside them his wings lie back: spread, they stood before the pets
+	local back2 = smooth(span(T, w.flee - 0.5, w.flee - 0.2)) -- (they take half a second to close) beside them his wings lie back: spread, they stood before the pets
 	local bend = if back2 > 0 then { -14 * back2, 50 * back2, -24 * back2, 36 * back2 } elseif tight > 0 and T < K.burst then { -14 * tight, 50 * tight, -24 * tight, 36 * tight } else nil -- (as he pulls they lie back: a large pair stood before his hands and the ribbon in them)
 	me:Bend(bend, bend)
 end

@@ -231,8 +231,8 @@ function CallBack.Film(w)
 	local inner = 3.2 -- how far from the middle the outer ones begin: he alone, or he and the third side by side
 	w.seat = SEAT
 	if mid then
-		inner = mid.half + 2.1
-		w.seat = SEAT + V(inner - 1.9, 0, -0.6)
+		inner = mid.half + 3.1
+		w.seat = SEAT + V(inner - 2, 0, -0.6)
 		mid.out, mid.sits = mid.half, CF(SEAT + V(mid.half - inner + 0.4, 0, 1))
 	end
 	for i, p in rows do
@@ -251,7 +251,7 @@ function CallBack.Film(w)
 	end
 	local lead, last = w.back[1], w.back[2]
 	local big = lead.tall + 2 -- the room they need in a picture, and how much farther off the lens is for large ones
-	lead.lane, lead.ahead, lead.stop = 0, 0, -1.4 - lead.front -- the first strikes him with its nose
+	lead.lane, lead.ahead, lead.stop = 0, 0, -1.9 - lead.front -- the first strikes him with its nose
 	if last then -- the second comes a length behind it on the lens's side, and in its track at the end
 		local gap = lead.back + last.front + 1
 		lead.lane, lead.ahead = 1, gap / 2
@@ -496,7 +496,7 @@ function CallBack.Step(w, film, dt)
 			local go = T - K.run
 			local side = p.lane * (p.half + 0.8) * (1 - smooth(span(T, K.hit - 0.9, K.hit - 0.05)))
 			if go < 0 and K.turn >= 0 then -- walks off, hears it, stops, turns round and hops for joy
-				local stop, by = K.turn + 0.3 + 0.1 * n, BANKS[1][2]
+				local stop, by = K.turn + 0.3 + 0.1 * n, BANKS[1][2] + (if p.lane == 0 then 1 else 0) -- (one that comes alone stands on the stepping stones in the middle)
 				local z = FAR + p.ahead - 7 * (math.min(T, stop) - K.turn)
 				local round = smooth(span(T, stop + 0.12, stop + 0.5))
 				local hop = if p.flies then 0 else 2.2 * math.sin(PI * span(T, stop + 0.5, K.run)) ^ 2

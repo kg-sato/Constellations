@@ -1,6 +1,7 @@
 """world_light (owner, 2026-12-23: "I really liked that look of the clouds, for other parts pf the game, even if its not clouds, is
 there a way to implement a similar look?"): puts the clouds' soft light (tools/art/relight.py) into models the game already has.
-    python tools/world_light.py bake <path or glob under assets/models ...> [grow=2.5] [least=1800] [apart=1]     bakes the .glb files and uploads them; needs no Studio
+    python tools/world_light.py bake <path or glob under assets/models ...> [grow=2.5] [least=1800] [apart=1] [asis]     bakes the .glb files and uploads them; needs no Studio
+                     (asis = no light: a model with its light in a picture, or one that stays as it is; only its faces that flicker are parted, unflicker.py)
     python tools/studio_lock.py <you> -- python tools/world_light.py put        Edit mode: the new meshes take the place of the old
 put finds the template by its name and every copy by the mesh it shows, in the whole place: nothing is built again, nothing moves,
 sizes, tints and textures stay. What is baked and what is in: assets/models/light.json."""
@@ -12,7 +13,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 MODELS = ROOT / "assets" / "models"
 LOG = MODELS / "light.json"
 BLENDER = r"C:\Users\kgsat\Documents\Scheduler\build\tools\blender-4.3.2-windows-x64\blender.exe"
-FOLDER = {"SectionWalls": "CorridorProps", "CorridorProps": "CorridorProps", "Vox/corridor": "CorridorProps", "Vox": "Props", "HubProps": "Props",
+FOLDER = {"SectionWalls": "CorridorProps", "CorridorProps": "CorridorProps", "Vox/corridor": "CorridorProps", "Vox": "Props", "HubProps": "Props", "HubSoft": "Props", "WindTunnel": "WindTunnel",
           "FilmSets": "FilmSets", "Cutscene": "Cutscene", "RevealWorlds": "RevealWorlds"}
 PUT = r"""
 local rows = game:GetService("HttpService"):JSONDecode(__ROWS__)
@@ -71,6 +72,7 @@ def save(d):
 
 
 def bake(args):
+    asis, args = "asis" in args, [a for a in args if a != "asis"]
     how = [a for a in args if "=" in a]    # for relight.py
     files = sorted({f for a in args if "=" not in a for f in MODELS.glob(a if a.endswith(".glb") else a + ".glb")})
     assert files, args
@@ -81,7 +83,7 @@ def bake(args):
         r = subprocess.run([BLENDER, "-b", "--factory-startup", "-t", "2", "-P", str(ROOT / "tools/art/relight.py"), "--", *map(str, lot), *how], capture_output=True, text=True)
         return [x for x in r.stdout.splitlines() if x.startswith("lit") or "Error" in x]
     with cf.ThreadPoolExecutor(4) as ex:
-        for got in ex.map(blend, lots):
+        for got in ex.map(blend, [] if asis else lots):
             print("\n".join(got), flush=True)
     with cf.ThreadPoolExecutor(4) as ex:
         list(ex.map(lambda f: subprocess.run([sys.executable, str(ROOT / "tools/art/unflicker.py"), str(f)], check=True), files))

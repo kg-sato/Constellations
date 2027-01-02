@@ -187,6 +187,7 @@ local function giant(w)
 	end
 	k = TALL / math.max(top, 3)
 	local arm = {} -- by a part's name: the turn about its shoulder
+	local grown = {} -- by a part: how much larger than he its copy is
 	for side, s in { Right = 1, Left = -1 } do
 		local joint = me.Model:FindFirstChild(side .. "Shoulder", true) or me.Model:FindFirstChild(side .. " Shoulder", true)
 		if joint and joint.Part0 then
@@ -244,7 +245,9 @@ local function giant(w)
 		p.Name = "Giant"
 		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
 		p.Material, p.Color, p.Reflectance = if head and d ~= me.Head then Enum.Material.SmoothPlastic else Enum.Material.Marble, ASLEEP, 0 -- (on hair the grain is drawn out into smears)
-		local grow = 0.03 * (#g.list % 11) * V(1, 1, 1) -- studs (what he wears lies in one plane with him, here and there: on a giant that is a wide field of flicker)
+		-- studs: what he wears lies in one plane with him here and there, and so do his left and right; on a giant that is a wide field of flicker
+		grown[d] = 0.08 * (#g.list % 7) + (if string.find(d.Name, "^Right") then 0.04 else 0)
+		local grow = grown[d] * V(1, 1, 1)
 		p.Size = d.Size * k + grow
 		if skin then
 			skin.Scale *= p.Size / (d.Size * k)
@@ -265,7 +268,7 @@ local function giant(w)
 				local p = Instance.new("Part")
 				p.Name, p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = "Giant", true, false, false, false, false
 				p.TopSurface, p.BottomSurface, p.Material, p.Color = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth, Enum.Material.Marble, toned(ASLEEP, c.Tone)
-				p.Size, p.CFrame, p.Parent = size + 0.03 * (#g.list % 11) * V(1, 1, 1), place(if turned then turned * e.rel else e.rel), w.Folder
+				p.Size, p.CFrame, p.Parent = size + (grown[e.d] + 0.06 + 0.06 * (#g.list % 3)) * V(1, 1, 1), place(if turned then turned * e.rel else e.rel), w.Folder
 				table.insert(g.list, { p = p, y = ((if turned then turned * e.rel else e.rel) * on).Position.Y * k, at = p.CFrame, head = false, tone = c.Tone, low = if turned then place(e.rel) else nil })
 			end
 		end

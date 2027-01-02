@@ -236,7 +236,7 @@ function World.Step(env: any, film: any, dt: number)
 	end
 
 	-- water over the plain, then nothing but water and what stands in it upside down
-	local level = if r.flood then 0 else -7 + 7.4 * Kit.smooth(w, AT.wheel + 1.6, AT.run + 1.3)
+	local level = if r.flood then 0 else -7 + 7.3 * Kit.smooth(w, AT.wheel + 1.6, AT.run + 1.3) + 0.12 * math.max(0, w - AT.run) -- it never rests: at rest it lay in one plane with the crater's rim
 	if w > AT.wheel + 1.6 or r.flood then
 		set:Put(r.water, CFrame.new(0, level - 0.5, -240))
 		-- the sea is clearer under the last picture: the two are to be seen in it

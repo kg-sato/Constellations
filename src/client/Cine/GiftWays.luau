@@ -1166,7 +1166,7 @@ function Float.Film(w, kit)
 		for _, e in { { SHINE[1][1], color:Lerp(WHITE, SHINE[1][3]), quarter }, { SHINE[2][1], color:Lerp(WHITE, SHINE[2][3]) }, { SHINE[3][1], color:Lerp(WHITE, SHINE[3][3]) }, { V(2, 1.3, 2), color:Lerp(Color3.new(), 0.15) } } do
 			local q = mine(w, Instance.new("Part"))
 			q.Name, q.Anchored, q.CanCollide, q.CanQuery, q.CanTouch, q.CastShadow = "Bit", true, false, false, false, false
-			q.Material, q.Color, q.Size, q.CFrame, q.Parent = Enum.Material.SmoothPlastic, e[2], e[1], w.Space * GONE, w.Folder
+			q.Material, q.Color, q.Size, q.CFrame, q.Parent = Enum.Material.SmoothPlastic, e[2], e[1] + V(0.08, 0.08, 0.08), w.Space * GONE, w.Folder -- (0.08: the shine lay in one plane with the ball)
 			table.insert(w.parts, q)
 		end
 		b.round, b.cord = ROUND[i], Instance.new("Beam")

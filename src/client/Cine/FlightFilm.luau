@@ -368,7 +368,7 @@ function FlightFilm.Quake(at, radii, size, height, lens)
 			p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Anchored = false, false, false, false, true
 			p.Size = Vector3.new(s, s * 0.8, s)
 			p.Color = floor.Color:Lerp(if k % 2 == 0 then Color3.new(1, 1, 1) else Color3.new(0, 0, 0), 0.07 * math.random())
-			local foot = Vector3.new(at.X, top - s * 0.4 - 0.08, at.Z) + out * (r + size * 0.18 * (math.random() - 0.5))
+			local foot = Vector3.new(at.X, top - s * 0.4 - 0.08 - 0.02 * (#q.Parts % 13), at.Z) + out * (r + size * 0.18 * (math.random() - 0.5))
 			local rest = CFrame.lookAt(foot, foot + out)
 			p.CFrame = rest
 			p.Parent = FlightFilm.Room()
@@ -948,6 +948,12 @@ function FlightFilm.Init(c)
 		player:GetAttributeChangedSignal("QAFlightFilm"):Connect(function()
 			local ok, q = pcall(HttpService.JSONDecode, HttpService, player:GetAttribute("QAFlightFilm"))
 			if ok and type(q) == "table" then
+				if q.Args and q.Args.Ask then -- the opening film asks for its flight: the lab starts one
+					player:SetAttribute("QAAsk", nil)
+					q.Args.Ask = function()
+						player:SetAttribute("QAAsk", true)
+					end
+				end
 				FlightFilm.Run(q.Film, q.Args)
 				task.delay(0.2, function() -- what the homecoming's pets wait for
 					State.Signals.RevealFinished:Fire()

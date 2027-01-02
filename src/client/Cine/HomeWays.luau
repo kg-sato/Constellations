@@ -296,7 +296,7 @@ HomeWays[2] = function(c)
 				if on then
 					local long = math.clamp(age, 0.04, 1) * math.min(1.5 * k, 1)
 					q.Part.Size = q.Size * V(long, 0.4 + 0.6 * k, k)
-					q.Part.CFrame = CFrame.lookAlong(h((cell + long / 2) * PIECE, 0.1 * k, 0.72 * q.Row), c.home.LookVector * (if cell % 2 == 0 then 1 else -1))
+					q.Part.CFrame = CFrame.lookAlong(h((cell + long / 2) * PIECE, 0.13 * k, 0.72 * q.Row), c.home.LookVector * (if cell % 2 == 0 then 1 else -1))
 				end
 			end
 			for _, q in clods do
@@ -525,8 +525,8 @@ end
 
 -- flat on his belly under them all, his face and both hands out toward the lens (his feet kick by themselves)
 -- flat on the air, arms and legs wide, his face to the lens; and at the bottom of the heap
-POSES.bellyDown = deg({ Waist = V(16), Neck = V(58), LArm = V(118, 0, -62), RArm = V(118, 0, 62), LElbow = V(14), RElbow = V(14), LLeg = V(-16, 0, -20), RLeg = V(-16, 0, 20), LKnee = V(-24), RKnee = V(-24) })
-POSES.heapUnder = deg({ Waist = V(10), Neck = V(66), LArm = V(160, 0, -34), RArm = V(160, 0, 34), LElbow = V(8), RElbow = V(8), LLeg = V(-4, 0, -8), RLeg = V(-4, 0, 8), LKnee = V(-26), RKnee = V(-26) })
+POSES.bellyDown = deg({ Waist = V(16), Neck = V(58), LArm = V(118, 0, -62), RArm = V(118, 0, 62), LElbow = V(14), RElbow = V(14), LLeg = V(-8, 0, -20), RLeg = V(-8, 0, 20), LKnee = V(-12), RKnee = V(-12) })
+POSES.heapUnder = deg({ Waist = V(10), Neck = V(66), LArm = V(160, 0, -34), RArm = V(160, 0, 34), LElbow = V(8), RElbow = V(8), LLeg = V(-4, 0, -8), RLeg = V(-4, 0, 8), LKnee = V(-8), RKnee = V(-8) }) -- (his feet up, they stuck in the one on his back)
 
 HomeWays[4] = function(c)
 	local K, L, h, stand, smooth, State = c.K, c.L, c.h, c.stand, c.smooth, FlightFilm.State
@@ -567,14 +567,14 @@ HomeWays[4] = function(c)
 			return a.r > b.r
 		end)
 		top = table.remove(order)
-		top.Ring, top.From, top.On = h(-1.2, 0, -5.6 - top.r), h(-9, 0, -17), h(0, 1.25, -0.3 - top.r)
+		top.Ring, top.From, top.On = h(-1.2, 0, -5.6 - top.r), h(-9, 0, -17), h(0, 1.85, -0.6 - top.r)
 		local last = -0.3 - 2 * top.r
 		for i, p in order do
 			local side = if i % 2 == 1 then 1 else -1
 			if i < 3 then
 				local wide = 5 + p.r
 				p.Ring, p.From = h(side * wide, 0, -0.15 * wide), h(side * (13 + p.r), 0, -1)
-				p.Heap = h(side * (1.5 + 0.6 * math.max(0, p.tall - 2.6) + p.r), 0, 1.2) -- the taller the farther out: his wings go up between them
+				p.Heap = h(side * (1.8 + 0.6 * math.max(0, p.tall - 2.6) + p.r), 0, 1.2) -- the taller the farther out: his wings go up between them
 			else
 				p.Ring, p.From = h(side * 5.6, 0, 5 + p.r), h(side * (4.4 + p.r), 0, 17 + p.r)
 				last -= p.r

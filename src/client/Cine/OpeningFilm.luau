@@ -840,6 +840,12 @@ function OpeningFilm.Tour(o)
 			FlightFilm.Hide(o.Hidden, false)
 		end
 		if legs < 3 and #pets > 0 then
+			for _, p in pets do -- up onto the pen's floor at its front edge (WorldBuilder/Plots RAISE): they stood in it up to their ankles
+				if p.model.Parent then
+					local front = (pen:PointToObjectSpace(p.model:GetPivot().Position)).Z + WorldConfig.PLOT_SIZE.Z / 2
+					pvc.RevealFloor(p.model, floor + 0.4 * smooth(math.clamp(front / 2 + 0.75, 0, 1)))
+				end
+			end
 			pvc.StepReveal(dt)
 		end
 	end

@@ -12,6 +12,7 @@
 --   S.Sky(name | ids, orientation?)    S.Preload(names)
 --   S.Glow(color, k)           the storm wall lit from inside the ring, 0..1;  S.Strike(color, angle?, k?) lightning in the wall; a strong
 --                              one (k from 0.6) lights the wet stones too
+--   S.Sweep()                  the small stones are gone
 --   S.Pebbles(k)               a knock runs through the ground: the small stones hop k studs
 --   S.Open(u, color?)          the storm parts to the horizon and is gone at 1 (from film time, so a skip lands right)
 --   S.Shafts(k)                the soft beams of the day behind the plain, 0..1 (1 unless told: something great stands behind them)
@@ -255,7 +256,11 @@ function M.New(space: CFrame, calm: boolean, phone: boolean): any
 	local function lay(group: string, name: string, x: number, z: number, size: Vector3, top: number, color: Color3, i: number)
 		local p = put(group, "Shared", name, CFrame.identity, 1, color)
 		local r, i0 = math.sqrt(size.X * size.X + size.Z * size.Z) / 2, 1
-		laidOut[1] = laidOut[1] or { x = 0, z = 0, r = 1e4, top = 0.4 } -- the sea of Celestial comes to rest at that height
+		if #laidOut == 0 then -- what lies over all of it in some world: the sea of Celestial, the cracks of Mythic
+			for i, high in { 0.34, 0.4, 0.605 } do
+				laidOut[i] = { x = 0, z = 0, r = 1e4, top = high }
+			end
+		end
 		while i0 <= #laidOut do -- where two lie over each other their tops must not be one plane: they flickered (owner, 2027-01-01)
 			local q = laidOut[i0]
 			local meet = (x - q.x) ^ 2 + (z - q.z) ^ 2 < (r + q.r) ^ 2 and math.abs(top - q.top) < 0.034 -- (less, and the steps in the block itself meet)
@@ -699,6 +704,11 @@ function M.New(space: CFrame, calm: boolean, phone: boolean): any
 
 	-- small stones jump with a knock and fall back
 	local hop, hopT = 0, 10
+	function S.Sweep() -- a row of pets comes to stand where they lie: one stuck in a foot
+		for _, e in pebbles do
+			e.p.Transparency = 1
+		end
+	end
 	function S.Pebbles(k: number)
 		hop, hopT = if calm then 0 else k, 0
 	end

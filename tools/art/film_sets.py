@@ -900,7 +900,7 @@ def main():
                 infos[n] = info
             K.export("Set" + pack, obs, infos)
             glb = os.path.join(K.OUT, "Set" + pack + ".glb")
-            relight.relight(glb, glb, 1.28, 0, True)  # (1 January 2027: a step of its own was forgotten at the next build, and these sets stood flat beside the others)
+            relight.relight(glb, glb, 1.22, 0, True)  # (1 January 2027: a step of its own was forgotten at the next build, and these sets stood flat beside the others)
 
 
 if __name__ == "__main__":

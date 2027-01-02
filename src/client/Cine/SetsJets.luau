@@ -119,6 +119,7 @@ local function build(w)
 	local button = w.Prop("JetsButton", CF(BUTTON))
 	S.cap, S.ring = Sets.Parts(button, "Cap")[1], Sets.Parts(button, "GlowRing")
 	S.capAt = S.cap.CFrame
+	S.cap.Size *= V(0.98, 1, 0.98) -- (pressed, it lay in one plane with the sides of its hole)
 	S.alarm = Shine.Halo(S.ring[1], { Color = RED, Size = 7, Alpha = 0.5 }) -- its light round it, and on what is near
 	S.red = w.Light(13)
 	S.red.Color, S.red.Parent.Position = RED, w.P(BUTTON.X, RISE + 1.2, BUTTON.Z - 1.4)

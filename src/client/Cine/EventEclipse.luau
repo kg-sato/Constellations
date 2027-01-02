@@ -178,7 +178,13 @@ function EventEclipse.Play(c)
 		p.Name, p.Color, p.Material, p.Transparency, p.LocalTransparencyModifier = "OwnShadow", if big[i].Parent == c.Char or big[i].Parent:IsA("Accessory") then GLOOM:Lerp(Color3.new(0, 0, 0), 0.5) else GLOOM, Enum.Material.SmoothPlastic, 1, 0
 		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 		p.Parent = set
-		table.insert(pieces, { P = p, Of = big[i] })
+		table.insert(pieces, { P = p, Of = big[i], Up = 0.05, Him = big[i].Parent == c.Char or big[i].Parent:IsA("Accessory") })
+	end
+	local n = { [true] = 0, [false] = 0 }
+	for i = #pieces, 1, -1 do -- each at a height of its own, in one plane they flickered: his wings at the bottom, over them himself, his shoes lowest
+		local q = pieces[i]
+		q.Up = if q.Him then 0.15 + 0.013 * (n[true] % 24) else 0.04 + 0.013 * (n[false] % 8)
+		n[q.Him] += 1
 	end
 	local function shadows(on)
 		for _, p in casts do
@@ -213,7 +219,7 @@ function EventEclipse.Play(c)
 		size[i] = a[i].Magnitude + 0.5 * math.abs(a[k]:Dot(main))
 		size[j], size[k] = most / a[i].Magnitude + 0.5 * math.abs(a[k]:Dot(side)), 0.06
 		local p = cf.Position - foot
-		local spot = foot + thrown(p) + U * 0.05
+		local spot = foot + thrown(p) + U * q.Up
 		q.P.Size = V(size[1], size[2], size[3])
 		q.P.CFrame = CFrame.fromMatrix(spot, axes[1], axes[2], axes[3])
 		q.P.Transparency = if (spot - foot):Dot(F) > gone then 1 else 0 -- the edge has passed it

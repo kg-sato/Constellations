@@ -451,35 +451,35 @@ end
 local SEATS = {}
 -- SEATS, written by tools/art/raise_seats.py
 for id, on, x, y, z, apart in string.gmatch([[
-	AlienJelly=Body,0,6.85,-0.16,4 AmbrosiaBee=Head,0,6.57,-1.66,4 AngelCapybara=Head,0,10.27,-1.82,4 AriesRam=Head,0,9.74,-2.66,14 AshVulture=Head,0,6.46,-1.51,14
-	AstroCat=Body,0,4.45,-0.66,4 AuroraStag=Head,0,8.62,-1.46,4 AuroraWyrm=Head,0,18.2,-1.31,4 BalloonPiglet=Body,0,4.11,-1.84,14 BeamCow=Head,0,7.01,-2.91,4
-	BlazePanda=Body,0,5.89,-0.78,14 BlizzardTitan=Body,-2.31,12.02,-0.39,4 BlossomSloth=Head,1.8,8.1,-1.54,4 BubblePuffer=Body,0,6.89,-1,4 BygoneDodo=Head,0,6.97,-1.6,14
-	CapricornSeagoat=Head,0,9.29,-1.05,14 CinderSalamander=Head,0,4.16,-3.4,14 CircuitCobra=Head,0,7.4,-0.4,14 ClockworkCuckoo=Head,0,5.82,-1.22,4 CloudPuppy=Body,0,3.65,1.65,4
-	CloudSlime=Crown,0,5.77,-0.8,4 CloverLadybug=Head,0,2.78,-0.31,14 CoilSnail=Shell,0,2.79,-0.14,4 CometTadpole=Head,0,3.73,-3.52,4 CoralFlamingo=Body,0,7.85,0.71,14
-	CosmicLion=Body,0,5.97,2.52,14 CraterGolem=Head,0,6.77,-0.64,4 CrownQuetzal=Body,-0.53,6.55,1.46,4 CrystalWhale=Body,0,3.73,1.56,4 CyberAlien=Head,-0.34,7.67,-0.36,4
-	DawnFalcon=Body,-2.66,6.93,0.97,4 DaybreakSunfish=Body,0,8.06,-0.75,4 DeepjawCroc=Head,0,5.14,-3.03,14 DewdropCapybara=Body,0,5.03,-0.77,14 DialTriceratops=Body,0,5.19,2.82,14
-	DipperPelican=Head,0,6.46,-0.27,4 DuneCamel=Body,0,6.82,1.21,4 DustArmadillo=Body,0,4.97,0.13,14 EarthdiverBeaver=Head,0,5.13,-3.93,4 EmberWyrm=Head,-0.51,8.38,-1.71,4
-	EpochMammoth=Head,0,6.86,-0.21,4 FrostMammoth=Body,0,6.24,1.32,4 FrostYeti=Head,0,6.9,-0.51,14 FrozenHydra=Head,0,14.25,0.37,4 FruitbeakToucan=Head,0,7.57,-1.21,14
-	GalaxyShark=Body,0,4,-2.5,14 GlacierOx=Body,0,4.44,4.01,14 GoldenRobin=Head,0,5.44,-1.5,4 GravitonHippo=Head,0,6.6,-2.06,14 GumdropFrog=Head,0,3.79,-1.34,4
-	HalcyonKingfisher=Body,0,4.75,1.22,4 HarlequinShrimp=Body,0,4.72,2,14 HeraldRooster=Body,0,3.32,0.72,4 HerculesBeetle=Body,0,4.58,1.93,14 HollyCardinal=Head,-0.64,4.45,-2.21,14
-	HopliteBoar=Body,0,5.96,4.08,14 HoverBot=Body,0,5.01,0.37,4 IcefallKoi=Head,0,5.92,-5.21,4 KaleidoChameleon=Head,0,5.48,-3.13,14 KrampusRam=Body,0,6,1.41,4
-	LanceSwordfish=Body,0,8.04,-0.17,14 LanternFirefly=Body,0,7.57,0.76,4 LaserPanther=Body,0,4.09,-1.99,4 LavaTortoise=Head,0,5.78,-4.59,4 LeafsailAnt=Head,0,4.66,-2.29,14
-	LightningGriffin=Body,0,3.18,0.45,4 LoomSpider=Body,0,5.99,-1.37,4 LunaMoth=Body,0,5.08,0.57,14 LunarWolf=Body,0,6.85,-1.34,14 LureAngler=Body,0,5.67,0.17,14
-	MagmaHound=Body,0,6.19,-2.86,14 MarbleCerberus=Head,0,10.6,-4.6,4 MechaDog=Head,0,6.01,-1.7,4 MeteorManta=Body,0,2.17,-0.69,4 MillenniumCrane=Body,0,5.8,0.9,4
-	MoonRabbit=Head,-0.78,6.13,-1.23,4 NebulaDragon=Body,0,4.93,0.27,14 NectarHummingbird=Head,0,8.37,1.35,4 NeonAxolotl=Body,0,2.57,1.18,14 NovaCaterpillar=Head,0,5.92,-1.79,4
-	OracleDolphin=Body,0,8.67,-1.14,4 OrbitDrone=Body,0,5.6,-0.36,4 ParadoxPtero=Head,0,7.49,-2.79,4 PendulumAnkylo=Body,0.41,4.05,-2.16,4 PhotonMantis=Head,-0.81,7.47,-2.25,14
-	PiscesTwins=Head,-0.86,7.51,-4.57,4 PlanetOtter=Head,0,7.27,-2.52,4 PlasmaRex=Head,0,8.89,-2.91,14 PolarisBear=Head,0.45,8.27,0.04,4 PrismFox=Body,0,3.49,1.74,4
-	QuasarPangolin=Body,0,7.49,0.3,4 RadarBat=Head,0,4.16,-1.69,4 RadiantLlama=Body,0,7.14,3.41,14 RainbowPegasus=Body,0,3.68,0.94,4 RelicPlesio=Roof,0,7.63,0.82,14
-	RimeWolf=Body,0,3.84,2.03,14 RingletSeal=Body,0,3.93,0,14 RunetailSquirrel=Head,0,4.83,-4.59,4 SabreCub=Body,0,8.84,-2.62,4 SapdropGecko=Head,0,7.23,-3.45,14
-	SaucerSquid=Crown,0,8.42,-1.63,14 ScorpioScorpion=TailL2,0,7.83,-0.95,14 SeleneSwan=Body,0.47,3.9,1.02,4 SherbetMacaw=Head,0,6.52,-3.18,4 SingularitySerpent=Body,-1.61,7.1,1.54,4
-	SirenManatee=Body,0,13.57,0.86,4 SkyChick=Body,0,2.62,1.34,4 SkyUnicorn=Body,0,3.18,2.25,14 SlumberKoala=Head,0,4.88,0.6,4 SnowLeopard=Body,0,5.33,-3.66,4
-	SnowOwlKnight=Head,0,5.7,-1.63,14 SnowPenguin=Head,0,7.61,-0.17,4 SparkWolf=Body,0,4.99,-1.21,4 SpectrumGlider=Head,0,5.89,-3.63,4 SpiralNautilus=Body,0,10.6,2.33,4
-	StarHamster=Head,0,6.66,-0.48,4 StarclawCrab=Body,0.73,2.71,-0.96,4 StarhopKangaroo=Body,-1.03,8.01,-1.54,14 StarlightPhoenix=Head,0,9.19,-0.12,4 StaticHedgehog=Head,0,3.64,-1.89,14
-	StormDragon=Body,0,4.27,0.47,14 SunScarab=Body,0,7.22,3.68,14 SunbaskIguana=Head,1.11,9.06,-5.35,4 SunfurMonkey=Mane,0.56,8.04,-1.33,4 SunrayLionfish=Head,0,5.74,-4.27,4
-	SunrisePeacock=Body,0,3.25,0.73,4 TaurusBull=Body,0,4.5,2.78,14 TempestRhino=Head,0,4.87,-1.44,4 TeslaEel=Head,0,6.14,-1.1,14 ThunderOwl=Head,0,4.67,0.29,4
-	TidepoolPlatypus=Body,0,5.14,-0.55,4 TwinkleSeahorse=Neck,-0.69,5.91,0.82,14 UmbraRaven=Head,0,8.68,-1.62,4 VoidKitsune=Body,0,4.16,1.27,4 VortexOctopus=Head,0,8.32,0.63,4
-	VoyagerAlbatross=Head,0,5.44,-1.59,4 WindBunny=Head,0,5.52,-1.27,14 WishingStarfish=Head,0,9.11,-0.72,4 ZenithGiraffe=Head,0,9.59,-0.9,4 ZephyrDragonfly=Head,0,5.81,-2.49,14
-	ZeusEagle=Head,0,8.07,-1.46,4
+	AlienJelly=Body,0,7.06,-0.16,4 AmbrosiaBee=Head,0,6.66,-1.66,4 AngelCapybara=Head,0,10.62,-1.82,4 AriesRam=Head,0,10.02,-2.66,14 AshVulture=Head,0,6.56,-1.51,14
+	AstroCat=Body,0,4.46,-0.66,4 AuroraStag=Head,0,9.01,-1.46,4 AuroraWyrm=Head,0,18.33,-1.31,4 BalloonPiglet=Body,0,4.15,-1.84,14 BeamCow=Head,0,7.13,-2.91,4
+	BlazePanda=Body,0,5.91,-0.78,14 BlizzardTitan=Body,-2.31,12.15,-0.39,4 BlossomSloth=Head,1.8,8.17,-1.54,4 BubblePuffer=Body,0,7.02,-1,4 BygoneDodo=Head,0,7.1,-1.6,14
+	CapricornSeagoat=Head,0,9.63,-1.05,14 CinderSalamander=Head,0,4.25,-3.4,14 CircuitCobra=Head,0,7.61,-0.4,14 ClockworkCuckoo=Head,0,5.98,-1.22,4 CloudPuppy=Body,0,3.65,1.65,4
+	CloudSlime=Crown,0,5.79,-0.8,4 CloverLadybug=Head,0,2.89,-0.31,14 CoilSnail=Shell,0,2.89,-0.14,4 CometTadpole=Head,0,3.75,-3.52,4 CoralFlamingo=Body,0,8.14,0.71,14
+	CosmicLion=Body,0,6.17,2.52,14 CraterGolem=Head,0,7.01,-0.64,4 CrownQuetzal=Body,-0.53,6.84,1.46,4 CrystalWhale=Body,0,3.94,1.56,4 CyberAlien=Head,-0.34,7.83,-0.36,4
+	DawnFalcon=Body,-2.66,7.1,0.97,4 DaybreakSunfish=Body,0,8.09,-0.75,4 DeepjawCroc=Head,0,5.21,-3.03,14 DewdropCapybara=Body,0,5.07,-0.77,14 DialTriceratops=Body,0,5.4,2.82,14
+	DipperPelican=Head,0,6.54,-0.27,4 DuneCamel=Body,0,7.02,1.21,4 DustArmadillo=Body,0,4.99,0.13,14 EarthdiverBeaver=Head,0,5.26,-3.93,4 EmberWyrm=Head,-0.51,8.82,-1.71,4
+	EpochMammoth=Head,0,7.13,-0.21,4 FrostMammoth=Body,0,6.24,1.32,4 FrostYeti=Head,0,6.95,-0.51,14 FrozenHydra=Head,0,14.6,0.37,4 FruitbeakToucan=Head,0,7.67,-1.21,14
+	GalaxyShark=Body,0,4.12,-2.5,14 GlacierOx=Body,0,4.44,4.01,14 GoldenRobin=Head,0,5.58,-1.5,4 GravitonHippo=Head,0,6.71,-2.06,14 GumdropFrog=Head,0,3.87,-1.34,4
+	HalcyonKingfisher=Body,0,4.9,1.22,4 HarlequinShrimp=Body,0,4.76,2,14 HeraldRooster=Body,0,3.54,0.72,4 HerculesBeetle=Body,0,4.68,1.93,14 HollyCardinal=Head,-0.64,4.81,-2.21,14
+	HopliteBoar=Body,0,6.16,4.08,14 HoverBot=Body,0,5.16,0.37,4 IcefallKoi=Head,0,6.1,-5.21,4 KaleidoChameleon=Head,0,5.52,-3.13,14 KrampusRam=Body,0,6.06,1.41,4
+	LanceSwordfish=Body,0,8.36,-0.17,14 LanternFirefly=Body,0,7.83,0.76,4 LaserPanther=Body,0,4.17,-1.99,4 LavaTortoise=Head,0,5.85,-4.59,4 LeafsailAnt=Head,0,4.7,-2.29,14
+	LightningGriffin=Body,0,3.3,0.45,4 LoomSpider=Body,0,6.08,-1.37,4 LunaMoth=Body,0,5.25,0.57,14 LunarWolf=Body,0,6.91,-1.34,14 LureAngler=Body,0,5.82,0.17,14
+	MagmaHound=Body,0,6.35,-2.86,14 MarbleCerberus=Head,0,10.89,-4.6,4 MechaDog=Head,0,6.19,-1.7,4 MeteorManta=Body,0,2.17,-0.69,4 MillenniumCrane=Body,0,5.84,0.9,4
+	MoonRabbit=Head,-0.78,6.28,-1.23,4 NebulaDragon=Body,0,5.23,0.27,14 NectarHummingbird=Head,0,8.52,1.35,4 NeonAxolotl=Body,0,2.72,1.18,14 NovaCaterpillar=Head,0,6.09,-1.79,4
+	OracleDolphin=Body,0,8.74,-1.14,4 OrbitDrone=Body,0,5.61,-0.36,4 ParadoxPtero=Head,0,7.7,-2.79,4 PendulumAnkylo=Body,0.41,4.12,-2.16,4 PhotonMantis=Head,-0.81,7.62,-2.25,14
+	PiscesTwins=Head,-0.86,7.73,-4.57,4 PlanetOtter=Head,0,7.33,-2.52,4 PlasmaRex=Head,0,9.17,-2.91,14 PolarisBear=Head,0.45,8.49,0.04,4 PrismFox=Body,0,3.52,1.74,4
+	QuasarPangolin=Body,0,7.71,0.3,4 RadarBat=Head,0,4.26,-1.69,4 RadiantLlama=Body,0,7.6,3.41,14 RainbowPegasus=Body,0,3.88,0.94,4 RelicPlesio=Roof,0,7.89,0.82,14
+	RimeWolf=Body,0,3.85,2.03,14 RingletSeal=Body,0,4.12,0,14 RunetailSquirrel=Head,0,5.05,-4.59,4 SabreCub=Body,0,8.92,-2.62,4 SapdropGecko=Head,0,7.35,-3.45,14
+	SaucerSquid=Crown,0,8.51,-1.63,14 ScorpioScorpion=TailL2,0,8.1,-0.95,14 SeleneSwan=Body,0.47,4.04,1.02,4 SherbetMacaw=Head,0,6.58,-3.18,4 SingularitySerpent=Body,-1.61,7.37,1.54,4
+	SirenManatee=Body,0,14.02,0.86,4 SkyChick=Body,0,2.64,1.34,4 SkyUnicorn=Body,0,3.3,2.25,14 SlumberKoala=Head,0,4.95,0.6,4 SnowLeopard=Body,0,5.34,-3.66,4
+	SnowOwlKnight=Head,0,5.87,-1.63,14 SnowPenguin=Head,0,7.81,-0.17,4 SparkWolf=Body,0,5.05,-1.21,4 SpectrumGlider=Head,0,6.08,-3.63,4 SpiralNautilus=Body,0,10.66,2.33,4
+	StarHamster=Head,0,6.75,-0.48,4 StarclawCrab=Body,0.73,2.91,-0.96,4 StarhopKangaroo=Body,-1.03,8.12,-1.54,14 StarlightPhoenix=Head,0,9.48,-0.12,4 StaticHedgehog=Head,0,3.77,-1.89,14
+	StormDragon=Body,0,4.48,0.47,14 SunScarab=Body,0,7.4,3.68,14 SunbaskIguana=Head,1.11,9.17,-5.35,4 SunfurMonkey=Mane,0.56,8.37,-1.33,4 SunrayLionfish=Head,0,6.09,-4.27,4
+	SunrisePeacock=Body,0,3.33,0.73,4 TaurusBull=Body,0,4.71,2.78,14 TempestRhino=Head,0,4.96,-1.44,4 TeslaEel=Head,0,6.27,-1.1,14 ThunderOwl=Head,0,4.87,0.29,4
+	TidepoolPlatypus=Body,0,5.34,-0.55,4 TwinkleSeahorse=Neck,-0.69,6.17,0.82,14 UmbraRaven=Head,0,8.96,-1.62,4 VoidKitsune=Body,0,4.34,1.27,4 VortexOctopus=Head,0,8.45,0.63,4
+	VoyagerAlbatross=Head,0,5.57,-1.59,4 WindBunny=Head,0,5.7,-1.27,14 WishingStarfish=Head,0,9.41,-0.72,4 ZenithGiraffe=Head,0,9.87,-0.9,4 ZephyrDragonfly=Head,0,5.96,-2.49,14
+	ZeusEagle=Head,0,8.32,-1.46,4
 ]], "(%w+)=(%w+),([-%d.]+),([-%d.]+),([-%d.]+),(%d+)") do
 	SEATS[id] = { On = on, At = V(tonumber(x), tonumber(y), tonumber(z)), Apart = tonumber(apart) }
 end
@@ -513,7 +513,7 @@ local function raiseFilm(w, kit)
 	local s, b = w.small.Scale, w.big.Scale
 	local boxes = boxesOf(w.pets[1], s)
 	w.spot = SEATS[w.Data.SpeciesId] or { On = "Body", At = V(0, tonumber(w.pets[1]:GetAttribute("SeatY")) or 0, 0), Apart = 14 } -- newer than the table
-	w.seat = w.spot.At * b
+	w.seat = w.spot.At * b + V(0, 0.35, 0) -- (his soles are 0.2 under his feet, and it breathes: they were in its back)
 	w.landAt = V(w.seat.X, 0, math.max(w.seat.Z, -21 + b * reach(boxes, V(0, 0, 1), V(-1, 0, -1) * 99, V(1, 1, 1) * 99))) -- clear of the stone behind it
 	w.home = V(0, 0, w.landAt.Z - w.seat.Z) -- he stands where that spot will be
 

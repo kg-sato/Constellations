@@ -23,6 +23,15 @@ export type Gait = any
 -- a horse's knee bends forward and its hock back, whatever its near-straight rest leg says
 local HORSE = { SkyUnicorn = true, RainbowPegasus = true, AuroraStag = true, DuneCamel = true, BeamCow = true, TaurusBull = true, ZenithGiraffe = true, RadiantLlama = true }
 
+-- what the boxes of the parts do not tell (tools/pet_stand.py measures it on the real meshes), by the pet's height: how much higher its front and its hind feet are set, and all of
+-- them in a full lean; last how many degrees it leans, where its legs are too short for more
+local SOLE: { [string]: { number } } = {
+	RadiantLlama = { 0.002, 0.005 }, RingletSeal = { 0, -0.004 }, GravitonHippo = { -0.005, -0.006 }, LavaTortoise = { 0.004, -0.005, 0.004 }, EpochMammoth = { -0.004, 0 },
+	SunScarab = { 0.003, 0.002, 0.008 }, FrostYeti = { 0.003, 0.003, 0.008 }, SnowPenguin = { 0.004, 0.004, 0.006 }, DeepjawCroc = { 0.003, 0.003, 0.007 }, FrozenHydra = { 0.001, 0.001, 0.002, 5 },
+	SherbetMacaw = { -0.004, -0.004, 0, 2 }, LoomSpider = { -0.002, -0.005 }, WindBunny = { 0, 0.006 },
+}
+local NONE = { 0, 0 }
+
 export type Limb = {
 	up: number, -- rig part indexes of the upper and the lower part
 	lo: number?,
@@ -38,6 +47,7 @@ export type Limb = {
 	fz: number,
 	wz: number, -- where it steps about while it walks: the middle of the left and the right foot, on the ground, so that a paw set forward or raised at rest does not limp
 	wy: number,
+	sole: number, -- see SOLE
 	lone: boolean, -- drawn lifted beside one that stands: it is put down too
 	toe: number, -- half its foot's length
 	L1: number,
@@ -173,7 +183,7 @@ function M.New(species: string, h: number, joints: { [number]: any }, parts: { B
 			local l: Limb = {
 				up = i, lo = if sj then shin else nil, front = front, side = if hip.X >= 0 then 1 else -1, key = tag,
 				heel = hip.Y - f.Y < 0.14 * h and not sj,
-				out = 0, hip = hip, knee = hip, fx = f.X, fy = f.Y, fz = f.Z, wz = f.Z, wy = f.Y, lone = false, toe = 0,
+				out = 0, hip = hip, knee = hip, fx = f.X, fy = f.Y, fz = f.Z, wz = f.Z, wy = f.Y, lone = false, toe = 0, sole = (SOLE[species] or NONE)[if front then 1 else 2] * h,
 				L1 = 1, L2 = 0, up0 = 0, lo0 = 0, bend = 1,
 				q = 0, m = 0, rise = 0, shift = 0, tilt = 0, roll = 0, ua = 0, ub = 0, quick = 1, ty = f.Y, tz = f.Z, free = 0, a = 0, b = 0, turn = IDENT, turnLo = 0, deep = 0, w = 0,
 			}
@@ -293,7 +303,7 @@ function M.New(species: string, h: number, joints: { [number]: any }, parts: { B
 		g = walk, old = walk, mix = 1, ph = 0, seed = math.random() * 10, w = 0, k = 0, turn = 0, v = 0, sitW = 0, lieW = 0, looseW = 0,
 		acc = 0, was = 0, bx = 0, by = 0, bz = 0, jolt = 0, flap = 0, flapV = 0, power = 0, stroke = math.random() * PI2, squash = 1, lastY = 0,
 		sy = 0, vy = 0, sr = 0, vr = 0, sp = 0, vp = 0, lx = 0, vx = 0, live = 0.35, gallop = math.random(), rest = 1, restAt = 0, phWas = 0, beat = math.random(), glide = 0, beats = 0,
-		lean = 0, perk = 0, nuz = 0, wantLean = 0, wantPerk = 0, wantNuz = 0, poseSec = 0.4, leanDeg = if flipper then 1 else 28, hopT = -1,
+		lean = 0, perk = 0, nuz = 0, wantLean = 0, wantPerk = 0, wantNuz = 0, poseSec = 0.4, leanDeg = (SOLE[species] or NONE)[4] or if flipper then 1 else 28, sole = SOLE[species] or NONE, hopT = -1,
 	} :: any
 end
 
@@ -595,13 +605,13 @@ function M.Step(a: Actor, dt: number, now: number): CFrame
 	end
 	local body = CFrame.new(x, y, z) * CFrame.Angles(pitch, yaw, roll)
 	if lean > 0 then
-		local deg = -rad(math.min(a.leanDeg, if a.legs == 5 then 3 elseif #a.limbs >= 4 then 9 else 10)) * lean -- (28 degrees put the feet of most into the ground, and the chin of a low one)
+		local deg = -rad(math.min(a.leanDeg, if a.legs == 5 then 3 elseif #a.limbs >= 4 then 6 else 8)) * lean -- (28 degrees put the feet of most into the ground, and the chin of a low one)
 		local about = if air > 0.5 then CFrame.new(0, 0.5 * H, 0) else CFrame.new(0, 0, a.frontZ)
 		body = about * CFrame.Angles(deg, 0, 0) * about:Inverse() * body
 		pitch += deg
 	end
 	if nuz > 0 then
-		body *= CFrame.Angles(-rad(if a.legs == 5 then 2 else 6) * nuz, 0, 0)
+		body *= CFrame.Angles(-rad(if a.legs == 5 then 2 elseif a.leanDeg < 6 then 1 else 3) * nuz, 0, 0)
 	end
 
 	-- a pet without legs squashes and stretches instead
@@ -634,7 +644,7 @@ function M.Step(a: Actor, dt: number, now: number): CFrame
 		-- (toes up: its heel would go into the ground, and a forepaw has hardly any behind the leg; toes down: the toes)
 		l.roll += ((if l.tilt > 0 then (if l.front then 0.4 else 0.8) else -1) * sin(clamp(l.tilt, -0.7, 0.7)) * l.toe * (1 - air) - l.roll) * math.min(1, dt * 14)
 		local set = if l.lone then math.max(w, stood) else w
-		l.ty += l.fy + (l.wy - l.fy) * set + l.roll - deep
+		l.ty += l.fy + (l.wy - l.fy) * set + l.roll + (l.sole + ((a.sole :: any)[3] or 0) * a.h * lean) * (1 - air) - deep
 		l.tz = l.fz + (l.wz - l.fz) * set - l.tz
 		l.deep, l.w = deep, w
 		l.free, l.a, l.b, l.quick = free, 0, 0, 1 - math.exp(-26 * dt)
@@ -643,8 +653,8 @@ function M.Step(a: Actor, dt: number, now: number): CFrame
 			l.free = math.max(free, w * (1 - planted))
 			l.a = own_
 			l.tz += (l.fz + z - l.tz) * planted
-		elseif l.heel and (sit > 0 or lean > 0) then
-			l.free = math.max(free, sit, lean) -- goes with the body
+		elseif l.heel and sit > 0 then
+			l.free = math.max(free, sit) -- goes with the body
 		elseif #a.limbs == 2 and sit > 0 then
 			l.free = math.max(free, sit)
 			l.a = rad(44) * sit

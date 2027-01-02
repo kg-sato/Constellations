@@ -7,7 +7,7 @@
 -- bigger pet opens its wings in the burst that throws the storm wide open: a clear sky, and the mountain and the isles that stood
 -- behind it. The wave bowls him over backwards onto his seat, it drops onto the dais before him and bows its head down to him, and he jumps
 -- up to its side and stands with it, small, an arm out to it, its face free (2026-12-29: he hung on its nose and hid its head).
--- A later merge plays a short film: by turns this story without its beginning, and the two of Cine/FusionWays, on the same set.
+-- A later merge plays a short film: by turns this story without its beginning, and the totem of Cine/FusionWays, on the same set.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -249,9 +249,10 @@ function Fusion.Words(st, at, wide)
 	st.cine.Title({ Line1 = string.upper((d.SizeTier or "") .. " " .. (def and def.Name or "")), Paint = size.Pair[2], At = at, Size = UDim2.fromScale(wide or 0.9, 0.25), Beats = { { Text = "x" .. size.IncomeMult .. " INCOME", Paint = "cash", After = 0.45 } } })
 end
 
--- a later merge has three stories, by turns: the comets, and the two of FusionWays (docs/FILM_VARIETY.md, section 10). nil = the comets.
--- The whole film has the comets too, so after it come the other two first; where a session begins, and which way round it goes, is luck
-local turn, step = math.random(3), math.random(2)
+-- a later merge has two stories, by turns: the comets, and the totem of FusionWays (docs/FILM_VARIETY.md, section 10). nil = the comets. The third
+-- one, in which he stands on the creature's back, has no turn since 2027-01-02: his feet and wings went into some of them (owner: "the user is
+-- literally clipping into them"); the tests can still ask for it (QAFilmWay = 3)
+local turn = math.random(2)
 local function pick(w)
 	local want = if RunService:IsStudio() then Players.LocalPlayer:GetAttribute("QAFilmWay") else nil
 	if not w.Short then
@@ -260,7 +261,7 @@ local function pick(w)
 	if not (w.Short or want == 2 or want == 3) then
 		return nil
 	end
-	turn = (turn + step - 1) % 3 + 1
+	turn = turn % 2 + 1
 	local ok, ways = pcall(function()
 		local found = script.Parent:FindFirstChild("FusionWays") -- looked up at each play: the tests swap it in the running game
 		return if found then require(found) else {}
@@ -321,7 +322,7 @@ function Fusion.Film(w)
 	w.nose, w.bow = n, bowFor(n, NOSE)
 	local _, noseZ, gap = bowed(n, w.bow)
 	w.landAt = V(0, n.Lift, HUG - gap - noseZ)
-	w.beside = V(-math.min(0.5 * shape.X, 5.5) - 2.7, 0, w.landAt.Z + 1.5) -- on the left of the picture, clear of its legs
+	w.beside = V(-math.min(0.5 * shape.X, 7) - 3.3, 0, w.landAt.Z + 3) -- on the left of the picture, clear of its legs and, with his wings shut, of its sides
 
 	local cues, shots = {}, {}
 	local function shot(o)

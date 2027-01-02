@@ -116,7 +116,7 @@ end
 
 function Egg.Build(w)
 	local S = { near = {}, veins = {}, sink = {}, edges = {}, stay = {} } -- sink = what goes down behind the change, edges = the ice that comes up at its edges, stay = the walls beside it
-	local summit, veins, crown = w.Prop("EggSummit", CF()), w.Prop("EggVeins", CF(0, 0, 0.09)), w.Prop("EggCrown", CF(0, 0, -5), 1.14)
+	local summit, veins, crown = w.Prop("EggSummit", CF()), w.Prop("EggVeins", CF(0, 0.06, 0.09)), w.Prop("EggCrown", CF(0, 0, -5), 1.14)
 	S.ice = {}
 	-- parts that go `deep` studs down between two seconds after the burst, and are taken out then
 	local function sinks(from, to, deep, models)
@@ -309,11 +309,11 @@ function Egg.Film(w)
 		star.Rp.Scale = star.Scale
 		b = measure(st, star.Rp)
 	end
-	local out = math.clamp(b.half, 2.5, 6.5)
+	local out = math.clamp(b.half, 2.5, 7.5)
 	local x0 = if size == 3 then 1 else 1.4
 	-- of three it stands in front of the others, largest and free in the middle, he at the side behind it (still on the round stone)
 	star.To = V(x0, TOP - b.low + (if star.Flying then 0.5 else 0), if size == 3 then 8.5 else 4.8) -- (4.8: its hind paws free of the nest)
-	w.beside = if size == 3 then V(-math.clamp(out + 5, 7.6, 8.9), 0, 3.6) else V(x0 - out - 2.6, 0, 5)
+	w.beside = if size == 3 then V(-math.clamp(out + 5, 7.6, 8.9), 0, 3.6) else V(x0 - out - 3.6, 0, 5)
 	if W.Dim then
 		w.smoke = Instance.new("Part")
 		w.smoke.Name, w.smoke.Anchored, w.smoke.CanCollide, w.smoke.CanQuery, w.smoke.CanTouch, w.smoke.Transparency = "Smoke", true, false, false, false, 1
@@ -327,7 +327,7 @@ function Egg.Film(w)
 	for _, e in eggs do
 		if e ~= star then
 			local d = CFrame.Angles(0, e.Turn, 0).LookVector * -1
-			e.To = e.At + d * 1.7 * e.S + V(0, 0.42 * e.S + (if e.Flying then 0.7 * e.Scale else 0), 0)
+			e.To = e.At + d * 0.9 * e.S + V(0, 0.42 * e.S + (if e.Flying then 0.7 * e.Scale else 0), 0)
 			e.Up = TOP - 0.42 * e.S -- the new ground lies as high as the round stone: it lifts them
 		end
 	end

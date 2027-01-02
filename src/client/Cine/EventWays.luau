@@ -520,7 +520,7 @@ function EventWays.Solar(c)
 			p.Name, p.Color, p.Material, p.Transparency, p.LocalTransparencyModifier = "Burnt", if layer == 1 then (if him[big[i]] then RGB(24, 16, 16) else RGB(38, 25, 22)) else COAL, if layer == 1 then Enum.Material.SmoothPlastic else Enum.Material.Neon, 1, 0
 			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 			p.Parent = k.Set
-			table.insert(burnt, { P = p, Of = big[i], Mesh = if mesh and mesh.MeshType == Enum.MeshType.FileMesh then mesh else nil, Was = mesh and mesh.Scale, Wide = (if layer == 1 then 0 else 0.24) + (if him[big[i]] then 0.26 else 0), Up = if layer == 2 then 0.06 + 0.011 * (i % 11) else 0.19 + 0.011 * (i % 11), Rim = layer == 2 }) -- (his clothes make him a little wider than his bones)
+			table.insert(burnt, { P = p, Of = big[i], Mesh = if mesh and mesh.MeshType == Enum.MeshType.FileMesh then mesh else nil, Was = mesh and mesh.Scale, Wide = (if layer == 1 then 0 else 0.24) + (if him[big[i]] then 0.26 else 0), Up = if layer == 2 then 0.06 + 0.008 * (i % 16) else 0.19 + 0.0125 * (i % 16), Rim = layer == 2 }) -- (his clothes make him a little wider than his bones)
 		end
 	end
 	local singed = {
@@ -822,7 +822,7 @@ function EventWays.Storm(c)
 		m.Spot = spot + U * d
 		m.CF = CFrame.lookAlong(m.Spot, B * math.cos(rad(deg)) + A * math.sin(rad(deg)))
 		m.P = {}
-		local lift = 0.05 + 0.012 * (math.abs(n) % 9) -- they lie over each other near the wrist: each at a height of its own
+		local lift = 0.05 + 0.065 * (math.abs(n) % 4) -- they lie over each other near the wrist: each clear of its three neighbours
 		local wide, deep = 0.86 * W * h, long / 10 * W * h -- (the model is 10 long: a charred feather, embers in its seams)
 		for _, q in k.prop("EventBurnt") do
 			if not q.Hot then
@@ -1193,9 +1193,9 @@ poses({
 local GLOW, CREAM, INK = RGB(255, 206, 122), RGB(255, 244, 214), RGB(24, 18, 34)
 -- the pets of the hub that come to look: { kind, forward, aside, how high it hangs in the air, its size, the second its eyes open; then where it
 -- sits as they watch: forward, aside, on whose head }. The first is the player's own
-local GUESTS = { { nil, -2.3, 3.1, 0, 0.8, 1.72, 0.1, 2 }, { "SnowPenguin", -3, -4.6, 0, 0.72, 2.18, 0.4, -2.3 }, { "GravitonHippo", -5, 6.4, 0, 1.15, 2.4, 1.8, 8.4 }, { "SkyChick", -0.6, -5.2, 0, 0.62, 2.52, 1, -4.1 },
-	{ "BygoneDodo", -6, -6.6, 0, 1.05, 2.6, 1.6, -9.4 }, { "GumdropFrog", -0.8, 5.6, 0, 0.7, 2.68, 0.9, 4.3 }, { "HollyCardinal", -4.6, -2.4, 3.2, 0.7, 2.74, 1.6, 8.4, 3 }, { "SlumberKoala", -2.2, -8.2, 0, 0.9, 2.8, 0.2, -6.4 },
-	{ "MoonRabbit", -7.5, 2.2, 0, 1.1, 2.86, 0.2, 6.2 }, { "WindBunny", -2.4, 9, 0, 0.8, 2.9, -0.6, -8.4 }, { "ThunderOwl", -6.4, 4.2, 3.6, 0.85, 2.94, -0.4, 10.6 } }
+local GUESTS = { { nil, -2.5, 3.6, 0, 0.8, 1.72, 0.1, 3.4 }, { "SnowPenguin", -3, -4.6, 0, 0.72, 2.18, 0.4, -2.6 }, { "GravitonHippo", -5, 6.4, 0, 1.15, 2.4, 1.8, 8.4 }, { "SkyChick", -0.6, -5.2, 0, 0.62, 2.52, 1, -4.1 },
+	{ "BygoneDodo", -6, -6.6, 0, 1.05, 2.6, 1.6, -9.4 }, { "GumdropFrog", -0.8, 5.6, 0, 0.7, 2.68, 0.9, 5.7 }, { "HollyCardinal", -4.6, -2.4, 3.2, 0.7, 2.74, 1.6, 8.4, 3 }, { "SlumberKoala", -2.2, -8.2, 0, 0.9, 2.8, 0.2, -6.4 },
+	{ "MoonRabbit", -7.5, 2.2, 0, 1.1, 2.86, 0.2, 7.5 }, { "WindBunny", -2.4, 9, 0, 0.8, 2.9, -0.6, -8.4 }, { "ThunderOwl", -6.4, 4.2, 3.6, 0.85, 2.94, -0.4, 10.6 } }
 
 function EventWays.Eclipse(c)
 	local k = kit(c)

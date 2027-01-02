@@ -1,7 +1,7 @@
 """unflicker (1 January 2027; the owner: "There z fighting in alot of the cutscene areas"): where two faces of a model lie in one plane, look the same way and cover each other, the picture
 card draws now the one, now the other. The larger of the two sinks under the smaller by a hair, and that is all that changes: the same parts, names, colours, sizes.
     python tools/art/unflicker.py <model.glb ...> [look]        in place; look = only say what there is. No Blender needed
-A film's pack (its .json has "models") is looked at model by model, all parts of one together, since they stand like that in the game, a prop of the sections as one model; any other file part by part.
+A film's pack (its .json has "models") is looked at model by model, all parts of one together, since they stand like that in the game, a prop of the sections or of the hub as one model; any other file part by part.
 The builders call mend() after their export, tools/world_light.py before its upload."""
 import json
 import os
@@ -239,7 +239,7 @@ def mend(path, only_look=False, free=()):
             spots.setdefault(d["name"], []).append([v.copy(), f, np.array(d.get("translation", (0., 0, 0))), a, va])
     side = os.path.splitext(path)[0] + ".json"
     info = json.load(open(side, encoding="utf-8")) if os.path.exists(side) else {}
-    groups = [[p for n in m["parts"] if not re.search("_(At|Mk)__", n) for p in spots.get(n, [])] for m in info["models"].values()] if "models" in info else [[p for s in spots.values() for p in s]] if "Props" in os.path.basename(os.path.dirname(os.path.abspath(path))) else list(spots.values())
+    groups = [[p for n in m["parts"] if not re.search("_(At|Mk)__", n) for p in spots.get(n, [])] for m in info["models"].values()] if "models" in info else [[p for s in spots.values() for p in s]] if re.search("Props|HubSoft", os.path.basename(os.path.dirname(os.path.abspath(path)))) and not re.search("SkyTreeWings|WorkshopGround|Flyers|Film[.]", path) else list(spots.values())
     first, last, stuck = 0, 0, set()
     for g in groups:
         if not g:

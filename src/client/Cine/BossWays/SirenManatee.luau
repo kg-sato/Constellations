@@ -332,7 +332,7 @@ d = {
 						p.Color = Stage.Grey(tone)
 					end
 				end
-				local at = HOLE + V(0, sunk(i, T, K), 0)
+				local at = HOLE + V(0, sunk(i, T, K) - 0.04 * i, 0) -- (0.04: at rest they lay in one plane, edge over edge)
 				local lean = 0
 				if shot == 4 then -- seen from its bottom
 					at = INSIDE + V(0, DEEP[i] - DEEP[1] - 0.3, 0)
@@ -425,8 +425,8 @@ d = {
 		elseif shot == 4 then -- she turns on herself: her back, a flipper, the bands on her breast; at last an eye
 			local u = smooth(span(T, K.near - 0.2, K.rise + 0.1))
 			boss.Only(true)
-			boss.Stand(w.Space * CF(INSIDE + V(6, -38 + 5 * u, -16)) * ANG(0, PI + rad(100 - 86 * u), 0), {
-				Head = Stage.Turn({ 20, 0, 0 }), Jaw = Stage.Turn({ -18 }), FinL = Stage.Turn({ 0, -12, 34 }), FinR = Stage.Turn({ 0, 12, -34 }) })
+			boss.Stand(w.Space * CF(INSIDE + V(21, -40 + 5 * u, -47)) * ANG(0, PI + rad(100 - 86 * u), 0), { -- (nearer, her flipper went through him)
+				Head = Stage.Turn({ 20, 0, 0 }), Jaw = Stage.Turn({ -18 }), FinL = Stage.Turn({ 0, -12, 34 }), FinR = Stage.Turn({ 0, 12, -34 }) }, 1.1)
 			w.lit = { smooth(span(T, K.near + 0.55, K.near + 0.95)), 0.55, 0.85 }
 			S.lamp.Parent.Position, S.lamp.Brightness = w.Space * (INSIDE + V(-24 + 20 * u, 22, 38)), 2.4
 		end

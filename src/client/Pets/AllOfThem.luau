@@ -99,6 +99,7 @@ end
 
 function AllOfThem.New(o: any): any
 	local env, pvc, ui, D = o.Env, o.Pvc, o.Ui, o.D
+	env.Set.Sweep()
 	local SPACE: CFrame, calm: boolean = env.Space, env.Calm
 	local list: { any } = {}
 	for i, pet in AllOfThem.Sorted(o.Pets) do

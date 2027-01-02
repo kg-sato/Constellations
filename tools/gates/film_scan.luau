@@ -1,6 +1,7 @@
 -- film_scan's ear (tools/film_scan.py, 1 January 2027): runs beside a film in the Play client and writes down where everything stands that the lens may see:
 -- pets and the player ten times a second, the set twice. One line each:
---   N i|owner|path|class|mesh|texture|material|colour|shadow|size|transparency     a part seen for the first time; owner: P:<species> a pet, A the player, W his wings, S the set
+--   N i|owner|path|class|mesh|texture|material|colour|shadow|size|transparency     a part seen for the first time; owner: P:<species> a pet, B:<name> a boss as a giant of the set, A the player, W his wings, S the set
+--   K i|parents, B i|places     the bones of a folding wing: its mesh stands as it was drawn, the bones carry its skin
 --   C t|shot|camera|fov     M i x y z rx ry rz     X i transparency size     D i  (out of sight again)
 -- It ends with QAPerf (cine_clip's PERF, which is started right after it) and leaves the text in StringValues QAScan1.. under the player.
 do
@@ -33,6 +34,8 @@ do
 						return "P:" .. tostring(s) .. ":" .. tostring(math.round((tonumber(q:GetAttribute("RevealScale")) or 1) * 100) / 100)
 					elseif q.Name == "ConstellationWings" then
 						who = "W"
+					elseif q.Parent and q.Parent.Name == "SetBoss" and (string.find(q.Name, "Body$") or string.find(q.Name, "Hand$")) then
+						return "B:" .. q.Name
 					elseif q:FindFirstChildOfClass("Humanoid") then
 						return if who == "W" then "W" else "A"
 					end
@@ -60,6 +63,20 @@ do
 			table.insert(out, string.format("N%d|%s|%s|%s|%s|%s|%s|%s|%d|%.3f,%.3f,%.3f|%.2f", n, o, (string.gsub(d:GetFullName(), "^Workspace%.", "")), if d:IsA("Part") then d.Shape.Name else d.ClassName, mesh, tex,
 				d.Material.Name, d.Color:ToHex(), if d.CastShadow then 1 else 0, d.Size.X, d.Size.Y, d.Size.Z, d.Transparency))
 			table.insert(if o == "S" then slow else fast, n)
+			if o == "W" and d:FindFirstChildWhichIsA("Bone", true) then
+				local list, at, up = {}, {}, {}
+				for _, b in d:GetDescendants() do
+					if b:IsA("Bone") then
+						table.insert(list, b)
+						at[b] = #list
+					end
+				end
+				for i, b in list do
+					up[i] = at[b.Parent] or 0
+				end
+				info[n].bones = list
+				table.insert(out, "K" .. n .. "|" .. table.concat(up, ","))
+			end
 		end
 		local function list()
 			for _, c in workspace:GetChildren() do
@@ -96,6 +113,14 @@ do
 						r.cf = cf
 						local x, y, z = cf:ToEulerAnglesXYZ()
 						table.insert(out, string.format("M%d %.3f %.3f %.3f %.5f %.5f %.5f", i, cf.X, cf.Y, cf.Z, x, y, z))
+					end
+					if r.bones then
+						local row = table.create(#r.bones)
+						for k, b in r.bones do
+							local q = b.TransformedWorldCFrame.Position
+							row[k] = string.format("%.2f %.2f %.2f", q.X, q.Y, q.Z)
+						end
+						table.insert(out, "B" .. i .. "|" .. table.concat(row, ","))
 					end
 				end
 			end

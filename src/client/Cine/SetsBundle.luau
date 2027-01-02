@@ -183,9 +183,9 @@ function Bundle.Film(w)
 	local b = pet and pet.box or { half = 4, low = 0, tall = 8, ahead = 3 }
 	local color = pet and pet.color or GOLD
 	-- the last picture: the pet a little right of the stone's middle, he left of it, close enough for his hand to lie on it
-	local out = math.min(b.half, 6.2)
+	local out = math.min(b.half, 7.5)
 	w.to = V(1.6, STONE.Y - b.low, STONE.Z)
-	w.beside = V(w.to.X - out - 1.6, STONE.Y, STONE.Z + 1.2)
+	w.beside = V(w.to.X - out - 2.7, STONE.Y, STONE.Z + 1.2)
 	w.mid = (w.to.X + out + w.beside.X - 1.6) / 2
 	w.wide = math.max(1.1, 0.42 * (w.to.X + out - w.beside.X + 3) / RING)
 	w.clear = math.max(w.wide, (math.max(math.abs(w.beside.X - w.mid) + 2.2, w.to.X + out - w.mid) + 0.4) / (RING - 0.95)) -- past his shoulders and its sides

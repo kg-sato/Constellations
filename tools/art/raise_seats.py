@@ -134,7 +134,7 @@ def measure(pid):
         kind = re.sub(r"\d*[LR]?$|\d+$", "", part)
         cost = 1.2 * gap + 3 * max(0, gap - 0.35) + 4 * through + 2.4 * hidden + COST.get(kind, 0) + 0.12 * abs(x) + (0.15 if x else 0) + 0.05 * abs(z - front - 0.3 * (back - front)) + 1.5 * max(0, 0.4 - ground / (b * high))
         if best is None or cost < best[0]:
-            best = (cost, np.array([x, ground - 0.4 * gap, z]), part, gap, through, hidden, apart)
+            best = (cost, np.array([x, min(np.quantile(feet, 0.92), ground + 0.2), z]), part, gap, through, hidden, apart)
     assert best, f"{pid}: no spot"
     return {"id": pid, "at": best[1] / b, "part": best[2], "gap": best[3], "through": best[4], "hidden": best[5], "apart": best[6], "tris": tris, "man": best[1]}
 

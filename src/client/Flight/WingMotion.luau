@@ -278,7 +278,7 @@ type Rig = { fold: any, joints: { Joint }, spins: { Spin }, body: any, thrust: {
 	-- the lit parts (their colour from full to darkest, where on the wing, the shade they have) and when they are next looked at
 	lights: { { p: BasePart, shades: { Color3 }, at: number, i: number } }, litAt: number,
 	-- the feathers, how much they move (0 .. 1), whether any bone is off its rest, the time not yet played, and what drives them (blow)
-	plumes: { Plume }, live: number, loose: boolean, wait: number, G: any }
+	plumes: { Plume }, live: number, loose: boolean, wait: number, shutL: number?, shutR: number?, was: Vector3?, cutAt: number?, G: any }
 local function newBeat(plr: Player): any
 	return { phase = (plr.UserId % 7) / 7, w = 0, a = 1, low = 0, beats = 0, glide = 0, mode = "", at = 0, ruffleAt = 0, n = 0, f = 0, amp = 0, speed = 0, climb = 0,
 		ruffle = 0, snapAt = -10, worn = nil, show = false, proudAt = -10,
@@ -928,6 +928,38 @@ local function otherMode(plr: Player, char: Model): string
 	return "hub"
 end
 
+-- how far each of his wings has to be shut (left, right; 0 .. 1) so as not to reach into a pet of a film that stands beside him: the widest pairs went
+-- almost a stud into it (the owner, 2027-01-01: "the character clips into some of the pets after reveal")
+local reveals: Instance? = nil
+local function crowded(wings: Model, root: BasePart): (number, number)
+	if not (reveals and reveals.Parent) then
+		local all = workspace:FindFirstChild("PetVisuals")
+		reveals = all and all:FindFirstChild("Reveal")
+	end
+	local span = if reveals and #reveals:GetChildren() > 0 then WingRig.Span(wings) else nil
+	if not (span and reveals) then
+		return 0, 0
+	end
+	local half, free = span.Wide / 2, { 1, 1 }
+	for _, pet in reveals:GetChildren() do
+		for _, p in pet:GetDescendants() do
+			if p:IsA("BasePart") and p.Transparency < 0.9 and (p.Position - root.Position).Magnitude < half + p.Size.Magnitude / 2 then
+				local box = p.Size / 2 + Vector3.one * 0.9
+				for side = 1, 2 do
+					for u = 0.2, 1.01, 0.2 do
+						local q = p.CFrame:PointToObjectSpace(root.CFrame * Vector3.new((if side == 1 then -half else half) * u, 0.8, 0.7 + 0.15 * half * u))
+						if math.abs(q.X) < box.X and math.abs(q.Y) < box.Y and math.abs(q.Z) < box.Z then
+							free[side] = math.min(free[side], u - 0.2)
+							break
+						end
+					end
+				end
+			end
+		end
+	end
+	return 1 - free[1], 1 - free[2]
+end
+
 -- a folding pair: what this player does, for Flight/WingRig; its beat comes back for the body pose and the sound
 local function stepFold(plr: Player, me: boolean, rig: Rig, st: Style, B: any, mode: string, bank: number, full: boolean, wings: Model, char: Model, hrp: BasePart?, dt: number, now: number, root: BasePart, camPos: Vector3)
 	-- the others 30 times a second near by, 15 further off
@@ -947,6 +979,23 @@ local function stepFold(plr: Player, me: boolean, rig: Rig, st: Style, B: any, m
 	I.Blow = if me and State then tonumber(State.TrainFlapAt) else nil
 	local bend = if me and State then State.WingBend else nil -- a film's own bend (Cine/Sets, Cine/EventWays)
 	I.Left, I.Right = if bend then bend.Left else nil, if bend then bend.Right else nil
+	if me and mode ~= "fly" and mode ~= "launch" then
+		local l, r = crowded(wings, root)
+		if rig.was and (root.Position - rig.was).Magnitude > 6 then
+			rig.cutAt = now
+		end
+		rig.was = root.Position
+		if l + r > 0.02 and now - (rig.cutAt or 0) < 0.25 then -- a cut has set him down beside it (the pet may come a frame later): his wings are shut already
+			rig.fold.born, rig.shutL, rig.shutR = true, l, r
+		end
+		rig.shutL, rig.shutR = toward(rig.shutL or l, l, 0.1, dt), toward(rig.shutR or r, r, 0.1, dt)
+		for key, shut in { Left = rig.shutL, Right = rig.shutR } do
+			if shut > 0.02 then
+				local b = I[key] or { 0, 0, 0 }
+				I[key] = { math.max(b[1], 1.7 * shut), b[2] * (1 - shut), b[3] * (1 - shut) }
+			end
+		end
+	end
 	if hrp and now > rig.fxAt - 0.02 or not I.Clear then -- how high his back is over the ground (re-read with the Workshop's effects)
 		local hum = char:FindFirstChildOfClass("Humanoid")
 		local high = if hum and hrp then root.Position.Y - (hrp.Position.Y - hrp.Size.Y / 2 - (if hum.RigType == Enum.HumanoidRigType.R15 then hum.HipHeight else 2)) else 3.65

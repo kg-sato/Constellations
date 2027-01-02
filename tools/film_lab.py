@@ -14,7 +14,7 @@ Take-off (Cine/TakeoffFilm): up0 = the whole one, up1 .. = the short ones by num
 Training (Cine/ReachFilm): reach2 to reach16 = the look at the section a new level reaches. Sky events (Cine/EventFilm): event_Solar event_Storm
 event_Eclipse event_Frost (with 2.5 s of the hub under it and Boreas' farewell), event_Frost_f = he flies and it comes, stays and goes without a film; an event
 the place does not know yet comes from disk with Flight/EventSky and EventArrival. The Olympus Potion (Cine/PotionFilm): potion. Winter Eggs (Cine/SetsEgg): egg1 (egg1_<Species> = that one), egg3, egg10.
-The entrance of a boss (Cine/SetsBoss, BossStage, BossWays; a sample in the place of SetsEgg): boss_<Id>, docs/BOSS_FILMS.md. Frostfall's own film (Cine/FrostIntro): frostintro. opening = the very first film (Cine/OpeningFilm) up to the second it asks the server for a flight, tour = the first way home with its look round the hub. visit0 = walking up to the Sky Tree the first time in a session, visit1 its short version. All with _r or _k.
+The entrance of a boss (Cine/SetsBoss, BossStage, BossWays; a sample in the place of SetsEgg): boss_<Id>, docs/BOSS_FILMS.md. Frostfall's own film (Cine/FrostIntro): frostintro. opening = the very first film (Cine/OpeningFilm) with a flight of the server's, tour = the first way home with its look round the hub. visit0 = walking up to the Sky Tree the first time in a session, visit1 its short version. All with _r or _k.
 known2 .. known16 = flying into a section he has been in before (no film: only the gate, its sound and the new sky; 4.5 s, or LAB_KNOWN=<s>).
 greet = the whole way home after a pet reveal (Pets/WakeReveal has its time line; 3.0 s at most): the leave, the clouds, the homecoming, the stick;
 from the reveal's last pictures on. It prints the seconds from the reveal's end to the stick. With _v<n> (the leave: Pets/GreetWays), _h<n> (the
@@ -30,7 +30,7 @@ and as it roars, giants1_bend = only eye to eye; giants_<Id>-<Id> = those only. 
 The small gifts' picture (UI/CineUI Pop, no camera): pop popday popchest, with _k or _r; it has no shots: pictures with --still.
 A film with versions that take turns: _v<n> picks one (merge_s_v2, unbox_s_v3): the film reads the LocalPlayer attribute QAFilmWay.
 A case with pets plays with others too: its name, then the creatures in the order they stand in the case, e.g. merge_s_v3_ZeusEagle   unbox3_s_v2_LunaMoth-CircuitCobra-MarbleCerberus.
-A tier brings its own module and models along (FILMS below); mod= and pack= add others. fresh = start Play anew first. scan=1 = measure it too (tools/film_scan.py); scan=world = with the hub and the sections, for films that play there.
+A tier brings its own module and models along (FILMS below); mod= and pack= add others. fresh = start Play anew first. scan=1 = measure it too (tools/film_scan.py); scan=world = with the hub and the sections, for films that play there. wing=13 = with these wings on his back (13 the widest).
 It waits for its turn at Studio by itself: put no studio_lock.py in front. The worker's name has letters and digits only.
 Out, in qa/lab/: <worker>_<dev>_<case>.mp4 and its sheets _1.jpg, _2.jpg (three pictures a shot: at 10, 50 and 90 % of it). In the text:
 the film's length, every shot's seconds, frame times, triangles and draw calls (PERF: second, mean/worst ms, render CPU, render GPU,
@@ -638,10 +638,13 @@ def play_flight(name, st):
         studio.run(LP + f"p:SetAttribute('QACineFresh', true) p:SetAttribute('QATreeVisit', {which if which != '0' else 'nil'}) for _, d in workspace.HubIsland:GetDescendants() do "
                    "if d:IsA('ProximityPrompt') and d:GetAttribute('Station') == 'SkyTree' then d:InputHoldBegin() task.wait(0.1) d:InputHoldEnd() end end return 1", "Client")
     else:
-        value = {"Film": "ReachFilm", "Args": {"Zone": int(which)}} if kind == "reach" else {"Film": "PotionFilm" if kind == "potion" else "FrostIntro", "Args": {}} if kind in ("potion", "frostintro") else {"Film": "OpeningFilm", "Args": {}} if kind == "opening" else {"Film": "HomecomingFilm", "Args": {"Pets": [pet], "Cash": 480, "Tour": True}} if kind == "tour" else {"Film": "HomecomingFilm", "Args": {"Pets": [pet], "Cash": 480}}
+        value = {"Film": "ReachFilm", "Args": {"Zone": int(which)}} if kind == "reach" else {"Film": "PotionFilm" if kind == "potion" else "FrostIntro", "Args": {}} if kind in ("potion", "frostintro") else {"Film": "OpeningFilm", "Args": {"Ask": True}} if kind == "opening" else {"Film": "HomecomingFilm", "Args": {"Pets": [pet], "Cash": 480, "Tour": True}} if kind == "tour" else {"Film": "HomecomingFilm", "Args": {"Pets": [pet], "Cash": 480}}
         studio.run(LP + f"p:SetAttribute('QAFlightFilm', nil) p:SetAttribute('QAFlightFilm', '{json.dumps(value)}') return 1", "Client")
-    t0, t1, skip = time.time(), None, "_k" in more
-    while time.time() - t0 < 27:
+    t0, t1, skip, asks = time.time(), None, "_k" in more, kind == "opening"
+    while time.time() - t0 < (45 if kind == "opening" else 27):
+        if asks and "<true>" in studio.run(LP + "return '<' .. tostring(p:GetAttribute('QAAsk')) .. '>'", "Client"):
+            asks = False  # the film asks for its flight: the server starts one
+            studio.run((ROOT / "tools" / "gates" / "m1_start.luau").read_text(encoding="utf-8"), "Server")
         on = "<nil>" not in studio.run(LP + "return '<' .. tostring(p:GetAttribute('FilmName')) .. '>'", "Client")
         if on and not t1:
             t1 = time.time()
@@ -665,7 +668,7 @@ def play_flight(name, st):
     if kind == "visit":  # its window is open now
         studio.run(LP + "p:SetAttribute('QATreeVisit', nil) p:SetAttribute('QAOpenScreen', 'SkyTree') p:SetAttribute('QAOpenScreen', '') return 1", "Client")
     studio.run(LP + "p:SetAttribute('QACalm', nil) p:SetAttribute('QATakeoff', nil) p:SetAttribute('QAHome', nil) p:SetAttribute('QASkyEvent', '" + ("none" if which == "Frost" else "") + "') return 1", "Client")
-    if kind == "up":
+    if kind in ("up", "opening"):
         studio.run(f"local p = game:GetService('Players'):GetPlayers()[1] p:SetAttribute('AutoTest', nil) game:GetService('ServerStorage'):SetAttribute('TestRun', 'home{random.randrange(10 ** 6)}') "
                    "for _ = 1, 40 do if p:GetAttribute('ActiveState') == 'Hub' then break end task.wait(0.2) end return 1", "Server")
         time.sleep(1.5)
@@ -853,6 +856,10 @@ def inside():
         for which in sorted({f[1] for f in map(flight_of, want) if f and f[0] == "event"}):
             arrival, sky = ((CINE.parent / "Flight" / f"{m}.luau").read_text(encoding="utf-8") for m in ("EventArrival", "EventSky"))
             print("[lab] sky", which, C.last(SKY.replace("__WHICH__", which).replace("__START__", studio.lstr(SKY_START)).replace("__ARRIVAL__", studio.lstr(arrival)).replace("__SKY__", studio.lstr(sky))), flush=True)
+        if OPTS.get("wing"):
+            import flight_feel_lib as fl
+            fl.POWER.setdefault(int(OPTS["wing"]), 900000)
+            fl.wing(int(OPTS["wing"]))
         for name in want:
             made.append(play(name, st))
             if OPTS.get("scan"):

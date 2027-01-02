@@ -1,7 +1,7 @@
 {
  "WorkshopMaxed": {
-  "glb": "132759182725455",
-  "glb_sha": "dfbffe6b0c236ca8",
+  "glb": "88343077497165",
+  "glb_sha": "801f5f173a615e85",
   "png": "rbxassetid://91434233161474",
   "png_sha": "c3122b855f98c826"
  },
@@ -20,8 +20,8 @@
   "glb_sha": "0e33301b8772d122"
  },
  "WorkshopHalfway": {
-  "glb": "97732990556016",
-  "glb_sha": "685e21aad66b68ea",
+  "glb": "94841066721762",
+  "glb_sha": "97a2b0496ab00428",
   "png": "rbxassetid://123185775892425",
   "png_sha": "582e9de2a4c2d032"
  },
@@ -40,8 +40,8 @@
   "glb_sha": "0c944771c11c7dcf"
  },
  "PenGardenL": {
-  "glb": "111899223435280",
-  "glb_sha": "f64a5e6fd4276903",
+  "glb": "100822903108414",
+  "glb_sha": "b58b58cfc32844ef",
   "png": "rbxassetid://130658378229118",
   "png_sha": "ce62fe660ef2792a"
  },
@@ -52,14 +52,14 @@
   "png_sha": "b2b755b52549f698"
  },
  "PenBack": {
-  "glb": "102616784134520",
-  "glb_sha": "0147580263fa017a",
+  "glb": "101543020306716",
+  "glb_sha": "8f2bb22432a9d104",
   "png": "rbxassetid://114317023240863",
   "png_sha": "fcf4870a638307c5"
  },
  "PenGarden": {
-  "glb": "102218107658521",
-  "glb_sha": "6c066ac2203ebe8c",
+  "glb": "129297759325329",
+  "glb_sha": "0fb941ce50b8d370",
   "png": "rbxassetid://121080352954973",
   "png_sha": "461855521c57d9ef"
  },
@@ -70,26 +70,26 @@
   "png_sha": "70bfe10f822f12b5"
  },
  "PlotFence4": {
-  "glb": "133300910358488",
-  "glb_sha": "502f95b88aa3ce87",
+  "glb": "134266237185665",
+  "glb_sha": "2d9e866569536bfb",
   "png": "rbxassetid://121772219918140",
   "png_sha": "c29c6789f1292198"
  },
  "PlotFence2": {
-  "glb": "113943452197897",
-  "glb_sha": "5b6af2180f57d030",
+  "glb": "133106183859770",
+  "glb_sha": "ece9131138e345b8",
   "png": "rbxassetid://85875681550034",
   "png_sha": "959393be495347bf"
  },
  "WorkshopThreeQuarter": {
-  "glb": "85890424374030",
-  "glb_sha": "cd8a72a47af9de56",
+  "glb": "116320298359826",
+  "glb_sha": "390b94da4dac56df",
   "png": "rbxassetid://115822257059402",
   "png_sha": "189cc5a8c1561306"
  },
  "WorkshopThreeQuarterFilm": {
-  "glb": "102674922252096",
-  "glb_sha": "ca1a839ae9d764e3"
+  "glb": "78568489878563",
+  "glb_sha": "6514d8d8384a4db9"
  },
  "WorkshopQuarter": {
   "glb": "83030858373381",
@@ -102,38 +102,38 @@
   "glb_sha": "a1e6840b60b74ae3"
  },
  "PenGardenR": {
-  "glb": "133805013397610",
-  "glb_sha": "c716ef7b64f62320",
+  "glb": "101016850492059",
+  "glb_sha": "e72cefcf1882bb17",
   "png": "rbxassetid://82033375835050",
   "png_sha": "c3df441665efba77"
  },
  "Airship3": {
-  "glb": "106927506474823",
-  "glb_sha": "4a4bf6affc115df4",
+  "glb": "79314204507729",
+  "glb_sha": "106343fc969f2663",
   "png": "rbxassetid://72868426680877",
   "png_sha": "9ec842aafbe01c03"
  },
  "Airship2": {
-  "glb": "92551187623048",
-  "glb_sha": "8381848e5d455885",
+  "glb": "86298972234103",
+  "glb_sha": "cd0abfcab5babd19",
   "png": "rbxassetid://122978647819528",
   "png_sha": "f9a168c0b7b82261"
  },
  "HubAirshipDock": {
-  "glb": "109705919013576",
-  "glb_sha": "55385ab4b7ddabf1",
+  "glb": "110533916930490",
+  "glb_sha": "64e86e85df808bdd",
   "png": "rbxassetid://86089459234758",
   "png_sha": "0734e8e2bd650cc2"
  },
  "Airship1": {
-  "glb": "119809421609674",
-  "glb_sha": "0fc5eb19b6ec01a6",
+  "glb": "76840987431833",
+  "glb_sha": "3ecc7e806ad7cedc",
   "png": "rbxassetid://119303982162455",
   "png_sha": "84bd051a98e3b3d9"
  },
  "AirshipCrate": {
-  "glb": "106939424436000",
-  "glb_sha": "7a465ab0cf07eda4",
+  "glb": "115059717263184",
+  "glb_sha": "41cd1ddf1a82808a",
   "png": "rbxassetid://139530339066188",
   "png_sha": "57620b0d1b8c543f"
  },
@@ -172,8 +172,8 @@
   "png_sha": "84b5cb4015c81cc5"
  },
  "SkyTreeWings": {
-  "glb": "93027308962737",
-  "glb_sha": "6e2b70091150b222",
+  "glb": "90520997848445",
+  "glb_sha": "06fcad929c185c45",
   "png": "rbxassetid://84939143053611",
   "png_sha": "ebc39559eb0b956c"
  }

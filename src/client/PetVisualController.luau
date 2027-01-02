@@ -942,6 +942,18 @@ end
 
 -- public builders --------------------------------------------------------------------------------------------------
 
+-- A face and a light lie on the block they belong to, here and there in one plane with it, and on a giant that flickered (2027-01-01). So they are
+-- a little larger than drawn: size x (1 + lift) + 3 lift. These need another lift than the rest, or they come to lie in the next plane.
+local LIFT: { [string]: number } = {
+	AshVulture = 0.014, AuroraWyrm = 0.034, BeamCow = 0.034, BlazePanda = 0.018, BlizzardTitan = 0.008, CinderSalamander = 0.018,
+	CrownQuetzal = 0.004, DipperPelican = 0.004, EmberWyrm = 0.016, FrozenHydra = 0.008, FruitbeakToucan = 0.004, GoldenRobin = 0.03,
+	GumdropFrog = 0.03, HoverBot = 0.004, LanceSwordfish = 0.034, LanternFirefly = 0.034, MeteorManta = 0.034,
+	MillenniumCrane = 0.03, OracleDolphin = 0.03, OrbitDrone = 0.01, ParadoxPtero = 0.034, QuasarPangolin = 0.008, RadarBat = 0.004,
+	RadiantLlama = 0.023, RimeWolf = 0.004, SingularitySerpent = 0.004, SirenManatee = 0.004, StarclawCrab = 0.004,
+	SunScarab = 0.004, TaurusBull = 0.004, ThunderOwl = 0.03, VoidKitsune = 0.05, VoyagerAlbatross = 0.01, ZephyrDragonfly = 0.01,
+	DeepjawCroc = 0.05, PrismFox = 0.05,
+}
+
 function M.BuildPetModel(speciesId: string, scale: number?, mutMod: string?, noAura: boolean?): Model
 	local def = PetsConfig.Get(speciesId)
 	local model: Model? = nil
@@ -962,9 +974,10 @@ function M.BuildPetModel(speciesId: string, scale: number?, mutMod: string?, noA
 	if s <= 0 then
 		s = 1
 	end
-	for _, d in m:GetChildren() do -- a face and a light lie on the block they belong to, here and there in one plane with it: on a giant that flickered (2027-01-01)
+	local lift = LIFT[speciesId] or 0.02
+	for _, d in m:GetChildren() do
 		if d:IsA("MeshPart") and string.find(d.Name, "%a+Face$") or d:IsA("MeshPart") and string.find(d.Name, "Glow%d?$") then
-			d.Size = d.Size * 1.005 + 0.012 * Vector3.one
+			d.Size = d.Size * (1 + lift) + 3 * lift * Vector3.one
 		end
 	end
 	scaleModel(m, s)
@@ -1280,6 +1293,9 @@ function M.MoveRevealPet(model: Model, cf: CFrame, raw: boolean?): CFrame?
 			local old = p.base
 			p.turn = nil
 			p.base = if not raw and model:GetAttribute("Flying") == true then cf + Vector3.new(0, 1.2, 0) else cf
+			if not p.go then -- it faces the way it was set down: it went on turning back to where it had looked before, marching on the spot with its body tilted
+				p.yaw = yawOf(cf.LookVector)
+			end
 			model:PivotTo(p.base) -- now, not next frame: the caller frames its camera shot from the model's box
 			return old
 		end
@@ -1613,6 +1629,18 @@ function M.RevealWalkTo(model: Model, to: Vector3, speedMul: number?, face: Vect
 	local dur = math.max(0.25, d / (PetGait.Speed(a, a.fast) * (speedMul or 1)))
 	p.go = { from = from, to = Vector3.new(to.X, from.Y, to.Z), t = 0, dur = dur, d = d, face = face, keep = keep == true }
 	return dur
+end
+
+function M.RevealFloor(model: Model, y: number) -- the ground under it is that high from here on (a step up into a pen)
+	local p = popOf(model)
+	if p then
+		local up = Vector3.new(0, y - p.base.Y, 0)
+		p.base += up
+		if p.go then
+			p.go.from += up
+			p.go.to += up
+		end
+	end
 end
 
 -- a reveal pet on the ground: its walk, its turn, its body this frame
