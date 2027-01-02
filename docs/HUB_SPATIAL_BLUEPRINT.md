@@ -166,7 +166,7 @@ instead just have it like have a sign on the pen like normal, and it upgrades it
 - Neither collides. `tools/hub_layout_check.py` draws both and keeps the sign clear of the walks, the pens, the stations and the
   neighbours' gates (check 7); all 7 checks pass.
 
-## 4h. 2027-01-02: the boards of the week beyond the balustrade
+## 4h. 2027-01-02: the boards beyond the balustrade
 
 The owner: "add a physical leaderboard to incite competition on the main map".
 - `WorldConfig.Hub.Leaderboard = (48, 2, -119)`, turned like the stations; model `tools/art/hub_board.py`, placed by `buildLeaderboard` in `Hub.luau` (its
@@ -175,6 +175,7 @@ The owner: "add a physical leaderboard to incite competition on the main map".
 - Why there: a new player's camera stands at `(0, 10.4, -23)`, 15 degrees down. Everything on the floor that he sees at once is taken (the gift, the sleigh,
   the pad, the shop, the tree), every lawn has a pen's walk within 10 studs, and what stands higher than 42 over the floor at that distance is cut off at the top
   of his picture. Over the Wing Shop there is room for three boards between the launch lane and the torii's east column.
-- From the spawn the Wing Shop's name hangs before the lower part of the boards. So from farther than 92 studs they show only the first three, large and above that
-  name; nearer, all ten and the player's own line.
+- From the spawn the Wing Shop's name hangs before the lower part of the boards, and on a phone the Gifts and Daily buttons lie over their upper part. So from farther
+  than 66 studs the first player fills a gold card, his name and number between the two, and 2 and 3 stand under him; nearer, the best eight in rows. The player's own
+  line is always at the foot.
 - `tools/hub_layout_check.py` CHECK 8: beyond the rim, out of the launch lane, whole in the first picture, free of names and columns from the pad.

@@ -436,13 +436,13 @@ function LuckBanner.Drop(data)
 	})
 end
 
--- somebody took the first place on a board of the week (LeaderboardServer): { Name, UserId, Board = "Richest" }
+-- somebody took the first place on a board in the hub (LeaderboardServer): { Name, UserId, Board = "Total Cash" }
 function LuckBanner.Top(data)
 	local own = data.UserId == Players.LocalPlayer.UserId
 	LuckBanner.Push({
 		Rank = 1e6, Own = own, Icon = "icon_crown", Rays = hex("#FF9A1F"), K = 1.035, Life = 6,
 		Line1 = if own then "YOU ARE" else string.upper(tostring(data.Name or "Someone")) .. " IS",
-		Line2 = "NUMBER 1", Line2Pair = WORDS.Golden, Line3 = tostring(data.Board) .. " this week",
+		Line2 = "NUMBER 1", Line2Pair = WORDS.Golden, Line3 = tostring(data.Board),
 	})
 end
 

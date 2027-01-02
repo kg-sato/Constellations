@@ -148,13 +148,14 @@ function PlaytimeScreen.Build(body, _args, api)
 		return if pet then string.upper(pet.Rarity) else PlaytimeScreen.Text(def)
 	end
 	local ready = 0 -- how many can open now (tick sets it)
-	-- i = one gift, nil = all that are ready. The first time he likes the game and joins the group before it opens (GiftGate)
+	local firstReady = nil -- the first of them: the one gift that needs no like and no group is this one
+	-- i = one gift, nil = all that are ready. From the second gift of his life on he likes the game and joins the group before one opens (GiftGate)
 	local asking = nil
 	local function claim(i)
 		local function go()
 			Kit.HubAction("ClaimPlaytime", { Index = i })
 		end
-		if GiftGate.Done() then
+		if GiftGate.Done() or GiftGate.Free() and (i == nil or i == firstReady) then
 			go()
 		else
 			if asking then
@@ -416,7 +417,7 @@ function PlaytimeScreen.Build(body, _args, api)
 	local th = row - rise - 0.016 * H
 	local up = rise / th
 	local TC = 0.1 -- a tile's corner
-	local L = if phone then { Tag = { 0.22, 0.03, 0.44, 0.22 }, Pic = { 0.33, 0.62 }, Amount = { 0.5, 0.645, 0.92, 0.24 }, State = { 0.965, 0.72, 0.31 }, Feet = 0.565, Times = { 0.95, 0.64, 0.72, 0.46 } }
+	local L = if phone then { Tag = { 0.22, 0.03, 0.5, 0.28 }, Pic = { 0.33, 0.62 }, Amount = { 0.5, 0.635, 0.92, 0.26 }, State = { 0.95, 0.76, 0.34 }, Feet = 0.565, Times = { 0.95, 0.64, 0.72, 0.46 } }
 		else { Tag = { 0.22, 0.03, 0.42, 0.145 }, Pic = { 0.34, 0.6 }, Word = { 0.5, 0.65, 0.9, 0.115 }, Amount = { 0.5, 0.768, 0.88, 0.15 }, State = { 0.98, 0.72, 0.185 }, Feet = 0.625, Times = { 0.9, 0.7, 0.46, 0.27 } }
 	local cards = {}
 	local seen = {} -- how many gifts of a kind there were so far
@@ -486,6 +487,9 @@ function PlaytimeScreen.Build(body, _args, api)
 		local tag = UITheme.pill(slab, { Name = "Mark", Color = Kit.TSR.Well[2], Text = def.At .. " MIN", Size = UDim2.fromScale(L.Tag[3], L.Tag[4]), Position = UDim2.fromScale(L.Tag[1], L.Tag[2]), ZIndex = z + 14, Gloss = false, TextStroke = 0.12 })
 		tag.Rotation = -4
 		UITheme.gradText(tag.Label, "Gold")
+		if phone then
+			tag.Label.Size = UDim2.fromScale(0.9, 0.94)
+		end
 		if last then
 			local ck = L.Tag[4] * th / (L.Tag[3] * tw) -- the tag's height as a share of its width
 			UITheme.icon(tag, "icon_crown", { Name = "Crown", Size = UDim2.fromScale(ck * 1.25, 1.25), Position = UDim2.fromScale(0.03, -0.05), ZIndex = z + 16 }).Rotation = -18
@@ -499,12 +503,15 @@ function PlaytimeScreen.Build(body, _args, api)
 			claim(i)
 		end })
 		btn.Active = false -- the tile is the tap target; this shows the state (and answers the Studio QAPress seam)
+		if phone then
+			btn.Label.Size = UDim2.fromScale(0.94, 0.88)
+		end
 		UITheme.shine(btn, { Alpha = 0.4, Every = 2.6 + (i % 3) * 0.6 })
 		local ph = sh * 0.9
 		local wait = Kit.slab(slab, { Name = "Wait", Rect = { 0.5, sy, sw, ph }, Pair = Kit.TSR.Well, Foot = false, Light = 0.3, Corner = 0.5, ZIndex = z + 14 })
 		local wk = ph * th / (sw * tw)
 		UITheme.icon(wait, "icon_timer", { Name = "Icon", Size = UDim2.fromScale(wk * 1.2, 1.2), Position = UDim2.fromScale(wk * 0.55, 0.46), ZIndex = z + 15 })
-		local time = Kit.text(wait, { Name = "Time", Rect = { (1 + wk) / 2, 0.5, 0.9 - wk, 0.76 }, ZIndex = z + 15, Stroke = 0.12 })
+		local time = Kit.text(wait, { Name = "Time", Rect = { (1 + wk) / 2, 0.5, 0.9 - wk, if phone then 0.94 else 0.76 }, ZIndex = z + 15, Stroke = 0.12 })
 		local lock = UITheme.icon(slab, "icon_lock", { Name = "Lock", Size = UDim2.fromScale(sh * 1.35 * th / tw, sh * 1.35), Position = UDim2.fromScale(0.5, sy), ZIndex = z + 14 })
 		local done = Kit.box(slab, "Opened", { 0.5, 0.5, 1, 1 }, z + 13)
 		local tickS = if phone then 0.5 else 0.44
@@ -615,6 +622,14 @@ function PlaytimeScreen.Build(body, _args, api)
 				UITheme.shake(slab) -- not yet
 			end
 		end)
+		-- OPEN!, or what it still needs (GiftGate), in blue on a wider key
+		function c.Key(needs)
+			if c.Needs ~= needs then
+				c.Needs = needs
+				Kit.setButton(btn, needs or "OPEN!", if needs then "Sky" else "Lime")
+				holder.Size = UDim2.fromScale(if needs then 1.02 else sw, sh)
+			end
+		end
 		cards[i] = c
 	end
 
@@ -631,6 +646,8 @@ function PlaytimeScreen.Build(body, _args, api)
 		local played, opened = PlaytimeScreen.State()
 		local loaded = Kit.Attr("DataLoaded") == true and Kit.Num("GiftStart", 0) > 0
 		local can, out, paid, nextAt, wait = 0, 0, 0, nil, nil
+		local done, free = GiftGate.Done(), GiftGate.Free()
+		firstReady = nil
 		for i, c in cards do -- the next gift = the first one still closed and not ready
 			local left = c.Def.At * 60 - played
 			if not opened[i] and left > 0 and (not wait or left < wait) then
@@ -651,6 +668,8 @@ function PlaytimeScreen.Build(body, _args, api)
 				c.Time.Text = UITheme.fmtClock(left)
 			elseif state == "ready" then
 				can += 1
+				firstReady = firstReady or i
+				c.Key(if done or free and i == firstReady then nil else GiftGate.Needs())
 			elseif state == "done" then
 				out += 1
 			end
@@ -678,15 +697,19 @@ function PlaytimeScreen.Build(body, _args, api)
 		end
 		fly(if loaded then played else 0, wait ~= nil)
 		count.Text = string.format("%d/%d OPENED", out, #list)
-		head.Text = if not loaded then "..." elseif can > 0 then (if can > 1 then can .. " GIFTS READY!" else "GIFT READY!") elseif wait then "NEXT GIFT " .. UITheme.fmtClock(wait) else "ALL OPENED!"
+		local needs = if can > 0 and not done and not free then GiftGate.Needs() else nil
+		if free and not done then
+			can = math.min(can, 1)
+		end
+		head.Text = if not loaded then "..." elseif needs then (if can > 1 then can .. " GIFTS WAIT FOR YOU!" else "A GIFT WAITS FOR YOU!") elseif can > 0 then (if can > 1 then can .. " GIFTS READY!" else "GIFT READY!") elseif wait then "NEXT GIFT " .. UITheme.fmtClock(wait) else "ALL OPENED!"
 		local want = if can > 0 and loaded then "Cash" elseif wait then "Gold" else "White"
 		if headPaint ~= want then
 			headPaint = want
 			UITheme.gradText(head, want)
 		end
-		Kit.setButton(all, if can > 1 then "OPEN ALL (" .. can .. ")" else "OPEN ALL", if can > 0 then "Lime" else "Slate", can == 0)
+		Kit.setButton(all, needs or (if not done and can > 0 then "OPEN!" elseif can > 1 then "OPEN ALL (" .. can .. ")" else "OPEN ALL"), if needs then "Sky" elseif can > 0 then "Lime" else "Slate", can == 0)
 	end
-	Kit.watch(bag, { "MoneyBoostExpiresUnix" }, { "GiftStart", "GiftsClaimed", "BestZone", "DataLoaded", "PenPerSec", "GiftMult", "PassesOwned" }, tick)
+	Kit.watch(bag, { "MoneyBoostExpiresUnix" }, { "GiftStart", "GiftsClaimed", "BestZone", "DataLoaded", "PenPerSec", "GiftMult", "PassesOwned", "LikedGame", "InGroup", "FirstGiftOut" }, tick)
 	tick()
 	if not reduced() then
 		for i, c in cards do

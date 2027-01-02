@@ -175,7 +175,7 @@ local function tile(parent, one, rect, w, h, o, star)
 		if names then
 			words("PetName", def.Name, 0.5, 0.715, 0.94, 0.13)
 		end
-		words("Chance", percent, 0.5, if names then 0.88 else 0.865, 0.92, if names then 0.19 else 0.25, GOLD)
+		words("Chance", percent, 0.5, if names then 0.88 else 0.82, if names then 0.92 else 0.98, if names then 0.19 else 0.34, GOLD)
 	end
 	local hit = Instance.new("TextButton") -- a tap shows what it can do
 	hit.Name, hit.AnchorPoint, hit.Position, hit.Size = "Hit", Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1)

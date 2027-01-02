@@ -665,7 +665,7 @@ playOne = function(item)
 	if shows then -- its world loads meanwhile
 		task.spawn(function()
 			local rarest = RevealFilm.Rarest(item.data.Pets)
-			RevealFilm.Prepare(rarest.SpeciesId, rarest.Rarity)
+			RevealFilm.Prepare(rarest.SpeciesId, rarest.Rarity, rarest.Zone)
 		end)
 	end
 	if full and not away then

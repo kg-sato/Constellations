@@ -9,7 +9,10 @@ keys     the same with the keyboard alone: arrow, Return, Return; Return at the 
 all      Save All 3: the chosen one first, then the row of three, then the button for all of them
 first    a brand-new player: no save, his very first flight and landing by themselves, then as land (alone, not beside other cases)
 two      a save that picks two (MultiPetTier 2): no button before the second one is chosen, "SAVE THESE 2", both counted, both into the pen
-callback one is saved, CONTINUE, then a real receipt calls the other two back
+callback one is saved, CONTINUE, then a real receipt calls the other two back (one of them rare for the section; without such a one it would be kept for the next landing)
+rungs    the reveal goes by the pet's rung in the section it was caught in (owner, 2027-01-02): landings in sections 3 and 16 with three pets of one rung each, how long
+         from the pick to the buttons, how long the count, and CALL THEM BACK! only after the rare ones; bought after a low one it is kept for the next landing.
+         only=mid1,mid3,mid8,mid16,rare3,low16,low3 some of them (default low16,low3)
 brief    the gifts with "Skip Pet Reveals" on: the pets' cards in the hub, the buttons under them (with it, and with the word fast, `land` shows that
          neither that setting nor Faster Films shortens the count)
 egg      a Winter Egg (a real receipt), egg3 and egg10 more of them, owl a Frost Owl out of it    gift  the playtime gifts with their pets    daily  day 2's pet    bundle  the Release Bundle's    merge  three Sky Chicks
@@ -67,6 +70,18 @@ PEN = """local o = {} for _, plot in workspace.Plots:GetChildren() do if plot:Ge
 for k = 1, 10 do local q = plot:FindFirstChild('Pedestal_' .. k) if q and q:GetAttribute('PetSpecies') ~= '' then table.insert(o, q:GetAttribute('PetSpecies')) end end end end
 table.sort(o) return 'PEN[' .. table.concat(o, ',') .. ']'"""
 
+# seconds from his pick to the two buttons, in QAToButtons
+TIMER = """task.spawn(function()
+  local from = nil
+  while true do
+    task.wait()
+    local b = p.PlayerGui:FindFirstChild('PenOffer')
+    b = b and b:FindFirstChild('Continue', true)
+    if not string.find(tostring(p:GetAttribute('QARevealMarks')), ' choiceSend=', 1, true) then from = nil
+    elseif from == nil then from = os.clock() p:SetAttribute('QAToButtons', nil)
+    elseif from and b and b.AbsoluteSize.X > 4 then p:SetAttribute('QAToButtons', os.clock() - from) from = false end
+  end
+end) return 1"""
 # how deep he stands in a pet: his head, trunk and limbs against the pets' solid parts, each a box with the corners cut off (0.8 of its size); studs, 0 = clear
 CLIP = """local me = workspace:FindFirstChild('FilmHero', true) or workspace:FindFirstChild('RevealDouble', true)
 if not me then return 'CLIP nobody' end
@@ -229,7 +244,8 @@ def count(before):
     while last != (last := attr("QACount")):
         time.sleep(1.8)  # longer than any of its stops
     n, secs = last.split(" in ")
-    want = float(re.search(r"SECS ([\d.]+)", client(f"return 'SECS ' .. tostring(require(game:GetService('ReplicatedStorage').Shared.LuckMath).CountSeconds({n.replace(',', '')}))"))[1])
+    plans = list(map(float, re.search(r"SECS ([\d. ]+)", client(f"local L = require(game:GetService('ReplicatedStorage').Shared.LuckMath) return 'SECS ' .. L.CountSeconds({n.replace(',', '')}, 1) .. ' ' .. L.CountSeconds({n.replace(',', '')}, 2) .. ' ' .. L.CountSeconds({n.replace(',', '')}, 3)"))[1].split()))
+    want = min(plans, key=lambda x: abs(x - float(secs.split()[0])))  # (which of the three he gets is a draw: the case rungs looks at each rung)
     say("the number counts through, whatever he clicks", abs(float(secs.split()[0]) - want) < 0.35, f"1 in {last}, planned {want:.2f} s")
 
 
@@ -258,7 +274,8 @@ def buttons(full=False, name="put in pen"):
 
 def landing():
     if CASE != "first":  # (his very first three are the game's own)
-        server(f"game:GetService('ServerStorage'):SetAttribute('TestRoll', '{PET},SkyChick,CloudPuppy') return 1")
+        three = "StormDragon,TempestRhino,TeslaEel" if CASE == "callback" else f"{PET},SkyChick,CloudPuppy"  # only what is rare for the section can be called back
+        server(f"game:GetService('ServerStorage'):SetAttribute('TestRoll', '{three}') return 1")
     if CASE == "full":
         client("game:GetService('ReplicatedStorage').Remotes.HubAction:FireServer('PutInPen', { Uids = { 'p1', 'p2', 'p3', 'p4', 'p5', 'p6' } }) return 1")
         time.sleep(1)
@@ -329,6 +346,48 @@ def landing():
     print("     films since:", client("return tostring(p:GetAttribute('FilmName')) .. ' / ' .. tostring(p:GetAttribute('FilmLog'))")[-200:], flush=True)
 
 
+LISTEN = """game:GetService('ReplicatedStorage').Remotes.ProfileSnapshot.OnClientEvent:Connect(function(s)
+if type(s) == 'table' and s.SaveAllCredits then p:SetAttribute('T3Credits', s.SaveAllCredits) end end) return 1"""
+# by rung and section: where the flight begins, the three pets, seconds the count may take, seconds from the pick to the buttons at most
+RUNGS = {"mid1": (150, "CloudPuppy,CloudPuppy,CloudPuppy", 3, 5, 12), "mid8": (7450, "SnowPenguin,FrostYeti,SnowPenguin", 3, 5, 20), "low3": (2001, "ThunderOwl,SparkWolf,StaticHedgehog", 2, 3, 6), "low16": (27000, "DaybreakSunfish,EarthdiverBeaver,LoomSpider", 2, 3, 6), "mid3": (2001, "LightningGriffin,LightningGriffin,LightningGriffin", 3, 5, 16),
+         "mid16": (27000, "DawnFalcon,StarhopKangaroo,SunbaskIguana", 3, 5, 20), "rare3": (2001, "StormDragon,TempestRhino,TeslaEel", 4.9, 10, 60)}
+
+
+def rungs():
+    for name in OPTS.get("only", "low16,low3").split(","):
+        start, pets, least, most, whole = RUNGS[name]
+        until(lambda: attr("ActiveState") == "Hub" and attr("CineState") in ("nil", "") and attr("FilmShot") == "nil", 25)
+        server(f"game:GetService('ServerStorage'):SetAttribute('TestRoll', '{pets}') return 1")
+        client("p:SetAttribute('QARevealMarks', '') return 1")
+        server(f"local S = game:GetService('ServerStorage') S:SetAttribute('TestRun', '') S:SetAttribute('TestRun', '{start}:150:3') return 1")
+        pos = client(WAIT)
+        bar = int(re.search(r"bar (\d+)", pos)[1])
+        hit = {int(a): (int(x), int(y) - bar) for a, x, y in re.findall(r"(\d):(-?\d+):(-?\d+)", pos)}
+        before = attr("QACount")
+        C.tap(*hit[1])
+        time.sleep(0.6)
+        press("RescueUI/SavePet", f"{name}: the green button")
+        for k in range(8 if name[:3] == "low" else 0):  # the generic film in pictures
+            shot(f"{name}_{k}")
+        until(lambda: attr("QACount") != before, 60)
+        secs = until(lambda: attr("QAToButtons") not in ("nil", "") and attr("QAToButtons"), 70)
+        number, counted = attr("QACount").split(" in ")
+        say(f"{name}: the count", least - 0.1 <= float(counted.split()[0]) <= most + 0.3, attr("QACount"))
+        say(f"{name}: from the pick to the buttons", secs and float(secs) <= whole, f"{float(secs or 0):.2f} s, {whole} at most")
+        shot(f"{name}_end")
+        press("PenOffer/Continue", "CONTINUE", 0.5)
+        until(lambda: " stick=" in marks(), 15)
+        offered = until(lambda: attr("CallBack") == "true", 5) is not None
+        say(f"{name}: CALL THEM BACK! only for a rare one", offered == (name[:4] == "rare"), "offered" if offered else "not offered")
+        if offered:
+            shot(f"{name}_back")
+    if name[:3] == "low":
+        client(LISTEN)
+        server(f"game:GetService('ServerStorage'):SetAttribute('TestReceipt', 'SaveAllThree:t{int(time.time())}') return 1")
+        say("bought now it is kept for the next landing", until(lambda: attr("T3Credits") == "1", 8) is not None and attr("CineState") in ("nil", ""), attr("T3Credits"))
+    print("\n".join(x[-330:] for x in client("local o = {} for _, m in game:GetService('LogService'):GetLogHistory() do if string.find(m.message, '[RevealFilm]', 1, true) then table.insert(o, string.sub(m.message, 1, 150)) end end return table.concat(o, ' ## ')").split(" ## ")), flush=True)
+
+
 def film():
     """a pet that comes in the hub"""
     before, pets = attr("QACount"), None
@@ -378,7 +437,7 @@ def numbers():
         for _ in range(3):
             middle()
         want, whole = map(float, re.search(r"SECS ([\d.]+) ([\d.e+]+)", client("local R = game:GetService('ReplicatedStorage') local L = require(R.Shared.LuckMath) "
-                          f"local n = L.ShownOneIn(1, {{ SpeciesId = '{species}', Rarity = '{rarity}', SizeTier = '{size}', MutMod = '{mut}' }}) return string.format('SECS %.2f %.0f', L.CountSeconds(n), n)")).groups())
+                          f"local n = L.ShownOneIn(1, {{ SpeciesId = '{species}', Rarity = '{rarity}', SizeTier = '{size}', MutMod = '{mut}' }}) return string.format('SECS %.2f %.0f', L.CountSeconds(n, require(R.Config.PetsConfig).Rung('{species}')), n)")).groups())
         time.sleep(max(0.0, want * 0.88 - (time.time() - t0) - 0.7))
         shot(f"{rarity}_stop")
         time.sleep(max(0.0, want - (time.time() - t0)) + 0.1)
@@ -461,6 +520,10 @@ def main():
                   ClaimedMilestones={str(z): True for z in range(1, 13)}, Settings={"FastCutscenes": "fast" in ARGS, "AutoSkip": "brief" in CASES})
     if "two" in CASES:
         C.SAVE["MultiPetTier"] = 2
+    if "rungs" in CASES:
+        C.SAVE.update(BestZone=16, SeenZone=16)
+        for _, pets, *_ in RUNGS.values():  # none of them he has: a first catch of a low rung gets the short film too
+            [C.SAVE["UnlockedIndexIds"].pop(x, None) for x in pets.split(",")]
     if "daily" in CASES:
         C.SAVE.update(DailyStreak=1, LastDailyClaimUnix=int(time.time()) - 25 * 3600)
     if "owl" in CASES:
@@ -475,6 +538,7 @@ def main():
         dev = {d[0]: d for d in ui_sweep.DEVICES}[WHERE]
         ui_sweep.set_device(dev[1], dev[2], dev[3], "Client")
         client(WATCH)
+        client(TIMER)
         until(lambda: client("local l = p.PlayerGui:FindFirstChild('LoadingScreen') return (not l or not l:FindFirstChild('Root')) and (p:GetAttribute('CineState') or '') == '' and 'FREE' or 'BUSY'").endswith("FREE"), 30)
         if CASES != ["first"]:
             time.sleep(1)
@@ -483,7 +547,7 @@ def main():
         for CASE in CASES:
             print("----", CASE, flush=True)
             CASE == "first" or until(lambda: client("return p:GetAttribute('ActiveState') == 'Hub' and (p:GetAttribute('CineState') or '') == '' and p:GetAttribute('FilmShot') == nil and 'FREE' or 'BUSY'").endswith("FREE"), 20)
-            (landing if CASE in ("land", "full", "keys", "all", "callback", "two", "first") else airship if CASE == "airship" else numbers if CASE == "numbers" else last if CASE == "last" else place if CASE == "place" else film)()
+            (landing if CASE in ("land", "full", "keys", "all", "callback", "two", "first") else airship if CASE == "airship" else numbers if CASE == "numbers" else last if CASE == "last" else place if CASE == "place" else rungs if CASE == "rungs" else film)()
         errors = client("local n = {} for _, m in game:GetService('LogService'):GetLogHistory() do if m.messageType == Enum.MessageType.MessageError or string.find(m.message, '[RevealFilm]', 1, true) and m.messageType == Enum.MessageType.MessageWarning then "
                         "table.insert(n, string.sub(m.message, 1, 200)) end end return 'ERRORS ' .. #n .. ' ' .. table.concat(n, ' | ')")
         say("no errors", "ERRORS 0" in errors, errors.strip()[-600:])

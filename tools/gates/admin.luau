@@ -69,7 +69,7 @@ local okAll, err = pcall(function()
 	calls = {}
 	check("start over, and nothing is pushed after it", go("StartOver") and calls.over == 1 and calls.push == nil)
 	new()
-	check("the boards of the week: an event changes no save, a number does, starting over counts again", go("Event", nil, { Id = "Storm" }) and data.Admin == false and calls.boards == nil
+	check("the boards in the hub: an event changes no save, a number does, starting over counts again", go("Event", nil, { Id = "Storm" }) and data.Admin == false and calls.boards == nil
 		and go("Stardust", 5) and data.Admin == true and calls.boards == 1 and go("StartOver") and data.Admin == false and calls.boards == 2)
 end)
 if not okAll then

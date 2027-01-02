@@ -107,7 +107,7 @@ def main():
                    + result_code(f"wake{RUN}", [2]) + "task.wait(2) return 1")
             studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [{"action": "moveTo", "x": 320, "y": 150}, {"action": "mouseButtonClick", "mouse_button": "left"}]})
             check("one tap in the reveal", until("stick", 60) + "task.wait(6) ", "hub", took("tap", "leave", 2.5, 14))  # with the click's own way to Studio
-        # 2026-12-25 (owner: "Shorten them"): a new pet of its section's rare rung gets the whole film (PetsConfig.GetsWholeFilm), any other the short cut
+        # 2027-01-02: a pet of its section's two rarest rarities gets the whole film, one of the two lowest the generic one (PetsConfig.Rung), any other the short cut
         for slot, clouds, rarity, length in ((3, CLOUDS, "Epic", "short"), (2, CLOUDS, "Rare", "short"), (2, LEGEND, "Legendary", "whole")):
             name = f"film length: a new {rarity} gets the {length} one"
             if WANT and not any(w in name for w in WANT):

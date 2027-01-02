@@ -511,6 +511,22 @@ function Kit.setButton(b, text, kind, disabled)
 	end
 end
 
+-- a field to type in
+function Kit.textBox(parent, rect, hint, z)
+	local b = Instance.new("TextBox")
+	b.Name, b.Text, b.PlaceholderText, b.ClearTextOnFocus = "Box", "", hint, true
+	b.AnchorPoint, b.Font, b.TextScaled, b.ZIndex = CENTER, UITheme.Font, true, z
+	b.BackgroundColor3, b.BackgroundTransparency, b.BorderSizePixel = C.Black, 0.35, 0
+	b.TextColor3, b.PlaceholderColor3 = C.White, C.Silver
+	Kit.place(b, rect[1], rect[2], rect[3], rect[4])
+	UITheme.corner(b, 0.25)
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft, pad.PaddingRight, pad.PaddingTop, pad.PaddingBottom = UDim.new(0.04, 0), UDim.new(0.04, 0), UDim.new(0.14, 0), UDim.new(0.14, 0)
+	pad.Parent = b
+	b.Parent = parent
+	return b
+end
+
 -- REF-185 tab switcher: a dark pill track with ghost tabs and one glowing lime active pill. names = { { Key, Text } },
 -- rect on parent. Returns { Set(key), Buttons }. UI LOCK: the track is near-black and the idle tabs slate on every
 -- screen (Day 13's header-hued track is gone). A window's own tabs go through Kit.headTabs.
@@ -527,14 +543,19 @@ function Kit.tabs(parent, names, rect, onSelect, z)
 			s.ZIndex = 0
 		end
 	end
-	local n = #names
 	local t = { Buttons = {}, Current = nil }
-	for i, it in names do
+	local all, x = 0, 0 -- names.ByWord: each tab as wide as its word, so that a long one does not make the letters of all small
+	for _, it in ipairs(names) do
+		all += if names.ByWord then UITheme.wide(it.Text, 1) + 1.3 else 1
+	end
+	for _, it in ipairs(names) do
+		local w = (if names.ByWord then UITheme.wide(it.Text, 1) + 1.3 else 1) / all
+		x += w
 		local b = Kit.button(row, {
 			Name = "Tab_" .. tostring(it.Key),
 			Text = it.Text,
 			Kind = ghost,
-			Rect = { (i - 0.5) / n, 0.5, 1 / n - 0.02, 1 },
+			Rect = { x - w / 2, 0.5, w - 0.02, 1 },
 			Corner = 0.5,
 			Stroke = 0.04,
 			OnActivated = function()

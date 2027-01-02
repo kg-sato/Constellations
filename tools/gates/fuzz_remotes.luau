@@ -9,13 +9,15 @@ local RS = game:GetService("ReplicatedStorage")
 local HttpService = game:GetService("HttpService")
 local p = Players.LocalPlayer
 local R = RS:WaitForChild("Remotes", 10)
-local KEYS = { "Stardust", "WingPower", "PetCount", "WingTier", "PityCounter", "RunsCompleted", "BestZone", "GodLuck" }
+local KEYS = { "Stardust", "WingPower", "PetCount", "WingTier", "RunsCompleted", "BestZone", "GodLuck" }
 
 local function snap()
 	local t = {}
 	for _, k in KEYS do
 		t[k] = p:GetAttribute(k)
 	end
+	local board = string.split(p:GetAttribute("BoardOwn") or "", ",") -- his numbers on the boards in the hub; cash grows with the pen
+	t.Rarest, t.Power, t.VIP = tonumber(board[3]) or 0, tonumber(board[5]) or 0, if p:GetAttribute("VIP") then 1 else 0
 	return t
 end
 
@@ -34,7 +36,9 @@ local BAD = { nan, math.huge, -math.huge, -1e18, 1e18, 0, -1, "", big, "Perfect\
 	{ T = 1e15, Count = 999, Streak = 999, Gauge = 14, Mega = true, Jackpot = true },
 	-- Frostfall: a new player cannot pay for any of these, whatever price they name
 	{ Id = "Olympus", Price = 0 }, { Id = "Mammoth", Price = -1 }, { Id = "Leopard" }, { Id = "Frozen" }, { Id = "Freeze", Uid = "p0" }, { Id = "Trail" },
-	{ Id = "Money" }, { Id = "Training" }, { Id = "Luck" }, { Id = "SaveAll" } }
+	{ Id = "Money" }, { Id = "Training" }, { Id = "Luck" }, { Id = "SaveAll" },
+	-- no code, one that is too long, one with what no code has in it
+	{ Code = "NOTACODE" }, { Code = big }, { Code = "RELEASE'; --" }, { Code = nan }, { Notify = true } }
 
 -- take the legitimate free rewards first so the before/after diff only shows exploit gains
 for _, act in { "ClaimPlaytime", "ClaimDaily", "CollectAll", "ClaimRestedBonus", "ClaimIndexReward", "FrostGift", "PlaceBest" } do
@@ -79,7 +83,7 @@ local actions = { "Flap", "BuyWing", "EquipWing", "MergePets", "SetPedestals", "
 	"CollectAll", "ClaimDaily", "ToggleAutoDelete", "ClaimRestedBonus",
 	"ClaimIndexReward", "BuyLevel", "ClaimChest", "ClaimPlaytime", "DeletePet", "LockPet", "PlaceBest", "PutInPen", "Train", "SetFtueStep",
 	"ReturnToHub", "PromptPurchase", "PauseBoost", "RequestSnapshot", "SetSettings", "TeleportTo", "ChooseRescue", "WorkshopFx",
-	"FrostGift", "FrostTrade", "FrostBuy", "FrostTrail", "FrostSeen", "Note" }
+	"FrostGift", "FrostTrade", "FrostBuy", "FrostTrail", "FrostSeen", "Note", "UseCode", "Ask" }
 for _, act in actions do
 	for _, b in BAD do
 		fire(hub, act, b)
@@ -107,8 +111,8 @@ end
 task.wait(4)
 local after = snap()
 local gained = {}
-for _, k in KEYS do
-	local a, b = before[k], after[k]
+for k, a in before do
+	local b = after[k]
 	-- his pen goes on earning meanwhile (PlaceBest is his own right): that is no gain
 	local own = if k == "Stardust" then 2.2 * (p:GetAttribute("PenPerSec") or 0) * (os.clock() - t0 + 2) else 0
 	if type(a) == "number" and type(b) == "number" and b > a + own then

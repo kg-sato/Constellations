@@ -19,6 +19,7 @@ local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local SettingsConfig = require(Config:WaitForChild("SettingsConfig"))
 local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
+local UIText = require(script.Parent:WaitForChild("UIText"))
 
 local SettingsScreen = {}
 SettingsScreen.Window = { Look = "TSR" }
@@ -28,6 +29,7 @@ local hex = Color3.fromHex
 local ON, OFF = UITheme.Gradients.Lime, UITheme.Gradients.Red
 -- a section's icon, its rows' colour (the Shop's own card colours) and the sign that drifts across them
 local SECTION = {
+	Codes = { Face = { hex("#FFC83A"), hex("#F2560B") }, Sign = "pat_star" }, -- no settings: see codes
 	Sound = { Icon = "icon_sound", Face = { hex("#8AE8FF"), hex("#2C68F5") }, Sign = "pat_tune" },
 	Pets = { Icon = "icon_pets", Face = { hex("#FF74DA"), hex("#7A2BFF") }, Sign = "pat_paw" },
 	Cutscenes = { Icon = "icon_star", Face = { hex("#FFE55C"), hex("#FF8F1F") }, Sign = "pat_star" },
@@ -37,6 +39,16 @@ local SECTION = {
 }
 local PANEL = ColorSequence.new({ ColorSequenceKeypoint.new(0, hex("#C79BFF")), ColorSequenceKeypoint.new(0.45, hex("#8E4BF0")), ColorSequenceKeypoint.new(1, hex("#4A35D8")) })
 local LOOSE = { { 0.035, 0.2, 0.15, 20 }, { 0.47, 0.06, 0.12, 60 }, { 0.93, 0.12, 0.17, -30 }, { 0.97, 0.56, 0.15, 10 }, { 0.02, 0.66, 0.16, -50 }, { 0.33, 0.95, 0.13, 30 }, { 0.74, 0.95, 0.15, -10 } }
+
+-- what a code gave (HubServer's Opened), in one line
+local function gave(opened)
+	local out = {}
+	for _, g in opened do
+		table.insert(out, if g.Stardust then "+$" .. UITheme.fmtShort(g.Stardust) elseif g.Kind == "Snow" then "+" .. g.Count .. " Snowflakes"
+			else (if g.Kind == "Money" then "2x Money " elseif g.Kind == "Train" then "2x Training " else "2x Luck ") .. g.Minutes .. " min")
+	end
+	return table.concat(out, ", ") .. "!"
+end
 
 local function isOn(def, v)
 	return if def.Key == "HudMode" then v == "Dynamic" else v == true
@@ -234,6 +246,42 @@ function SettingsScreen.Build(body, _args, api)
 	local switchW = switchH * 0.88 * rowPx * 2.15 / (0.97 * d.W)
 	local SWITCH = { 0.972 - switchW / 2, 0.5, switchW, switchH }
 
+	-- the codes (owner, 2027-01-02: "a small code box in settings, have the codes in the description"), on top: a phone's keyboard covers what is
+	-- below. The server knows the codes and what they give (Core/CodesConfig); its answer stands under the word
+	do
+		local card, z, hint = entry("Codes", "Codes", "Codes", "See the game's description")
+		local box = Kit.textBox(card, { 0.6, 0.5, 0.36, 0.72 }, "Type a code", z)
+		local function answer(text, good)
+			hint.Text, hint.TextColor3 = text, if good then hex("#D9FFB0") else C.White
+		end
+		local function send()
+			if box.Text == "" then
+				return
+			end
+			local code = string.sub((string.gsub(box.Text, "[^%w]", "")), 1, 24)
+			if code == "" then
+				answer("Not a code")
+			else
+				Kit.HubAction("UseCode", { Code = code })
+			end
+		end
+		box.FocusLost:Connect(function(enter)
+			if enter then
+				send()
+			end
+		end)
+		UITheme.candyButton(card, { Name = "Claim", Text = "Claim!", Kind = "Lime", TSR = true, Size = UDim2.fromScale(0.17, 0.72), Position = UDim2.fromScale(0.885, 0.5), ZIndex = z, OnActivated = send })
+		bag.add(state.Signals.HubActionResult:Connect(function(action, ok, info)
+			if action ~= "UseCode" then
+				return
+			end
+			answer(if ok then "Done!" else UIText.reason(info) or "Try again!", ok)
+			if ok then
+				box.Text = ""
+				Kit.Toast("Reward", { Text = gave(info.Opened) })
+			end
+		end))
+	end
 	if Players.LocalPlayer.UserId == game.CreatorId then -- the maker's own (UI/AdminScreen)
 		local card, z = entry("Cutscenes", "Admin", "Admin Panel", "Only you have this")
 		UITheme.candyButton(card, { Name = "Open", Text = "Open", Kind = "Lime", TSR = true, Size = UDim2.fromScale(0.2, 0.7), Position = UDim2.fromScale(0.86, 0.5), ZIndex = z, OnActivated = function()

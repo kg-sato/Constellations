@@ -18,7 +18,7 @@ local SectionAhead = {}
 local EVERY = 1.5 -- seconds between two looks at what his wings reach
 local BATCH = 25 -- pieces a frame
 local BEFORE = 2
-local OPENING = { 1, 2, 3, 5, 7, 12 } -- the sections a new player's first film flies through (Cine/OpeningRoute)
+local OPENING = { 1, 2, 7 } -- the sections a new player's first film flies through (Cine/OpeningRoute)
 
 local held: { [Player]: { [number]: boolean } } = {}
 

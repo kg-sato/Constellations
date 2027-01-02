@@ -5,7 +5,7 @@ LEAK (the world behind painted flat magenta: pixels the lights change outside th
 STILL (what still moves under Reduced Motion), the console's errors. All in <out folder>/report.json; films as .mp4.
 The part "shapes" (only when named) repeats the still checks on a 4:3 tablet, a 16:9 phone and a 21:9 monitor, takes the
 phone's quiet states (no gift ready, every chest cooling) and compares what the windows cost to draw with the shop.
-The part "gate" (only when named): a gift tapped by a player who has not liked the game nor joined the group yet.
+The part "gate" (only when named): a gift after the free first one, tapped by a player who has not liked the game nor joined the group yet.
 The part "cost" (only when named) hides one kind of piece at a time and reads what each kind costs to draw.
 Holds qa/.play_lock (daily_shots.py's helpers, same folder); refuses while Studio is in Play.
     python tools/studio_lock.py <name> -- python tools/rewards_shots.py <out folder> [--ship] [daily|gifts|shapes|cost|gate ...]
@@ -558,9 +558,12 @@ GATE = "return 'LikedGame ' .. tostring(p:GetAttribute('LikedGame')) .. ', InGro
 
 
 def gate(rep):
-    """The first playtime gift asks for a like and the group (UI/GiftGate): as a new player who is not in it (ServerStorage TestNoGroup)."""
+    """Every playtime gift but the first of his life asks for a like and the group (UI/GiftGate): as a new player who is not in it (ServerStorage
+    TestNoGroup). The free one is taken first."""
     clock(990)
     last(LISTEN)
+    studio.run(FIRE % "'ClaimPlaytime', { Index = 1 }", "Client")
+    time.sleep(8)
     new = """local p = game:GetService('Players'):GetPlayers()[1]
 game:GetService('ServerStorage'):SetAttribute('TestNoGroup', true)
 p:SetAttribute('LikedGame', false) p:SetAttribute('InGroup', nil) return 1"""
@@ -581,7 +584,7 @@ p:SetAttribute('LikedGame', false) p:SetAttribute('InGroup', nil) return 1"""
             time.sleep(1.2)
             say(f"phone, like at the first tap {k + 1}")
             print("  ", hit, flush=True)
-        for label, gift, touch in (("phone", 1, True), ("pc", 2, False)):
+        for label, gift, touch in (("phone", 4, True), ("pc", 2, False)):
             D.device(label)
             last(new, "Server")
             screen("Gifts")

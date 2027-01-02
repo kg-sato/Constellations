@@ -409,7 +409,7 @@ local function land(player: Player, run: Run, claimedS: number)
 	if not plausible then
 		shadow(player, "FlightEnded", "TooFast")
 	end
-	-- an instant 0-stud "landing" would otherwise farm zone-1 rolls and pity every PAID_LANDING_GAP
+	-- an instant 0-stud "landing" would otherwise farm zone-1 rolls every PAID_LANDING_GAP
 	if finalS - run.StartS < (run.BaseMaxS - run.StartS) * MIN_PAID_FRAC then
 		plausible = false
 	end

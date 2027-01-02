@@ -74,7 +74,7 @@ end
 -- What a pet of section zoneId is at this luck (owner, 2027-01-01: luck out of the hoops "will justify realy obscene rng numbers"): a rarity that
 -- shows "1 in N" comes luck x PetsConfig.SectionLuck to N, from the rarest down, each out of what the rarer ones left; the section's lowest takes
 -- the rest. So while a rarity is rare, twice the luck is twice the chance, and even with much luck no pet of the section is out of reach.
--- minTier (optional) = a guarantee (pity, a section's first landing): the rarities under it are cut out and their chance goes to the lowest
+-- minTier (optional) = a guarantee (a section's first landing): the rarities under it are cut out and their chance goes to the lowest
 -- one that is left, so a guarantee gives what it says and nothing above it comes oftener; an empty list if nothing qualifies. Sorted by tier.
 -- Chances sum to 1. In a rarity the section's own pets come oftener than the older ones (PetsConfig.PoolShare).
 function LuckMath.GetZoneTable(zoneId: number, luck: number, minTier: number?): { Rate }
@@ -342,12 +342,15 @@ function LuckMath.CardOneIn(n: number): string
 	return if n < 1e10 then LuckMath.WholeOneIn(n) else LuckMath.FormatOneIn(n)
 end
 
--- that count: every number it shows and the second it comes at, and how long it all takes (owner, 2027-01-01: "make the rng reveal number longer to
--- build suspense"): 1 in 5 2.5 s, thousands 5 s, millions 7 s, billions 9 s, never more than 10. Number by number at first, then in leaps that grow and
+-- that count: every number it shows and the second it comes at, and how long it all takes. A pet that is rare for its section (PetsConfig.Rung 3; owner,
+-- 2027-01-01: "make the rng reveal number longer to build suspense"): thousands 5 s, millions 7 s, billions 9 s, never more than 10; one of its two lowest
+-- rarities 2 to 3 s, the ones between 3 to 5 (2027-01-02). Number by number at first, then in leaps that grow and
 -- shrink again, number by number once more up to a place where it seems to stop. It does that twice (a small number once): the first stop lies far below,
 -- the second one close, and it is the longer one; then it races on and lands on n
-function LuckMath.CountSeconds(n: number): number
-	return math.clamp(1.95 + 0.8 * math.log10(math.max(n, 1)), 2.5, 10)
+local COUNT = { { 1.9, 0.06, 2, 3 }, { 2.6, 0.2, 3, 5 }, { 1.95, 0.8, 2.5, 10 } } -- by rung: seconds, more for every digit, least, most
+function LuckMath.CountSeconds(n: number, rung: number?): number
+	local c = COUNT[rung or 3]
+	return math.clamp(c[1] + c[2] * math.log10(math.max(n, 1)), c[3], c[4])
 end
 function LuckMath.CountSteps(n: number): ({ { At: number, N: number } }, number)
 	n = if n == n then math.clamp(math.floor(n + 0.5), 1, MOST) else 1

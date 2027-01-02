@@ -610,7 +610,7 @@ local function card(w, pet, last, still)
 			w.Counting = true
 			w.St.ui.TapSkips(false)
 		end
-		c.Odds.Count(c.OneIn, if last then LuckMath.CountSeconds(c.OneIn) else 0.7 / FilmSpeed.Rate(), function(i, all, _, wait)
+		c.Odds.Count(c.OneIn, if last then LuckMath.CountSeconds(c.OneIn, PetsConfig.Rung(pet.SpeciesId, pet.Zone)) else 0.7 / FilmSpeed.Rate(), function(i, all, _, wait)
 			if last and i >= all then
 				w.Counting = false
 				w.St.ui.TapSkips(true)
@@ -668,7 +668,7 @@ local function who(w, cue, at, all)
 	local def = PetsConfig.ById[best.SpeciesId]
 	if def and not def.Exclusive then
 		w.Count = at + EACH * (#all - 1)
-		count = LuckMath.CountSeconds(LuckMath.ShownOneIn(1, best)) * FilmSpeed.Rate()
+		count = LuckMath.CountSeconds(LuckMath.ShownOneIn(1, best), PetsConfig.Rung(best.SpeciesId, best.Zone)) * FilmSpeed.Rate()
 	end
 	return at + EACH * (#all - 1) + count + 0.35
 end

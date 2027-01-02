@@ -29,7 +29,7 @@ local ORDER = {
 	{ "Systems", "FriendServer" }, -- 2026-12-25: luck for friends in the server
 	{ "Systems", "AchievementServer" }, -- 2027-01-01: the Roblox badges
 	{ "Systems", "AdminServer" }, -- 2027-01-01: the maker's own panel
-	{ "Systems", "LeaderboardServer" }, -- 2027-01-02: the boards of the week in the hub
+	{ "Systems", "LeaderboardServer" }, -- 2027-01-02: the boards in the hub
 }
 
 local ctx = { Remotes = Remotes, PerfStats = PerfStats, Modules = {} :: { [string]: any } }

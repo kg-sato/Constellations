@@ -1,26 +1,25 @@
 --!strict
 -- Common: the breeze. He draws both wings back and with one great beat of them blows the storm cloud open; the gust runs out over the
--- plain and takes the whole storm with it. The pet tumbles out of the cloud's last puffs, about three seconds after the film began
--- (owner, 2026-12-27: "Reduce the length of the cutscene, way too long should be around 3 sec to reach the reveal"). Behind it
--- stands the sky of the section the player has flown in, and the rock turns to meadow. In the short film it comes out in a way of its own (Exits).
+-- plain and takes the whole storm with it, and the pet tumbles out of the cloud's last puffs. Behind it stands the sky of the section
+-- the player has flown in, and the rock turns to meadow. It is the film of every pet of its section's two lowest rarities (owner, 2027-01-02:
+-- "the common and uncommon have like a generic short one"): about 5 s from the pick to the buttons, and the number counts for 2 to 3 of them.
 local Kit = require(script.Parent:WaitForChild("RareWorldKit")) :: any
 local Hero = require(script.Parent:WaitForChild("HeroShots")) :: any
-local Exits = require(script.Parent:WaitForChild("Exits")) :: any
 local Takes = require(script.Parent:WaitForChild("Takes")) :: any
 local FXKit = Kit.FX
 local T = FXKit.T
 local V = Vector3.new
 local RGB = Color3.fromRGB
 
-local PLAN = Kit.Plan({
-	{ "gust", 1.1, 0.95 },
-	{ "pop", 1, 0.95 },
-	{ "hero", 1.5, 1.35 },
-	{ "two", 1.9, 1.7 },
+local PLAN = Kit.Plan({ -- (it is never played longer than this)
+	{ "gust", 0.6, 0.6 },
+	{ "pop", 0.55, 0.55 },
+	{ "hero", 1, 1 },
+	{ "two", 1.5, 1.5 },
 })
 local AT = PLAN.At
-local BLOW = AT.gust + 0.3
-local LAND = AT.pop + 0.6
+local BLOW = AT.gust + 0.2
+local LAND = AT.pop + 0.45
 local WHITE, SUN, GREEN = Color3.new(1, 1, 1), RGB(255, 244, 200), RGB(104, 178, 80)
 local MORNING = { ClockTime = 10, Brightness = 2, Ambient = RGB(124, 124, 130), OutdoorAmbient = RGB(152, 152, 162), AtmosphereDensity = 0.16, AtmosphereColor = RGB(190, 220, 255),
 	AtmosphereDecay = RGB(120, 160, 220), Haze = 0.6 }
@@ -46,19 +45,13 @@ function World.Lead(K: any): number
 	local far = math.max(1, -x / 7) -- a wide pet keeps him farther off: the lens holds them both
 	table.insert(K.shots, { At = 0, Mm = { 38, 42 }, Hand = 0.35, Cam = { V(0.5 * x + 6, 2.2, 14.5 * far), V(0.5 * x + 4.4, 1.7, 12.8 * far) }, Look = { V(0.5 * x - 0.4, 3, 0), V(0.5 * x - 0.8, 2.9, 0) },
 		Grade = { Tint = RGB(226, 234, 255), Contrast = 0.12, Saturation = -0.08 } })
-	K.sfx(0, "BedStorm", 0.8)
-	K.act(0, "stand", 0.01)
-	K.knock(0.4, 1, 0.25, true)
-	K.act(0.45, "breezeWind", 0.1, "open")
-	K.sfx(0.48, "FeatherFlutter", 0.8)
-	K.sfx(0.5, "BreathIn", 0.5)
-	return if K.short then 1.2 else 1.3
+	K.act(0, "breezeWind", 0.01, "open")
+	K.knock(0.12, 1, 0.1, true)
+	K.sfx(0.05, "FeatherFlutter", 0.8)
+	return 0.3
 end
 
 function World.Prepare(env: any)
-	if not env.Short then
-		env.Take.Exit = "own" -- the whole film has one clean course
-	end
 	local set = Kit.Set(env, "Common")
 	local r: any = { set = set, puffs = {}, feathers = {}, far = {} }
 	env.Rare = r
@@ -77,7 +70,6 @@ function World.Prepare(env: any)
 		set:Put(set:Piece(if i % 2 == 0 then "BankA" else "BankB", { World = "Shared", Scale = c[4], Color = Takes.Tone(env, WHITE) }), CFrame.lookAt(at, V(at.X * 2, at.Y, at.Z * 2)))
 	end
 	Takes.Far(env)
-	Exits.Prepare(env, set, { Kind = "puff", Color = WHITE, Clod = GREEN, Land = "Land" })
 	for i = 1, if env.Phone then 4 else 8 do
 		r.feathers[i] = { p = set:Piece("Feather", { World = "Shared", Scale = 0.1 + 0.05 * Kit.rnd(i) }), x = 15 * Kit.rnd(i, 1) - 5, z = -2.5 - 6 * Kit.rnd(i, 2), y = 9 * Kit.rnd(i, 3), ph = i * 1.9 } -- behind the chick: none falls across its face
 	end
@@ -112,42 +104,35 @@ function World.Film(env: any, short: boolean)
 	local t1 = Kit.Two(env, 9, 5, 40, 1.16)
 	local GUST = CFrame.lookAt(C, C + V(1, 0.3, -0.8)) * CFrame.Angles(-math.pi / 2, 0, 0) -- away from him, and from the lens
 	return PLAN:Film(env, short, {
-		Cards = "hero",
-		Exits = Exits,
-		Arrive = { "pop" },
 		Shots = {
 			gust = { Grade = { Contrast = 0.04, Saturation = -0.06, In = 0.7 }, Mm = { 34, 24 }, Hand = 0.5, Ease = "InOut", Cam = { V(0.5 * x + 7.5, 1.3, 11.5 * far), V(0.5 * x + 9, 1.8, 14 * far), V(0.5 * x + 13, 5, 25 * far) }, Look = { V(0.5 * x, 2.8, 0), V(0.3 * x, 7, -12) } },
 			pop = { Mm = { 46, 42 }, Hand = 0.4, Soft = 0.12, Cam = { V(6.4, 1.6, 1.12 * whole), V(4.2, 1.8, whole) }, Look = follow },
 			hero = { Mm = 50, Hand = 0.12, Ease = "Out", Cam = { h0, h1 }, Look = hl },
 			two = { Mm = 40, Hand = 0.1, Ease = "Out", Cam = { t0, t1 }, Look = tl },
 		},
-		Slow = { { "pop", 0.24, Speed = 0.35, For = 0.3, In = 0.08, Out = 0.08 } },
 		Cues = {
 			{ "gust", 0, Gaze = function()
 				return C
-			end, Sfx = "WhooshBig", Opts = { Land = 0.3, Volume = 0.9 } },
-			{ "gust", 0.1, Act = { "breezeBlow", 0.06 }, Sfx = "WingFlapBig", Do = function()
+			end, Sfx = "WhooshBig", Opts = { Land = 0.2, Volume = 0.9 } },
+			{ "gust", 0.06, Act = { "breezeBlow", 0.06 }, Sfx = "WingFlapBig", Do = function()
 				env.Wings("beat")
 			end },
-			{ "gust", 0.3, Do = function()
+			{ "gust", 0.2, Do = function()
 				env.Plain.Rain(0)
 				env.Cloud.Hide()
 			end, Sky = Takes.Sky(env, "Morning"), Light = { Takes.Light(env, MORNING), 0.8 }, Sfx = "HitMagic", Opts = { Volume = 0.6 }, Shake = { 0.9, 0.5 } },
-			{ "gust", 0.3, Loose = true, Flash = { WHITE, 0.25 }, Do = function()
+			{ "gust", 0.2, Loose = true, Flash = { WHITE, 0.25 }, Do = function()
 				env.Cloud.Pop(2)
 				set:Fire("Gust", GUST, nil, 1)
 				env.Punch(0.08)
 			end },
-			{ "gust", 0.44, Do = function() -- the puffs part, and there it is (an exit shows it at its own second)
-				if not r.exit then
-					env.PetShow(true)
-					env.PetAir(true)
-				end
+			{ "gust", 0.3, Do = function() -- the puffs part, and there it is
+				env.PetShow(true)
+				env.PetAir(true)
 				env.Face("awe")
 			end },
-			{ "gust", 0.32, Sfx = "BedSky" },
-			{ "gust", 0.36, Sfx = "ClothRush" },
-			{ "gust", 0.5, Sfx = "HarpGliss", Loose = true, Do = function()
+			{ "gust", 0.22, Sfx = "BedSky" },
+			{ "gust", 0.35, Sfx = "HarpGliss", Loose = true, Do = function()
 				S.Wave(SUN, 0.7, 110)
 			end },
 			{ "pop", 0, Stay = true, Do = function()
@@ -156,14 +141,18 @@ function World.Film(env: any, short: boolean)
 			{ "pop", 0, Gaze = function()
 				return (r.petAt or P) + V(0, 1, 0)
 			end, Sfx = "SparkleRise", Opts = { Volume = 0.7 } },
-			{ "pop", 0.1, Sfx = "PetYelp" },
-			{ "pop", 0.6, Do = function()
+			{ "pop", 0.05, Sfx = "PetYelp" },
+			{ "pop", 0.45, Do = function()
 				env.PetAir(false)
 			end, Sfx = "BodyThud", Opts = { Volume = 0.5 }, Shake = { 0.35, 0.2 } },
-			{ "pop", 0.6, Loose = true, Sfx = "LandingChime", Do = function()
+			{ "pop", 0.45, Loose = true, Sfx = "LandingChime", Do = function()
 				set:Fire("Land", P + V(0, 0.2, -1.8), nil, 1) -- behind its feet: the lens sees the chick, not the petals
+				env.Card("Name")
 			end },
-			{ "hero", 0.45, Sfx = "PetJoy" },
+			{ "hero", 0.05, Loose = true, Do = function()
+				env.Card("Odds")
+			end },
+			{ "hero", 0.3, Sfx = "PetJoy" },
 		},
 	})
 end
@@ -200,12 +189,11 @@ function World.Step(env: any, film: any, dt: number)
 			set:Hide(q.p)
 		end
 	end
-	local own = not Exits.Step(env, set, w - AT.pop)
-	local u, land = Kit.seg(w, AT.pop, LAND), if own then LAND else AT.pop + r.exit.Land
-	local at = if own then C:Lerp(P, u) + V(0, 2.2 * (1 - u) + 12 * u * (1 - u) + Hero.Bounce(w, LAND, 1.1), 0) else r.petAt or P -- up out of where the cloud was, and down
-	r.fill.Light.Brightness = 0.3 * Kit.seg(w, AT.pop - 0.2, AT.pop - 0.1) * (1 - Kit.smooth(w, land, land + 0.5)) -- on before the cut: light shows a frame late
+	local u = Kit.seg(w, AT.pop, LAND)
+	local at = C:Lerp(P, u) + V(0, 2.2 * (1 - u) + 12 * u * (1 - u) + Hero.Bounce(w, LAND, 1.1), 0) -- up out of where the cloud was, and down
+	r.fill.Light.Brightness = 0.3 * Kit.seg(w, AT.pop - 0.2, AT.pop - 0.1) * (1 - Kit.smooth(w, LAND, LAND + 0.5)) -- on before the cut: light shows a frame late
 	set:Put(r.fill, CFrame.new(at + V(2, -3, 6)))
-	if own and w >= BLOW then -- it hangs where the cloud was; then head over heels at once, so the slow motion has its yelping face and not its soles
+	if w >= BLOW then -- it hangs where the cloud was, then head over heels
 		Hero.Place(env, at, nil, if u < 1 then CFrame.Angles(math.pi * 2 * Kit.out(u, 0, 0.9, 2.2), 0, 0.5 * math.sin(u * 7) * (1 - u) + 0.12 * math.sin(9 * w) * (1 - Kit.seg(u, 0, 0.2))) else nil)
 	end
 	for _, f in r.feathers do -- the pet's cloud lined its nest with them

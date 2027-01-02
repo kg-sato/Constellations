@@ -16,7 +16,7 @@ local function check(name, ok, detail)
 	fails += if ok then 0 else 1
 end
 local okAll, err = pcall(function()
-	local T, ShopConfig = require(tmp.ProfileTemplate), require(tmp.Config.ShopConfig)
+	local T, ShopConfig, Pets = require(tmp.ProfileTemplate), require(tmp.Config.ShopConfig), require(tmp.Config.PetsConfig)
 	local now = 1767283200.0
 	local signal = { Connect = function() end }
 	local players = { PlayerAdded = signal, PlayerRemoving = signal, GetPlayers = function()
@@ -133,9 +133,14 @@ local okAll, err = pcall(function()
 	end
 	check("quick clicks win no time", ran <= 61, ran)
 
-	-- Save All 3
-	local function land(id, pick)
-		local offer = Gacha.OfferLanding(player, 3, 1, id)
+	-- Save All 3. What gets away from a landing can be called back when one of the pets was rare for its section, here the third one
+	local plain, rare = { "SparkWolf", "StaticHedgehog", "CoilSnail" }, { "SparkWolf", "StaticHedgehog", "StormDragon" }
+	local function land(id, pick, pets)
+		local three = {}
+		for i, species in pets or plain do
+			three[i] = { SpeciesId = species, Rarity = Pets.ById[species].Rarity, SizeTier = "Normal", MutMod = "None", Chance = 0.1, OneIn = 10 }
+		end
+		local offer = Gacha.OfferLanding(player, 3, 1, id, nil, three)
 		local before = 0
 		for _ in data.OwnedPets do
 			before += 1
@@ -152,7 +157,7 @@ local okAll, err = pcall(function()
 	end
 	join({ [SAVE] = 2 })
 	check("save all 3: pauses with its count", press(SAVE, false) and data[SAVE] == 0 and data.PausedBoosts[SAVE] == 2)
-	check("save all 3: paused, a landing saves one pet and uses none", land("a") == 1 and data.PausedBoosts[SAVE] == 2)
+	check("save all 3: paused, a landing saves one pet and uses none", land("a", nil, rare) == 1 and data.PausedBoosts[SAVE] == 2)
 	GRANTS.SaveAllThree(player, data) -- the two that ran away are called back
 	GRANTS.SaveAllThree(player, data)
 	check("save all 3: one bought for the next landing waits with them", data[SAVE] == 0 and data.PausedBoosts[SAVE] == 3, data.PausedBoosts[SAVE])

@@ -49,7 +49,7 @@ local EventArrival = require(script.Parent:WaitForChild("Flight"):WaitForChild("
 local HUDController = {}
 
 local C = UITheme.Colors
-local SILENT = { RequestSnapshot = true, Note = true, SetSettings = true, PauseBoost = true, SetFtueStep = true, ReturnToHub = true, Flap = true, ChooseRescue = true, AutoFly = true }
+local SILENT = { RequestSnapshot = true, Note = true, SetSettings = true, PauseBoost = true, SetFtueStep = true, ReturnToHub = true, Flap = true, ChooseRescue = true, AutoFly = true, Ask = true, UseCode = true }
 local WELCOME_SECONDS = 6
 local TOUCH_BAND = { 0.02, 0.6 } -- free left-edge band on touch (gui height): above the dynamic thumbstick zone
 local EDGE = 0.0185 -- Day 16: Snipe's side margin in layout units (A_541)
@@ -1382,7 +1382,7 @@ function HUDController.Init(ctx)
 		warn("[HUDController] PlayerGui missing")
 		return
 	end
-	for _, name in { "UIText", "ScreenManager", "Toasts", "Currency", "Sidebar", "LaunchUI", "RevealUI", "WorldBillboards", "ScreenKit", "OfferCard", "LuckBanner", "AirshipCard", "PetToBag", "EffectsBar", "SectionCard", "NextStep" } do
+	for _, name in { "UIText", "ScreenManager", "Toasts", "Currency", "Sidebar", "LaunchUI", "RevealUI", "WorldBillboards", "ScreenKit", "OfferCard", "LuckBanner", "AirshipCard", "PetToBag", "EffectsBar", "SectionCard", "NextStep", "AskOnce" } do
 		M[name] = loadUI(name)
 	end
 	for _, s in SCREENS do
@@ -1625,6 +1625,11 @@ function HUDController.Init(ctx)
 			return free() and ctx.State.DailyDue == nil and ctx.State.CineBusy == nil and me:GetAttribute("CallBack") ~= true
 		end })
 	end
+	if M.AskOnce then
+		M.AskOnce.Mount({ State = ctx.State, HubAction = hubAction, Calm = function()
+			return free() and not coach.Offer and ctx.State.DailyDue == nil and ctx.State.CineBusy == nil and me:GetAttribute("CallBack") ~= true and not GuiService.MenuIsOpen
+		end })
+	end
 	if M.AirshipCard then
 		M.AirshipCard.Mount(playerGui, { State = ctx.State, Open = openScreen, HubAction = hubAction, Ready = function()
 			return free() and not coach.Offer and not phoneBusy() and ctx.State.DailyDue == nil and ctx.State.CineBusy == nil and me:GetAttribute("CallBack") ~= true
@@ -1790,6 +1795,9 @@ function HUDController.Start(ctx)
 	end
 	if M.NextStep then
 		task.spawn(M.NextStep.Run)
+	end
+	if M.AskOnce then
+		task.spawn(M.AskOnce.Run)
 	end
 	-- for the statistics, what only his own game sees (AnalyticsManager "Note"): his loading screen is gone, he opens the Shop, he skips a film
 	task.spawn(function()

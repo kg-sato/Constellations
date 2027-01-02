@@ -4,7 +4,7 @@
 -- Slices (each well under 60 s): Run({ Zones = { z }, Lucks = { l } }) checks only those zones / chi-square lucks;
 -- the size case runs on a full run or with Size = true. Seeds depend only on zone + luck, so a slice reproduces the
 -- same case of a full run.
--- 1. Base rarity, size and every zone table (16 zones x 9 luck levels x pity tiers) sum to 1 (|err| < 1e-9).
+-- 1. Base rarity, size and every zone table (16 zones x 9 luck levels x guaranteed tiers) sum to 1 (|err| < 1e-9).
 -- 2. Luck multiplies and stays in [1, LuckCap]: LuckMath.EffectiveLuck; GetZoneTable takes luck under 1, NaN and infinity for what they are worth.
 -- 3. Higher luck never lowers P(tier >= t) for any t, so the top tier never drops (luck 1 -> a million, 1.15 times a step).
 -- 4. Chi-square goodness of fit, dof = k - 1, PASS when chi/dof <= 2.0: every zone x luck {1, 40, 3000} (a new player's, one's in the middle, one's

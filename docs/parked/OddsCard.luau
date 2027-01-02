@@ -133,10 +133,10 @@ local function info(res, zone)
 	else
 		table.insert(rows, { "icon_check", "You save all 3 of them." })
 	end
-	local rung = PetsConfig.RarityOrder[math.max(PetsConfig.RareTier(zone), 1)]
-	local sure = if res.sureTier and res.sureTier > 0 then PetsConfig.RarityOrder[res.sureTier] elseif res.pityRemaining <= 0 then rung else nil
-	table.insert(rows, { "icon_luck", if sure then string.format("Your next landing has a pet of rarity %s or better for sure.", sure)
-		else string.format("After %d more pets below %s, the next landing has one of rarity %s or better for sure.", res.pityRemaining, rung, rung) })
+	local sure = if res.sureTier and res.sureTier > 0 then PetsConfig.RarityOrder[res.sureTier] else nil
+	if sure then
+		table.insert(rows, { "icon_luck", string.format("Your next landing has a pet of rarity %s or better for sure.", sure) })
+	end
 	local names = {}
 	for _, e in eventShares() do
 		table.insert(names, string.format("%s %s", e.Def.Name, pct(e.Share)))

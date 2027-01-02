@@ -467,6 +467,47 @@ local okAll, err = pcall(function()
 		check("starter: a receipt in mid-flight puts the wings on after the landing", receipt("StarterBundle", "fly9", 9) == G and d.EquippedWingTier == 2 and during == before and winged == before + 1, during)
 		onWait = nil
 	end
+	-- CALL THEM BACK (owner, 2027-01-02: only for a pet that is rare for the section, here section 3): what the result tells the client, and where a receipt goes
+	do
+		local p, d = newPlayer(53)
+		joined(p)
+		local told2, was = nil, remote.FireClient
+		remote.FireClient = function(_, _, msg) told2 = if type(msg) == "table" and msg.Phase == "Result" then msg else told2 end
+		local function land(id, ...)
+			local three = {}
+			for i, species in { ... } do
+				three[i] = { SpeciesId = species, Rarity = PetsConfig.ById[species].Rarity, SizeTier = "Normal", MutMod = "None", Chance = 0.1, OneIn = 10 }
+			end
+			local had = count(d)
+			told2 = nil
+			local offer = modules.PetGachaServer.OfferLanding(p, 3, 1, id, nil, three)
+			modules.PetGachaServer.Choose(p, { RunId = id, Slots = if offer.MaxPicks == 3 then { "1", "2", "3" } else { "1" } }) -- (as the client does)
+			return count(d) - had, told2 and told2.CanCallBack
+		end
+		local got, shown = land("back1", "SparkWolf", "LightningGriffin", "CoilSnail")
+		check("call back: nothing is offered when none of those that got away was rare for the section", got == 1 and shown == nil, shown)
+		check("call back: a receipt that comes in all the same is kept for the next landing", receipt("SaveAllThree", "b1", 53) == G and count(d) == 1 and d.SaveAllCredits == 1, d.SaveAllCredits)
+		got, shown = land("back2", "SparkWolf", "LightningGriffin", "CoilSnail")
+		check("call back: and that one saves all three, rare or not, and uses it up", got == 3 and shown == nil and d.SaveAllCredits == 0, got)
+		got, shown = land("back3", "SparkWolf", "StormDragon", "CoilSnail")
+		check("call back: offered when a rare one got away", got == 1 and shown == true, shown)
+		check("call back: then a receipt brings them back", receipt("SaveAllThree", "b2", 53) == G and count(d) == 7 and d.SaveAllCredits == 0, count(d))
+		got, shown = land("back4", "StormDragon", "LightningGriffin", "CoilSnail")
+		check("call back: not for a rare one he has saved himself", got == 1 and shown == nil, shown)
+		allPasses = "MultiPet"
+		changed.TestGrantAllPasses()
+		check("call back: the pass bought now brings them back, rare or not", count(d) == 10, count(d))
+		modules.MonetizationServer = M -- (an offer asks it for the pass)
+		got = land("back5", "SparkWolf", "LightningGriffin", "CoilSnail")
+		modules.MonetizationServer = nil
+		check("call back: and with the pass every landing saves all three", got == 3, got)
+		allPasses = false
+		changed.TestGrantAllPasses()
+		d.MultiPetTier = 2
+		got, shown = land("back6", "SparkWolf", "LightningGriffin", "StormDragon")
+		check("call back: he may still pick two, and the rare one that got away is offered", shown == true, tostring(got) .. " " .. tostring(shown))
+		remote.FireClient = was
+	end
 	-- 2027-01-01, the Olympus Potion: what the one for Snowflakes does, one on top of another, each receipt once
 	do
 		local p, d = newPlayer(52)

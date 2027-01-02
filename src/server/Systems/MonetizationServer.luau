@@ -170,7 +170,7 @@ local function applyPasses(player: Player)
 	player:SetAttribute("PassesOwned", table.concat(have, ",")) -- the Shop's OWNED
 	if table.find(have, "MultiPet") and not table.find(had, "MultiPet") then
 		-- "every landing": the one he looks at too, and the pets that ran away a moment ago come back, as with the token
-		callOptional("PetGachaServer", "SaveAll", player)
+		callOptional("PetGachaServer", "SaveAll", player, true)
 	end
 	player:SetAttribute("CatchReach", MonetizationServer.PassPerk(player, "SkyMagnet", "Reach") or 0) -- FlightServer and FlightClient add it to a touch
 	if pm and pm.GetData(player) then
@@ -727,7 +727,7 @@ local function onPromptPurchase(player: Player, p: any): (boolean, Info?)
 	callOptional("AnalyticsManager", "LogCustom", player, "PromptOpened", 1, key) -- beside Purchase_<key>: how many windows end in a purchase
 	if key == "SaveAllThree" or key == "MultiPet" then
 		-- the purchase window can stay open longer than the rescue lasts: PetGachaServer notes when it was asked for
-		callOptional("PetGachaServer", "SaveAllPrompted", player, key == "SaveAllThree" and p.Next == true)
+		callOptional("PetGachaServer", "SaveAllPrompted", player, key == "SaveAllThree" and p.Next == true, key == "MultiPet")
 	end
 	return true, { Kind = kind, Key = key }
 end

@@ -70,7 +70,7 @@ local ORDER = {
 	"DynamicHUDController",
 	"TutorialClient",
 	"TrainingClient", -- Day 14: the Flap Training minigame (Day 15: at the own plot)
-	"ChatTag", -- 2026-12-25: the VIP pass's gold tag in the chat
+	"ChatTag", -- the tags before a name in the chat: best section, VIP
 }
 
 -- one a frame, so the loading screen moves on meanwhile. They only load here: nothing listens yet, and the loops below find them ready

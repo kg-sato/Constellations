@@ -37,20 +37,22 @@ do
 end
 local Luck, Spawn = req("Shared", "LuckMath"), req("Shared", "SpawnPlan")
 -- seconds measured in the live game (tools/wake_probe.py, 2026-12-25; the short fall and the short films 2026-12-26): the fall up to the
--- pick (whole for the first landing in a section, the crash alone unless the section's rarest pet is in a cloud), the pick, then to the hub: a plain pet he has, the summary's pictures, what comes on top of a whole and of a short film
--- 2027-01-01: one fall of about 4 s for every landing (the first a little longer), and a tap more at the pick; the count of the "1 in N" by LuckMath.CountSteps
-local FILM = { FallWhole = 6, Fall = 4, Crash = 4, Pick = 2.5, Quick = 3.1, Pictures = 0, Whole = 3.5, Short = 3.5, Takeoff = 3.5, Section = 5.7, Trained = 4, Wings = 20.7, -- (the wings: on top of shopSeconds)
-	WholeLength = { Common = 7.1, Rare = 6.9 }, -- far shorter than their RevealSeconds (the server's longest wait) since 2026-12-27
-	ShortLength = { Common = 4.6, Uncommon = 5.9, Rare = 6.6, Epic = 9.2, Legendary = 9.5 } } -- the films with the new creatures and wings, 2026-12-27
+-- pick, the pick, then to the hub: a plain pet he has, the summary's pictures, what comes on top of a whole and of a short film
+-- 2027-01-01: one fall of about 4 s for every landing (the first a little longer), and a tap more at the pick; the count of the "1 in N" by LuckMath.CountSeconds
+-- 2027-01-02: the film goes by the pet's rung in the section (PetsConfig.Rung). Low = the one film of the two lowest rarities, without its count
+local FILM = { FallWhole = 6, Fall = 4, Pick = 2.5, Quick = 3.1, Pictures = 0, Whole = 3.5, Takeoff = 3.5, Section = 5.7, Trained = 4, Wings = 20.7, -- (the wings: on top of shopSeconds)
+	Low = 1.9, Short = 3.5, -- (Short: what comes on top of a short film)
+	ShortLength = { Rare = 7.9, Epic = 12.6, Legendary = 11.4, Mythic = 13.3, Sacred = 11.6, Divine = 11.9, Celestial = 12.5, Eternal = 12.8, Cosmic = 13.6, Supreme = 14.4, Secret = 14 } } -- with the count (new_pet_test.py rungs)
 C.Luck = Luck
 do
 	LATE
 end
 
--- what the count in a reveal takes more than the 1.5 to 6 s the lengths above were measured with
-local function counting(r, size, mut)
+-- the count in a reveal, and what it takes more than the 1.5 to 6 s the lengths above (but Low) were measured with
+local function counting(r, size, mut, rung)
 	local n = Luck.ShownOneIn(nil, { SpeciesId = r.speciesId, SizeTier = size, MutMod = mut })
-	return select(2, Luck.CountSteps(n)) - math.clamp(1.5 + 0.9 * math.log10(n / 5), 1.5, 6)
+	local secs = Luck.CountSeconds(n, rung)
+	return secs, secs - math.clamp(1.5 + 0.9 * math.log10(n / 5), 1.5, 6)
 end
 
 -- A run's speed, its stamina's distance, the glide-out's distance and seconds (LuckMath.FlightBudget)
@@ -72,7 +74,7 @@ local function play(seed, skill)
 	local rng = Random.new(seed)
 	local t, dust, wp, wing, best = 0, 0, 0, 1, 0
 	local pets, count, index, uid = {}, 0, {}, 0
-	local peds, bag, multi, speedPct, luckAdd, minTier, pity = 4, 50, 1, 0, 0, 0, 0
+	local peds, bag, multi, speedPct, luckAdd, minTier = 4, 50, 1, 0, 0, 0
 	local potionEnd, dailyEnd, dailyLuck = 0, 0, 0
 	local claimedIndex, chest = {}, {}
 	local equipped, income, bestS = nil, 0, 0
@@ -610,10 +612,9 @@ local function play(seed, skill)
 		end
 		-- the offer (PetGachaServer.OfferLanding): three rolls, the first landing the starter pet and two plain ones; which `multi`
 		-- of them he wins is a draw (PetGachaServer.DrawOrder): the lowest one time in ten
-		local offered, pityNow, potion = {}, pity, god
+		local offered, potion = {}, god
 		for i = 1, 3 do
-			local rareTier = Pets.RareTier(z)
-			local want = math.max(if i == 1 then minTier else 0, if pityNow >= Events.PityMax then rareTier else 0)
+			local want = if i == 1 then minTier else 0
 			local rates = if want > 1 then Luck.GetZoneTable(z, luck, want) else base
 			if #rates == 0 then
 				rates = base
@@ -623,7 +624,6 @@ local function play(seed, skill)
 			if flights == 1 then
 				r = if i == 1 then { speciesId = Pets.StarterPet, rarity = Pets.ById[Pets.StarterPet].Rarity } else { speciesId = "SkyChick", rarity = "Common" }
 			end
-			pityNow = if TIER[r.rarity] >= rareTier then 0 else pityNow + 1
 			table.insert(offered, { r = r, tier = TIER[r.rarity], by = rng:NextNumber() })
 		end
 		table.sort(offered, function(a, b)
@@ -640,13 +640,12 @@ local function play(seed, skill)
 				table.insert(offered, 1, table.remove(offered))
 			end
 		end
-		local shownPet, shownTier, plain, longer = nil, 0, true, 0
+		local shownPet, shownTier, plain = nil, 0, true
 		for i = 1, multi do
-			local rareTier, r, tier = Pets.RareTier(z), offered[i].r, offered[i].tier
+			local r, tier = offered[i].r, offered[i].tier
 			if tier >= minTier then
 				minTier = 0
 			end
-			pity = if tier >= rareTier then 0 else pity + 1
 			local size = Luck.RollSize(rng)
 			local mut = Luck.RollMutation(rng, event, z)
 			local n = 1 / math.max(Luck.RollChance(base, r.speciesId, size, mut, event, z), 1e-15)
@@ -666,11 +665,12 @@ local function play(seed, skill)
 				mark("first " .. mut, "luck")
 			end
 			local isNew = not index[r.speciesId]
+			local rung = Pets.Rung(r.speciesId, z)
 			if tier > shownTier then
-				longer = counting(r, size, mut)
-				shownPet, shownTier = { rarity = r.rarity, whole = Pets.GetsWholeFilm(r.speciesId, isNew, z) }, tier
+				local count, longer = counting(r, size, mut, rung)
+				shownPet, shownTier = { rarity = r.rarity, rung = rung, count = count, longer = longer }, tier
 			end
-			plain = plain and not isNew and not Pets.IsChase(r.speciesId, z) and Pets.Sizes[size].Rank < 4 and (Pets.Mutations[mut] or Pets.Mutations.None).Shown < 6
+			plain = plain and not isNew and rung < 3 and Pets.Sizes[size].Rank < 4 and (Pets.Mutations[mut] or Pets.Mutations.None).Shown < 6
 			add(r.speciesId, size, mut, nil, n)
 			if F.Trade.Look[mut] and OPT.frost and pets[uid].inc < income / peds then
 				local own = {} -- the rarities of the section, for its rung (Shared/FrostTrade)
@@ -686,14 +686,11 @@ local function play(seed, skill)
 		end
 		refresh()
 		doing = "film"
-		local lucky = flights == 2
-		for _, o in offered do
-			lucky = lucky or Pets.IsChase(o.r.speciesId, z)
-		end
-		local film = if plain then FILM.Quick + (if record or card > 0 then FILM.Pictures else 0)
-			elseif shownPet.whole then (FILM.WholeLength[shownPet.rarity] or Pets.Rarities[shownPet.rarity].RevealSeconds) + FILM.Whole
-			else (FILM.ShortLength[shownPet.rarity] or 10.3) + FILM.Short
-		pass(((if flights == 1 or fresh then FILM.FallWhole elseif lucky then FILM.Fall else FILM.Crash) + film + longer + (if multi > 1 then Pets.Wake.Row + Pets.Wake.RowPet * multi else 0)) * skill.watch + FILM.Pick + card)
+		local film = if plain then FILM.Quick + (if record or card > 0 then FILM.Pictures else 0) + shownPet.longer
+			elseif shownPet.rung == 3 then Pets.Rarities[shownPet.rarity].RevealSeconds + FILM.Whole + shownPet.longer
+			elseif shownPet.rung == 1 then FILM.Low + shownPet.count + FILM.Short
+			else FILM.ShortLength[shownPet.rarity] + FILM.Short
+		pass(((if flights == 1 or fresh then FILM.FallWhole else FILM.Fall) + film + (if multi > 1 then Pets.Wake.Row + Pets.Wake.RowPet * multi else 0)) * skill.watch + FILM.Pick + card)
 		doing = "hub"
 		pass(OPT.returnSeconds)
 		roll[4] = paid / math.max(income * (t - leaves), 1e-9) -- what the flight paid, in what the pen pays in the same time

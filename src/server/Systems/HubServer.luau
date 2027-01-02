@@ -24,6 +24,7 @@ local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig", 10) :: Modu
 local LuckMath = require(Shared:WaitForChild("LuckMath", 10) :: ModuleScript) :: any
 local PedestalPlan = require(Shared:WaitForChild("PedestalPlan", 10) :: ModuleScript) :: any
 local Remotes = require(Shared:WaitForChild("Remotes", 10) :: ModuleScript) :: any
+local CodesConfig = require(game:GetService("ServerScriptService"):WaitForChild("Core", 10):WaitForChild("CodesConfig", 10) :: ModuleScript) :: any
 
 type Info = { [string]: any }
 type Handler = (Player, any) -> (boolean, Info?)
@@ -59,6 +60,8 @@ local FTUE_MAX_STEP = 50
 local MAX_BATCH = 200 -- DeletePet uids per call (largest bag)
 local FALLBACK_RATE = 12 -- HubAction calls per second when RemoteValidator is missing
 local TELEPORT_COOLDOWN = 2 -- s between hub teleports per player
+local CODE_TRIES, CODE_WAIT = 5, 60 -- wrong codes, and the seconds until he may try again
+local ASK_AFTER, ASK_GAP = 600, 60 -- s of play before Roblox's own questions (actions.Ask), and between the two
 local EQUIP_COOLDOWN = 0.5 -- s between equip changes per player (a wing rebuild replicates to every client)
 local PEN_COOLDOWN = 0.3 -- s between pen changes per player (each one rebuilds a pen pet on every client nearby)
 local VIP_PEDESTALS: number = ShopConfig.PassPerks.VIP.Pedestals
@@ -1102,6 +1105,11 @@ local function openGifts(player: Player, data: any, defs: { any }, last: number,
 		elseif def.Kind == "SaveAll" then
 			table.insert(keys, ShopConfig.AddBoost(data, "SaveAllCredits", def.Count, os.time()))
 			got.Count = def.Count
+		elseif def.Kind == "Snow" then -- only from a code (Core/CodesConfig)
+			data.Snowflakes += def.Count
+			table.insert(keys, "Snowflakes")
+			got.Count = def.Count
+			ctx.Get("AnalyticsManager").LogSource(player, "Snowflakes", def.Count, data.Snowflakes, "TimedReward", source)
 		elseif def.Kind == "Pet" then
 			local gacha = ctx.Get("PetGachaServer")
 			local ok, pet = pcall(gacha.GrantPet, player, EventsConfig.GiftPet(def, data.BestZone), def.Size, def.Mut, true) -- true: also into a full bag
@@ -1236,7 +1244,7 @@ local function takeGifts(data: any, st: PlayerState)
 end
 
 -- The playtime gifts open for who likes the game and is in the owner's group (owner, 2026-12-30; UI/GiftGate shows both). The like is
--- his word, saved; the group is asked of Roblox at every visit. Attributes LikedGame and InGroup.
+-- his word, saved; the group is asked of Roblox at every visit. Attributes LikedGame and InGroup; FirstGiftOut = his first one, which needs neither, is out.
 -- Studio only: ServerStorage attribute TestNoGroup = true: nobody is in it.
 local function inGroup(player: Player, joined: boolean): boolean
 	if game:GetService("RunService"):IsStudio() and game:GetService("ServerStorage"):GetAttribute("TestNoGroup") then
@@ -1289,13 +1297,59 @@ actions.GiftGate = function(player: Player, p: any): (boolean, Info?)
 	return true, nil
 end
 
+-- { Code = what he typed }: a code of the game's description (owner, 2027-01-02; Core/CodesConfig), each once a save. Wrong ones are limited.
+local wrongCodes: { [Player]: { At: number, N: number } } = setmetatable({}, { __mode = "k" }) :: any
+actions.UseCode = function(player: Player, p: any): (boolean, Info?)
+	local data, w = pm.GetData(player), wrongCodes[player]
+	if not w or os.clock() - w.At >= CODE_WAIT then
+		w = { At = os.clock(), N = 0 }
+		wrongCodes[player] = w
+	end
+	if w.N >= CODE_TRIES then
+		return fail("Too many tries. Wait a minute!")
+	end
+	local typed = if type(p) == "table" and type(p.Code) == "string" then string.upper(p.Code) else ""
+	for _, def in CodesConfig do
+		if def.Code == typed then
+			local switch = ctx.Get("OffSwitch")
+			if switch and switch.Is("Code" .. def.Code) then
+				return fail(switch.WORDS)
+			elseif data.Codes[def.Code] then
+				return fail("Already used")
+			elseif (def.Ends and os.time() >= def.Ends) or (def.Frost and not EventsConfig.FrostState(os.time()).Live) then
+				return fail("This code is over")
+			end
+			data.Codes[def.Code] = os.time() -- marked before anything that could yield
+			ctx.Get("AnalyticsManager").LogCustom(player, "CodeUsed", 1, def.Code)
+			return true, { Opened = openGifts(player, data, def.Gifts, 1, "Code" .. def.Code) }
+		end
+	end
+	w.N += 1
+	return fail("Not a code")
+end
+
+-- { Notify = Roblox would show him the question about notifications }: may one of Roblox's own windows come now (UI/AskOnce), and which? The favorite
+-- first, the notifications with a later pet: once in his life each, whatever he answers, never in his first ten minutes, never both in a minute.
+actions.Ask = function(player: Player, p: any): (boolean, Info?)
+	local data, now = pm.GetData(player), os.time()
+	local asked = data.Asked
+	local what = if not asked.Favorite then "Favorite" elseif not asked.Notify and type(p) == "table" and p.Notify == true then "Notify" else nil
+	if not what or not inHub(player) or data.PlaytimeSeconds < ASK_AFTER or now - (asked.Favorite or 0) < ASK_GAP then
+		return true, nil
+	end
+	asked[what] = now
+	return true, { What = what }
+end
+
 -- Day 12 playtime gifts: { Index = n } opens that one, {} every ready one. Opened once a row, from anywhere.
 actions.ClaimPlaytime = function(player: Player, p: any): (boolean, Info?)
 	local data, st = pm.GetData(player), state[player]
 	if not (data and st) then
 		return fail("Still loading")
 	end
-	if not (data.LikedGame and player:GetAttribute("InGroup")) then
+	-- the first gift of his life opens without the like and the group (owner, 2027-01-02): one, the first that is ready
+	local free = not (data.LikedGame and player:GetAttribute("InGroup"))
+	if free and data.FirstGiftOut then
 		return fail("Like the game and join our group first!")
 	end
 	local list = EventsConfig.Playtime
@@ -1311,11 +1365,16 @@ actions.ClaimPlaytime = function(player: Player, p: any): (boolean, Info?)
 			local got = openGifts(player, data, { def }, 1, "Playtime" .. i)[1]
 			got.Index = i
 			table.insert(opened, got)
+			data.FirstGiftOut = true
+			if free then
+				break
+			end
 		end
 	end
 	if #opened == 0 then
 		return fail(if only and st.gifts[only] then "Already opened" else "Not ready yet")
 	end
+	player:SetAttribute("FirstGiftOut", true)
 	keepGifts(player, data)
 	return true, { Opened = opened }
 end
@@ -1634,6 +1693,7 @@ local function onLoaded(player: Player, data: any)
 	player:SetAttribute("GiftStart", st.giftStart - studioSessionOffset())
 	showGifts(player, st)
 	player:SetAttribute("LikedGame", data.LikedGame == true)
+	player:SetAttribute("FirstGiftOut", data.FirstGiftOut)
 	task.spawn(checkGroup, player, false)
 	st.plot = assignPlot(player)
 	player:SetAttribute("Training", false)

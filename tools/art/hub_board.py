@@ -73,7 +73,7 @@ def HubLeaderboard():
     block(m, -out + .1, out - .1, FOOT - .32, FOOT + .02, -.56, .9, G.GOLD, .1)
     block(m, -out - .5, out + .5, TOP + .06, TOP + 1.15, -.98, 2.94, G.CAP, .2)                       # the beam over them
     block(m, -out - .2, out + .2, TOP + 1.05, TOP + 1.5, -.72, 2.68, G.GOLD, .12)
-    y = TOP + 1.4                                                   # the head: a stepped gable with the blue plate for "This Week"
+    y = TOP + 1.4                                                   # the head: a stepped gable with the blue plate for their heading
     for w, a, b, e in ((17.6, y, y + 1.5, .0), (15.7, y - .03, y + 3.0, .06), (13.9, y - .06, y + 5.25, .12)):
         block(m, -w, w, a, b, -.34 - e, 2.3 + e, G.WALL[0], .18)
         block(m, -w - .16, w + .16, b - .12, b + .34, -.5 - e, 2.46 + e, G.GOLD, .11)

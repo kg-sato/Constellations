@@ -66,35 +66,6 @@ M.LEN, M.HIT = { 1.35, 1.15, 1.2, 1.35, 1.55, 1.7 }, { 0.55, 0.42, 0.45, 0.5, 0.
 local LOWER = { LArm = V(math.rad(-28), 0, 0), RArm = V(math.rad(-28), 0, 0), LElbow = V(math.rad(-12), 0, 0), RElbow = V(math.rad(-12), 0, 0) }
 local LOW: { [string]: any } = { flinch = LOWER, startleJump = LOWER, startled = LOWER, recoil = LOWER }
 
--- the green film is light and magical (owner, 2026-12-27: "Remove the eye and tribal music make it more magical and less creepy"): on its way
--- in a harp plays the beats, and the drums, the thunder and the chains are left out. What a sound
--- becomes: { key, times its volume }, false = nothing
-local MAGIC: { [string]: any } = { BedStorm = { "BedSky", 0.7 }, CloudCrackle = { "CloudCrackle", 0.4 }, Heartbeat = { "HarpNote", 0.9 }, LaunchThump = { "HarpNote", 1.1 },
-	RiserLong = { "ChoirSwell", 0.7 }, RiserShort = { "SparkleRise", 0.8 }, HitSub = false, HitThunder1 = false, HitThunder2 = false, BoltStrike = { "CrystalRing", 0.7 }, BoltHold = false, ZapDash = false, ChainRattle = false, RockDebris = false, Whack = false }
-local HARP = { 1, 1.122, 1.335, 1.498, 1.782, 1.498, 1.335, 1.122 } -- A B D E G and back: they lie in the music's key
-local function soften(cues: { any }): { any }
-	local out, plucked = {}, 0
-	table.sort(cues, function(a: any, b: any)
-		return a.At < b.At
-	end)
-	for _, c in cues do
-		local to = MAGIC[c.Sfx]
-		if to then
-			local o = table.clone(c.Opts or {})
-			o.Volume = (o.Volume or 1) * to[2]
-			if to[1] == "HarpNote" then
-				plucked += 1
-				o.Volume, o.Pitch = math.clamp(o.Volume, 0.25, 0.75), HARP[(plucked - 1) % #HARP + 1]
-			end
-			c.Sfx, c.Opts = to[1], o
-		elseif to == false then
-			c.Sfx = nil
-		end
-		table.insert(out, c)
-	end
-	return out
-end
-
 local function build(env: any, short: boolean, lead: any?): any
 	local S, n = env.Set, env.Tier
 	local shots, cues, slow = {}, {}, {}
@@ -460,12 +431,7 @@ local function build(env: any, short: boolean, lead: any?): any
 end
 
 function M.New(env: any, short: boolean, lead: any?): any
-	local o = build(env, short, lead)
-	if env.Rarity == "Uncommon" then
-		env.Ramp.glad = 0.22
-		o.Cues = soften(o.Cues)
-	end
-	return o
+	return build(env, short, lead)
 end
 
 -- the held breath: the face alone, one heartbeat, and at the very end a thread of light
@@ -546,7 +512,7 @@ function M.Step(env: any, film: any, dt: number)
 	S.Still = hush > 0.02 or wind > 0.35 -- the sky goes dark with everything else before a blow and in the hush
 	-- the picture itself breathes: dark before a blow, and nearly night in the hush
 	r.sky *= math.exp(-dt * 7)
-	Lighting.ExposureCompensation = calm * (1.1 * r.sky - 0.45 * wind + 0.35 * r.flash * r.p - 0.35 * hush + 0.2 * shake) + r.dim + (r.glad or 0)
+	Lighting.ExposureCompensation = calm * (1.1 * r.sky - 0.45 * wind + 0.35 * r.flash * r.p - 0.35 * hush + 0.2 * shake) + r.dim
 	r.clock = T
 	if r.way and T < r.hushAt then -- another way in moves him and the cloud itself
 		r.way.Move(T, dt)

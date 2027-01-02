@@ -27,7 +27,7 @@
 -- After a reveal he has tapped through there is no jump: the clouds close in 0.3 s, and the film at the hub begins
 -- that much further in. It makes up for whatever was late, a slow server, a slow device: it ends at 2.95 s and only its last 0.3 s are
 -- always shown. If the server has not answered after 2.6 s (CutsceneClient HUB_WAIT) the clouds open all the same. Fast Cutscenes halve it all.
--- The pets he did not pick are gone when he has picked; CALL THEM BACK stands in the hub (payload.BackUntil), and so does the card of
+-- The pets he did not pick are gone when he has picked; if one of them was rare for the section, CALL THEM BACK stands in the hub (payload.BackUntil), and so does the card of
 -- a section reached for the first time (both CutsceneClient's).
 -- The owner's standard (the Wing Forge's admire sequence): the body acts and looks, the camera follows the acting, the
 -- facts come one by one on their beats. Reduce Shakes: no shake, roll or flash.
@@ -37,7 +37,7 @@
 -- 2026-12-25 (owner: "Shorter films"): landing 1 (offer.Landing) plays whole. From the 2nd a click takes the film to the pick, and a
 -- click in the clear ends everything up to the hub, without CALL THEM BACK.
 -- 2026-12-26 (owner, after Snipe For Animals: short every time, long when he is lucky): pets he knows already get the
--- quick clear (RevealFilm Quick), but for a section's rarest, a Huge one and one with a rare mutation. The pick waits for him, except on Auto-Launch (env.hurry), which takes the rarest one.
+-- quick clear (RevealFilm Quick), but for one of a section's two rarest rarities, a Huge one and one with a rare mutation. The pick waits for him, except on Auto-Launch (env.hurry), which takes the rarest one.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -1532,8 +1532,8 @@ function M.New(env: Env): any
 				end
 			end
 			hero, heroTier = h, tierOf(h)
-			pcall(RevealFilm.Prepare, slots[h].SpeciesId, (rarityOf(heroTier)))
 			local d = dataOf(h)
+			pcall(RevealFilm.Prepare, slots[h].SpeciesId, (rarityOf(heroTier)), d.Zone)
 			local with, all = { h }, { d }
 			for s = 1, #slots do
 				if s ~= h and saved(s) and dataOf(s) then
@@ -1542,17 +1542,16 @@ function M.New(env: Env): any
 				end
 			end
 			-- 2026-12-25 (owner: "Shorter films"): pets he has and that are nothing special only show themselves
-			local plainOnes, best, find = true, heroTier, false
+			local plainOnes, find = true, false
 			for _, q in all do
-				local tier = (PetsConfig.Rarities[q.Rarity] or PetsConfig.Rarities.Common).Tier
-				best = math.max(best, tier)
-				find = find or (tier >= 5 and q.IsNew ~= false)
+				local rare = PetsConfig.Rung(q.SpeciesId, q.Zone) == 3
+				find = find or (rare and q.IsNew ~= false)
 				local mut = PetsConfig.Mutations[q.MutMod or "None"] or PetsConfig.Mutations.None
-				plainOnes = plainOnes and q.IsNew == false and not PetsConfig.IsChase(q.SpeciesId, q.Zone) and (PetsConfig.Sizes[q.SizeTier] or PetsConfig.Sizes.Normal).Rank < QUICK_SIZE
+				plainOnes = plainOnes and q.IsNew == false and not rare and (PetsConfig.Sizes[q.SizeTier] or PetsConfig.Sizes.Normal).Rank < QUICK_SIZE
 					and mut.Shown < QUICK_MUT
 			end
 			local through = hurried() or (canSkip() and State.Settings.AutoSkip == true) -- he asked for it: no pictures at all
-			local quick = canSkip() and (plainOnes or through) and not (hurried() and find) -- Auto-Launch found a new Legendary: that one is worth looking up for
+			local quick = canSkip() and (plainOnes or through) and not (hurried() and find) -- Auto-Launch found a new one that is rare here: that one is worth looking up for
 			W.Phase, W.RevealOpen = "reveal", true
 			local ok, film = pcall(RevealFilm.Play, { Pet = d, All = all, Zone = payload.ZoneId, God = slots[h].God, Quick = quick, Auto = hurried(), Open = function()
 				wipeTo(0, 0.4)
@@ -1564,16 +1563,10 @@ function M.New(env: Env): any
 			if dead then
 				return nil
 			end
-			-- CALL THEM BACK: the server's window runs from its result; a purchase after it is banked for the next landing. After a tap,
-			-- and after pets he knows with nothing rarer among those he lost, he only wants to be home
-			if #with < #slots and offer.SaveAllOffered == true and offer.Tutorial ~= true and not (film.Skipped or through) then
-				local rarer = false
-				for s = 1, #slots do
-					rarer = rarer or (not table.find(with, s) and tierOf(s) > best)
-				end
-				if rarer or not quick then
-					payload.BackUntil = (resultAt or os.clock()) + PetsConfig.Rescue.CallBack - 0.5
-				end
+			-- CALL THEM BACK, when the server offers it (one that got away was rare for the section): its window runs from its result; a
+			-- purchase after it is banked for the next landing. After a tap he only wants to be home
+			if (resultNow() or {}).CanCallBack and not (film.Skipped or through) then
+				payload.BackUntil = (resultAt or os.clock()) + PetsConfig.Rescue.CallBack - 0.5
 			end
 			env.home() -- the player himself may go at once: the film has a double of him
 			if not goHome(payload, film.Since or os.clock(), if film.Skipped then nil else film.Leave) then

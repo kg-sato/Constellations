@@ -425,7 +425,7 @@ local okAll, err = pcall(function()
 	-- the potion's rescue
 	local top, gods, kept, spent = 0, 0, 0, 0
 	for i = 1, 200 do
-		join({ Snowflakes = 1500, BestZone = 12, PityCounter = 0 })
+		join({ Snowflakes = 1500, BestZone = 12 })
 		buy("Olympus")
 		local zone, chaseTier, shown1 = 1 + i % 12, 0, 1
 		for _, r in LuckMath.GetZoneTable(zone, 1) do

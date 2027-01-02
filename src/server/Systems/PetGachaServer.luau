@@ -2,12 +2,11 @@
 -- PetGachaServer (S1a, Wave 1): every pet roll, from ONE server Random. Landing rolls (MultiPetTier pets, +2 with the
 -- MultiPet pass), the GetDropRates odds modal and direct grants (daily day 7, bundles). Pets come only from flight
 -- landings (no eggs, Day 2 P1). Odds come only from LuckMath.GetZoneTable, the same table the modal shows (GDD 6D.2).
--- Pity (non-expiring PityCounter): after EventsConfig.PityMax rolls without Legendary+, the next roll in a zone that
--- has Legendary+ pets is restricted to Legendary+; any Legendary+ resets it. A pet that is auto-deleted or does not
--- fit in the bag is not saved (Uid ""); a bag-full pet pays 60 seconds of its pen income instead.
+-- A pet that is auto-deleted or does not fit in the bag is not saved (Uid ""); a bag-full pet pays 60 seconds of its pen
+-- income instead.
 -- Fly & Save Pets (PetsConfig.RescueOffer, CONTRACTS 13): a landing rolls an offer of three pets with the same odds and
 -- saves nothing. The client sees a masked copy (sizes and teasers), the player rescues MaxPicks of them, and only those
--- go through the save rules above (pity, index, auto-delete, bag, banner); the offer is always settled, by a pick, a
+-- go through the save rules above (index, auto-delete, bag, banner); the offer is always settled, by a pick, a
 -- Save All 3 purchase, or the fallback when the player skips, runs out of time or leaves.
 -- API (CONTRACTS 7): RollLanding, GetRates, GrantPet, HatchEggs (the Winter Egg); rescue: OfferLanding, Choose, ResolveOffer, SaveAll,
 -- SaveAllPrompted, Resolved, and the pure rules gate0 checks (MaxPicks, NewOffer, MaskOffer, CleanPicks, TopPicks, DrawOrder).
@@ -16,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared", 10) :: Instance
 local Config = ReplicatedStorage:WaitForChild("Config", 10) :: Instance
+local BoardRules = require(Shared:WaitForChild("BoardRules", 10) :: ModuleScript) :: any
 local LuckMath = require(Shared:WaitForChild("LuckMath", 10) :: ModuleScript) :: any
 local Signal = require(Shared:WaitForChild("Signal", 10) :: ModuleScript) :: any
 local PetsConfig = require(Config:WaitForChild("PetsConfig", 10) :: ModuleScript) :: any
@@ -35,7 +35,7 @@ export type RolledPet = {
 	BagFull: boolean, -- S1a addition to the CONTRACTS 4 type: bag was full, paid as Stardust
 	Chance: number?, -- Day 9, landing rolls only: chance of this species, size and mutation together at the roll's luck
 	OneIn: number?, -- 1 / Chance
-	Guaranteed: boolean?, -- pity or a guaranteed drop cut the lower rarities out of this roll
+	Guaranteed: boolean?, -- a guaranteed drop cut the lower rarities out of this roll
 	Zone: number?, -- the section it was caught in
 }
 type Batch = { pets: { RolledPet }, newIds: { string }, count: number, stardust: number, paid: boolean? } -- paid: saved into a full bag too
@@ -46,17 +46,18 @@ type Candidate = {
 	Chance: number, OneIn: number, Guaranteed: boolean, Pet: RolledPet?,
 }
 -- Credit: a paid Save All 3 from an earlier visit makes this offer save all three. Asked: the player opened the Save
--- All 3 prompt while it still counted for this offer (SaveAllPrompted). Expires / ResolvedAt are os.clock() times.
+-- All 3 prompt while it still counted for this offer (SaveAllPrompted). Back: the pets that got away can be called back, because one of them was rare
+-- for the section (owner, 2027-01-02: "show the call them back popup only when they get a rare pet"). Expires / ResolvedAt are os.clock() times.
 type Offer = {
 	RunId: string, Zone: number, Candidates: { Candidate }, MaxPicks: number, Tutorial: boolean, SaveAllOffered: boolean,
-	Credit: boolean, Asked: boolean, Next: boolean?, Expires: number, Resolved: boolean, ResolvedAt: number,
+	Credit: boolean, Asked: boolean, Back: boolean?, Next: boolean?, Expires: number, Resolved: boolean, ResolvedAt: number,
 	Draw: { number }?, -- the order in which its pets are won (DrawOrder); nil = every cloud holds the pet it shows
 }
 
 local ZONE_COUNT: number = #ZonesConfig.List
 local MAX_TIER: number = #PetsConfig.RarityOrder
--- Day 17: the rare rung is per section (PetsConfig.RareTier: its two rarest): at and above
--- it a roll is broadcast, never auto-deleted, and what pity guarantees
+-- Day 17: the rare rung is per section (PetsConfig.RareTier: its two rarest): at and above it a roll is broadcast and
+-- never auto-deleted
 local MAX_MULTI_PET_TIER = 4
 local SAVE_ALL = (function(): any
 	for _, p in ShopConfig.Products do
@@ -67,9 +68,9 @@ local SAVE_ALL = (function(): any
 	error("ShopConfig has no SaveAllThree")
 end)()
 local BAG_FULL_SECONDS = 60 -- a pet that does not fit pays 60 seconds of its pen income
-local LANDING_KEYS = { "OwnedPets", "UnlockedIndexIds", "IndexBest", "PityCounter", "RollHistory" }
+local LANDING_KEYS = { "OwnedPets", "UnlockedIndexIds", "IndexBest", "RollHistory" }
 local GRANT_KEYS = { "OwnedPets", "UnlockedIndexIds" }
-local RESCUE_KEYS = { "OwnedPets", "UnlockedIndexIds", "IndexBest", "PityCounter", "RollHistory", "SaveAllCredits", "PausedBoosts", "GodLuck" }
+local RESCUE_KEYS = { "OwnedPets", "UnlockedIndexIds", "IndexBest", "RollHistory", "SaveAllCredits", "PausedBoosts", "GodLuck" }
 local RESCUE: any = PetsConfig.Rescue
 local SLOTS: number = RESCUE.Slots
 -- A pick names its slots as whole numbers. RemoteValidator lets only strings through in a payload array, so a client
@@ -165,26 +166,14 @@ local function addPet(data: any, b: Batch, speciesId: string, rarity: string, si
 	return pet
 end
 
--- The zone table restricted to Tier >= hi, else to Tier >= lo, when the zone has such pets (tiers <= 1 skipped);
--- otherwise the full table.
-local function pickRates(zone: number, luck: number, hi: number, lo: number): { any }
-	for _, t in { hi, lo } do
-		if t > 1 then
-			local rates = LuckMath.GetZoneTable(zone, luck, t)
-			if #rates > 0 then
-				return rates
-			end
-		end
+-- One roll that saves nothing: species (want > 1 restricts it to Tier >= want when the zone has such pets), size,
+-- mutation and the chance of the three together. base = the zone's unrestricted table. A landing saves it at once
+-- (rollPets); a rescue offer keeps it until the player picks.
+local function rollOne(zone: number, luck: number, base: { any }, want: number, event: string?): any
+	local rates = if want > 1 then LuckMath.GetZoneTable(zone, luck, want) else base
+	if #rates == 0 then
+		rates = base
 	end
-	return LuckMath.GetZoneTable(zone, luck)
-end
-
--- One roll that saves nothing: species (want > 0 restricts it to Tier >= want when the zone has such pets, and a pity
--- count at PityMax to the zone's rare rung), size, mutation and the chance of the three together. base = the zone's
--- unrestricted table. A landing saves it at once (rollPets); a rescue offer keeps it until the player picks.
-local function rollOne(zone: number, luck: number, base: { any }, want: number, pityCount: number, event: string?): any
-	local pity = if pityCount >= EventsConfig.PityMax then PetsConfig.RareTier(zone) else 0
-	local rates = pickRates(zone, luck, math.max(want, pity), math.min(want, pity))
 	local rate = LuckMath.Roll(rates, rng)
 	local sizeTier = LuckMath.RollSize(rng)
 	local mutMod = LuckMath.RollMutation(rng, event, zone)
@@ -209,25 +198,19 @@ local function rollGod(zone: number, luck: number, base: { any }, event: string?
 end
 
 -- Saves one rolled pet (rollOne's table, or a rescue candidate). want = the tier this roll was guaranteed: the profile
--- GuaranteedMinTier clears once met (an unmet one waits for a zone that has it). Only here do the pity counter, the
--- index, auto-delete, the bag, the roll history and the rare-drop banner see a roll, so a pet that is not saved
+-- GuaranteedMinTier clears once met (an unmet one waits for a zone that has it). Only here do the index,
+-- auto-delete, the bag, the roll history, the boards and the rare-drop banner see a roll, so a pet that is not saved
 -- touches none of them.
 local function savePet(player: Player, data: any, zone: number, c: any, b: Batch, want: number): RolledPet
-	local pityMax: number = EventsConfig.PityMax
-	local pityTier: number = PetsConfig.RareTier(zone) -- Day 17: per section (was EventsConfig.PityMinRarityTier, Legendary)
+	local rareTier: number = PetsConfig.RareTier(zone)
 	local tier: number = PetsConfig.Rarities[c.Rarity].Tier
 	local oneIn: number = c.OneIn
 	if want > 0 and tier >= data.GuaranteedMinTier then
 		data.GuaranteedMinTier = 0
 	end
-	if tier >= pityTier then
-		data.PityCounter = 0
-	else
-		data.PityCounter = math.min(data.PityCounter + 1, pityMax)
-	end
 	local pet = addPet(data, b, c.SpeciesId, c.Rarity, c.SizeTier, c.MutMod, true, zone)
 	pet.Chance, pet.OneIn, pet.Guaranteed = c.Chance, oneIn, c.Guaranteed
-	callOptional("LeaderboardServer", "Saved", data, c.SpeciesId, LuckMath.ShownOneIn(oneIn, c))
+	data.RarestRoll = math.max(data.RarestRoll, BoardRules.PackPet(LuckMath.ShownOneIn(oneIn, c), c.SpeciesId)) -- the number on its card
 	-- Day 11: the odds stay with the pet (bag, pen) and the index keeps each species' rarest roll
 	local saved = data.OwnedPets[pet.Uid]
 	if saved then
@@ -241,13 +224,13 @@ local function savePet(player: Player, data: any, zone: number, c: any, b: Batch
 	while #data.RollHistory > EventsConfig.RollHistoryCap do
 		table.remove(data.RollHistory, 1)
 	end
-	if notifyRemote and (tier >= pityTier or oneIn >= EventsConfig.RareDrop.Own) then
+	if notifyRemote and (tier >= rareTier or oneIn >= EventsConfig.RareDrop.Own) then
 		-- UserId lets the roller's client hold its own banner until the reveal ends
 		local drop = {
 			Name = player.DisplayName, UserId = player.UserId, SpeciesId = c.SpeciesId, Rarity = c.Rarity,
 			SizeTier = c.SizeTier, MutMod = c.MutMod, OneIn = oneIn, Zone = zone,
 		}
-		if tier >= pityTier or oneIn >= EventsConfig.RareDrop.Server then
+		if tier >= rareTier or oneIn >= EventsConfig.RareDrop.Server then
 			notifyRemote:FireAllClients("RareDrop", drop)
 		else
 			notifyRemote:FireClient(player, "RareDrop", drop)
@@ -257,12 +240,12 @@ local function savePet(player: Player, data: any, zone: number, c: any, b: Batch
 end
 
 -- `count` rolls, each saved at once. minTier > 0 restricts the FIRST roll to Tier >= minTier when the zone has such
--- pets. Pity may restrict any roll. Never yields: callers do every lookup that may yield first.
+-- pets. Never yields: callers do every lookup that may yield first.
 local function rollPets(player: Player, data: any, zone: number, luck: number, count: number, minTier: number, event: string?, b: Batch)
 	local base = LuckMath.GetZoneTable(zone, luck)
 	for i = 1, count do
 		local want = if i == 1 then minTier else 0
-		savePet(player, data, zone, rollOne(zone, luck, base, want, data.PityCounter, event), b, want)
+		savePet(player, data, zone, rollOne(zone, luck, base, want, event), b, want)
 	end
 end
 
@@ -271,7 +254,6 @@ local function finish(player: Player, data: any, b: Batch, keys: { string })
 		pm.AddStardust(player, b.stardust * (callOptional("MonetizationServer", "PassPerk", player, "DoubleStardust", "StardustMult") or 1), "Gameplay", "BagFullPet")
 	end
 	player:SetAttribute("PetCount", b.count)
-	player:SetAttribute("PityCounter", data.PityCounter)
 	pm.PushSnapshot(player, keys)
 	callOptional("HubServer", "AutoPlace", player)
 end
@@ -473,7 +455,7 @@ local function saveSlots(player: Player, data: any, offer: Offer, slots: { numbe
 		local c = offer.Candidates[slot]
 		if not c.Pet then
 			b.paid = paid or c.God
-			-- the tutorial's three are staged, not rolled: saved like a granted pet (no pity, roll history or banner)
+			-- the tutorial's three are staged, not rolled: saved like a granted pet (no roll history, board or banner)
 			local pet = if offer.Tutorial then addPet(data, b, c.SpeciesId, c.Rarity, c.SizeTier, c.MutMod, false)
 				else savePet(player, data, offer.Zone, c, b, data.GuaranteedMinTier)
 			c.Pet = pet
@@ -502,6 +484,7 @@ local function sendResult(player: Player, data: any, offer: Offer, saved: { numb
 	local msg = {
 		Phase = "Result", RunId = offer.RunId, Saved = saved, Pets = pets, NewIds = newIds, How = how,
 		CalledBack = if how == "CallBack" then true else nil,
+		CanCallBack = if how ~= "CallBack" then offer.Back else nil,
 	}
 	if revealRemote and how ~= "Leave" and player.Parent == Players then
 		revealRemote:FireClient(player, msg)
@@ -537,7 +520,7 @@ local function resolve(player: Player, offer: Offer, picks: { number }?, how: st
 		saved = if picks and not offer.Credit then table.clone(picks)
 			elseif draw and not picks then table.move(draw, 1, offer.MaxPicks, 1, {})
 			else PetGachaServer.TopPicks(offer.Candidates, offer.MaxPicks)
-		table.sort(saved) -- slot order, so pity counts the saved pets one after the other as it counted a landing's rolls
+		table.sort(saved) -- slot order
 		if offer.Credit then
 			-- taken here, in the step that saves the pets, so a crash between the landing and the choice cannot cost it
 			local paused = data.PausedBoosts
@@ -557,6 +540,9 @@ local function resolve(player: Player, offer: Offer, picks: { number }?, how: st
 			data.IntroDone = true -- with the pet, in one save: a profile gets its first rescue once (as FlightServer.grantStarter)
 		end
 		newIds = saveSlots(player, data, offer, saved, how == "SaveAll" or offer.Credit)
+		for _, c in if offer.SaveAllOffered then offer.Candidates else {} do
+			offer.Back = offer.Back or (not c.Pet and PetsConfig.Rung(c.SpeciesId, offer.Zone) == 3) or nil
+		end
 		callOptional("AnalyticsManager", "LogFunnel", player, "FirstPet")
 	end
 	if how == "Pick" then
@@ -581,7 +567,7 @@ function PetGachaServer.Bless(c: any, perk: any, zone: number, base: { any }, ev
 end
 
 -- FlightServer at a paid landing when PetsConfig.RescueOffer is on, in place of RollLanding: rolls the three candidates
--- with a landing's odds (luck x runLuck, see RollLanding, event, the profile's guaranteed tier and pity: read, not changed), keeps them for this
+-- with a landing's odds (luck x runLuck, see RollLanding, event, the profile's guaranteed tier: read, not changed), keeps them for this
 -- run and returns the masked offer for the client, or nil when there is no profile to roll for. starterId: the first
 -- landing's tutorial offer (one pick, no Save All). forced: FlightServer's Studio-only TestRoll list, which takes the
 -- first slots as it is. frost: a flight that began while Boreas was here rolls his modifiers after he has left too. A drunk
@@ -604,16 +590,8 @@ function PetGachaServer.OfferLanding(player: Player, zoneId: number, runLuck: nu
 	local zone = if tutorial then 1 else math.clamp(math.floor(zoneId), 1, ZONE_COUNT)
 	local base = LuckMath.GetZoneTable(zone, luck)
 	local list: { any } = if tutorial then tutorialOffer(base, starterId :: string, event) else {}
-	-- pity as the three rolls of one landing saw it: a counter at PityMax forces one candidate, not all three. The saved
-	-- counter moves only when a pet is saved (savePet), so a forced pet that runs away leaves it at PityMax.
-	local pityCount: number = data.PityCounter
 	for i = 1, SLOTS do
-		local c = if forced and forced[i] then forced[i] else list[i]
-		if not c then
-			c = rollOne(zone, luck, base, if i == 1 then data.GuaranteedMinTier else 0, pityCount, event)
-		end
-		pityCount = if PetsConfig.Rarities[c.Rarity].Tier >= PetsConfig.RareTier(zone) then 0 else math.min(pityCount + 1, EventsConfig.PityMax)
-		list[i] = c
+		list[i] = if forced and forced[i] then forced[i] else list[i] or rollOne(zone, luck, base, if i == 1 then data.GuaranteedMinTier else 0, event)
 	end
 	if data.GodLuck > 0 and not tutorial and not (forced and forced[SLOTS]) then
 		list[SLOTS] = rollGod(zone, luck, base, event)
@@ -624,7 +602,7 @@ function PetGachaServer.OfferLanding(player: Player, zoneId: number, runLuck: nu
 		end
 	end
 	if not forced then
-		rng:Shuffle(list) -- or the guaranteed, the pity or the starter pet would always be the first silhouette
+		rng:Shuffle(list) -- or the guaranteed or the starter pet would always be the first silhouette
 	end
 	local maxPicks, credit = 1, false
 	if not tutorial then
@@ -678,11 +656,17 @@ function PetGachaServer.ResolveOffer(player: Player, how: string?)
 	end
 end
 
+-- the pets that got away: still to be called back? By a Save All 3 only when one of them was rare for the section, for that is when it is offered;
+-- by the pass (Always Save All 3) in any case: it is his for every landing, this one too
+local function callable(offer: Offer, pass: boolean?): boolean
+	return (pass or offer.Back) == true and os.clock() - offer.ResolvedAt < RESCUE.CallBack
+end
+
 -- MonetizationServer's Save All 3 receipt (it runs with loaded data and must not yield). "Saved": the open offer was
--- settled with all three. "CalledBack": the pets that ran away from the last offer were saved, because the receipt
--- came within Rescue.CallBack seconds of its result or the player had asked for it in time (SaveAllPrompted). nil:
--- nothing to apply it to, and the caller banks a credit.
-function PetGachaServer.SaveAll(player: Player): string?
+-- settled with all three. "CalledBack": the pets that ran away from the last offer were saved, because they could be called back (Offer.Back) and the
+-- receipt came within Rescue.CallBack seconds of its result, or the player had asked for it in time (SaveAllPrompted). nil:
+-- nothing to apply it to, and the caller banks a credit. pass = it is the pass he has bought.
+function PetGachaServer.SaveAll(player: Player, pass: boolean?): string?
 	local offer = offers[player]
 	local data = pm and pm.GetData(player)
 	if not offer or not data or offer.Tutorial then
@@ -695,7 +679,7 @@ function PetGachaServer.SaveAll(player: Player): string?
 		resolve(player, offer, ALL_SLOTS, "SaveAll")
 		return "Saved"
 	end
-	if offer.Next or (not offer.Asked and os.clock() - offer.ResolvedAt >= RESCUE.CallBack) then
+	if offer.Next or not (offer.Asked or callable(offer, pass)) then
 		return nil
 	end
 	local back: { number } = {}
@@ -715,18 +699,18 @@ end
 
 -- MonetizationServer, each time it opens the Save All 3 prompt. Roblox's purchase window can stay open far longer
 -- than the call-back window, so what counts is when the player asked: the newest prompt decides whether its receipt
--- belongs to this offer (asked while it was open or within Rescue.CallBack seconds of its result) or is a credit.
--- forNext: the Shop's card, which promises the next landing.
-function PetGachaServer.SaveAllPrompted(player: Player, forNext: boolean?)
+-- belongs to this offer (asked while it was open, or for pets that can still be called back) or is a credit.
+-- forNext: the Shop's card, which promises the next landing. pass: the window is the pass's.
+function PetGachaServer.SaveAllPrompted(player: Player, forNext: boolean?, pass: boolean?)
 	local offer = offers[player]
 	if offer then
 		offer.Next = forNext == true
-		offer.Asked = not offer.Tutorial and (not offer.Resolved or os.clock() - offer.ResolvedAt < RESCUE.CallBack)
+		offer.Asked = not offer.Tutorial and (not offer.Resolved or callable(offer, pass))
 	end
 end
 
 -- GetDropRates key "Zone<n>" (landing odds, + Surge luck when n is the Surge zone). Same GetZoneTable as
--- the rolls; base (non-pity) odds plus the pity state. An unknown key returns empty rates.
+-- the rolls. An unknown key returns empty rates.
 -- event = the sky event that is on, picks = how many pets of a landing he saves, sureTier = the rarity tier his next landing is
 -- promised (0 = none): for a list of the true chances (docs/parked/OddsCard.luau).
 function PetGachaServer.GetRates(player: Player, key: string): Info
@@ -744,8 +728,6 @@ function PetGachaServer.GetRates(player: Player, key: string): Info
 	local data = pm and pm.GetData(player)
 	return {
 		rates = if zone then LuckMath.GetZoneTable(zone, luck) else {},
-		pityRemaining = math.max(0, EventsConfig.PityMax - (if data then data.PityCounter else 0)),
-		pityMax = EventsConfig.PityMax,
 		luck = luck,
 		rollHistory = if data then table.clone(data.RollHistory) else {},
 		event = activeEvent(),
@@ -801,14 +783,14 @@ function PetGachaServer.GrantFrozen(player: Player): RolledPet?
 	end
 	local zone = math.clamp(math.floor(data.BestZone), 1, ZONE_COUNT)
 	local luck = pm.RecomputeLuck(player)
-	local c = rollOne(zone, luck, LuckMath.GetZoneTable(zone, luck), 0, 0, nil)
+	local c = rollOne(zone, luck, LuckMath.GetZoneTable(zone, luck), 0, nil)
 	return PetGachaServer.GrantPet(player, c.SpeciesId, c.SizeTier, LuckMath.EventMod(rng, "Frost"), true)
 end
 
 -- A pet out of an airship crate (AirshipServer): one roll of `zone` at the player's luck, kept as a gift is.
 function PetGachaServer.GrantFound(player: Player, zone: number): RolledPet?
 	local luck = pm.RecomputeLuck(player)
-	local c = rollOne(zone, luck, LuckMath.GetZoneTable(zone, luck), 0, 0, nil)
+	local c = rollOne(zone, luck, LuckMath.GetZoneTable(zone, luck), 0, nil)
 	return PetGachaServer.GrantPet(player, c.SpeciesId, c.SizeTier, c.MutMod, true)
 end
 

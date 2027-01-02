@@ -140,24 +140,22 @@ end
 -- example thunder should also have sacred and divine or something else kicks down the lowest one"; 2027-01-01: "Push divines to be after
 -- thunder spire": the first one is in section 4): a section rolls the rarities of its own pets, five or six in a row, and every next section adds a rarer one or drops its lowest. Common to Mythic in 1, Eternal to Primordial in
 -- 16; gate0 checks List against it. The rarest of a section is its chase pet.
--- The rare rung of a section: at and above it a roll is broadcast to the server, never auto-deleted, and what pity guarantees: the two
+-- The rare rung of a section: at and above it a roll is broadcast to the server and never auto-deleted: the two
 -- rarest of the section.
 function PetsConfig.RareTier(section: number): number
 	return math.max(PetsConfig.Rarities.Legendary.Tier, rungs(math.clamp(section, 1, #PetsConfig.SectionIncome)).Hi - 1)
 end
--- How long a landing tells a pet (owner, 2026-12-26, after Snipe For Animals: the length follows the luck, not whether he has it): the chase pet
--- of a section gets the whole film every time, a new one of the rung below it too; any other new one the short film; one he has only its picture.
--- zone = the section it was caught in (2027-01-01: later sections give older pets too), its own without one
-function PetsConfig.IsChase(speciesId: string, zone: number?): boolean
+-- Where a pet stands in the section it was caught in (owner, 2027-01-02: "higher rarity pets have longer cutscenes and the common and uncommon have
+-- like a generic short one", "By rare pets i always mean rare for that section, not in the game"): 1 = one of the section's two lowest rarities, 3 = one of
+-- its two rarest (RareTier) or a pet that is only sold, 2 = between. Its reveal and the count of its number go by this (Pets/RevealFilm,
+-- LuckMath.CountSeconds), and so does the offer to call back the ones that got away (PetGachaServer). zone: its own section without one
+function PetsConfig.Rung(speciesId: string, zone: number?): number
 	local def = PetsConfig.ById[speciesId]
-	return def ~= nil and not def.Exclusive and PetsConfig.Rarities[def.Rarity].Tier >= rungs(zone or def.Section).Hi
-end
-function PetsConfig.GetsWholeFilm(speciesId: string, isNew: boolean, zone: number?): boolean
-	local def = PetsConfig.ById[speciesId]
-	if not def or PetsConfig.IsChase(speciesId, zone) then
-		return def ~= nil
+	if not def or def.Exclusive then
+		return 3
 	end
-	return isNew and (def.Exclusive == true or PetsConfig.Rarities[def.Rarity].Tier >= PetsConfig.RareTier(zone or def.Section))
+	local section, tier = zone or def.Section, PetsConfig.Rarities[def.Rarity].Tier
+	return if tier >= PetsConfig.RareTier(section) then 3 elseif tier <= rungs(section).Lo + 1 then 1 else 2
 end
 -- the rarest rarity a player may set to auto-delete (it still only deletes where it is under the section's rare rung)
 function PetsConfig.MaxAutoDeleteTier(): number

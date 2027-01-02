@@ -16,6 +16,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Shared = ReplicatedStorage:WaitForChild("Shared", 10) :: Instance
 local Config = ReplicatedStorage:WaitForChild("Config", 10) :: Instance
 local Signal = require(Shared:WaitForChild("Signal", 10) :: ModuleScript) :: any
+local BoardRules = require(Shared:WaitForChild("BoardRules", 10) :: ModuleScript) :: any
 local LuckMath = require(Shared:WaitForChild("LuckMath", 10) :: ModuleScript) :: any
 local PetsConfig = require(Config:WaitForChild("PetsConfig", 10) :: ModuleScript) :: any
 local WingsConfig = require(Config:WaitForChild("WingsConfig", 10) :: ModuleScript) :: any
@@ -51,7 +52,7 @@ local MSG_NEWER = "A newer version of the game saved your progress. Please rejoi
 local SNAPSHOT_KEYS = {
 	"Stardust", "WingPower", "WingTier", "EquippedWingTier", "MultiPetTier", "BagCapacity", "MaxPedestals",
 	"OwnedPets", "EquippedPets", "UnlockedIndexIds", "IndexBest", "ClaimedIndexRewards", "AutoDeleteRarities", "AutoDeleteUnlocked",
-	"PlotSlots", "PityCounter", "RollHistory", "ClaimedMilestones", "BestZone", "BestDistance", "Levels",
+	"PlotSlots", "RollHistory", "ClaimedMilestones", "BestZone", "BestDistance", "Levels",
 	"FtueStep", "TutorialDone", "DailyStreak", "LastDailyClaimUnix",
 	"DailyLuckExpiresUnix", "DailyLuckAdd", "IslandChestClaims", "PotionLuckExpiresUnix", "RestedSeconds", "Settings", "Trails",
 	"SaveAllCredits", "TrainBoostExpiresUnix", "MoneyBoostExpiresUnix", "PausedBoosts", "Workshop", "WorkshopFxOff", "WingPowerLifetime", "Bundles",
@@ -67,7 +68,7 @@ end
 -- Attributes that mirror the save field of the same name (CONTRACTS 5).
 local DATA_ATTRIBUTES = {
 	"Stardust", "WingPower", "WingTier", "EquippedWingTier", "MultiPetTier", "BagCapacity", "MaxPedestals",
-	"PityCounter", "RestedSeconds", "AwaySeconds", "BestZone", "SeenZone", "FtueStep",
+	"RestedSeconds", "AwaySeconds", "BestZone", "SeenZone", "FtueStep",
 	"GodLuck", -- every client sees the potion's glow on its drinker
 	"SpeedPctBonus", -- the launch card's "Lands in"
 }
@@ -78,7 +79,7 @@ local DEFAULT_ATTRIBUTES: { [string]: any } = {
 	Stardust = T.Stardust, WingPower = T.WingPower, WingTier = T.WingTier, EquippedWingTier = T.EquippedWingTier,
 	MultiPetTier = T.MultiPetTier, BagCapacity = T.BagCapacity, MaxPedestals = T.MaxPedestals,
 	EffectiveLuck = 1, LuckShown = 1, RunLuckX = 1, TrainX = 1, AssignedPlotIndex = 0, ActiveState = "Hub",
-	PityCounter = 0, RestedSeconds = 0, AwaySeconds = 0, BestZone = 0, SeenZone = 0, FtueStep = 0, PetCount = 0, EquippedPetSpecies = "",
+	RestedSeconds = 0, AwaySeconds = 0, BestZone = 0, SeenZone = 0, FtueStep = 0, PetCount = 0, EquippedPetSpecies = "",
 	EquippedPetScale = 1, EquippedPetMut = "None", Training = false, VIP = false, GodLuck = 0,
 }
 
@@ -266,7 +267,7 @@ local function sanitize(data: any): number
 	data.BestZone = math.clamp(math.floor(data.BestZone), 0, #ZonesConfig.List)
 	data.SeenZone = math.clamp(math.floor(data.SeenZone), data.BestZone, #ZonesConfig.List)
 	data.OverdriveCharge, data.OverdriveRemaining = nil, nil -- the charge of saves from before 2026-12-24
-	data.PityCounter = math.min(math.floor(data.PityCounter), EventsConfig.PityMax)
+	data.PityCounter = nil -- of saves from before 2027-01-02 (owner: "no need for a pity system")
 	data.GuaranteedMinTier = math.min(math.floor(data.GuaranteedMinTier), #PetsConfig.RarityOrder)
 	data.RestedSeconds = math.min(data.RestedSeconds, 24 * 3600)
 	data.AwaySeconds = math.min(data.AwaySeconds, 24 * 3600)
@@ -385,6 +386,23 @@ local function sanitize(data: any): number
 	return unknown
 end
 
+-- A loaded save ready for use: a copy of it, migrated, with every missing field and repaired. maker = it is his who has the admin panel.
+-- Returns it and how many pets have an unknown species.
+local function repair(saved: any, maker: boolean): (any, number)
+	local copy = deepCopy(saved)
+	migrate(copy)
+	local uncounted, unmarked = copy.StardustLifetime == nil, copy.Admin == nil
+	reconcile(copy, T)
+	local unknown = sanitize(copy)
+	if uncounted then
+		BoardRules.Begin(copy)
+	end
+	if unmarked and maker and copy.TotalFlights > 0 then
+		copy.Admin = true -- his panel is older than the boards: this save may have been changed with it
+	end
+	return copy, unknown
+end
+
 -- Fail-closed policy: restricted until PolicyService confirms otherwise. Studio: workspace attribute
 -- DebugPolicyFail = true simulates a PolicyService outage.
 local function fetchPolicy(player: Player)
@@ -487,12 +505,7 @@ local function loadPlayer(player: Player)
 	profile:AddUserId(player.UserId)
 	-- migrate + reconcile + repair a copy; the live table is swapped only when every step succeeded, so a throwing
 	-- step ends the session with the save untouched instead of leaving it open with DataLoaded = false
-	local okRepair, repaired, unknown = pcall(function()
-		local copy = deepCopy(profile.Data)
-		migrate(copy)
-		reconcile(copy, T)
-		return copy, sanitize(copy)
-	end)
+	local okRepair, repaired, unknown = pcall(repair, profile.Data, player.UserId == game.CreatorId)
 	if not okRepair then
 		warn(`[ProfileManager] load repair failed for {player.Name} ({key}): {repaired}`)
 		profile:EndSession()
@@ -669,7 +682,7 @@ function ProfileManager.AddStardust(player: Player, n: number, txType: string, s
 	player:SetAttribute("Stardust", data.Stardust)
 	ProfileManager.PushSnapshot(player, { "Stardust" })
 	if txType ~= "IAP" then
-		callOptional("LeaderboardServer", "Earned", data, n) -- the hub's board counts what he earned, not what he bought
+		data.StardustLifetime += n -- the hub's board counts what he earned, not what he bought
 	end
 	logEconomy("LogSource", player, "Stardust", n, data.Stardust, txType, sku)
 	return data.Stardust

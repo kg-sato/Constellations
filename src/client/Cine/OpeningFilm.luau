@@ -1,13 +1,11 @@
 --!nocheck
--- Cine/OpeningFilm (2026-12-22, docs/FILM_PLAN.md row 11): the first join, 21 s, once in an account's life. One flight, and he is in
--- every picture of it. The lens comes down over the hills to him before the launch pad; his wings open, he coils and leaps, out
--- through the pad's hoops into a cloud; through the great arch of the Rainbow Cloudlands over their sea of cloud; into the dark,
--- where a strike of lightning just misses him and he drops under it with folded wings; slow and without a sound past the huge
--- moon; his wing sweeps over the lens and he climbs past the burning mountain as it breaks open behind him; then out among the
--- stars, where the whole sky turns. He dives, the dive falls out of the clouds over Breeze Valley, the hub under him, and ends
--- at his face; the lens swings in behind him, and the player has the stick.
--- The way and the lens are OpeningRoute's keys: one unbroken line, shown by one place after the other. The place, its sky and its
--- light change behind the clouds that close over the whole screen (UI/CloudCover) or behind his wing, never by a flash. The flyer in the pictures
+-- Cine/OpeningFilm (2026-12-22, docs/FILM_PLAN.md row 11): the first join, 12 s (until 2027-01-02 it was 20, with the storm, the moon and the
+-- stars), once in an account's life. One flight, and he is in every picture of it. The lens comes down over the hills to him before the
+-- launch pad; his wings open, he coils and leaps, out through the pad's hoops into a cloud; through the great arch of the Rainbow
+-- Cloudlands over their sea of cloud; he climbs past the burning mountain as it breaks open behind him, up into its smoke; and falls out
+-- of the clouds over Breeze Valley, the hub under him. It ends at his face; the lens swings in behind him, and the player has the stick.
+-- The way and the lens are OpeningRoute's keys: one line, shown by one place after the other. The place, its sky and its
+-- light change behind the clouds that close over the whole screen (UI/CloudCover), never by a flash. The flyer in the pictures
 -- is a double (FlightDouble): the real character stands in the hub until its run begins at DROP.
 -- FlightClient plays the film instead of asking for the intro flight at once: the film asks for it itself (Ask, server rules
 -- unchanged) and holds the answer until he is in the air (HoldsRun). Tour() is the look round the hub after his first flight.
@@ -17,7 +15,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local FlightFilm = require(script.Parent:WaitForChild("FlightFilm"))
-local CloudWall = require(script.Parent:WaitForChild("CloudWall"))
 local FlightDouble = require(script.Parent:WaitForChild("FlightDouble"))
 local Route = require(script.Parent:WaitForChild("OpeningRoute"))
 require(script.Parent:WaitForChild("TakeoffFilm")) -- its poses: padCharge, skyShot, cloudPunch
@@ -25,7 +22,6 @@ local Client = script.Parent.Parent
 local Flight = Client:WaitForChild("Flight")
 local FXKit = require(Flight:WaitForChild("FXKit"))
 local BodyPose = require(Flight:WaitForChild("BodyPose"))
-local WingRig = require(Flight:WaitForChild("WingRig"))
 local EventSky = require(Flight:WaitForChild("EventSky"))
 local SkyMotion = require(Flight:WaitForChild("SkyMotion"))
 local WorldConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("WorldConfig"))
@@ -36,28 +32,21 @@ local CloudCover = require(Client:WaitForChild("UI"):WaitForChild("CloudCover"))
 local OpeningFilm = {}
 
 local LEAP = 1.9 -- scene second his feet leave the ground
-local STRIKE = 6.75 -- the lightning
-local WIPE = 10.5 -- his wing over the lens; smoke hangs behind him until the new sky is there, for a sky's change shows a third of a second late
-local LAVA = 11.3 -- the mountain breaks open
-local TURN = { 13, 15.6, 30 } -- the stars' sky turns from .. to, degrees
+local LAVA = 6.37 -- the mountain breaks open
 local DROP = Route.Places[#Route.Places].At -- out of the last cloud; from here on his run is under way
-local MEET = 16.2 -- the double has flown to the real character's place and gives way to it
+local MEET = DROP + 0.6 -- the double has flown to the real character's place and gives way to it
 local FALL, FACE, OUT = 1.15, 0.95, 1.75 -- from DROP to his face, at his face, round to the flight camera
 local LOOK = DROP + FALL
 local LENGTH = LOOK + FACE + OUT
 -- exposure taken off each section's own light: three seconds are too short to get used to its glare
-local DIM = { [1] = -0.45, [2] = -0.35, [3] = 0, [5] = -0.12, [7] = -0.45, [12] = -0.12 }
+local DIM = { [1] = -0.45, [2] = -0.35, [7] = -0.45 }
 local GLOW = 0.12
-local ASK = 9 -- the intro flight is asked for here: FlightServer lands it 20.7 s after its answer at the latest
+local ASK = 3 -- the intro flight is asked for here, behind the first clouds: FlightServer lands it 20.7 s after its answer at the latest
 local DRIFT = 8
 local WHITE = Color3.new(1, 1, 1)
 local V = Vector3.new
-local MOON, MOUTH = V(-415, 1028, -2678), V(375, 1741.5, -4454.5) -- the middle of the great moon; the volcano's mouth
+local MOUTH = V(345, 2528, -6612) -- the volcano's, measured in the built map: it moves with the sections before it (OpeningRoute's Shift)
 local D = math.rad(1)
--- arms wide to the stars, hanging almost upright
-BodyPose.POSES.starAwe = { Waist = V(12 * D, 0, 0), Neck = V(26 * D, 0, 0), LArm = V(22 * D, 0, -84 * D), RArm = V(22 * D, 0, 84 * D), LElbow = V(14 * D, 0, 0), RElbow = V(14 * D, 0, 0),
-	LLeg = V(-8 * D, 0, -7 * D), RLeg = V(16 * D, 0, 7 * D), LKnee = V(-12 * D, 0, 0), RKnee = V(-40 * D, 0, 0) }
-
 BodyPose.POSES.openEnd = {} -- his last seconds before the lens, mixed anew every frame
 
 local function smooth(u)
@@ -86,8 +75,12 @@ local function placeAt(t)
 	end
 	return i
 end
-local function heading(t)
-	local d = way(t + 0.03) - way(t - 0.03)
+local function line(t) -- the line's own second at second t of the film
+	local p = Route.Places[placeAt(t)]
+	return p.From + t - p.At
+end
+local function heading(s) -- at a second of the line
+	local d = way(s + 0.03) - way(s - 0.03)
 	return if d.Magnitude > 0.05 then d.Unit else V(0, 0, -1)
 end
 
@@ -109,7 +102,6 @@ function OpeningFilm.Prepare()
 	prepared = true
 	local lp = Players.LocalPlayer
 	lp:SetAttribute("SkiesReady", false) -- the loading screen stays shut until the hub wears its own sky again
-	CloudWall.Build()
 	local skies = {}
 	for i = 2, #PLACE - 1 do
 		EventSky.SetSection(Route.Places[i].Zone, true)
@@ -123,7 +115,7 @@ function OpeningFilm.Prepare()
 		for _, s in skies do -- in the order they are needed
 			pcall(ContentProvider.PreloadAsync, ContentProvider, { s })
 		end
-		for _, z in { 7, 12, 5, 3, 2 } do -- a sky's first time in the picture shows it up to 0.4 s late: that happens here, unseen, the ones without a cloud before them first
+		for _, z in { 7, 2 } do -- a sky's first time in the picture shows it up to 0.4 s late: that happens here, unseen
 			if covered() and lp:GetAttribute("LoadingReady") ~= true then -- (too late, and the clouds open on a hub in the light of Mars)
 				EventSky.SetSection(z, true)
 				task.wait(0.45)
@@ -139,7 +131,7 @@ function OpeningFilm.Prepare()
 			local to = if Route.Places[i + 1] then Route.Places[i + 1].At else LOOK
 			for _, x in { 0.35, 0.85 } do
 				pcall(function()
-					Players.LocalPlayer:RequestStreamAroundAsync(PLACE[i] * way(p.At + (to - p.At) * x), 8)
+					Players.LocalPlayer:RequestStreamAroundAsync(PLACE[i] * way(p.From + (to - p.At) * x), 8)
 				end)
 			end
 		end)
@@ -182,7 +174,7 @@ local function light(z, seconds)
 end
 
 local function effects()
-	local T, R, C = FXKit.T, FXKit.recipe, Color3.fromRGB
+	local T, C = FXKit.T, Color3.fromRGB
 	local Shape = Enum.ParticleEmitterShape
 	local function fx(tex, n, size, life, speed, color, more)
 		if not tex then
@@ -198,13 +190,6 @@ local function effects()
 	-- petals and sparks shaken off the great arch as he goes through
 	FlightFilm.Fx("OpenArch", FXKit.layers(fx(T.petal, 30, { 2.4, 2.6, 1.4 }, 2.2, 46, FXKit.cs(C(255, 120, 190), C(130, 200, 255)), { light = 0.1, spin = NumberRange.new(-200, 200) }),
 		fx(T.twinkle, 26, { 0.6, 4.4, 0.4 }, 1.8, 40, FXKit.cs(WHITE, C(255, 190, 235)), { book = "loop" }))).part.Size = V(90, 70, 14)
-	-- what the strike leaves in the air
-	FlightFilm.Fx("OpenStrike", FXKit.layers(fx(T.lightning, 7, { 5, 9, 4 }, 0.4, 14, FXKit.cs(WHITE, C(120, 225, 255)), { book = "loop" }), R.embers(18, 70), fx(T.line, 12, { 3, 5, 1 }, 0.35, 150, FXKit.cs(WHITE, C(150, 225, 255)),
-		{ orient = Enum.ParticleOrientation.VelocityParallel, rot = NumberRange.new(90) }))).part.Size = V(4, 60, 4)
-	-- what is left of it runs over him and his wings until he is through the wall
-	FlightFilm.Fx("OpenCharge", FXKit.layers(fx(T.lightning, 2, { 2.6, 4, 2 }, 0.22, 0, FXKit.cs(WHITE, C(120, 225, 255)), { book = "random", fps = NumberRange.new(20, 30), locked = true, zoff = 1.5 }))).part.Size = V(7, 4, 3)
-	-- motes hanging in the silence
-	FlightFilm.Fx("OpenMotes", FXKit.layers(fx(T.twinkle, 12, { 0.2, 1.3, 0.2 }, 2.4, 3, FXKit.cs(WHITE, C(190, 214, 255)), { book = "loop" }))).part.Size = V(70, 44, 70)
 	-- the mountain: fire and rock thrown up out of its mouth, black smoke after it
 	local up = { spread = Vector2.new(20, 20), accel = V(0, -70, 0), drag = 0.35 }
 	local function flung(more)
@@ -220,10 +205,9 @@ local function effects()
 		fx(T.ember, 44, { 5, 6, 1 }, 2.2, 290, FXKit.cs(C(255, 240, 160), C(255, 90, 30)), flung({ spread = Vector2.new(32, 32) })),
 		fx(T.smoke, 12, { 30, 74, 110 }, 2.6, 110, FXKit.cs(C(92, 56, 58), C(48, 34, 42)), flung({ book = "once", light = 0, influence = 0.6, accel = V(0, 14, 0), alpha = FXKit.fade(0.25, 0.2, 0.5) })))).part.Size = V(60, 1, 60)
 	FlightFilm.Fx("OpenEmbers", FXKit.layers(fx(T.ember, 16, { 0.5, 0.7, 0.2 }, 1.6, 16, FXKit.cs(C(255, 230, 150), C(255, 110, 40)), { accel = V(0, 16, 0) }))).part.Size = V(44, 34, 44)
-	FlightFilm.Fx("OpenStars", FXKit.layers(fx(T.twinkle, 18, { 0.4, 2.6, 0.3 }, 2.2, 5, FXKit.cs(WHITE, C(255, 224, 160)), { book = "loop" }), fx(T.star4, 5, { 0.6, 3.4, 0.4 }, 1.8, 3, FXKit.cs(WHITE, C(160, 230, 255))))).part.Size = V(80, 50, 60)
 end
 
--- the seas of cloud under two of the places: { [zone] = { { part, cf } } }
+-- the seas of cloud under the places that have them: { [zone] = { { part, cf } } }
 local function floors()
 	local all = {}
 	for z, list in Route.Floors do
@@ -238,42 +222,6 @@ local function floors()
 		end
 	end
 	return all
-end
-
--- The wing over the lens: his own upper left wing once more, five times as large and its front to the lens. It sweeps past in a
--- tenth of a second, in from the right and out to the left, 7.5 studs from the lens so that its feathers stay feathers.
-local WING = 5
-local function bigWing(model)
-	local list = {}
-	local wings = model:FindFirstChild("ConstellationWings")
-	for _, p in if wings then wings:GetDescendants() else {} do
-		if p:IsA("BasePart") and p:GetAttribute("Side") == -1 and p:GetAttribute("Layer") == "Top" and p:GetAttribute("Seg") then
-			local big = p:Clone()
-			big:ClearAllChildren()
-			WingRig.Copy(big, p)
-			big.Anchored, big.CastShadow, big.Size = true, false, p.Size * WING
-			table.insert(list, { p, big })
-		end
-	end
-	return list
-end
-local function sweep(list, t, body, eye, look)
-	local d = t - WIPE
-	local on = math.abs(d) < 0.09 and #list > 0
-	local mid = Vector3.zero
-	for _, w in list do
-		w[2].Parent = if on then FlightFilm.Room() else nil
-		mid += body:PointToObjectSpace(w[1].Position) / #list
-	end
-	if on then
-		local u = smooth((math.abs(d) - 0.02) / 0.07) * (if d < 0 then 1 else -1)
-		local at = CFrame.lookAt(eye, look) * CFrame.new(52 * u - 1, 0, -7.5) * CFrame.Angles(0, math.pi, 0) * CFrame.Angles(0, 0, 0.45 - 0.6 * u)
-		for _, w in list do
-			local own = body:ToObjectSpace(w[1].CFrame)
-			w[2].CFrame = at * CFrame.new((own.Position - mid) * WING) * own.Rotation
-			WingRig.Copy(w[2], w[1])
-		end
-	end
 end
 
 ------------------------------------------------------------------------------------------------ the film
@@ -296,8 +244,8 @@ function OpeningFilm.Play(o)
 	local film = nil
 	local drop, look, length, ask, meet = DROP, LOOK, LENGTH, ASK, MEET
 	effects()
-	local seas, big = floors(), bigWing(him.Model)
-	local from, charge = start.Position - way(LEAP), FlightFilm.Fx("OpenCharge").part
+	local seas = floors()
+	local from = start.Position - way(LEAP)
 
 	local function clock()
 		return film.T
@@ -307,36 +255,33 @@ function OpeningFilm.Play(o)
 		local h = c and c:FindFirstChild("Head")
 		return if h then h.Position else FlightFilm.Root().Position + V(0, 1.6, 0)
 	end
-	local function now() -- the flight's second
-		return film.T
-	end
 	-- where he is, for the lens: the double's way, and from MEET on the real character's own
 	local function anchor(t)
 		local cf = PLACE[placeAt(t)]
-		local p = cf * way(t)
+		local p = cf * way(line(t))
 		local r = if t > MEET then FlightFilm.Root() else nil
 		return cf, if r then p:Lerp(r.Position, smooth((t - MEET) / 0.3)) else p
 	end
 	local function eye()
-		local t = now()
+		local t = film.T
 		local cf, p = anchor(t)
-		return p + cf:VectorToWorldSpace(eyeOff(t))
+		return p + cf:VectorToWorldSpace(eyeOff(line(t)))
 	end
 	local function lookAt()
-		local t = now()
+		local t = film.T
 		local cf, p = anchor(t)
-		local at = p + cf:VectorToWorldSpace(lookOff(t))
+		local at = p + cf:VectorToWorldSpace(lookOff(line(t)))
 		return if t > MEET then at:Lerp(head(), smooth((t - MEET) / 0.5)) else at
 	end
 	local function flyer(t)
-		local cf = PLACE[placeAt(t)]
-		local turn = heading(t - 0.12):Cross(heading(t + 0.12)).Y
-		local b = bodyAt(t)
-		local p = cf * way(t)
+		local cf, s = PLACE[placeAt(t)], line(t)
+		local turn = heading(s - 0.12):Cross(heading(s + 0.12)).Y
+		local b = bodyAt(s)
+		local p = cf * way(s)
 		if t < 2.6 then
 			p += from * (1 - smooth((t - LEAP) / 0.6)) -- he may not stand to the stud where the flight begins
 		end
-		return FlightDouble.Flyer(p, cf:VectorToWorldSpace(heading(t)), math.clamp(turn * 1.4, -1, 1) + math.rad(b.Y), b.X)
+		return FlightDouble.Flyer(p, cf:VectorToWorldSpace(heading(s)), math.clamp(turn * 1.4, -1, 1) + math.rad(b.Y), b.X)
 	end
 
 	local shots, cues = {}, {}
@@ -350,7 +295,7 @@ function OpeningFilm.Play(o)
 		table.insert(cues, { At = at, Do = fn })
 	end
 	local function where(t, on) -- his way's point `on` seconds after t, in the place t shows
-		return PLACE[placeAt(t)] * way(t + (on or 0))
+		return PLACE[placeAt(t)] * way(line(t) + (on or 0))
 	end
 
 	local faceEye, faceLook = FlightFilm.FaceToChase(clock, look + FACE, length, look)
@@ -358,7 +303,7 @@ function OpeningFilm.Play(o)
 		table.insert(shots, { At = p.At, Cam = eye, Look = lookAt, Hand = 0.1, Ease = "Linear" })
 		local join = nil
 		for _, j in Route.Joins do
-			join = if j.Swap == p.At and j.Swap ~= WIPE then j else join
+			join = if j.Swap == p.At then j else join
 		end
 		if i > 1 and i < #Route.Places then
 			act(p.At, function()
@@ -378,7 +323,6 @@ function OpeningFilm.Play(o)
 
 	-- his run starts behind the last cloud: from here the flight flies the real character, at the film's pace
 	cue({ At = drop, Keep = true, Do = function()
-		FlightFilm.Sky()
 		EventSky.SetSection(nil, true)
 		FlightFilm.BeginRun()
 	end })
@@ -408,7 +352,7 @@ function OpeningFilm.Play(o)
 		sfx(x, "RingBody", { Volume = 0.5, Pitch = 0.9 + 0.12 * i })
 	end
 	act(2.5, function() him.Act("flight", 0.4) end)
-	-- the cloudlands: an open glide, through the arch, and into the dark with the wings laid back
+	-- the cloudlands: an open glide, through the arch, and into the cloud with the wings laid back
 	sfx(3.4, "HarpGliss", { Volume = 0.7 })
 	sfx(3.6, "GlideWind", { For = 2, FadeOut = 1 })
 	sfx(3.9, "WingFlapBig", { Volume = 0.6 })
@@ -426,64 +370,10 @@ function OpeningFilm.Play(o)
 		him.Act("flight", 0.2)
 		him.Wings("fold")
 	end)
-	-- the storm: it flickers inside the cloud; the strike; he drops under it
-	for i, x in { 5.34, 5.5, 6.32 } do
-		act(x, function() FXKit.pulse(where(x, if x < 6 then 5.84 - x else 0.2) + V(18 - 12 * i, 4, 6), Color3.fromRGB(150, 190, 255), 60, 0.16) end)
-		sfx(x, "CloudCrackle", { Volume = 0.6, Pitch = 0.9 + 0.1 * i })
-	end
-	sfx(5.7, "StormGust", { Volume = 0.6 })
-	act(5.95, function() him.Wings("beat") end)
-	act(STRIKE - 0.05, function()
-		him.Act("brace2", 0.1)
-		him.Wings("fold")
-		him.Tremble(1)
-	end)
-	act(STRIKE, function()
-		local cf = PLACE[placeAt(STRIKE)]
-		local ahead = cf:VectorToWorldSpace(heading(STRIKE))
-		local at = where(STRIKE) + ahead * 10 + ahead:Cross(Vector3.yAxis).Unit * 9
-		for _, down in { false, true } do
-			FlightFilm.Bolt(at, Color3.fromRGB(120, 215, 255), 2.2, down, 5)
-		end
-		FlightFilm.Emit("OpenStrike", CFrame.new(at), nil, 1)
-		FXKit.pulse(at, Color3.fromRGB(170, 215, 255), 60, 0.5)
-		FXKit.kick(0.3, 0.2, Color3.fromRGB(190, 220, 255))
-	end)
-	for i = 0, 8 do
-		act(STRIKE + 0.04 + 0.13 * i, function() FlightFilm.Emit("OpenCharge", him.Root.CFrame, nil, 1) end)
-	end
-	sfx(STRIKE - 0.15, "Hush", { For = 0.3 })
-	sfx(STRIKE, "HitThunder1")
-	cue({ At = STRIKE, Shake = { 1.7, 0.45 } })
-	act(STRIKE + 0.28, function()
-		him.Tremble(0)
-		him.Act("flight", 0.25)
-	end)
-	sfx(STRIKE + 0.15, "FallWind", { For = 1, FadeOut = 0.35 })
-	-- the moon: the sound goes out, he hangs small before it
-	sfx(7.86, "Hush", { For = 1.9, To = 0.12 })
-	act(8, function() him.Wings("open") end)
-	act(8.15, function()
-		him.Act("horizonAwe", 0.7)
-		him.Gaze(MOON)
-	end)
-	for i = 0, 3 do
-		act(8.2 + 0.5 * i, function() FlightFilm.Emit("OpenMotes", CFrame.new(where(8.2 + 0.5 * i, 0.3)), nil, 1) end)
-	end
-	sfx(9, "BreathIn", { Volume = 0.6 })
-	act(9.95, function()
-		him.Gaze(nil)
-		him.Act("flight", 0.35)
-	end)
-	-- the wing over the lens, and the burning mountain
-	sfx(10.2, "WingFlapBig")
-	sfx(10.3, "WhooshBig")
-	act(10.62, function() him.Wings("beat") end)
-	for i, x in { 10.54, 10.7, 10.84 } do -- fire inside the smoke behind him
-		act(x, function() FXKit.pulse(where(x) - PLACE[placeAt(x)]:VectorToWorldSpace((eyeOff(x) - lookOff(x)).Unit) * 24 + V(16 * (i - 2), -12, 0), Color3.fromRGB(255, 120, 40), 60, 0.3) end)
-	end
+	-- the burning mountain
+	act(5.69, function() him.Wings("beat") end)
 	for i = 0, 5 do
-		act(10.65 + 0.35 * i, function() FlightFilm.Emit("OpenEmbers", CFrame.new(where(10.65 + 0.35 * i, 0.2)), nil, 1) end)
+		act(5.72 + 0.35 * i, function() FlightFilm.Emit("OpenEmbers", CFrame.new(where(5.72 + 0.35 * i, 0.2)), nil, 1) end)
 	end
 	for i, x in { LAVA, LAVA + 0.28, LAVA + 0.75 } do
 		act(x, function() FlightFilm.Emit("OpenLava", CFrame.new(MOUTH), nil, if i == 1 then 1 else 0.6) end)
@@ -495,25 +385,13 @@ function OpeningFilm.Play(o)
 	sfx(LAVA + 0.1, "RockDebris", { Volume = 0.6 })
 	sfx(LAVA + 0.2, "FireWings", { Volume = 0.6 })
 	cue({ At = LAVA, Shake = { 1.5, 0.7 } })
-	act(12.05, function() him.Act("cloudPunch", 0.3) end)
-	-- the stars: arms wide, the sky turns
-	sfx(12.72, "CloudHit", { Volume = 0.5 })
-	act(12.85, function()
-		him.Act("starAwe", 0.7)
-		him.Wings("open")
-	end)
-	act(12.82, function() FlightFilm.Sky({}) end) -- a sky of the film's own, to turn
-	sfx(12.9, "ChoirSwell")
-	sfx(13.3, "SparkleRise", { Volume = 0.5 })
-	for i = 0, 2 do
-		act(12.95 + 0.6 * i, function() FlightFilm.Emit("OpenStars", CFrame.new(where(12.95 + 0.6 * i, 0.4)), nil, 1) end)
-	end
+	act(7.12, function() him.Act("cloudPunch", 0.3) end)
 	-- and down
-	act(14.95, function()
-		him.Act("flight", 0.25)
+	act(drop - 0.1, function()
+		him.Act("flight", 0.1)
 		him.Wings("fold")
 	end)
-	sfx(14.9, "DiveWhoosh")
+	sfx(drop - 0.3, "DiveWhoosh")
 	sfx(drop + 0.1, "HitSub")
 	sfx(drop + 0.12, "FallWind", { For = 0.8, FadeOut = 0.3 })
 	act(drop + 0.24, function()
@@ -528,22 +406,13 @@ function OpeningFilm.Play(o)
 	sfx(look + FACE + 0.4, "WhooshBy")
 	cue({ At = look + FACE + 0.35, Keep = true, Do = function() State.FilmAlone = nil end })
 
-	local turnAxis = V(0, math.sin(36 * D), -math.cos(36 * D)) -- to the middle of the painted wheel
-	local function stepSky(t)
-		local own = if t > 12.83 and t < drop then Lighting:FindFirstChildOfClass("Sky") else nil
-		if own then
-			local a = math.rad(TURN[3]) * smooth((t - TURN[1]) / (TURN[2] - TURN[1]))
-			local x, y, z = CFrame.fromAxisAngle(turnAxis, -a):ToOrientation() -- the engine turns a sky the other way round: Y, X, Z about the world's axes
-			own.SkyboxOrientation = -V(math.deg(x), math.deg(y), math.deg(z))
-		end
-	end
 	local joins = Route.Joins
 	-- the clouds over the screen. Before the first of them they are the loading screen's, which tears them open: hands off
 	local shut, asking = 0, 0
 	local function stepClouds(t, dt)
 		local a, j = 0, nil
 		for _, k in joins do
-			if k.Open and t >= k.From and t < k.Gone then
+			if t >= k.From and t < k.Gone then
 				a, j = math.min(1, (t - k.From) / (k.To - k.From), (k.Gone - t) / (k.Gone - k.Open)), k
 			end
 		end
@@ -559,20 +428,6 @@ function OpeningFilm.Play(o)
 		end
 		shut = a
 	end
-	local function stepWall(t)
-		for _, j in joins do
-			if j.Behind and t >= j.From and t <= j.Punch + 0.75 then -- behind him as the lens sees him; he rises out of it, and it sinks away under him
-				local f, s = (eyeOff(t) - lookOff(t)).Unit, math.max(0, t - j.Punch)
-				local p = way(t) - f * (j.Behind + s * 150)
-				local frame = CFrame.lookAt(p, p + f) * CFrame.new(0, -j.Sink * s * s, 0) -- down in its own plane: straight down, its top fell past the lens
-				CloudWall.Tint(j.Color, j.Glow)
-				CloudWall.Move(PLACE[placeAt(t)] * frame, t, (t - j.From) / (j.To - j.From), if t > j.Punch then t - j.Punch else nil, 0, 0, j.Fat)
-				return
-			end
-		end
-		CloudWall.Hide()
-	end
-
 	local awe = BodyPose.POSES.horizonAwe
 	local asked, place = 0, 1
 	local def = {
@@ -586,7 +441,7 @@ function OpeningFilm.Play(o)
 		Wait = { At = drop, Ready = function() return FlightFilm.Answered() and (asking == 0 or asking == 1) end },
 		Skip = look + FACE + 0.9,
 		Free = length - 0.35,
-		Film = { Least = 1.6, Length = length, Shots = shots, Cues = cues, Slow = { { At = STRIKE + 0.02, Speed = 0.22, For = 0.4, In = 0.04, Out = 0.2 }, { At = look - 0.02, Speed = 0.35, For = 0.4, In = 0.08, Out = 0.25 } } },
+		Film = { Least = 1.6, Length = length, Shots = shots, Cues = cues, Slow = { { At = look - 0.02, Speed = 0.35, For = 0.4, In = 0.08, Out = 0.25 } } },
 		Pace = function(f)
 			local r = State.Run
 			local x = smooth((f.T - (length - 0.8)) / 0.8)
@@ -594,32 +449,29 @@ function OpeningFilm.Play(o)
 		end,
 	}
 	def.Step = function(f, dt)
-		local t, at = f.T, now()
+		local t = f.T
 		stepClouds(t, dt)
 		if (t >= ask or FlightFilm.SkipWanted()) and not FlightFilm.Answered() and os.clock() - asked > 1.5 then
 			asked = os.clock()
 			o.Ask()
 		end
 		if t < meet then
-			local i = placeAt(at)
+			local i = placeAt(t)
 			if i ~= place then
 				place = i
 				him.Cut()
 			end
-			local cf = flyer(at)
-			local r = if State.Run and at > DROP then FlightFilm.Root() else nil
+			local cf = flyer(t)
+			local r = if State.Run and t > DROP then FlightFilm.Root() else nil
 			if r then -- it comes to the real character's own place and bearing
-				cf = cf:Lerp(r.CFrame, smooth((at - DROP - 0.3) / (MEET - DROP - 0.32)))
+				cf = cf:Lerp(r.CFrame, smooth((t - DROP - 0.3) / (MEET - DROP - 0.32)))
 			end
 			him.Put(cf, eye())
-			if at > STRIKE and at < 8.2 then
-				charge.CFrame = him.Root.CFrame
-			end
 		else
 			him.Swap()
 		end
 		for z, list in seas do
-			local on = Route.Places[placeAt(at)].Zone == z and t < drop
+			local on = Route.Places[placeAt(t)].Zone == z and t < drop
 			for _, s in list do
 				s[1].Parent = if on then FlightFilm.Room() else nil
 				if on then
@@ -627,13 +479,8 @@ function OpeningFilm.Play(o)
 				end
 			end
 		end
-		-- the storm is as dark as his clothes: an edge of light stays on him until he is through the wall
-		him.Rim((0.45 + 0.55 * smooth((t - STRIKE + 0.05) / 0.1)) * smooth((t - 5.6) / 0.3) * (1 - smooth((t - 7.92) / 0.4)))
-		stepWall(t)
-		stepSky(t)
-		sweep(big, t, him.Root.CFrame, eye(), lookAt())
 		if t < look then
-			local s, m = shots[placeAt(t)], lensAt(t)
+			local s, m = shots[placeAt(t)], lensAt(line(t))
 			s.Mm, s.Roll = m.X, m.Y
 		end
 		if t >= drop then
@@ -643,7 +490,7 @@ function OpeningFilm.Play(o)
 			awe.Neck = V((20 + 5 * math.sin(t * 1.6)) * D, math.sin((t - look) * 1.5) * 24 * D * (1 - smooth((t - look - 0.4) / 0.6)), 0)
 			if t < look then
 				FlightFilm.Lean("horizonAwe", 1)
-			else -- whirled through seven skies: he holds his head and sways (his arms stood out still for two seconds, and one read as a salute)
+			else -- whirled through three skies: he holds his head and sways (his arms stood out still for two seconds, and one read as a salute)
 				local mix = BodyPose.POSES.openEnd
 				BodyPose.React("handsOnHead", t - look, awe, mix)
 				mix.Root = V(34 * D, 0, 8 * D * math.sin(5 * (t - look)))
@@ -658,15 +505,10 @@ function OpeningFilm.Play(o)
 			task.spawn(CloudCover.Open, 0.6)
 		end
 		CloudCover.Look()
-		CloudWall.Hide()
-		CloudWall.Tint(WHITE)
 		for _, list in seas do
 			for _, s in list do
 				s[1]:Destroy()
 			end
-		end
-		for _, w in big do
-			w[2]:Destroy()
 		end
 	end
 	def.Done = function()

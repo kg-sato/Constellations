@@ -220,16 +220,18 @@ function DailyScreen.Build(body, _args, api)
 	-- round the pet, so the frame is half as tall again as the pet; Name / Amount / State = y, h; Lock = the padlock against
 	-- its row). The low stops hang between
 	-- the chests under them, the card over the gold one stops short of its wings.
-	local S = if phone then { TileH = 0.45, TileW = 0.1, Aspect = 0.92, Grow = 0.032, Ys = { 0.6, 0.42, 0.58, 0.41, 0.57, 0.4 }, Day2 = 1.15, Lift = 0.02, Tag = 0.2, TagW = 0.84, Chip = 0.2, Amount = 0.22, Pic = 0.46, Bubble = 0.3, Badge = 0.3,
-			GTop = 0.2, GBot = 0.75, GAspect = 1.2, Pop = 0.27, Feet = 0.45, Pet = { -0.035, 1.06 }, Amount7 = { 0.585, 0.17 }, State7 = { 0.775, 0.2 }, Lock = 1.05 }
+	-- A phone's tiles are wider than high and its lines are a third of a tile, all in letters a child can read (2027-01-02: at 10 px "x2 30m" and
+	-- "SAVE ALL 3!" lost their ends); GW = the most day 7's card may have of the width
+	local S = if phone then { TileH = 0.45, TileW = 0.088, Aspect = 1.32, Grow = 0.012, Ys = { 0.57, 0.4, 0.57, 0.39, 0.56, 0.38 }, Day2 = 1.08, Lift = 0.02, Tag = 0.31, TagW = 0.74, Chip = 0.3, ChipW = 0.94, Amount = 0.29, Pic = 0.46, Bubble = 0.37, Badge = 0.3,
+			GTop = 0.2, GBot = 0.75, GAspect = 1.5, GW = 0.165, TagW7 = 0.42, ChipW7 = 0.56, Pop = 0.27, Feet = 0.43, Pet = { -0.055, 1.06 }, Amount7 = { 0.55, 0.24 }, State7 = { 0.79, 0.24 }, Lock = 0.95 }
 		else { TileH = 0.38, TileW = 0.115, Aspect = 0.78, Grow = 0.06, Ys = { 0.65, 0.47, 0.63, 0.4, 0.61, 0.41 }, Day2 = 1.25, Lift = 0.04, Tag = 0.16, TagW = 0.62, Chip = 0.16, Amount = 0.19, Pic = 0.58, Bubble = 0.25, Badge = 0.32,
-			GTop = 0.175, GBot = 0.8, GAspect = 0.82, Pop = 0.27, Feet = 0.5, Pet = { 0.095, 0.9 }, Name7 = { 0.6, 0.085 }, Amount7 = { 0.7, 0.11 }, State7 = { 0.84, 0.13 }, Lock = 1.25 }
+			GTop = 0.175, GBot = 0.8, GAspect = 0.82, GW = 0.19, ChipW = 0.84, TagW7 = 0.46, ChipW7 = 0.54, Pop = 0.27, Feet = 0.5, Pet = { 0.095, 0.9 }, Name7 = { 0.6, 0.085 }, Amount7 = { 0.7, 0.11 }, State7 = { 0.84, 0.13 }, Lock = 1.25 }
 	local band = if phone then 0.64 else 0.655
 	local bh = band * H -- px
 	local th0 = math.min(S.TileH * bh, S.TileW * W) -- the width decides on a tablet and a 16:9 phone, or the six stops touch
 	local tagPx, chipPx, amountPx, bubPx = S.Tag * th0, S.Chip * th0, S.Amount * th0, S.Bubble * th0
 	local gh = (S.GBot - S.GTop) * bh
-	local gwid = math.min(0.19 * W, gh * S.GAspect)
+	local gwid = math.min(S.GW * W, gh * S.GAspect)
 	local GX, GY = 1 - 0.016 - gwid / 2 / W, (S.GTop + S.GBot) / 2 * band
 	UITheme.glow(art, UDim2.fromScale(GX, GY - 0.07), UDim2.fromScale(0.8, 0.8), hex("#FFF6C8"), 0.75, sz)
 	-- the light that turns behind today's stop (tick puts it there): one for the seven, in the scene's group
@@ -286,7 +288,7 @@ function DailyScreen.Build(body, _args, api)
 		UITheme.gloss(face, 0.16)
 		local dim = UITheme.frame(face, { Name = "Dim", Color = hex("#1A2550"), Transparency = 0.45, ZIndex = z + 5 })
 		UITheme.corner(dim, corner)
-		local amountY = if grand then S.Amount7[1] else 1 - chipS / 2 - amountS / 2 - 0.02
+		local amountY = if grand then S.Amount7[1] else 1 - chipS / 2 - amountS / 2 - (if phone then 0 else 0.02)
 		local amount = Kit.text(face, { Name = "Amount", Rect = { 0.5, amountY, 0.92, if grand then S.Amount7[2] else amountS }, ZIndex = z + 6, Stroke = 0.14 })
 		local picY, petName, state7, saveView = nil, nil, nil, nil
 		if grand then
@@ -317,7 +319,7 @@ function DailyScreen.Build(body, _args, api)
 			Fx.spin(picture(face, "Beams", "ray_soft", { 0.5, picY, r, r / k }, z + 2, nil, 0.35), 44 + i)
 			UITheme.glow(face, UDim2.fromScale(0.5, picY), UDim2.fromScale(0.95, 0.95 / k), C.White, 0.45, z + 2)
 			if saveGift and saveGift.Kind == "SaveAll" then
-				saveView = Fx.saveAll(face, { 0.5, picY, 0.94, S.Pic }, z + 3)
+				saveView = Fx.saveAll(face, { 0.5, picY, 0.94, S.Pic }, if phone then z + 6 else z + 3, phone)
 			elseif saveGift then
 				UITheme.icon(face, "icon_potion", { Name = "Pic", Size = UDim2.fromScale(0.94, S.Pic), Position = UDim2.fromScale(0.5, picY), ZIndex = z + 3 })
 			elseif not petGift then
@@ -328,19 +330,19 @@ function DailyScreen.Build(body, _args, api)
 		-- on its edges: the DAY n tag on top and the luck it adds on its foot (day 7's side by side on its foot, so the
 		-- pet's head has the top edge), the 2x boost and its minutes under that, and a padlock tilted on a locked stop's corner (Day 24: the navy disc round it
 		-- read as clutter on six tiles)
-		local tag = pill(stop, "Tag", if grand then { 0.23, 1, 0.46, tagS * 1.15 } else { 0.5, 0, S.TagW, tagS }, TAG, z + 9)
+		local tag = pill(stop, "Tag", if grand then { S.TagW7 / 2, 1, S.TagW7, tagS * (if phone then 1 else 1.15) } else { 0.5, 0, S.TagW, tagS }, TAG, z + 9)
 		tag.Rotation = if grand then -4 else 0
 		Kit.text(tag, { Name = "Label", Text = "DAY " .. i, Rect = { 0.5, 0.5, 0.92, 0.84 }, ZIndex = tag.ZIndex + 2, Stroke = 0.14 })
-		local chipW = if grand then 0.54 else 0.84
+		local chipW = if grand then S.ChipW7 else S.ChipW
 		local ck = chipS * k / chipW -- the chip's height as a share of its width
 		local function chipAt(name, y, pair, icon, text)
-			local p = pill(stop, name, { if grand then 0.735 else 0.5, y, chipW, chipS }, pair, z + 9)
+			local p = pill(stop, name, { if grand then 1.005 - chipW / 2 else 0.5, y, chipW, chipS }, pair, z + 9)
 			UITheme.icon(p, icon, { Name = "Icon", Size = UDim2.fromScale(ck * 1.35, 1.35), Position = UDim2.fromScale(ck * 0.42, 0.45), ZIndex = p.ZIndex + 2 })
 			local cx0 = ck * 0.98
 			Kit.text(p, { Name = "Value", Text = text, Rect = { (cx0 + 0.96) / 2, 0.5, 0.96 - cx0, 0.84 }, ZIndex = p.ZIndex + 2, Stroke = 0.14 })
 			return p
 		end
-		local boost = chipAt("Boost", 1 + chipS * 1.08, BOOST[boostGift.Kind].Pair, BOOST[boostGift.Kind].Icon, "x2 " .. boostGift.Minutes .. "m")
+		local boost = chipAt("Boost", 1 + chipS * (if phone then 0.98 else 1.08), BOOST[boostGift.Kind].Pair, BOOST[boostGift.Kind].Icon, "x2 " .. boostGift.Minutes .. "m")
 		local chip = chipAt("Luck", 1, CHIP, "icon_luck", "x" .. r.LuckX)
 		local badge = nil
 		if not grand then
@@ -360,6 +362,9 @@ function DailyScreen.Build(body, _args, api)
 			UITheme.outline(tail, { LightAlpha = 0 })
 			local btn = Kit.button(bubble, { Name = "Claim", Text = "CLAIM!", Kind = "Lime", Corner = 0.4, Rect = { 0.5, 0.42, 1, 0.84 }, ZIndex = bubble.ZIndex + 1, OnActivated = claimDay })
 			btn.Active = false -- the tile's Hit takes the tap; this shows the state (and answers the Studio QAPress seam)
+			if phone then
+				btn.Label.Size = UDim2.fromScale(0.94, 0.88)
+			end
 			UITheme.shine(btn, { Alpha = 0.4, Every = 2.4 })
 			Kit.loop(bubble, 0.55, { Position = UDim2.fromScale(0.5, slotY - bubS * 0.2) })
 			soon = UITheme.icon(stop, "icon_timer", { Name = "Next", Size = UDim2.fromScale(bubS * k * 1.15, bubS * 1.15), Position = UDim2.fromScale(0.5, slotY + bubS * 0.05), ZIndex = z + 13 })
@@ -444,7 +449,7 @@ function DailyScreen.Build(body, _args, api)
 		end
 		local top = if grand then -S.Pop else slotY - bubS / 2 - lift
 		local bottom = 1 + chipS * 1.6
-		hitOver(col, { { 0.5, (top + bottom) / 2, 1.1, bottom - top } }, z + 30, function()
+		hitOver(col, { { 0.5, (top + bottom) / 2, if phone then 1 else 1.1, bottom - top } }, z + 30, function()
 			if readyDay == i then
 				claimDay()
 			elseif day.State ~= "done" and UITheme.shake then
@@ -599,7 +604,7 @@ function DailyScreen.Build(body, _args, api)
 	local ah = math.min((if phone then 0.26 else 0.2) * H, W / 3 * 0.97 / 3.45)
 	local aw = ah * 3.45
 	local foot, stand = 0.996 * H, 0.88 * ah -- the altar's foot, and how high over it the chest stands
-	local unit = (if phone then 0.28 else 0.274) * H -- a square of this side has a chest's area
+	local unit = (if phone then 0.25 else 0.274) * H -- a square of this side has a chest's area
 	for i, c in CHESTS do
 		local x = W * (2 * i - 1) / 6
 		local ch = math.sqrt(unit * unit / c.Aspect * c.Area)
@@ -800,7 +805,8 @@ function DailyScreen.Build(body, _args, api)
 			end
 		end
 		-- the altar and what stands on it take the tap, not the corners beside that: the day tiles hang there
-		hitOver(slab, { at(0, stand / 2, aw, stand), at(0.1 * aw, stand + 0.5 * ch, 0.76 * aw, ch) }, z + 30, function()
+		local low = if phone then math.max(stand, UITheme.TOUCH_PX) else stand
+		hitOver(slab, { at(0, low / 2, aw, low), if phone then at(0, stand + 0.5 * ch, 1.2 * cw, ch) else at(0.1 * aw, stand + 0.5 * ch, 0.76 * aw, ch) }, z + 30, function()
 			if e.Open then
 				Kit.HubAction("ClaimChest", { Chest = c.Key })
 			elseif UITheme.shake then -- still cooling

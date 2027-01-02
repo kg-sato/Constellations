@@ -1,7 +1,7 @@
 --!strict
 -- Exits (owner, 2026-12-22: "Add some variation for the reveal"): four ways for a pet of the common tiers to come out, beside
--- the way each world has of its own (Takes chooses). It hides in what its tier is made of: a heap of cloud blocks (Common,
--- Epic), a bud of leaves (Uncommon), a standing drop of water (Rare).
+-- the way each world has of its own (Takes chooses). It hides in what its tier is made of: a heap of cloud blocks (Epic), a standing drop
+-- of water (Rare).
 --   burst   a flyer: the hiding place ducks, and it shoots up out of it, loops and lands
 --   dig     a digger: something runs along under the ground, stops, and it pops out
 --   break   a big one: its hiding place falls from the sky, is kicked from inside three times and breaks
@@ -9,7 +9,7 @@
 -- A world: Prepare calls Exits.Prepare(env, set, dress); its options carry Exits = this module and Arrive = { "tumble" }, the
 -- shots of its own arrival, and Kit.Plan's Film puts the exit in their place; its Step starts the arrival with
 --   if not Exits.Step(env, set, w - AT.tumble) then ... its own way ... end
--- dress = { Kind = "puff" | "leaf" | "drop", Color, Clod = the ground's colour, Land = the burst it lands with, Hue = its colour,
+-- dress = { Kind = "puff" | "drop", Color, Clod = the ground's colour, Land = the burst it lands with, Hue = its colour,
 -- Bolts = the colour of the lightning in it }
 local Kit = require(script.Parent:WaitForChild("RareWorldKit")) :: any
 local Hero = require(script.Parent:WaitForChild("HeroShots")) :: any
@@ -83,13 +83,6 @@ function M.Prepare(env: any, set: any, dress: any)
 			x.clods[i] = { p = set:Piece(if dress.Kind == "drop" then "Drop" else if i % 2 == 0 then "RockA" else "RockB", { World = if dress.Kind == "drop" then "Rare" else "Stage", Color = dress.Clod:Lerp(WHITE, 0.25 * Kit.rnd(i)),
 				Scale = (if dress.Kind == "drop" then 1.1 else 0.085) * (0.8 + 0.5 * Kit.rnd(i, 1)) * (0.7 + 0.12 * R) }), ring = ring, a = a, u = i / (if env.Phone then 7 else 12), side = if i % 2 == 0 then 0.6 else -0.6 }
 		end
-	elseif dress.Kind == "leaf" then
-		local n = 7
-		local k = math.max(1.35 * H / 16, 2 * PI * R * 1.2 / (n * 8))
-		for i = 1, n * 2 do
-			local inner = i > n
-			x.cover[i] = { p = set:Piece(if inner then "LeafGold" else "Leaf", { Scale = k * (if inner then 0.9 else 1), Shadow = true }), a = (i + (if inner then 0.5 else 0)) / n * 2 * PI, r = R * (if inner then 0.62 else 0.8), k = k, late = if inner then 0.05 else 0 }
-		end
 	elseif dress.Kind == "drop" then
 		local p = set:Piece("Drop", { Alpha = 0.12, Color = dress.Color })
 		if p.Part then
@@ -104,41 +97,30 @@ function M.Prepare(env: any, set: any, dress: any)
 	end
 	for i = 1, if env.Phone then 7 else 13 do -- what flies when it opens
 		local a = i * 2.399
-		local leaf = dress.Kind == "leaf"
-		x.bits[i] = { p = if leaf then set:Piece(if i % 3 == 0 then "LeafGold" else "Leaf", { Scale = 0.05 + 0.05 * Kit.rnd(i) })
-			elseif dress.Kind == "drop" then set:Piece("Drop", { Scale = 0.24 + 0.4 * Kit.rnd(i), Color = dress.Color })
+		x.bits[i] = { p = if dress.Kind == "drop" then set:Piece("Drop", { Scale = 0.24 + 0.4 * Kit.rnd(i), Color = dress.Color })
 			else set:Piece(if i % 2 == 0 then "PuffA" else "PuffB", { World = "Shared", Scale = (0.045 + 0.05 * Kit.rnd(i)) * (0.7 + 0.1 * R), Color = dress.Color }),
 			dir = V(math.sin(a), 0.9 + 0.9 * Kit.rnd(i, 1), math.cos(a) * 0.8 + 0.2), far = (5 + 6 * Kit.rnd(i, 2)) * (0.7 + 0.1 * R), spin = 9 * Kit.rnd(i, 3) - 4.5 }
 	end
 	local c = dress.Color
 	set:Burst("Out", {
 		{ n = 22, spec = { tex = T.cubes, book = "pick", grid = 2, life = NumberRange.new(0.5, 1), size = FXKit.seq({ 0.55, 0.5, 0 }, 0.3), alpha = FXKit.fade(0, 0.03, 0.9), speed = NumberRange.new(12, 30), drag = 1.4, accel = V(0, -46, 0),
-			spin = NumberRange.new(-260, 260), spread = Vector2.new(70, 70), color = ColorSequence.new(if dress.Kind == "leaf" then dress.Clod else c), light = 0, influence = 0.8 } },
+			spin = NumberRange.new(-260, 260), spread = Vector2.new(70, 70), color = ColorSequence.new(c), light = 0, influence = 0.8 } },
 		{ n = 9, spec = { tex = T.smoke, book = "once", life = NumberRange.new(0.5, 0.9), size = FXKit.seq({ 1.6, 4, 4.6 }), alpha = FXKit.fade(0, 0.05, 0.8), speed = NumberRange.new(7, 16), drag = 3, spread = Vector2.new(85, 85),
-			color = ColorSequence.new(if dress.Kind == "leaf" then Color3.fromRGB(226, 250, 200) else c), light = 0, influence = 0.8 } },
+			color = ColorSequence.new(c), light = 0, influence = 0.8 } },
 	})
 end
 
 -- the hiding place, closed: `size` = how it is squashed, `at` = where its foot stands, `tilt` = how it leans
 local function closed(set: any, x: any, size: Vector3, at: Vector3, tilt: CFrame)
 	for _, q in x.cover do
-		if q.a then -- a leaf of the bud
-			local lean = PI / 2 + 0.2 + 0.4 * (1 - size.Y)
-			set:Put(q.p, CFrame.new(at) * tilt * CFrame.Angles(0, q.a, 0) * CFrame.new(0, -0.1, q.r) * CFrame.Angles(0, PI, 0) * CFrame.Angles(lean, 0, 0) * CFrame.new(0, 0, -10 * q.k))
-		else
-			set:Size(q.p, (q.size or Vector3.one) * size)
-			set:Put(q.p, CFrame.new(at) * tilt * CFrame.new(q.at * size) * CFrame.Angles(0, q.turn, 0))
-		end
+		set:Size(q.p, (q.size or Vector3.one) * size)
+		set:Put(q.p, CFrame.new(at) * tilt * CFrame.new(q.at * size) * CFrame.Angles(0, q.turn, 0))
 	end
 end
--- open for `t` seconds: the leaves lie back like petals and stay; cloud and water are gone, their pieces fly
+-- open for `t` seconds: cloud and water are gone, their pieces fly
 local function opened(set: any, x: any, t: number, at: Vector3)
 	for _, q in x.cover do
-		if q.a then
-			local lean = PI / 2 + 0.2 - 1.85 * Kit.back(t, q.late, q.late + 0.32, 2) -- flat in the grass: they must not stand before the pet
-			local sunk = 3.4 * q.k * smooth(t, q.late + 0.1, q.late + 0.5) -- a leaf is a bowl, and the bigger the creature the deeper: its rims stood before the legs
-			set:Put(q.p, CFrame.new(at) * CFrame.Angles(0, q.a, 0) * CFrame.new(0, -0.2 - sunk, q.r) * CFrame.Angles(0, PI, 0) * CFrame.Angles(lean, 0, 0) * CFrame.new(0, 0, -10 * q.k))
-		elseif t < 0.12 and not q.size then
+		if t < 0.12 and not q.size then
 			set:Size(q.p, 1 - 0.8 * t / 0.12)
 			set:Put(q.p, CFrame.new(at + q.at * (1 + 5 * t)) * CFrame.Angles(0, q.turn, 0))
 		else
@@ -281,7 +263,7 @@ local function scene(env: any, set: any, x: any): { any }
 		env.Punch(0.05 + 0.05 * heavy)
 		bolts(4)
 	end
-	local rustle = if d.Kind == "leaf" then "FeatherFlutter" elseif d.Kind == "drop" then "CrystalRing" else "CloudCrackle"
+	local rustle = if d.Kind == "drop" then "CrystalRing" else "CloudCrackle"
 	local crack = if d.Kind == "drop" then "HitGlass" else "HitMagic"
 	local function face(name: string): () -> ()
 		return function()

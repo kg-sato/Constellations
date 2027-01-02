@@ -2,7 +2,8 @@
 -- GiftGate (owner, 2026-12-30: "add it so that the playtime rewards require you to like the game and join our group"): the two
 -- things a player does before his first playtime gift opens. PlaytimeScreen asks for it when a gift is tapped; when both are done
 -- the card goes and that gift opens. Attributes LikedGame (saved) and InGroup (asked of Roblox at every visit), both set by
--- HubServer (HubAction "GiftGate"), which refuses ClaimPlaytime until both are true.
+-- HubServer (HubAction "GiftGate"), which refuses ClaimPlaytime until both are true. The first gift of his life needs neither (2027-01-02,
+-- attribute FirstGiftOut); on every later one stands what is still missing (Needs), before he taps it.
 -- Roblox lets no game see who liked it and has no prompt for it, so that half is the player's word. Joining has Roblox's own prompt.
 local GroupService = game:GetService("GroupService")
 local Players = game:GetService("Players")
@@ -24,6 +25,16 @@ local STEPS = {
 
 function GiftGate.Done()
 	return Kit.Attr("LikedGame") == true and Kit.Attr("InGroup") == true
+end
+
+-- the first gift of his life is still to come
+function GiftGate.Free()
+	return Kit.Attr("FirstGiftOut") ~= true
+end
+
+-- what a gift still needs, as its button says it
+function GiftGate.Needs()
+	return if Kit.Attr("LikedGame") == true then "JOIN FIRST!" elseif Kit.Attr("InGroup") == true then "LIKE FIRST!" else "LIKE + JOIN!"
 end
 
 -- body, d = the window's body and dims; onDone runs once, when both are done. Returns the card's close.

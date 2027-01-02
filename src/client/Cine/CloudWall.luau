@@ -1,5 +1,5 @@
 --!nocheck
--- Cine/CloudWall (2026-12-22): a bank of cloud that the flight's films fly through (TakeoffFilm, OpeningFilm). It gathers ahead of him and is
+-- Cine/CloudWall (2026-12-22): a bank of cloud that the take-off flies through (TakeoffFilm). It gathers ahead of him and is
 -- torn open in a ring where he comes through. Since 2027-01-01 it is no wall of lumps any more (owner: clouds "feel too solid / opaque", "cracks in
 -- them"; 63 000 triangles of small cubes were a stone wall behind him): a few large soft heaps, the pictures of the screen's clouds (UI/CloudCover,
 -- tools/art/ui_block_clouds.py), which always look at the lens, stand in three depths with sky between them: pale ones far behind, whole ones in the

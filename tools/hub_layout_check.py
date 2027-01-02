@@ -181,7 +181,7 @@ def parse_world(swap: tuple[str, str] | None = None) -> dict:
         stations.append({"name": name, "p": p, "look": look, "poly": turned_rect(p, look, st["HalfW"], st["Front"], st["Back"]),
                          "front": (p[0] - look[0] * st["Front"], p[1] - look[1] * st["Front"])})
     w["stations"] = stations
-    b = table(hub_txt, "local BOARD")  # the boards of the week, beyond the north rim
+    b = table(hub_txt, "local BOARD")  # the boards, beyond the north rim
     p = vec3(wc, "Leaderboard")[::2]
     t = math.radians(w["turn"])
     look = (-math.copysign(1, p[0]) * math.sin(t), math.cos(t))
@@ -350,7 +350,7 @@ def evaluate_layout(w: dict) -> tuple[list[tuple[str, str, str]], list[dict]]:
                 bad.append(f"spots {p['index']} and {q['index']} are within two station radii")
     results.append(("CHECK 7 [TRAINING]", "FAIL" if bad else "PASS", "; ".join(bad) if bad else "All 8 training spots and pen signs are clear of the walks and of each other."))
 
-    # CHECK 8: the boards of the week stand in the open air beyond the north rim, clear of the launch lane, whole in the picture of a player who has just arrived
+    # CHECK 8: the boards stand in the open air beyond the north rim, clear of the launch lane, whole in the picture of a player who has just arrived
     # (his camera: 12 behind the spawn, 8.4 over the floor, 15 degrees down, 70 degrees high), and neither a stand's name nor the
     # torii's column covers their rows once he stands on the pad
     b, bad = w["board"], []
@@ -378,7 +378,7 @@ def evaluate_layout(w: dict) -> tuple[list[tuple[str, str, str]], list[dict]]:
     for g in (g for g in solids if g["kind"] == "gate"):
         if any(seg_poly(way, q, g["poly"])[0] == 0 for q in b["rows"][:2]):
             bad.append(f"{g['name']} stands before them")
-    results.append(("CHECK 8 [BOARDS]", "FAIL" if bad else "PASS", "; ".join(dict.fromkeys(bad)) if bad else f"The boards of the week stand beyond the rim, {math.hypot(*sub(b['p'], cam)):.0f} studs from a new player's camera, whole in his first picture."))
+    results.append(("CHECK 8 [BOARDS]", "FAIL" if bad else "PASS", "; ".join(dict.fromkeys(bad)) if bad else f"The boards stand beyond the rim, {math.hypot(*sub(b['p'], cam)):.0f} studs from a new player's camera, whole in his first picture."))
     return results, markers
 
 

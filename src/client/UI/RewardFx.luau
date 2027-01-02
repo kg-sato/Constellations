@@ -85,10 +85,11 @@ end
 
 -- Save All 3 as a gift (owner, 2026-12-30: "hard to understand from just text"; three paws and "x3" until then): the three pets of a rescue
 -- as cards, each with a green tick, and its name under them
-function RewardFx.saveAll(parent, rect, z)
+-- small = a phone's tile: the words over the picture's foot, as large as the tile is wide
+function RewardFx.saveAll(parent, rect, z, small)
 	local box = Kit.box(parent, "SaveAll", rect, z)
 	UITheme.icon(box, "icon_save3", { Name = "Pic", Size = UDim2.fromScale(1.12, 1.12), Position = UDim2.fromScale(0.5, 0.42), ZIndex = z })
-	Kit.text(box, { Name = "What", Text = "SAVE ALL 3!", Rect = { 0.5, 0.95, 0.96, 0.24 }, ZIndex = z + 4, Stroke = 0.16 })
+	Kit.text(box, { Name = "What", Text = "SAVE ALL 3!", Rect = if small then { 0.5, 0.56, 1.04, 0.56 } else { 0.5, 0.95, 0.96, 0.24 }, ZIndex = z + 4, Stroke = 0.16 })
 	return box
 end
 

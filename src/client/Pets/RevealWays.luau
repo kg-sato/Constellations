@@ -294,10 +294,9 @@ local function eye(env: any, at: number, len: number, shots: { any }, cue: any)
 	end
 end
 
--- 5: light, where the others have the eye (owner, 2026-12-27, of Uncommon, Divine and Supreme: "Remove the eye"). The window is heaped
+-- 5: light, where the others have the eye (owner, 2026-12-27, of Divine, Supreme and a film that is gone: "Remove the eye"). The window is heaped
 -- full of small clouds in the light of what is behind them (the second colour); they draw apart, and sparks of it float out
 local GLOW: { [string]: { Color3 } } = {
-	Uncommon = { RGB(176, 236, 120), RGB(255, 232, 140), RGB(140, 226, 176) },
 	Sacred = { RGB(255, 226, 170), RGB(255, 240, 200), RGB(222, 224, 250) },
 	Divine = { RGB(255, 196, 96), RGB(255, 226, 150), RGB(255, 158, 92) },
 	Celestial = { RGB(140, 190, 255), RGB(206, 232, 255), RGB(140, 236, 216) },
@@ -373,7 +372,7 @@ end
 
 local HUSH: { [number]: any } = { [2] = hands, [3] = breath, [4] = eye, [5] = light5 }
 function M.Hush(env: any, hush: number, at: number, len: number, shots: { any }, cue: any, sfx: any)
-	if hush == 4 and GLOW[env.Rarity] or hush == 3 and env.Rarity == "Uncommon" then -- (and the green film never goes black)
+	if hush == 4 and GLOW[env.Rarity] then
 		hush = 5
 	end
 	(HUSH[hush] or hands)(env, at, len, shots, cue, sfx)

@@ -791,7 +791,7 @@ function AirshipScreen.Build(body, _args, api)
 			page.Show()
 		end
 	end
-	local tabs = Kit.headTabs(body, d, { { Key = "Trips", Text = "TRIPS" }, { Key = "Crew", Text = "CREW" }, { Key = "Upgrade", Text = "UPGRADE" }, { Key = "Treasures", Text = "TREASURES" } }, turn)
+	local tabs = Kit.headTabs(body, d, { { Key = "Trips", Text = "TRIPS" }, { Key = "Crew", Text = "CREW" }, { Key = "Upgrade", Text = "UPGRADE" }, { Key = "Treasures", Text = "TREASURES" }, ByWord = true }, turn)
 
 	------------------------------------------------------------------------------------------------ opening the crates
 	local stage = nil -- while crates are opened: { Tapped }

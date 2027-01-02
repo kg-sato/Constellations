@@ -85,7 +85,7 @@ local READY_BY = 20 -- s: then AudioReady is set, whatever has not come
 local LOAD_TOGETHER = 16 -- sounds asked for at a time: one by one the last came over a minute after joining (measured 2026-12-22)
 local WIND_LOW = 0.3 -- WindLoop's share of its volume when the flight stands still
 local FLIGHT_STATES = { Launching = true, Flying = true, Diving = true }
-local QUIET_ACTIONS = { RequestSnapshot = true, Note = true, SetFtueStep = true, SetSettings = true, Train = true, ReturnToHub = true, Flap = true }
+local QUIET_ACTIONS = { RequestSnapshot = true, Note = true, SetFtueStep = true, SetSettings = true, Train = true, ReturnToHub = true, Flap = true, Ask = true }
 local OK_SOUNDS: { [string]: string } = {
 	BuyWing = "Purchase",
 	BuyLevel = "Purchase",
@@ -93,6 +93,7 @@ local OK_SOUNDS: { [string]: string } = {
 	ClaimDaily = "ClaimGift",
 	ClaimChest = "ClaimGift",
 	ClaimPlaytime = "ClaimGift",
+	UseCode = "ClaimGift",
 	ClaimRestedBonus = "ClaimGift",
 	ClaimIndexReward = "ClaimGift",
 }

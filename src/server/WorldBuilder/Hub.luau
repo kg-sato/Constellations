@@ -600,9 +600,9 @@ local function buildAirship(ctx: Ctx): Model
 	return m
 end
 
--- Leaderboard: the frame of the three boards of the week (tools/art/hub_board.py) on a bank of clouds beyond the balustrade. Nothing of it collides: nobody
+-- Leaderboard: the frame of the three boards (tools/art/hub_board.py) on a bank of clouds beyond the balustrade. Nothing of it collides: nobody
 -- gets there. The plates are see-through and carry the client's writing (UI/LeaderBoards). BOARD = their places in its frame over the floor:
--- the distance from board to board, width, height and middle of one, and of the plate with "This Week" (the layout checker reads HalfW, Front, Back too)
+-- the distance from board to board, width, height and middle of one, and of the plate with their heading (the layout checker reads HalfW, Front, Back too)
 local BOARD = { Pitch = 16.2, W = 13.68, H = 27.6, Y = 20.45, HeadW = 25.5, HeadH = 4.03, HeadY = 38.63, HalfW = 28, Front = -3.7, Back = 4.7 }
 local function buildLeaderboard(ctx: Ctx): Model
 	local m = Util.Model("Leaderboard")
@@ -611,7 +611,7 @@ local function buildLeaderboard(ctx: Ctx): Model
 	local function plate(name: string, x: number, y: number, z: number, w: number, h: number)
 		Part({ Name = "Board_" .. name, Size = Vector3.new(w, h, 0.1), CFrame = cf * CFrame.new(x, y, z), Color = C.White, Transparency = 1, Parent = m })
 	end
-	for i, name in { "Money", "Rarest", "Pets" } do -- Shared/WeekBoard.Boards, from a reader's left to his right
+	for i, name in { "Cash", "Rarest", "Power" } do -- Shared/BoardRules.Boards, from a reader's left to his right
 		plate(name, (2 - i) * BOARD.Pitch, BOARD.Y, 0.5, BOARD.W, BOARD.H)
 	end
 	plate("Head", 0, BOARD.HeadY, -0.9, BOARD.HeadW, BOARD.HeadH)

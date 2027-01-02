@@ -2,6 +2,8 @@
 (nothing is put into the place, so it runs beside others):
     python tools/studio_lock.py --side <you> -- python tools/reveal_unit.py
 count      LuckMath.CountSteps: from 1 up to N in whole numbers, each higher than the last, the last one on time; WholeOneIn's commas
+rungs      PetsConfig.Rung: in every section two rarities are the lowest rung, two the rarest and one or two between, for its older pets too; and the
+           count goes by it (LuckMath.CountSeconds): 2 to 3, 3 to 5, up to 10 s, the rarer the longer
 reactions  BodyPose.REACTIONS: every one runs through, with and without Reduced Motion, and no joint jumps
 takes      RevealWorlds/Takes.For: 60 reveals of every species, at four stages of a player's way: never the same way out or the
            same ending twice in a row, at least three of each for the common tiers"""
@@ -46,6 +48,23 @@ for _, n in { 1, 2, 3, 5, 9, 10, 11, 14, 20, 30, 60, 87, 99, 100, 333, 999, 1000
 	if n == 5 or n == 1000 or n == 5000000 then table.insert(out, string.format('1 in %s: %d numbers in %.2f s', words, #steps, all)) end
 end
 table.insert(out, string.format('shortest wait between two numbers %.3f s', shortest))
+local Rungs = load(PETS, game.ReplicatedStorage.Config.PetsConfig)
+for section = 1, 16 do
+	local of, n = {}, { 0, 0, 0 }
+	for _, d in Rungs.List do
+		if Rungs.InWindow(section, d.Rarity) and d.Section <= section then
+			local r = Rungs.Rung(d.Id, section)
+			if of[d.Rarity] and of[d.Rarity] ~= r then table.insert(bad, d.Rarity .. ' stands on two rungs in section ' .. section) end
+			if not of[d.Rarity] then n[r] += 1 end
+			of[d.Rarity] = r
+		end
+	end
+	if n[1] ~= 2 or n[3] ~= 2 or n[2] < 1 or n[2] > 2 then table.insert(bad, string.format('section %d has %d low, %d between, %d rare', section, n[1], n[2], n[3])) end
+end
+for _, n in { 1, 5, 108, 2419, 2.5e8, 1.3e13, 9e15 } do
+	local a, b, c = Luck.CountSeconds(n, 1), Luck.CountSeconds(n, 2), Luck.CountSeconds(n, 3)
+	if a < 2 or a > 3 or b < 3 or b > 5 or c > 10 or n >= 867 and not (a < b and b < c) then table.insert(bad, string.format('1 in %.0f counts %.2f, %.2f, %.2f s', n, a, b, c)) end
+end
 local Body = load(BODY, game.StarterPlayer:FindFirstChild('BodyPose', true))
 local many, fastest, whose = 0, 0, ''
 for name, act in Body.REACTIONS do
@@ -107,6 +126,6 @@ return (if #bad == 0 then 'REVEAL UNIT PASS' else 'REVEAL UNIT FAIL ' .. table.c
 """
 
 if __name__ == "__main__":
-    out = studio.run(CODE.replace("LUCK", source("src/shared/LuckMath.luau")).replace("BODY", source("src/client/Flight/BodyPose.luau")).replace("TAKES", source("src/client/Pets/RevealWorlds/Takes.luau")))
+    out = studio.run(CODE.replace("LUCK", source("src/shared/LuckMath.luau")).replace("PETS", source("src/shared/Config/PetsConfig.luau")).replace("BODY", source("src/client/Flight/BodyPose.luau")).replace("TAKES", source("src/client/Pets/RevealWorlds/Takes.luau")))
     print(out[-1500:])
     sys.exit("REVEAL UNIT PASS" not in out)

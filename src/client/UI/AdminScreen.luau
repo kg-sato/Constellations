@@ -102,20 +102,7 @@ function AdminScreen.Build(body, _args, api)
 		Kit.text(c, { Name = "Name", Text = text, Rect = { 0.15, 0.5, 0.25, 0.5 }, XAlign = Enum.TextXAlignment.Left, ZIndex = z })
 		return c, z
 	end
-	local function box(parent, rect, hint, z)
-		local b = Instance.new("TextBox")
-		b.Name, b.Text, b.PlaceholderText, b.ClearTextOnFocus = "Box", "", hint, true
-		b.AnchorPoint, b.Font, b.TextScaled, b.ZIndex = Kit.CENTER, UITheme.Font, true, z
-		b.BackgroundColor3, b.BackgroundTransparency, b.BorderSizePixel = C.Black, 0.35, 0
-		b.TextColor3, b.PlaceholderColor3 = C.White, C.Silver
-		Kit.place(b, rect[1], rect[2], rect[3], rect[4])
-		UITheme.corner(b, 0.25)
-		local pad = Instance.new("UIPadding")
-		pad.PaddingLeft, pad.PaddingRight, pad.PaddingTop, pad.PaddingBottom = UDim.new(0.04, 0), UDim.new(0.04, 0), UDim.new(0.14, 0), UDim.new(0.14, 0)
-		pad.Parent = b
-		b.Parent = parent
-		return b
-	end
+	local box = Kit.textBox
 	local function button(parent, text, kind, rect, z, fn)
 		return UITheme.candyButton(parent, { Name = text, Text = text, Kind = kind, TSR = true, Size = UDim2.fromScale(rect[3], rect[4]), Position = UDim2.fromScale(rect[1], rect[2]), ZIndex = z, OnActivated = fn })
 	end

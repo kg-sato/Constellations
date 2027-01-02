@@ -98,7 +98,6 @@ end
 
 function IndexScreen.Build(body, args, api)
 	local d = api.Dims
-	local SHORT = { Common = "COM", Uncommon = "UNC", Rare = "RARE", Epic = "EPIC", Legendary = "LEG", Mythic = "MYTH", Sacred = "SACR", Divine = "DIV", Celestial = "CEL", Eternal = "ETER", Cosmic = "COSM", Supreme = "SUPR", Secret = "???", Ascended = "ASC", Primordial = "PRIM" }
 	local bag = Kit.bag()
 	local alive = true
 	bag.add(function()
@@ -119,7 +118,7 @@ function IndexScreen.Build(body, args, api)
 	local tray = lightBox(body, { Name = "Tray", Rect = { LEFT_W / 2, listH / 2, LEFT_W, listH }, Pair = Kit.TSR.Well, Foot = false, Corner = 0.03 })
 	tray.BackgroundTransparency = 0.45 -- 2026-12-22: the library behind the window (WindowScene) shows through its boxes
 	local scroll = Kit.scroll(tray, { Name = "List", Rect = { 0.5, 0.5, 0.985, 0.975 } })
-	local rowPx = math.max(listH * d.H * 0.42, d.T * d.H * 2.4)
+	local rowPx = math.max(listH * d.H * 0.42, d.T * d.H * 2.55)
 	local rowW = listPx * 0.985 - 6
 	-- Day 20 (owner: "The index is broken and only the first 4 pets are shown"): a section held four pets when this was
 	-- built and sections hold 7 to 8 now, so every pet past the fourth was placed off the card. Now a section's pets
@@ -128,8 +127,10 @@ function IndexScreen.Build(body, args, api)
 	local x0 = PIC_W + 0.024
 	local barShare = math.max(0.2, d.T * d.H / rowPx) -- of a one-line row, as before
 	local linePx = rowPx * (1 - barShare - 0.1)
+	local wordH = math.clamp(14.5 / (0.94 * linePx), 0.19, 0.3) -- a tile's two lines: on a phone its name and its whole rarity stand in letters one can read
 	local barPx = rowPx * barShare
 	local cols = math.clamp(math.floor(rowW * (1 - x0 - 0.006) / 150), 4, 6)
+	local cellPx = rowW * (1 - x0 - 0.006) / cols
 	-- Day 22 (owner: "I also still cant scroll through the index"): measured in Play, the list's automatic canvas stayed
 	-- the window's 633 px over 5,602 px of rows, so the wheel, a drag and CanvasPosition all had nowhere to go. The rows
 	-- took their height from Scale 1 and an aspect constraint (Kit.row); with what is in them the automatic canvas did
@@ -207,8 +208,8 @@ function IndexScreen.Build(body, args, api)
 			TierScene.Mount(tt.Face, def.Rarity, { Species = def.Id, Front = cell, FrontZIndex = zi + 4, Corner = 0.056, Edge = tt.Rim, Focus = Vector2.new(0.5, 0.52), After = wake })
 			tiles[def.Id] = {
 				Cell = cell, Def = def, Stroke = tt.Edge, Light = tt.Light, Edge = tt.Tone.Edge, State = nil,
-				Name = Kit.text(cell, { Name = "Name", Rect = { 0.5, 0.12, 0.96, 0.2 }, ZIndex = zi + 5, Stroke = 0.13 }), -- over the world's front layers
-				Odds = Kit.text(cell, { Name = "Odds", Rect = { 0.5, 0.89, 0.96, 0.18 }, ZIndex = zi + 5, Stroke = 0.13 }),
+				Name = Kit.text(cell, { Name = "Name", Rect = { 0.5, 0.02 + wordH / 2, 0.98, wordH }, ZIndex = zi + 5, Stroke = 0.13 }), -- over the world's front layers
+				Odds = Kit.text(cell, { Name = "Odds", Rect = { 0.5, 0.98 - wordH / 2, 0.98, wordH }, ZIndex = zi + 5, Stroke = 0.13 }),
 			}
 			cell.Activated:Connect(function()
 				Kit.Sfx("UIClick")
@@ -356,7 +357,7 @@ function IndexScreen.Build(body, args, api)
 	for i = 1, 2 do
 		local box = lightBox(rewards, { Name = "Gift" .. i, Rect = { if i == 1 then 0.28 else 0.72, (rTop + rBottom) / 2, 0.4, (rBottom - rTop) * 0.92 }, Corner = 0.14, ZIndex = rz })
 		local px, py = 0.4 * rw * d.W, (rBottom - rTop) * 0.92 * rewardH * d.H
-		rIcons[i] = { Box = box, W = px, H = py, Text = Kit.textStyle(Kit.text(box, { Name = "Text", Rect = { 0.5, 0.8, 0.98, 0.38 }, ZIndex = rz + 4, Stroke = 0.13 }), "Name") }
+		rIcons[i] = { Box = box, W = px, H = py, Text = Kit.textStyle(Kit.text(box, { Name = "Text", Rect = if d.Phone then { 0.66, 0.5, 0.64, 0.84 } else { 0.5, 0.8, 0.98, 0.38 }, ZIndex = rz + 4, Stroke = 0.13 }), "Name") }
 	end
 	local claim = Kit.button(rewards, { Name = "Claim", Text = "", Kind = "Slate", TSR = true, Rect = { 0.5, 1 - (claimPx / 2 + 0.018) / rewardH, 0.9, claimPx / rewardH }, ZIndex = rz, OnActivated = function()
 		if S.Pet then
@@ -423,7 +424,7 @@ function IndexScreen.Build(body, args, api)
 				if old then
 					old:Destroy()
 				end
-				UITheme.icon(g.Box, r.Icon, { Name = "Icon", Size = UDim2.fromScale(0.9, 0.78), Position = UDim2.fromScale(0.5, 0.4), ZIndex = rz + 1 })
+				UITheme.icon(g.Box, r.Icon, { Name = "Icon", Size = if d.Phone then UDim2.fromScale(0.32, 0.9) else UDim2.fromScale(0.9, 0.78), Position = if d.Phone then UDim2.fromScale(0.17, 0.5) else UDim2.fromScale(0.5, 0.4), ZIndex = rz + 1 })
 				if g.Art then
 					g.Art:Destroy()
 				end
@@ -471,8 +472,10 @@ function IndexScreen.Build(body, args, api)
 			local best = bests[id]
 			local oneIn = if type(best) == "table" then tonumber(best.OneIn) else nil
 			t.Name.Text = if f then t.Def.Name else "???"
+			local wide, high = 0.92 * cellPx, wordH * 0.94 * linePx
+			local lines = if high * math.min(1, wide / UITheme.wide(t.Name.Text, high)) < 12 then 1.8 else 1 -- "Clover Ladybug" lost its second word on a phone
+			t.Name.Size, t.Name.Position = UDim2.fromScale(0.98, lines * wordH), UDim2.fromScale(0.5, 0.02 + lines * wordH / 2)
 			t.Odds.Text = if f and oneIn then "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(oneIn, { SpeciesId = id, SizeTier = best.SizeTier, MutMod = best.MutMod, Zone = best.Zone }))
-				elseif d.Touch then SHORT[t.Def.Rarity] or string.upper(t.Def.Rarity) -- phone cells fit about six letters at 12 px
 				else string.upper(t.Def.Rarity)
 			tint(t.Name, "Name")
 			tint(t.Odds, if f and oneIn then "Gold" else "Name")

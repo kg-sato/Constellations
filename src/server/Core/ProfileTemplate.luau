@@ -9,8 +9,9 @@ return {
 
 	-- currencies / power
 	Stardust = 0,
+	StardustLifetime = 0, -- all money ever earned, bought packs not counted (the board Total Cash; an older save: Shared/BoardRules.Begin)
 	WingPower = 0, -- the balance: flights and training add it, the Wing Workshop spends it
-	WingPowerLifetime = 0, -- all Wing Power ever earned, never spent; Wing Power luck reads it (old saves: their balance)
+	WingPowerLifetime = 0, -- all Wing Power ever earned, never spent; Wing Power luck and the board Total Power read it (old saves: their balance)
 
 	-- wings (deterministic tiers 1..6): WingTier = highest owned, EquippedWingTier = flown with (<= WingTier)
 	WingTier = 1,
@@ -37,8 +38,7 @@ return {
 	-- plots: PlotSlots[slot 1..10] = { PetUid = string ("" = empty), PendingStardust = number, LastTickUnix = number }
 	PlotSlots = {},
 
-	-- RNG transparency (non-expiring)
-	PityCounter = 0,
+	RarestRoll = 0, -- the rarest pet he has ever rolled and saved, its "1 in N" and which one as one number (BoardRules.PackPet)
 	RollHistory = {}, -- ring buffer, cap 50: { ZoneId, SpeciesId, Rarity, Unix }
 	GuaranteedMinTier = 0, -- > 0: next landing roll restricted to rarities with Tier >= this (Section 3 breakthrough)
 
@@ -78,6 +78,9 @@ return {
 	DailyLuckAdd = 0,
 	GiftRow = { Start = 0, Played = 0, Opened = {} }, -- playtime gifts: when the row began (unix), seconds played in it, the numbers of the open ones
 	LikedGame = false, -- he said that he liked the game (HubServer "GiftGate"; Roblox tells no game who did)
+	FirstGiftOut = false, -- true: his first playtime gift, the one that needs no like and no group, is out
+	Codes = {}, -- [code] = unix: used (Core/CodesConfig)
+	Asked = {}, -- ["Favorite" | "Notify"] = unix: Roblox's own question has been before him, once in his life (HubServer "Ask")
 	IslandChestClaims = {}, -- ["1h" | "6h" | "24h"] = last claim unix
 	PotionLuckExpiresUnix = 0, -- 15-min Luck Potion (Developer Product)
 	TrainBoostExpiresUnix = 0, -- 15-min 2x Training (Developer Product TrainBoost15, ShopConfig.TrainBoost)
@@ -96,9 +99,9 @@ return {
 	-- stood before him (UI/AirshipCard)
 	Airship = { Trip = "Money", Crew = {}, Since = 0, Hold = {}, Speed = 1, Cargo = 1, Cabin = 1, Treasures = {}, Boosts = {}, Seen = false }, -- Boosts = { { M, a perk? } }: the flights to come
 
-	-- the boards of the week in the hub (Shared/WeekBoard, LeaderboardServer): what he has done since Monday, and what he was told of it; Admin = the
-	-- maker has changed this save with his panel: it stands on no board until he starts over
-	Week = { Id = 0, Money = 0, Rarest = 0, Pets = 0, Told = {} },
+	-- the boards in the hub (Shared/BoardRules, LeaderboardServer): [board] = the best place he was told of, BoardRules.Shown or 1; Admin = the maker has changed this
+	-- save with his panel: it stands on no board until he starts over
+	BoardTold = {},
 	Admin = false,
 
 	-- settings (client-requested, server-stored)

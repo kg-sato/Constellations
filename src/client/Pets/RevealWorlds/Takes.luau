@@ -1,7 +1,7 @@
 --!strict
 -- Takes (owner, 2026-12-22: "Add some variation for the reveal / fight scene as the player progresses"): which version of its
 -- film a pet gets. The world stays its tier's own, so the tier is known at a glance; what changes from pet to pet is
---   Exit   how it comes out, in the four common tiers: the world's own way, or one that suits the animal (Exits.luau)
+--   Exit   how it comes out, in Rare and Epic: the world's own way, or one that suits the animal (Exits.luau)
 --   End    what the player and the pet do with each other while the number climbs, stops and lands, and from which side (ENDS)
 --   Place  the section the player has flown in: its sky and its landmarks on the horizon (PLACES)
 --   Last   the last picture, 1 to 6: where the two are and what the lens sees while the ending plays (LastPictures.luau)

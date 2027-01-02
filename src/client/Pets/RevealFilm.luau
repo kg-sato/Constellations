@@ -10,14 +10,16 @@
 --   local film = RevealFilm.Play({ Pet = rolledPet })
 --       Pet    the server's record of the pet (SpeciesId, Rarity, SizeTier, Scale, MutMod ...), the one ShowPet gets; left out =
 --              the rarest of All
---       First  true = the whole film, false = the short cut; left out = PetsConfig.GetsWholeFilm: whole for the rarest pet of its section
---              every time and for a new one a rung below it, short for the rest (2026-12-26: the length follows the luck)
+--       First  true = the whole film, false = the short cut; left out = by the pet's rung in the section it was caught in (data.Zone,
+--              PetsConfig.Rung; owner, 2027-01-02): its two rarest rarities the whole film, every time (of a pet that is only sold, his first), the
+--              ones between the short film of their world, and its two lowest rarities all one and the same short film, whatever First says:
+--              Common's world, where he blows the cloud open, in the colours and under the sky of the section
 --              In the whole film a boss (31 December, Cine/BossFilm) comes in an entrance of its own after the knocks, in place of the world's film: that
 --              shows its last picture after it. A tap goes to the entrance's last picture, a second one ends it
 --       Quick  true = only the settled end of it: the pet, its card and its number (2026-12-25: a pet he knows)
 --       Auto   true = nobody looks on (Auto-Launch): the two buttons at the end go on by themselves almost at once
 --     The count of the "1 in N" (owner, 2027-01-01: "the final rng number reveal isnt skippable", "longer to build suspense") is the same in every film:
---     LuckMath.CountSeconds by the clock on the wall. A tap before it goes to its first number, one in it does nothing, one after it goes to the end.
+--     LuckMath.CountSeconds (by the rung too) by the clock on the wall. A tap before it goes to its first number, one in it does nothing, one after it goes to the end.
 --     Then UI/PenOffer asks: PUT IN PEN, or on. Play returns when he has pressed one
 --   film.Skipped = he tapped it away      film.Since = os.clock() at the end of the reveal: the button he pressed
 --   film.Leave()                                -- they leave the picture (Pets/GreetWays), while the caller closes its cover over them
@@ -34,7 +36,7 @@
 -- a double of it acts at the slot (-9000, 3000, 6000).
 --
 -- STUDIO SEAM (tools/reveal_film.py): LocalPlayer attribute QARevealFilm = JSON { Rarity, SpeciesId, Size?, Short?, Calm?, Phone?,
---   Fast?, N?, Exit?, End?, Zone?, Way?, Hush?, Last?, All?, Only? } (Fast: the player's faster films; All: the pets that come with it,
+--   Fast?, N?, Exit?, End?, Zone?, Caught?, Way?, Hush?, Last?, All?, Only? } (Caught: the section it was caught in, its rung goes by that; Fast: the player's faster films; All: the pets that come with it,
 --   each { Rarity, SpeciesId?, Size?, Mut?, OneIn? (0 = no number: no count) }; Only: their scene alone; the others: which version of the film, see
 --   RevealWorlds/Takes, RevealRamp).
 --   Phone = the small budget of a real phone: Studio's device pictures keep the PC's keyboard, so nothing else asks for it.
@@ -170,10 +172,11 @@ function BARE.Film(env: any, _short: boolean): any
 	} }
 end
 
--- which rarity's world a pet is revealed in: its own; an event's rarity has that of its Like, or the one its pet names (PetDef.World)
-local function worldName(species: string?, rarity: string): string
+-- which rarity's world a pet is revealed in: its own; an event's rarity has that of its Like, or the one its pet names (PetDef.World); a pet of
+-- its section's two lowest rarities Common's
+local function worldName(species: string?, rarity: string, zone: number?): string
 	local def = PetsConfig.ById[species or ""]
-	return if def and def.World then def.World else PetsConfig.Like(rarity)
+	return if def and def.World then def.World elseif def and PetsConfig.Rung(def.Id, zone) == 1 then "Common" else PetsConfig.Like(rarity)
 end
 local function worldOf(rarity: string): any
 	local dir = Pets:FindFirstChild("RevealWorlds")
@@ -200,11 +203,11 @@ local function worldOf(rarity: string): any
 	return BARE
 end
 
-function RevealFilm.Prepare(speciesId: string?, rarity: string?)
+function RevealFilm.Prepare(speciesId: string?, rarity: string?, zone: number?)
 	if speciesId then
 		task.spawn(BossFilm.Load, speciesId)
 	end
-	rarity = if rarity then worldName(speciesId, rarity) else nil
+	rarity = if rarity then worldName(speciesId, rarity, zone) else nil
 	local list: { Instance } = {}
 	if not stood then
 		local set = RevealSet.New(SPACE, false, FXKit.DeviceScale < 1)
@@ -243,17 +246,14 @@ function RevealFilm.Rarest(pets: { any }): any
 	return sorted[#sorted]
 end
 
--- his first of this species. The server never calls the pets that are only sold new, and a bundle's comes without a record
-local function isNew(data: any, State: any): boolean
+-- the whole film: a pet of its section's two rarest rarities, and the first one he buys of one that is only sold
+local function whole(data: any, rung: number, State: any): boolean
 	local def = PetsConfig.ById[data.SpeciesId]
-	if data.IsNew ~= nil and not (def and def.Exclusive) then
-		return data.IsNew
-	end
 	local n = 0
-	for _, pet in State.Profile.OwnedPets or {} do
+	for _, pet in if def and def.Exclusive then State.Profile.OwnedPets or {} else {} do
 		n += if pet.SpeciesId == data.SpeciesId then 1 else 0
 	end
-	return n <= 1
+	return rung == 3 and n <= 1
 end
 
 function RevealFilm.Play(p: any): any
@@ -268,15 +268,17 @@ function RevealFilm.Play(p: any): any
 	local data = p.Pet or RevealFilm.Rarest(p.All)
 	local rarity = if PetsConfig.Rarities[data.Rarity] then data.Rarity else "Common"
 	local rar = PetsConfig.Rarities[rarity]
-	rarity = worldName(data.SpeciesId, rarity)
+	rarity = worldName(data.SpeciesId, rarity, data.Zone)
+	local rung = PetsConfig.Rung(data.SpeciesId, data.Zone)
+	local low = rung == 1
 	local calm, phone = false, FXKit.DeviceScale < 1 -- Reduce Shakes leaves the films whole (2027-01-01): CameraController, Cine/Film and the flashes ask for it themselves
-	local short = p.Only == true or not (if p.First == nil then PetsConfig.GetsWholeFilm(data.SpeciesId, isNew(data, State), data.Zone) else p.First)
+	local short = p.Only == true or low or not (if p.First == nil then whole(data, rung, State) else p.First)
 	local all = if p.Only or #(p.All or {}) > 1 then p.All or { data } else nil
 	local boss = not short and not p.Quick and BossFilm.Has(data.SpeciesId)
 	local light = p.Light or LightingFx.Capture()
 	if not set then
 		stood = nil
-		RevealFilm.Prepare(data.SpeciesId, rarity)
+		RevealFilm.Prepare(data.SpeciesId, rarity, data.Zone)
 		set, stood = stood, nil
 	end
 	if not set then -- closed while its world loaded
@@ -331,7 +333,7 @@ function RevealFilm.Play(p: any): any
 	local world = worldOf(rarity)
 	local brisk = short or world.Lead ~= nil
 	if brisk then
-		f.veil, f.veilFor, f.storm = 1.6, 0.32, 0.17
+		f.veil, f.veilFor, f.storm = if low then 1.1 else 1.6, 0.32, 0.17
 	end
 	set.Take()
 	set.Sky("Storm")
@@ -340,9 +342,10 @@ function RevealFilm.Play(p: any): any
 
 	------------------------------------------------------------------------------------------------ env: the place
 	-- the whole film is played slower than it is written (owner, 2026-12-22: "slow down some of the cutscenes"), and no shot under 1.4 s
-	local env: any = { Pace = if brisk then (if rar.Tier <= 5 then 1 else 0.85) elseif rar.Tier <= 5 then 1.15 else 1.06, Least = if brisk then nil else 1.4,
+	local rank = if low then 1 else rar.Tier -- the two lowest of a section are as quiet as a Common, whatever they are called
+	local env: any = { Pace = if brisk then (if rank <= 5 then 1 else 0.85) elseif rar.Tier <= 5 then 1.15 else 1.06, Least = if brisk then nil else 1.4,
 		Space = SPACE, Folder = set.Folder, Calm = calm, Short = short, Phone = phone, SpeciesId = data.SpeciesId, Rarity = rarity,
-		Tier = rar.Tier, Color = rar.Color, Data = data, Plain = set.Plain, Set = set, Stage = RevealStage, Rate = FilmSpeed.Rate() }
+		Tier = rank, Color = rar.Color, Data = data, Plain = set.Plain, Set = set, Stage = RevealStage, Rate = FilmSpeed.Rate() }
 	function env.At(v: Vector3): Vector3
 		return SPACE * v
 	end
@@ -627,7 +630,8 @@ function RevealFilm.Play(p: any): any
 			return
 		end
 		f.shown[fact] = true
-		local tier = (rar.Tier - 1) / 12
+		local tier = (env.Tier - 1) / 12
+		local brief = if low then 0.45 else 1 -- how long what he has just read stands
 		if fact == "Name" then
 			ui("ShowPet", data, 1, 1)
 			if tonumber(data.OneIn) then
@@ -643,22 +647,22 @@ function RevealFilm.Play(p: any): any
 				env.Card("Size")
 				return
 			end
-			local secs, rate = LuckMath.CountSeconds(LuckMath.ShownOneIn(n, data)), FilmSpeed.Rate()
+			local secs, rate = LuckMath.CountSeconds(LuckMath.ShownOneIn(n, data), rung), FilmSpeed.Rate()
 			local heard, stops = 0, 0
 			f.counting = true
 			ui("TapSkips", false)
 			local function landed()
 				f.counting, f.landBy = false, 0
-				ui("TapSkips", true)
+				ui("TapSkips", not low)
 				tell("Land")
-				after(0.75, function()
+				after(0.75 * brief, function()
 					ui("HideOdds", 0.2)
 					ui("CardOdds", true)
 				end)
-				after(1.1, function()
+				after(1.1 * brief, function()
 					env.Card("Size")
 				end)
-				hold(0.95)
+				hold(if low then 0.25 else 0.95)
 			end
 			tell("Count")
 			-- owner, 2026-12-22: "a slow / count up reveal(integers only)": a tick for every number that is seen, higher and higher;
@@ -690,11 +694,11 @@ function RevealFilm.Play(p: any): any
 				end
 				f.breathTo = 0
 				env.Sfx("RevealPop", { Volume = 0.5 + 0.2 * tier, Pitch = 1.1 })
-				if rar.Tier >= 5 then
+				if env.Tier >= 5 then
 					env.Sfx("MusicReveal", { Land = 0.05 }) -- the whole orchestra, where a skip has left it out
 				end
-				if rar.Tier >= 4 then
-					env.Sfx("HitBoom", { Volume = 0.25 + 0.4 * tier, Big = rar.Tier >= 5 })
+				if env.Tier >= 4 then
+					env.Sfx("HitBoom", { Volume = 0.25 + 0.4 * tier, Big = env.Tier >= 5 })
 				end
 				env.Punch(0.05 + 0.08 * tier)
 				env.Shake(0.4 + 1.2 * tier, 0.25 + 0.2 * tier)
@@ -709,12 +713,12 @@ function RevealFilm.Play(p: any): any
 		elseif fact == "Size" and size ~= PetsConfig.Sizes.Normal then
 			if beat then
 				grow("beat")
-				hold(beat.Secs + 1.5)
+				hold(beat.Secs + 1.5 * brief)
 			else
 				ui("SizeSlam", string.upper(data.SizeTier) .. "!", size.Pair[1], size.Pair[2], 0)
 				env.Sfx("BannerSlam", { Volume = 0.45 })
 				env.Punch(0.05)
-				hold(1.4)
+				hold(if low then 0.9 else 1.4)
 			end
 		end
 	end
@@ -1108,7 +1112,7 @@ function RevealFilm.Play(p: any): any
 			if f.pull ~= 1 then
 				local feet = SPACE * env.Marks.Pet
 				local away = (cf.Position - feet) * f.pull
-				if rar.Tier <= 6 then -- from 84 studs on the stones of the garden stand before the pet: it comes nearer and sees as much more (as LastPictures' lens)
+				if env.Tier <= 6 then -- from 84 studs on the stones of the garden stand before the pet: it comes nearer and sees as much more (as LastPictures' lens)
 					local h = 2 * math.tan(math.rad(fov / 2))
 					local all = h * away.Magnitude
 					local wide = math.max(h, math.min(all / 62, 1.5), all / 84)
@@ -1241,7 +1245,7 @@ function RevealFilm.Play(p: any): any
 	end))
 	table.insert(conns, RevealUI.SkipPressed:Connect(skip))
 	task.delay(1, function()
-		if not f.closed and not f.skipped and not f.row and not f.counting then
+		if not f.closed and not f.skipped and not f.row and not f.counting and not low then -- (that one is over before he has read it)
 			ui("TapSkips", true)
 		end
 	end)
@@ -1274,7 +1278,7 @@ function RevealFilm.Play(p: any): any
 		end
 	end
 	if STUDIO and f.done then
-		print(string.format("[RevealFilm] %s %s%s: knocks %.2f + world %.2f = %.2f s of film, %.2f s by the clock; %s", rarity, if p.Only then "only" elseif short then "short" else "whole",
+		print(string.format("[RevealFilm] %s %s%s: knocks %.2f + world %.2f = %.2f s of film, %.2f s by the clock; %s", rarity, if p.Only then "only" elseif low then "low" elseif short then "short" else "whole",
 			if f.skipped then " (skipped)" else "", f.rampLength, f.film.Length, f.rampLength + f.film.Length, f.clock, table.concat(f.log, " "))
 			.. (if #tops > 0 then string.format("; grown %.2f times: camera %.2f times as far, lens open to %.2f, tilt %.1f", size.Scale, f.pull, f.open, -math.deg(f.dip)) else ""))
 	end
@@ -1336,11 +1340,11 @@ function RevealFilm.Seam()
 				end
 			end
 			all[i] = { Uid = "qa", SpeciesId = species, Rarity = o.Rarity, SizeTier = size, Scale = PetsConfig.Sizes[size].Scale, MutMod = o.Mut or "None",
-				OneIn = if o.OneIn == 0 then nil else o.OneIn or ONE_IN[(PetsConfig.Rarities[o.Rarity] or PetsConfig.Rarities.Common).Tier], IsNew = not o.Short }
+				Zone = q.Caught, OneIn = if o.OneIn == 0 then nil else o.OneIn or ONE_IN[(PetsConfig.Rarities[o.Rarity] or PetsConfig.Rarities.Common).Tier], IsNew = not o.Short }
 		end
 		State.SetFlightState("Revealing")
 		Cut.SetHud(false)
-		RevealFilm.Prepare(all[1].SpeciesId, q.Rarity)
+		RevealFilm.Prepare(all[1].SpeciesId, q.Rarity, q.Caught)
 		lp:SetAttribute("RevealFilmState", "prepare")
 		task.wait(q.Wait or 1.5)
 		if mine ~= run then

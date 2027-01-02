@@ -22,7 +22,7 @@
 --   Notify(kind: string, data: table)                 toasts: "ClosestUpgrade", "RareDrop", "Error", ...; banner: "TopSpot"
 --   HubActionResult(action: string, ok: boolean, info: table?)
 -- Client -> Server (RemoteFunction):
---   GetDropRates(zoneIdOrEggId: string) -> { rates: { { speciesId, rarity, chance } }, pityRemaining: number, luck: number }
+--   GetDropRates(zoneIdOrEggId: string) -> { rates: { { speciesId, rarity, chance } }, luck: number }
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -55,7 +55,7 @@ Remotes.HubActions = {
 	BuyWing = true, EquipWing = true, MergePets = true, SetPedestals = true,
 	CollectSlot = true, CollectAll = true, ClaimDaily = true, ToggleAutoDelete = true,
 	ClaimRestedBonus = true, ClaimIndexReward = true, BuyLevel = true,
-	ClaimChest = true, ClaimPlaytime = true, GiftGate = true, DeletePet = true, LockPet = true, PlaceBest = true, PutInPen = true, Train = true, SetFtueStep = true,
+	ClaimChest = true, ClaimPlaytime = true, GiftGate = true, UseCode = true, Ask = true, DeletePet = true, LockPet = true, PlaceBest = true, PutInPen = true, Train = true, SetFtueStep = true,
 	ReturnToHub = true, PromptPurchase = true, PauseBoost = true, RequestSnapshot = true, SetSettings = true, TeleportTo = true, Flap = true,
 	ChooseRescue = true, WorkshopFx = true, FrostGift = true, FrostTrade = true, FrostBuy = true, FrostSeen = true,
 	Note = true, Admin = true, FrostTrail = true, AutoFly = true, AirshipCrew = true, AirshipTrip = true, AirshipOpen = true, AirshipUpgrade = true, AirshipSeen = true,

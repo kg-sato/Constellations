@@ -50,7 +50,7 @@ What every film looks like in one line each: docs/FILM_LEDGER.md, to read before
 
 ## Where each part is
 - films in the real world with the player's own avatar: Cine/FlightFilm (runner), TakeoffFilm, HorizonFilm, MomentsFilm,
-  HomecomingFilm, OpeningFilm, EventFilm; CloudWall is the wall of 3D cloud the opening's join and the take-off fly through
+  HomecomingFilm, OpeningFilm, EventFilm; CloudWall is the wall of 3D cloud the take-off flies through
   (the opening changes places behind UI/CloudCover). Test with tools/flight_clip.py and
   tools/first_run_shots.py
 - test any film without starting Play for each: tools/film_lab.py (its header is the manual); tools/film_alike.py finds two that look alike,
@@ -117,7 +117,7 @@ What every film looks like in one line each: docs/FILM_LEDGER.md, to read before
   opens the window with that many levels, nothing is bought (tools/sky_tree_shots.py). The money pill SkyTreeScreen.MoneyPill sits in the Wings window too
 - time away: server Systems/OfflineServer (its header is the manual), EventsConfig.Rested (all numbers), UI/OfflineScreen; tools/gates/offline_bonus.luau, tools/offline_shots.py
 - passes, products, bundles, the limited pet: ShopConfig, MonetizationServer (limited stock), docs/SHOP_CHOICES.md, tools/gates/shop_receipts.luau; the pet AngelCapybara is in PetsConfig.Exclusives, never rolled
-- boards of the week in the hub (2027-01-02): Shared/WeekBoard (rules), Systems/LeaderboardServer (its head is the manual), UI/LeaderBoards (the writing), Hub.luau buildLeaderboard, tools/art/hub_board.py (the frame), tools/gates/leaderboard.luau; why it stands there: docs/HUB_SPATIAL_BLUEPRINT.md 4h
+- the three boards in the hub, all-time (2027-01-02): Shared/BoardRules (rules), Systems/LeaderboardServer (its head is the manual), UI/LeaderBoards (the writing), Hub.luau buildLeaderboard, tools/art/hub_board.py (the frame), tools/gates/leaderboard.luau; why it stands there: docs/HUB_SPATIAL_BLUEPRINT.md 4h
 - pet sizes: PetsConfig.Sizes (1x to 7x); a pen draws what it has room for (PetsConfig.PenScales)
 - quick presses: UI/QteUI; the launch bar: UI/LaunchUI; clouds between two places: UI/CloudCover; the films' speed: Cine/FilmSpeed
 - Aim Assist (a setting, on by default): in flight Flight/FlightAim bends the stick before FlightClient flies with it (its header is the manual;
@@ -195,7 +195,7 @@ Older:
   glow; its scenes under Reduced Motion; on a real phone; by ear.
 - Real purchases, the count of 1,000 across servers and a real leave-and-come-back cannot be tried in Studio; the gates shop_receipts and
   offline_bonus stand in for them. Buy each thing once yourself after its Id is in.
-- Auto-Launch and VIP's gold chat tag work since 2026-12-25 (docs/CONTRACTS.md); not tried with a real second player or a real friend.
+- Auto-Launch and the chat tags (VIP since 2026-12-25, the best section since 2027-01-02: client/ChatTag) work (docs/CONTRACTS.md); not tried with a real second player or a real friend.
 - The loading screen's first half second was filmed on PC only; with a slow line the percent waits for its letters, the tip starts in the plain font.
 - In a run his arms still touch wings 7, 9, 11 and 12.
 - Wings: the strokes of tiers 1 to 6 and 8 to 11 stop before left and right meet (measured offline); Magma Core's inner skin still meets

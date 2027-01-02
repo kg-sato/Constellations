@@ -304,11 +304,6 @@ EventsConfig.RareDrop = { Own = 1000, Server = 6000, Big = 60000 } -- 2027-01-01
 -- First-join hazard grace (storm clouds visible but harmless).
 EventsConfig.FirstJoinHazardGraceSeconds = 90
 
--- Pity: non-expiring. After PityMax rolls without Legendary+, the next roll in a zone that has Legendary+ pets is
--- restricted to Legendary+ (weights renormalised among those rarities).
-EventsConfig.PityMax = 400
-EventsConfig.PityMinRarityTier = 5 -- Legendary; Day 17: the rolls use PetsConfig.RareTier(section) (Legendary in 1-4, up to Celestial)
-
 EventsConfig.RollHistoryCap = 50
 EventsConfig.ReceiptOrderCap = 100
 EventsConfig.LuckCap = 1e9 -- EffectiveLuck never exceeds this: a guard for the numbers, nobody gets near it (it was 10 until 2027-01-01)

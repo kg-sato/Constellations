@@ -141,7 +141,7 @@ local function onAdmin(player: Player, p: any): (boolean, Info?)
 		return false, { reason = why }
 	end
 	local boards = ctx.Get("LeaderboardServer")
-	if boards and p.Do ~= "Event" then -- a changed save stands on no board of the week, until he starts over
+	if boards and p.Do ~= "Event" then -- a changed save stands on no board in the hub, until he starts over
 		data.Admin = p.Do ~= "StartOver"
 		boards.Forget(player)
 	end

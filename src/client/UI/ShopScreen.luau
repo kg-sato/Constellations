@@ -309,28 +309,29 @@ local function cashText(key)
 end
 
 -- What a bundle holds, line by line on a dark see-through panel (TSR-03's Hatch Bundle). items = { { icon, name, amount? } };
--- w, h = the card in px; two = a name may take two lines. Returns the amounts' labels.
+-- w, h = the card in px; two = a phone: a name may take two lines, or stands across the panel over its picture and amount. Returns the amounts' labels.
 local function contents(f, rect, items, w, h, z, two)
 	local p = UITheme.frame(f, { Name = "Contents", Color = C.Black, Transparency = 0.72, ZIndex = z })
 	Kit.place(p, rect[1], rect[2], rect[3], rect[4])
 	UITheme.corner(p, 0.14)
 	local k = rect[4] * h / (rect[3] * w) -- the panel's height / width
 	local lh = 0.92 / #items
-	local side = math.min(lh * 0.86, 0.25 / k) -- an icon, as a share of the panel's height
+	local over = two and items[1][3] ~= nil
+	local side = math.min(lh * (if over then 0.56 else 0.86), 0.25 / k) -- an icon, as a share of the panel's height
 	local x = 0.04 + side * k
 	local tw = 0.96 - x
-	local high = lh * (if items[1][3] then (if two then 0.44 else 0.28) else if two then 0.8 else 0.56) -- a name's line: one size for all, and the longest one fits on it
-	for _, it in if two then {} else items do
-		high = math.min(high, tw * rect[3] * w / UITheme.wide(it[2], rect[4] * h))
+	local high = lh * (if over then 0.42 elseif items[1][3] then 0.28 elseif two then 0.8 else 0.56) -- a name's line: one size for all, and the longest one fits on it
+	for _, it in if two and not over then {} else items do
+		high = math.min(high, (if over then 0.94 else tw) * rect[3] * w / UITheme.wide(it[2], rect[4] * h))
 	end
 	local out = {}
 	for i, it in items do
 		local y = 0.04 + (i - 0.5) * lh
-		UITheme.icon(p, it[1], { Name = "Icon" .. i, Size = UDim2.fromScale(side * k, side), Position = UDim2.fromScale(0.02 + side * k / 2, y), ZIndex = z + 1 })
-		local name = Kit.text(p, { Name = "Name" .. i, Text = it[2], Rect = { x + tw / 2, if it[3] then y - (if two then 0.2 else 0.19) * lh else y, tw, high }, ZIndex = z + 2, Stroke = 0.12 })
+		UITheme.icon(p, it[1], { Name = "Icon" .. i, Size = UDim2.fromScale(side * k, side), Position = UDim2.fromScale(0.02 + side * k / 2, if over then y + 0.22 * lh else y), ZIndex = z + 1 })
+		local name = Kit.text(p, { Name = "Name" .. i, Text = it[2], Rect = if over then { 0.5, y - 0.25 * lh, 0.94, high } else { x + tw / 2, if it[3] then y - 0.19 * lh else y, tw, high }, ZIndex = z + 2, Stroke = 0.12 })
 		name.TextXAlignment = Enum.TextXAlignment.Left
 		if it[3] then
-			out[i] = Kit.text(p, { Name = "Amount" .. i, Text = it[3], Rect = { x + tw / 2, y + (if two then 0.24 else 0.21) * lh, tw, lh * 0.36 }, ZIndex = z + 2, Stroke = 0.12 })
+			out[i] = Kit.text(p, { Name = "Amount" .. i, Text = it[3], Rect = { x + tw / 2, y + (if over then 0.22 else 0.21) * lh, tw, lh * (if over then 0.44 else 0.36) }, ZIndex = z + 2, Stroke = 0.12 })
 			out[i].TextXAlignment = Enum.TextXAlignment.Left
 			twoTone(out[i], GOLD_TEXT)
 		end
@@ -483,7 +484,7 @@ function ShopScreen.Build(body, args, api)
 		end
 		local m = square(f, "Pet", px, 0.42, 1, k, z)
 		Kit.halo(m, Kit.HALO[def.Rarity], { Position = UDim2.fromScale(0.5, 0.42), Size = 1.35, ZIndex = 2 })
-		tag(f, { px, 0.9, 0.92 * k, 0.15 }, z + 6, string.upper(def.Name))
+		tag(f, { px, 0.9, math.min(0.92 * k, 0.33), 0.15 }, z + 6, string.upper(def.Name))
 		task.spawn(function() -- a frame later: the model is the heaviest part of the opening
 			task.wait()
 			if api.IsCurrent() then
@@ -505,7 +506,7 @@ function ShopScreen.Build(body, args, api)
 		local from, till = if narrow then 0.3 else 0.35, stockY - 0.075
 		local desc = Kit.text(f, { Name = "Desc", Text = art.Line, Rect = { 0.025 + cw / 2, (from + till) / 2, cw, math.min(till - from, 0.2) }, ZIndex = z + 2, Stroke = 0.12 })
 		desc.TextXAlignment = Enum.TextXAlignment.Left
-		local amounts = contents(f, { 0.8625, (0.07 + top - 0.035) / 2, 0.25, top - 0.105 }, { { "icon_cash_bag", "Big Cash Pack", "" }, { "icon_wingpower", "2x Training", string.format("%d hours", inside.TrainSeconds / 3600) } }, w, h, z)
+		local amounts = contents(f, { 0.8625, (0.07 + top - 0.035) / 2, 0.25, top - 0.105 }, { { "icon_cash_bag", "Big Cash Pack", "" }, { "icon_wingpower", "2x Training", string.format("%d hours", inside.TrainSeconds / 3600) } }, w, h, z, narrow)
 		local bar = UITheme.progressBar(f, { Name = "Stock", Kind = "Gold", TrackColor = deep(art.Face[2]), Size = UDim2.fromScale(0.34, 0.13), Position = UDim2.fromScale(0.025 + 0.17, stockY), ZIndex = z + 2 })
 		bar.Frame:FindFirstChildOfClass("UIStroke").Color = deep(art.Face[2]) -- as every edge on a card, never black
 		local left = Kit.text(bar.Frame, { Name = "Left", Text = "", Rect = { 0.5, 0.5, 0.92, 0.84 }, ZIndex = z + 6, Stroke = 0.13 })
@@ -711,7 +712,7 @@ function ShopScreen.Build(body, args, api)
 			local small = k > 0.5
 			local tw = if small then (if key == "VIP" or ShopConfig.CashPacks[key] or art.Sign then 0.46 else 0.41) else 0.43 -- three medals need more room
 			local big = tw * w / UITheme.wide(art.Title, 1) -- its letters in px when the name fills one line; what it is stands smaller under it
-			local less = math.max(0.7 * math.min(big, (if small then 0.19 else 0.24) * h), 12.5)
+			local less = math.max(0.7 * math.min(big, (if small then 0.19 else 0.24) * h), if narrow then 15 else 12.5)
 			local title = Kit.text(f, { Name = "Title", Text = art.Title, Rect = { 0.03 + tw / 2, if small then 0.21 else 0.25, tw, math.min(if small then 0.19 else 0.24, 1.15 * big / h) }, ZIndex = z + 2, Stroke = 0.15 })
 			title:SetAttribute("SculptGlow", true)
 			title.TextXAlignment = Enum.TextXAlignment.Left
@@ -832,7 +833,7 @@ function ShopScreen.Build(body, args, api)
 			table.insert(deals, table.remove(small, table.find(small, "ServerSkyEvent") or 1))
 		end
 		local release = defOf(RELEASE) and PetsConfig.Get(ShopConfig.Bundles[RELEASE].Pet)
-		line("Release", tall(0.44, 3.7), { { 0.645, if release then releaseCard else dealCard(table.remove(deals, 1)) }, { 0.31, smallCard(small[1]), smallCard(small[2]) } }, nil, true)
+		line("Release", tall(0.44, 4.1), { { 0.645, if release then releaseCard else dealCard(table.remove(deals, 1)) }, { 0.31, smallCard(small[1]), smallCard(small[2]) } }, nil, true)
 		row("ReleaseFoot", 0.03 * H)
 		if EggCard.Shown() then -- right under the limited pet (owner, 2026-12-27: "make it so that the limited capybara is on the top"; docs/WINTER_EGG.md)
 			local px = tall(0.46, 3.75)
@@ -882,8 +883,8 @@ function ShopScreen.Build(body, args, api)
 		end
 		return out
 	end
-	local flat, high = tall(0.27, 2.2), tall(0.42, 3.7)
-	line("Cash", tall(0.44, 4.5), cols({ { 1.5, dealCard, "CashPackHuge" }, { 1.05, smallCard, "CashPack", "CashPackBig" }, { 1.1, smallCard, "SaveAllThree", "ServerSkyEvent" } }), "Boosts")
+	local flat, high = tall(0.27, 2.6), tall(0.42, 3.7)
+	line("Cash", tall(0.44, 5.3), cols({ { 1.5, dealCard, "CashPackHuge" }, { 1.05, smallCard, "CashPack", "CashPackBig" }, { 1.1, smallCard, "SaveAllThree", "ServerSkyEvent" } }), "Boosts")
 	line("Boosts", high, cols({ { 1, tallCard, if trained() then "TrainBoost15" else TRAIN }, { 1, tallCard, "LuckPotion15" }, { 1, tallCard, "MoneyBoost15" }, { 1.75, dealCard, "PartyBoost" } }), "Boosts")
 	local early = #rest
 

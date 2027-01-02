@@ -1,9 +1,11 @@
 --!nocheck
--- LeaderBoards (owner, 2027-01-02: "add a physical leaderboard to incite competition on the main map"): the writing on the monument over the Wing Shop
--- (WorldBuilder/Hub buildLeaderboard: workspace.HubIsland.Leaderboard with the plates Board_Money, Board_Rarest, Board_Pets and Board_Head). Each board: its name,
--- the ten best of all servers (1 to 3 larger, on gold, silver and bronze), and at the foot the player's own line in his pen's colour. From farther than
--- NEAR, as from the spawn, a phone could read none of that: there only the first three stand on it, as large as they fit over the Wing Shop's name.
--- It only shows what LeaderboardServer says: ReplicatedStorage.WeekBoards (Money, Rarest, Pets, EndsAt) and his own attribute WeekOwn. Nothing here
+-- LeaderBoards (owner, 2027-01-02: "add a physical leaderboard to incite competition on the main map", "Make the leaderboard look like our good UI"): the
+-- writing on the monument over the Wing Shop (WorldBuilder/Hub buildLeaderboard: workspace.HubIsland.Leaderboard with the plates Board_Cash, Board_Rarest,
+-- Board_Power and Board_Head), made like the Shop's cards: a bright face with its own sign strewn over it, slabs lit from above, numbers in painted letters.
+-- Close by a board has its best players in rows, 1 to 3 on gold, silver and bronze. From farther than NEAR, as from the spawn, nobody could read that
+-- on a phone: there the first one fills a gold card, his name and number in the strip between the phone's buttons and the Wing Shop's name, and 2 and 3
+-- stand under him. At the foot, always, the player's own line in his pen's colour.
+-- It only shows what LeaderboardServer says: ReplicatedStorage.Boards (Cash, Rarest, Power) and his own attribute BoardOwn. Nothing here
 -- moves and only what has changed is written, because Roblox draws a whole board again when anything on it changes; from beyond FAR it draws none.
 --   LeaderBoards.Init()
 local Players = game:GetService("Players")
@@ -12,28 +14,31 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
-local WeekBoard = require(Shared:WaitForChild("WeekBoard"))
+local BoardRules = require(Shared:WaitForChild("BoardRules"))
 local LuckMath = require(Shared:WaitForChild("LuckMath"))
 local PetsConfig = require(ReplicatedStorage:WaitForChild("Config"):WaitForChild("PetsConfig"))
+local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 
 local LeaderBoards = {}
 
 local FAR = 240 -- studs: every pen sees it
-local NEAR = 92 -- studs from the camera: the spawn's is 107 away, the pad's 75
-local PIXELS = 34 -- a stud
+local NEAR = 66 -- studs from the camera: the spawn's is 107 away, the pad's 75
+local PIXELS = 26 -- a stud
+local EDGE = 4 -- pixels: a card's dark edge
 local hex = Color3.fromHex
-local WHITE, PALE = Color3.new(1, 1, 1), hex("#D9ECFF")
-local MEDALS = { { hex("#FFE680"), hex("#F2A516") }, { hex("#F4F8FF"), hex("#A3B2D6") }, { hex("#FFC08A"), hex("#BE6B34") } }
-local LOOKS = { -- the title's icon, its plate, and the small sign that is strewn over the board
-	Money = { Icon = "icon_cash_hoard", Pair = { hex("#7BEB62"), hex("#1F9A45") }, Sign = "pat_hoard" },
-	Rarest = { Icon = "icon_crown", Pair = { hex("#C58BFF"), hex("#6A35D8") }, Sign = "pat_star" },
-	Pets = { Icon = "icon_paw", Pair = { hex("#6FD6FF"), hex("#1C7BE6") }, Sign = "pat_paw" },
+local WHITE = Color3.new(1, 1, 1)
+local MEDALS = { { hex("#FFE65C"), hex("#FF9F1C") }, { hex("#F6FAFF"), hex("#93A6D0") }, { hex("#FFBE85"), hex("#C9652A") } }
+local SKY = { hex("#EAF8FF"), hex("#8CCBFF") } -- behind a face
+local LOOKS = { -- the title's icon, the board's face (the Shop's own colours), its sign and the paint of its numbers
+	Cash = { Icon = "icon_cash_hoard", Face = { hex("#A4FF6E"), hex("#10AE5A") }, Sign = "pat_money", Paint = "Cash" },
+	Rarest = { Icon = "icon_crown", Face = { hex("#D9A6FF"), hex("#6A2BF0") }, Sign = "pat_star", Paint = "Gold" },
+	Power = { Icon = "icon_wingpower", Face = { hex("#8AE8FF"), hex("#2C68F5") }, Sign = "pat_wing", Paint = "Cyan" },
 }
-local TITLE, BIG, SMALL, OWN, HUGE = 0.116, 0.11, 0.0625, 0.096, 0.168 -- heights, shares of a board
+-- heights, shares of a board. Near: title, three medals, the rest, his own. Far: title, the first one's card, two medals, his own
+local TITLE, BIG, SMALL, OWN, CHAMP, SECOND, GAP = 0.122, 0.118, 0.0665, 0.122, 0.552, 0.078, 0.007
 
 local lp = Players.LocalPlayer
 local boards = {} -- key -> { Rows = { row }, Own = row, Top = { row }, Near = Frame, Far = Frame }
-local head = nil
 
 local function put(label, text)
 	if label.Text ~= text then
@@ -42,12 +47,10 @@ local function put(label, text)
 end
 
 local function value(key, v)
-	if key == "Money" then
-		return "$" .. UITheme.fmtShort(v)
-	elseif key == "Pets" then
-		return UITheme.fmtShort(v)
+	if key ~= "Rarest" then
+		return (if key == "Cash" then "$" else "") .. UITheme.fmtShort(BoardRules.Unpack(v))
 	end
-	local n, pet = WeekBoard.UnpackPet(v)
+	local n, pet = BoardRules.UnpackPet(v)
 	return "1 in " .. LuckMath.FormatOneIn(n), pet
 end
 
@@ -59,103 +62,134 @@ local function picture(parent, name, size, x, y, z)
 	return im
 end
 
--- one line of a board: place, face, name (over the pet's name on the board of pets), its picture, number. y, h = shares of the board
-local function line(face, key, y, h, pair, own)
-	local r = {}
-	r.Frame = UITheme.frame(face, { Name = if own then "Own" else "Row", Size = UDim2.fromScale(0.955, h * 0.92), Position = UDim2.fromScale(0.5, y + h / 2), ZIndex = 3 })
-	UITheme.corner(r.Frame, 0.2)
-	r.Paint = UITheme.gradient(r.Frame, pair, 90)
-	local pets, big = key == "Rarest", pair == MEDALS[1] or pair == MEDALS[2] or pair == MEDALS[3]
-	r.Face = picture(r.Frame, "Face", 0.86, if own then 0.075 else 0.19, 0.5, 5)
-	r.Face.BackgroundTransparency, r.Face.BackgroundColor3 = 0, hex("#BFE0FF")
-	UITheme.corner(r.Face, 0.5)
-	local x0, x1 = if own then 0.15 else 0.265, if pets then 0.6 else 0.66
-	local function text(name, t, from, to, mid, tall, align)
-		return UITheme.label(r.Frame, { Name = name, Text = t, Size = UDim2.fromScale(to - from, tall), Position = UDim2.fromScale((from + to) / 2, mid), XAlign = align, ZIndex = 6, Glow = big or own, Stroke = 0.1 })
+-- a card as in the Shop: blends from top to bottom, a light along its top edge, a dark edge of its own hue
+local function slab(parent, name, x, y, w, h, pair, corner, z)
+	local f = UITheme.frame(parent, { Name = name, Size = UDim2.fromScale(w, h), Position = UDim2.fromScale(x, y), ZIndex = z })
+	UITheme.gradient(f, pair, 90).Color = Kit.slabSeq(pair)
+	UITheme.corner(f, corner)
+	UITheme.outline(f, { Min = EDGE, LightAlpha = 0.75 })
+	Kit.ownEdge(f, pair)
+	return f
+end
+
+-- a player's head in its clean frame
+local function head(parent, size, x, y, z)
+	local f = slab(parent, "Head", x, y, size, size, SKY, 0.24, z)
+	f.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	local im = picture(f, "Face", 1, 0.5, 0.5, z + 1)
+	UITheme.corner(im, 0.24)
+	return im
+end
+
+local function words(parent, name, x0, x1, y, h, align, z, more)
+	local o = { Name = name, Size = UDim2.fromScale(x1 - x0, h), Position = UDim2.fromScale((x0 + x1) / 2, y), XAlign = align, ZIndex = z, Stroke = 0.1 }
+	for k, v in more or {} do
+		o[k] = v
 	end
-	if not own then
-		r.Place = text("Place", "", 0.012, 0.125, 0.5, if big then 0.8 else 0.74, Enum.TextXAlignment.Center)
+	return UITheme.label(parent, o)
+end
+local L, R, M = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right, Enum.TextXAlignment.Center
+
+-- a large line: his head, on it his place, beside it his name over his number; on the board of pets the pet at the end
+local function bigLine(parent, key, i, y, h, pair)
+	local r = { Frame = slab(parent, if i then "Row" else "Own", 0.5, y + h / 2, 0.945, h, pair, 0.2, 3) }
+	local pets = key == "Rarest"
+	r.Face = head(r.Frame, 0.8, 0.135, 0.5, 5)
+	if i then
+		words(r.Frame, "Place", 0.005, 0.115, 0.7, 0.62, M, 8, { Text = tostring(i), Glow = true })
 	end
-	r.Name = text("Name", "", x0, x1, if pets then 0.33 else 0.5, if pets then 0.54 else 0.66, Enum.TextXAlignment.Left)
+	local to = if pets then 0.74 else 0.975
+	r.Name = words(r.Frame, "Name", 0.255, to, 0.27, 0.38, L, 6, { Glow = true })
+	r.Value = words(r.Frame, "Value", 0.255, to, 0.71, 0.44, L, 6, { Glow = true })
 	if pets then
-		r.Pet = text("Pet", "", x0, x1, 0.77, 0.4, Enum.TextXAlignment.Left)
-		r.Pet.TextColor3 = PALE
-		r.Picture = picture(r.Frame, "Picture", 1, 0.655, 0.5, 5)
+		r.Picture = picture(r.Frame, "Picture", 1.02, 0.865, 0.5, 5)
 	end
-	r.Value = text("Value", "", if pets then 0.715 else 0.68, 0.98, 0.5, if pets then (if big then 0.84 else 0.5) elseif big then 0.7 else 0.66, Enum.TextXAlignment.Right)
-	r.Lines = pets and big -- "1 in" over its number
 	return r
 end
 
--- one of the first three as he is seen from afar: his face (on the board of pets the pet), his name over his number
-local function podium(face, key, i)
-	local r = { Lines = false }
-	r.Frame = UITheme.frame(face, { Name = "Row", Size = UDim2.fromScale(0.955, HUGE * 0.95), Position = UDim2.fromScale(0.5, TITLE + 0.012 + HUGE * (i - 0.5)), ZIndex = 3 })
-	UITheme.corner(r.Frame, 0.14)
-	UITheme.gradient(r.Frame, MEDALS[i], 90)
-	r.Face = picture(r.Frame, "Face", 0.88, 0.165, 0.5, 5)
-	if key == "Rarest" then
-		r.Picture = r.Face
+-- a small one: place, head, name, the pet, his number
+local function smallLine(parent, key, i, y, h, pair)
+	local r = {}
+	if pair then
+		r.Frame = slab(parent, "Row", 0.5, y + h / 2, 0.945, h, pair, 0.24, 3)
 	else
-		r.Face.BackgroundTransparency, r.Face.BackgroundColor3 = 0, hex("#BFE0FF")
-		UITheme.corner(r.Face, 0.5)
+		r.Frame = UITheme.frame(parent, { Name = "Row", Size = UDim2.fromScale(0.945, h), Position = UDim2.fromScale(0.5, y + h / 2), Color = Kit.deep(LOOKS[key].Face[2]), Transparency = 0.55, ZIndex = 3 })
+		UITheme.corner(r.Frame, 0.3)
 	end
-	UITheme.label(r.Frame, { Name = "Place", Text = tostring(i), Size = UDim2.fromScale(0.12, 0.5), Position = UDim2.fromScale(0.055, 0.73), ZIndex = 7, Glow = true })
-	r.Name = UITheme.label(r.Frame, { Name = "Name", Size = UDim2.fromScale(0.655, 0.46), Position = UDim2.fromScale(0.655, 0.26), ZIndex = 6, Glow = true })
-	r.Value = UITheme.label(r.Frame, { Name = "Value", Size = UDim2.fromScale(0.655, 0.5), Position = UDim2.fromScale(0.655, 0.72), ZIndex = 6, Glow = true })
+	local pets = key == "Rarest"
+	words(r.Frame, "Place", 0.012, 0.105, 0.5, 0.78, M, 6, { Text = tostring(i), Glow = pair ~= nil })
+	r.Face = head(r.Frame, 0.8, 0.175, 0.5, 5)
+	r.Name = words(r.Frame, "Name", 0.25, if pets then 0.57 else 0.64, 0.5, 0.74, L, 6)
+	r.Value = words(r.Frame, "Value", if pets then 0.7 else 0.66, 0.98, 0.5, 0.74, R, 6)
+	if pets then
+		r.Picture = picture(r.Frame, "Picture", 0.98, 0.635, 0.5, 5)
+	end
+	return r
+end
+
+-- the first one as he is seen from afar: his head, on the board of pets the pet and he beside it, and under it, light on dark, his name and his number
+local function champion(parent, key, y, h)
+	local r = { Frame = slab(parent, "First", 0.5, y + h / 2, 0.945, h, MEDALS[1], 0.07, 3) }
+	UITheme.rays(r.Frame, { Alpha = 0.6, Size = 0.98, By = "X", Position = UDim2.fromScale(0.5, 0.46), ZIndex = 4 })
+	local pets = key == "Rarest"
+	if pets then
+		r.Picture = picture(r.Frame, "Picture", 0.5, 0.57, 0.27, 6)
+	end
+	r.Face = if pets then head(r.Frame, 0.22, 0.165, 0.36, 7) else head(r.Frame, 0.43, 0.5, 0.255, 5)
+	words(r.Frame, "Place", 0.03, 0.2, 0.13, 0.2, M, 8, { Text = "1", Glow = true })
+	local deep = UITheme.frame(r.Frame, { Name = "Deep", Size = UDim2.fromScale(0.96, 0.46), Position = UDim2.fromScale(0.5, 0.745), Color = Kit.deep(LOOKS[key].Face[2]), Transparency = 0.08, ZIndex = 6 })
+	UITheme.corner(deep, 0.16)
+	r.Name = words(deep, "Name", 0.015, 0.985, 0.25, 0.38, M, 8)
+	r.Value = words(deep, "Value", 0.015, 0.985, 0.7, 0.54, M, 8, { Glow = true })
 	return r
 end
 
 local function fill(key, r, id, name, v)
-	if r.Id ~= id and r.Face ~= r.Picture then
+	if r.Id ~= id then
 		r.Id = id
 		r.Face.Image = string.format("rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150", math.max(id, 1)) -- (a test player in Studio has an id below 0)
+		UITheme.gradText(r.Value, LOOKS[key].Paint)
 	end
 	local text, pet = value(key, v)
 	put(r.Name, name)
-	put(r.Value, if v <= 0 then "" elseif r.Lines then (string.gsub(text, "1 in ", "1 in\n")) else text)
+	put(r.Value, if v > 0 then text else "")
 	if r.Picture and r.Species ~= (pet or "") then
 		r.Species = pet or ""
-		local def = pet and PetsConfig.Get(pet)
-		if r.Pet then
-			put(r.Pet, if def then def.Name else "")
-		end
-		r.Picture.Image = if def then UITheme.image("pet_" .. pet) or "" else ""
+		r.Picture.Image = if pet then UITheme.image("pet_" .. pet) or "" else ""
 	end
+end
+
+-- a face in the two colours of a card with rows of a sign over it; still, as everything here
+local function face(gui, pair, sign, size)
+	local f = UITheme.frame(gui, { Name = "Face", ZIndex = 1 })
+	UITheme.gradient(f, pair, 90).Color = Kit.slabSeq(pair)
+	UITheme.tile(f, UITheme.image(sign), 0.24, size, 1)
+	return f
 end
 
 local function make(gui, key, title)
 	local look = LOOKS[key]
-	local face = UITheme.frame(gui, { Name = "Face", ZIndex = 1 })
-	UITheme.gradient(face, { hex("#2C6FD6"), hex("#14296F") }, 90)
-	local sign = UITheme.image(look.Sign)
-	if sign then
-		local im = Instance.new("ImageLabel")
-		im.Name, im.BackgroundTransparency, im.Size, im.ZIndex, im.Image, im.ImageTransparency = "Signs", 1, UDim2.fromScale(1, 1), 2, sign, 0.84
-		im.ScaleType, im.TileSize = Enum.ScaleType.Tile, UDim2.fromScale(0.3, 0.3 * gui.Parent.Size.X / gui.Parent.Size.Y)
-		im.Parent = face
+	local f = face(gui, look.Face, look.Sign, 0.2)
+	UITheme.icon(f, look.Icon, { Name = "Icon", Size = UDim2.fromScale(0.25, TITLE), Position = UDim2.fromScale(0.135, TITLE / 2 + 0.004), ZIndex = 5 })
+	words(f, "Title", 0.25, 0.975, TITLE / 2 + 0.004, TITLE * 0.8, L, 6, { Text = title, Glow = true })
+	local b = { Rows = {}, Top = {} }
+	b.Near, b.Far = UITheme.frame(f, { Name = "Near", Transparency = 1, ZIndex = 3, Visible = false }), UITheme.frame(f, { Name = "Far", Transparency = 1, ZIndex = 3 })
+	b.Top[1] = champion(b.Far, key, TITLE + GAP, CHAMP)
+	for i = 2, 3 do
+		b.Top[i] = smallLine(b.Far, key, i, TITLE + 2 * GAP + CHAMP + (i - 2) * (SECOND + GAP), SECOND, MEDALS[i])
 	end
-	local top = UITheme.frame(face, { Name = "Top", Size = UDim2.fromScale(1, TITLE), Position = UDim2.fromScale(0.5, TITLE / 2), ZIndex = 3 })
-	UITheme.gradient(top, look.Pair, 90)
-	UITheme.icon(top, look.Icon, { Name = "Icon", Size = UDim2.fromScale(0.9, 0.9), Position = UDim2.fromScale(0.105, 0.5), ZIndex = 5 })
-	UITheme.label(top, { Name = "Title", Text = title, Size = UDim2.fromScale(0.79, 0.84), Position = UDim2.fromScale(0.595, 0.5), ZIndex = 6, Glow = true })
-	local b, y = { Rows = {}, Top = {} }, TITLE + 0.01
-	b.Near, b.Far = UITheme.frame(face, { Name = "Near", Transparency = 1, ZIndex = 3, Visible = false }), UITheme.frame(face, { Name = "Far", Transparency = 1, ZIndex = 3 })
-	for i in MEDALS do
-		b.Top[i] = podium(b.Far, key, i)
-	end
-	for i = 1, WeekBoard.Shown do
+	local y = TITLE + GAP
+	for i = 1, BoardRules.Shown do
 		local h = if i <= 3 then BIG else SMALL
-		local r = line(b.Near, key, y, h, MEDALS[i] or { hex("#3F86E8"), hex("#2A5FC4") }, false)
-		if i > 3 then
-			r.Frame.BackgroundTransparency = if i % 2 == 0 then 0.45 else 0.7
-		end
-		put(r.Place, tostring(i))
-		r.Frame.Visible = false
-		b.Rows[i] = r
-		y += h
+		b.Rows[i] = (if i <= 3 then bigLine else smallLine)(b.Near, key, i, y, h, MEDALS[i])
+		y += h + (if i <= 3 then GAP else 0.004)
 	end
-	b.Own = line(b.Near, key, 1 - OWN - 0.006, OWN, { WHITE, hex("#B9B9B9") }, true)
+	for _, list in { b.Rows, b.Top } do
+		for _, r in list do
+			r.Frame.Visible = false
+		end
+	end
+	b.Own = bigLine(f, key, nil, 1 - OWN - 0.01, OWN, { WHITE, hex("#B9B9B9") })
 	return b
 end
 
@@ -175,10 +209,10 @@ local function drawBoard(from, key)
 end
 
 local function drawOwn()
-	local n = string.split(lp:GetAttribute("WeekOwn") or "0,0,0,0,0,0", ",")
-	for i, b in WeekBoard.Boards do
+	local n = string.split(lp:GetAttribute("BoardOwn") or "0,0,0,0,0,0", ",")
+	for i, b in BoardRules.Boards do
 		local v, at = tonumber(n[2 * i - 1]) or 0, tonumber(n[2 * i]) or 0
-		fill(b.Key, boards[b.Key].Own, lp.UserId, if at > 0 then "You  #" .. at else "You\nnot placed yet", v)
+		fill(b.Key, boards[b.Key].Own, lp.UserId, if at > 0 then "You  #" .. at elseif at == 0 and v > 0 then "You  #100+" else "You", v)
 	end
 end
 
@@ -189,21 +223,18 @@ local function colour() -- his own: that of his pen
 	for _, d in if sign then sign:GetDescendants() else {} do
 		if d:IsA("BasePart") and d:GetAttribute("Kind") == "tint" then
 			for _, b in boards do
-				b.Own.Paint.Color = ColorSequence.new(UITheme.shade(d.Color, 0.25), UITheme.shade(d.Color, -0.25))
+				local pair = { UITheme.shade(d.Color, 0.25), UITheme.shade(d.Color, -0.2) }
+				b.Own.Frame.UIGradient.Color = Kit.slabSeq(pair)
+				Kit.ownEdge(b.Own.Frame, pair)
 			end
 			return
 		end
 	end
 end
 
-local function left(s) -- "3d 4h", "4h 12m", "12m"
-	local d, h, m = s // 86400, s % 86400 // 3600, math.max(s % 3600 // 60, 1)
-	return if d > 0 then d .. "d " .. h .. "h" elseif h > 0 then h .. "h " .. m .. "m" else m .. "m"
-end
-
 function LeaderBoards.Init()
 	task.spawn(function()
-		local from = ReplicatedStorage:WaitForChild("WeekBoards")
+		local from = ReplicatedStorage:WaitForChild("Boards")
 		local stand = workspace:WaitForChild("HubIsland"):WaitForChild("Leaderboard", 60)
 		if not stand then
 			return
@@ -216,12 +247,8 @@ function LeaderBoards.Init()
 			return gui
 		end
 		local h = canvas("Board_Head")
-		local sky = UITheme.frame(h, { Name = "Face" })
-		UITheme.gradient(sky, { hex("#59B7FF"), hex("#1E63DC") }, 90)
-		UITheme.label(sky, { Name = "Title", Text = "This Week", Size = UDim2.fromScale(0.64, 0.9), Position = UDim2.fromScale(0.34, 0.5), ZIndex = 3, Glow = true })
-		head = UITheme.label(sky, { Name = "Left", Size = UDim2.fromScale(0.29, 0.8), Position = UDim2.fromScale(0.835, 0.5), ZIndex = 3 })
-		head.TextColor3 = hex("#FFE680")
-		for _, b in WeekBoard.Boards do
+		words(face(h, { hex("#8AE8FF"), hex("#2C68F5") }, "pat_star", 0.1), "Title", 0.03, 0.97, 0.5, 0.94, M, 3, { Text = "Top Players", Glow = true })
+		for _, b in BoardRules.Boards do
 			boards[b.Key] = make(canvas("Board_" .. b.Key), b.Key, b.Title)
 			drawBoard(from, b.Key)
 			from:GetAttributeChangedSignal(b.Key):Connect(function()
@@ -230,11 +257,10 @@ function LeaderBoards.Init()
 		end
 		drawOwn()
 		colour()
-		lp:GetAttributeChangedSignal("WeekOwn"):Connect(drawOwn)
+		lp:GetAttributeChangedSignal("BoardOwn"):Connect(drawOwn)
 		lp:GetAttributeChangedSignal("AssignedPlotIndex"):Connect(colour)
 		local near, at = false, stand.Board_Rarest.Position
 		while true do
-			put(head, "New week\nin " .. left(math.max((from:GetAttribute("EndsAt") or 0) - workspace:GetServerTimeNow(), 0)))
 			local off = (workspace.CurrentCamera.CFrame.Position - at).Magnitude
 			if (off < NEAR) ~= near and math.abs(off - NEAR) > 3 then -- (not to and fro at the border)
 				near = not near
