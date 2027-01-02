@@ -46,9 +46,9 @@ WingsConfig.List = {
 	{ Tier = 12, Id = "AstralWings", Name = "Astral Glass Wings", Speed = 490, Cost = 4.2e11, WingPowerMult = 42, Refs = { Front = "REF-214", Back = "REF-214", Trail = "REF-213" }, Colors = { Primary = c(190, 236, 236), Secondary = c(255, 170, 140), Trail = c(255, 236, 220) } },
 	-- 2026-12-25: tiers 13-16 for the last four sections
 	{ Tier = 13, Id = "ChronoWings", Name = "Sandglass Wings", Speed = 520, Cost = 1.8e12, WingPowerMult = 57, Refs = { Front = "", Back = "", Trail = "" }, Colors = { Primary = c(240, 150, 40), Secondary = c(64, 224, 200), Trail = c(255, 214, 140) } },
-	{ Tier = 14, Id = "CanopyWings", Name = "World Tree Wings", Speed = 550, Cost = 5.4e12, WingPowerMult = 78, Refs = { Front = "", Back = "", Trail = "" }, Colors = { Primary = c(40, 172, 84), Secondary = c(255, 226, 104), Trail = c(196, 232, 76) } },
-	{ Tier = 15, Id = "TideWings", Name = "Starsea Wings", Speed = 580, Cost = 1.55e13, WingPowerMult = 106, Refs = { Front = "", Back = "", Trail = "" }, Colors = { Primary = c(20, 180, 210), Secondary = c(255, 232, 150), Trail = c(190, 255, 245) } },
-	{ Tier = 16, Id = "FirstLightWings", Name = "First Light Wings", Speed = 610, Cost = 3.7e13, WingPowerMult = 144, Refs = { Front = "", Back = "", Trail = "" }, Colors = { Primary = c(240, 60, 116), Secondary = c(255, 180, 72), Trail = c(255, 214, 160) } },
+	{ Tier = 14, Id = "CanopyWings", Name = "World Tree Wings", Speed = 550, Cost = 5.9e12, WingPowerMult = 78, Refs = { Front = "", Back = "", Trail = "" }, Colors = { Primary = c(40, 172, 84), Secondary = c(255, 226, 104), Trail = c(196, 232, 76) } },
+	{ Tier = 15, Id = "TideWings", Name = "Starsea Wings", Speed = 580, Cost = 1.7e13, WingPowerMult = 106, Refs = { Front = "", Back = "", Trail = "" }, Colors = { Primary = c(20, 180, 210), Secondary = c(255, 232, 150), Trail = c(190, 255, 245) } },
+	{ Tier = 16, Id = "FirstLightWings", Name = "First Light Wings", Speed = 610, Cost = 5.6e13, WingPowerMult = 144, Refs = { Front = "", Back = "", Trail = "" }, Colors = { Primary = c(240, 60, 116), Secondary = c(255, 180, 72), Trail = c(255, 214, 160) } },
 } :: { WingDef }
 
 function WingsConfig.Get(tier: number): WingDef?

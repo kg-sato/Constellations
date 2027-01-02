@@ -16,8 +16,8 @@ import econ_local, playtest_sim as P  # noqa: E401,E402
 
 N, FEATURE = 16, 10
 # minutes in sections 1 .. 16 (owner, 2027-01-02, who was shown them: "make it more linear, have it flatline around the section you get the ship"):
-# an even climb to section 10, where the airship comes, and from there on the same for each (the last one has no end)
-TARGET = [3.2 + 0.6 * k for k in range(FEATURE)] + [8.6] * (N - FEATURE)
+# an even climb to section 10, where the airship comes, the same for 10, 11 and 12, and then ("after section 12 it should go back to the steady increase again") the even climb again
+TARGET = [3.2 + 0.6 * k for k in range(FEATURE)] + [8.6] * 2 + [8.6 + 0.6 * k for k in range(1, N - FEATURE - 1)]
 # --odds: what the rarities of a landing's pets were worth on average (IncomeMult) and how often the rarest came, in sections 1 .. 16 on 1 January
 # 2027 and each rarity's share, before luck came out of the hoops (the same players, commit 4970f825)
 WAS = [
