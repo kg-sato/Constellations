@@ -258,8 +258,9 @@ local okAll, err = pcall(function()
 		and data.Levels.Income == 1 and data.BagCapacity == ShopConfig.PenBag(1) and data.MaxPedestals == spaces, data.BagCapacity)
 	local twice, again2 = actions.BuyLevel(player, { Key = "Income", Level = 1 })
 	check("pen: a second press on the same level buys nothing", twice == false and again2.reason == "Already bought" and data.Stardust == 850)
+	data.Stardust = luck[1] - 1
 	local poor, why = actions.BuyLevel(player, { Key = "Luck", Level = 1 })
-	check("tree: a level the player cannot pay for is refused", poor == false and why.reason == "Not enough money" and why.Cost == luck[1] and data.Stardust == 850)
+	check("tree: a level the player cannot pay for is refused", poor == false and why.reason == "Not enough money" and why.Cost == luck[1] and data.Stardust == luck[1] - 1)
 	data.Stardust = 1e15
 	for _ = 2, ShopConfig.PenSpaceAt do
 		actions.BuyLevel(player, { Key = "Income" })

@@ -81,6 +81,9 @@ def home():
     client(FIND + "stand(0, 20, 0, 0) return 1")
     time.sleep(0.8)
     quiet(20)
+    t0 = time.time()  # (the Sky Tree's first film hides the signs: the next place waits for its end)
+    while "FILM" in client(DONE) and time.time() - t0 < 40:
+        time.sleep(1)
 
 
 def main():

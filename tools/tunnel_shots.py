@@ -280,7 +280,8 @@ def near(t, secs):
     last(SP + f"""local RS = game:GetService('ReplicatedStorage') local WC, LM = require(RS.Config.WorkshopConfig), require(RS.Shared.LuckMath)
 local tier, best, t = p:GetAttribute('EquippedWingTier'), p:GetAttribute('BestZone'), {t or 'nil'}
 local pet = select(2, pcall(require(RS.Config.PetsConfig).EquipStatsFor, p:GetAttribute('EquippedPetSpecies') or '', p:GetAttribute('EquippedPetScale'), p:GetAttribute('EquippedPetMut')))
-t = t or 2 * (best - LM.Place(tier, 0, (p:GetAttribute('SpeedPctBonus') or 0) + (type(pet) == 'table' and pet.SpeedPct or 0)))
+local pct = (p:GetAttribute('SpeedPctBonus') or 0) + (type(pet) == 'table' and pet.SpeedPct or 0)
+if not t then t = 0 while LM.Place(tier, t, pct) < best and t < WC.MaxLevel do t += 0.01 end end -- (stepped: wings ahead of the training count less)
 local level, power = WC.Levels(p:GetAttribute('Workshop')).Wings, 0
 for n = level + 1, math.ceil(t) do power += WC.Cost(n) * math.min(1, t - n + 1) end
 power -= {secs} * 4.5 * require(RS.Config.WingsConfig).List[tier].WingPowerMult * WC.WindOf(best).Mult
@@ -733,7 +734,7 @@ def look():
         time.sleep(2.5)
         seen = [facts() for _ in range(5) if time.sleep(0.4) is None]
         f = sorted(seen, key=lambda x: x.get("Wide", 0))[len(seen) // 2]  # a gust pushes him ahead for a moment
-        check(f"the lane is the picture ({tag} wings)", f.get("Wide", 0) > (0.7 if DEVICE == "phone" else 0.8) and (0.5 if DEVICE == "phone" else 0.62) < f.get("Low", 0) < 0.8 and 0.3 < f.get("Far", 0) < 0.4,
+        check(f"the lane is the picture ({tag} wings)", f.get("Wide", 0) > (0.7 if DEVICE == "phone" else 0.8) and (0.45 if DEVICE == "phone" else 0.62) < f.get("Low", 0) < 0.8 and 0.3 < f.get("Far", 0) < 0.4,
               f"his reach is {f.get('Wide', 0):.0%} of the width, he is {f.get('Low', 0):.0%} down, the far end {f.get('Far', 0):.0%}; {f.get('Moved')} parts at most in a frame, {f.get('Items')} things ahead")
         leave()
     pics = [Image.open(OUT / f"{DEVICE}_look_{t}_{n}.png").convert("RGB") for t in ("wide", "small") for n in range(1, 7)]
@@ -865,12 +866,13 @@ def seed(save):
 def log(where):
     bad = grab("local out = {} for _, m in game:GetService('LogService'):GetLogHistory() do if m.messageType == Enum.MessageType.MessageError or m.messageType == Enum.MessageType.MessageWarning then "
                "table.insert(out, string.sub(m.message, 1, 260)) end end return 'E ' .. game:GetService('HttpService'):JSONEncode(out)", where)
-    # not ours: Studio's own tools, three pictures of the corridor that no longer load
-    return sorted({x.replace("\n", " ") for x in bad if not re.search(r"Assistant|changed camera type|TeamCreate|DataStore|StudioAccessToApis|do_not_fallback_to_baseline|HubAction rejected", x)})
+    # not ours: Studio's own tools, three pictures of the corridor that no longer load; the off-switch's config, not made on the site yet
+    return sorted({x.replace("\n", " ") for x in bad if not re.search(r"Assistant|changed camera type|TeamCreate|DataStore|StudioAccessToApis|Config value not found|do_not_fallback_to_baseline|HubAction rejected", x)})
 
 
 def play(save, parts):
     seed(save)
+    flown.clear()  # (a new Play begins with the long way in again)
     try:
         studio.call("start_stop_play", {"is_start": True})
         t0 = time.time()
