@@ -407,7 +407,7 @@
  {
   "file": "zone_01.png",
   "name": "zone_01",
-  "use": "Section icon, Breeze Valley: a windmill isle (tools/art/zone_art.py)."
+  "use": "Section emblem, the landmark alone with a dark outline, before a painting. Breeze Valley: the windmill isle (tools/art/zone_emblems.py)."
  },
  {
   "file": "zone_sky_01.png",
@@ -417,7 +417,7 @@
  {
   "file": "zone_02.png",
   "name": "zone_02",
-  "use": "Section icon, Rainbow Cloudlands: a rainbow between two clouds (tools/art/zone_art.py)."
+  "use": "Section emblem, the landmark alone with a dark outline, before a painting. Rainbow Cloudlands: the rainbow on its clouds (tools/art/zone_emblems.py)."
  },
  {
   "file": "zone_sky_02.png",
@@ -427,7 +427,7 @@
  {
   "file": "zone_03.png",
   "name": "zone_03",
-  "use": "Section icon, Thunder Spire: a storm spire with a bolt (tools/art/zone_art.py)."
+  "use": "Section emblem, the landmark alone with a dark outline, before a painting. Thunder Spire: the storm spire with the bolt (tools/art/zone_emblems.py)."
  },
  {
   "file": "zone_sky_03.png",
@@ -437,7 +437,7 @@
  {
   "file": "zone_04.png",
   "name": "zone_04",
-  "use": "Section icon, Starlight Orbit: a satellite before a star (tools/art/zone_art.py)."
+  "use": "Section emblem, the landmark alone with a dark outline, before a painting. Starlight Orbit: the station (tools/art/zone_emblems.py)."
  },
  {
   "file": "zone_sky_04.png",
@@ -447,7 +447,7 @@
  {
   "file": "zone_05.png",
   "name": "zone_05",
-  "use": "Section icon, Lunar Crater: a crescent moon with crystals (tools/art/zone_art.py)."
+  "use": "Section emblem, the landmark alone with a dark outline, before a painting. Lunar Crater: the crystal in its crater (tools/art/zone_emblems.py)."
  },
  {
   "file": "zone_sky_05.png",
@@ -457,7 +457,7 @@
  {
   "file": "zone_06.png",
   "name": "zone_06",
-  "use": "Section icon, Zodiac Nebula: a golden astrolabe (tools/art/zone_art.py)."
+  "use": "Section emblem, the landmark alone with a dark outline, before a painting. Zodiac Nebula: the golden rings with the star (tools/art/zone_emblems.py)."
  },
  {
   "file": "zone_sky_06.png",
@@ -467,7 +467,7 @@
  {
   "file": "zone_07.png",
   "name": "zone_07",
-  "use": "Section icon, Mars Magma Core: a cracked lava planet (tools/art/zone_art.py)."
+  "use": "Section emblem, the landmark alone with a dark outline, before a painting. Mars Magma Core: the burst ball of basalt (tools/art/zone_emblems.py)."
  },
  {
   "file": "zone_sky_07.png",
@@ -477,7 +477,7 @@
  {
   "file": "zone_08.png",
   "name": "zone_08",
-  "use": "Section icon, Saturnian Ice Rings: an ice planet in its ring (tools/art/zone_art.py)."
+  "use": "Section emblem, the landmark alone with a dark outline, before a painting. Saturnian Ice Rings: the ice giant (tools/art/zone_emblems.py)."
  },
  {
   "file": "zone_sky_08.png",
@@ -487,7 +487,7 @@
  {
   "file": "zone_09.png",
   "name": "zone_09",
-  "use": "Section icon, Cyber Mothership: a saucer with its beam (tools/art/zone_art.py)."
+  "use": "Section emblem, the landmark alone with a dark outline, before a painting. Cyber Mothership: the saucer and its beam (tools/art/zone_emblems.py)."
  },
  {
   "file": "zone_sky_09.png",
@@ -497,7 +497,7 @@
  {
   "file": "zone_10.png",
   "name": "zone_10",
-  "use": "Section icon, Event Horizon: a black hole in its disc (tools/art/zone_art.py)."
+  "use": "Section emblem, the landmark alone with a dark outline, before a painting. Event Horizon: the black hole (tools/art/zone_emblems.py)."
  },
  {
   "file": "zone_sky_10.png",
@@ -507,7 +507,7 @@
  {
   "file": "zone_11.png",
   "name": "zone_11",
-  "use": "Section icon, Mount Olympus: a temple on its peak (tools/art/zone_art.py)."
+  "use": "Section emblem, the landmark alone with a dark outline, before a painting. Mount Olympus: the temple (tools/art/zone_emblems.py)."
  },
  {
   "file": "zone_sky_11.png",
@@ -517,7 +517,7 @@
  {
   "file": "zone_12.png",
   "name": "zone_12",
-  "use": "Section icon, Astral Pantheon: a star seal (tools/art/zone_art.py)."
+  "use": "Section emblem, the landmark alone with a dark outline, before a painting. Astral Pantheon: the wheel of stars (tools/art/zone_emblems.py)."
  },
  {
   "file": "zone_sky_12.png",
@@ -907,22 +907,102 @@
  {
   "file": "zone_13.png",
   "name": "zone_13",
-  "use": "Section icon, Chrono Sanctum: an hourglass before a brass wheel (tools/art/zone_art.py)."
+  "use": "Section emblem, the landmark alone with a dark outline, before a painting. Chrono Sanctum: the sand clock (tools/art/zone_emblems.py)."
  },
  {
   "file": "zone_14.png",
   "name": "zone_14",
-  "use": "Section icon, World Tree: the world tree with its lights before the moon (tools/art/zone_art.py)."
+  "use": "Section emblem, the landmark alone with a dark outline, before a painting. World Tree: the tree with its lanterns (tools/art/zone_emblems.py)."
  },
  {
   "file": "zone_15.png",
   "name": "zone_15",
-  "use": "Section icon, Starsea Lagoon: a clam with its pearl (tools/art/zone_art.py)."
+  "use": "Section emblem, the landmark alone with a dark outline, before a painting. Starsea Lagoon: the shell with its pearl (tools/art/zone_emblems.py)."
  },
  {
   "file": "zone_16.png",
   "name": "zone_16",
-  "use": "Section icon, First Light: the newborn sun with its sixteen rays (tools/art/zone_art.py)."
+  "use": "Section emblem, the landmark alone with a dark outline, before a painting. First Light: the newborn sun (tools/art/zone_emblems.py)."
+ },
+ {
+  "file": "zone_disc_01.png",
+  "name": "zone_disc_01",
+  "use": "Section emblem, the medallion: map and dash. Breeze Valley: the windmill isle (tools/art/zone_emblems.py)."
+ },
+ {
+  "file": "zone_disc_02.png",
+  "name": "zone_disc_02",
+  "use": "Section emblem, the medallion: map and dash. Rainbow Cloudlands: the rainbow on its clouds (tools/art/zone_emblems.py)."
+ },
+ {
+  "file": "zone_disc_03.png",
+  "name": "zone_disc_03",
+  "use": "Section emblem, the medallion: map and dash. Thunder Spire: the storm spire with the bolt (tools/art/zone_emblems.py)."
+ },
+ {
+  "file": "zone_disc_04.png",
+  "name": "zone_disc_04",
+  "use": "Section emblem, the medallion: map and dash. Starlight Orbit: the station (tools/art/zone_emblems.py)."
+ },
+ {
+  "file": "zone_disc_05.png",
+  "name": "zone_disc_05",
+  "use": "Section emblem, the medallion: map and dash. Lunar Crater: the crystal in its crater (tools/art/zone_emblems.py)."
+ },
+ {
+  "file": "zone_disc_06.png",
+  "name": "zone_disc_06",
+  "use": "Section emblem, the medallion: map and dash. Zodiac Nebula: the golden rings with the star (tools/art/zone_emblems.py)."
+ },
+ {
+  "file": "zone_disc_07.png",
+  "name": "zone_disc_07",
+  "use": "Section emblem, the medallion: map and dash. Mars Magma Core: the burst ball of basalt (tools/art/zone_emblems.py)."
+ },
+ {
+  "file": "zone_disc_08.png",
+  "name": "zone_disc_08",
+  "use": "Section emblem, the medallion: map and dash. Saturnian Ice Rings: the ice giant (tools/art/zone_emblems.py)."
+ },
+ {
+  "file": "zone_disc_09.png",
+  "name": "zone_disc_09",
+  "use": "Section emblem, the medallion: map and dash. Cyber Mothership: the saucer and its beam (tools/art/zone_emblems.py)."
+ },
+ {
+  "file": "zone_disc_10.png",
+  "name": "zone_disc_10",
+  "use": "Section emblem, the medallion: map and dash. Event Horizon: the black hole (tools/art/zone_emblems.py)."
+ },
+ {
+  "file": "zone_disc_11.png",
+  "name": "zone_disc_11",
+  "use": "Section emblem, the medallion: map and dash. Mount Olympus: the temple (tools/art/zone_emblems.py)."
+ },
+ {
+  "file": "zone_disc_12.png",
+  "name": "zone_disc_12",
+  "use": "Section emblem, the medallion: map and dash. Astral Pantheon: the wheel of stars (tools/art/zone_emblems.py)."
+ },
+ {
+  "file": "zone_disc_13.png",
+  "name": "zone_disc_13",
+  "use": "Section emblem, the medallion: map and dash. Chrono Sanctum: the sand clock (tools/art/zone_emblems.py)."
+ },
+ {
+  "file": "zone_disc_14.png",
+  "name": "zone_disc_14",
+  "use": "Section emblem, the medallion: map and dash. World Tree: the tree with its lanterns (tools/art/zone_emblems.py)."
+ },
+ {
+  "file": "zone_disc_15.png",
+  "name": "zone_disc_15",
+  "use": "Section emblem, the medallion: map and dash. Starsea Lagoon: the shell with its pearl (tools/art/zone_emblems.py)."
+ },
+ {
+  "file": "zone_disc_16.png",
+  "name": "zone_disc_16",
+  "use": "Section emblem, the medallion: map and dash. First Light: the newborn sun (tools/art/zone_emblems.py)."
  },
  {
   "file": "zone_sky_13.png",

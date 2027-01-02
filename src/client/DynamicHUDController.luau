@@ -8,7 +8,7 @@
 --       visit), then only the current section.
 --     Altitude bar (right edge, REF-177): the map of the flight (2026-12-31, owner: "improve the visibilty of the minigame map a bit more so users
 --       intuitively know whwre to go"): the section he is in takes the middle of it, the ones behind him and those to come are pressed together
---       below and above. The next section's picture waits at its gate, his wings climb to it. A line for every gate (gold once passed), a gold line at
+--       below and above. The next section's medallion waits at its gate in a golden ring that fills as he comes nearer and bursts as he passes; his wings climb to it. A seam for every gate (the one before him white), a gold line at
 --       BestDistance; the part above the marker is dimmed.
 --     Stamina bar (Day 10, owner): vertical, beside the character at the right wing tip, following it on screen every
 --       frame. Run.Stamina / Run.StaminaMax: lime, gold under 50 %, red with a gentle shake under 20 %, its outline
@@ -71,6 +71,7 @@ local N_ALT, N_FILL = 540, 200 -- steps of the marker, 0.5 % stamina steps
 local ST_FILL = {}
 local MAP_PAST, MAP_COMING, MAP_EACH = 0.17, 0.2, 0.05 -- shares of the bar: all sections behind him, all to come, and one of them if they are few
 local MAP_TURN = 0.6 -- seconds the map takes to turn to the next section
+local RIM = 0.86 -- a medallion's rim is a circle of this share of its picture; the landmark may stand out over it (tools/art/zone_emblems.py)
 
 local State = nil
 local hud = nil -- HUDController
@@ -307,6 +308,50 @@ end
 
 local updateBest, showLuck, setDash
 
+local function medallion(id)
+	return UITheme.asset(string.format("zone_disc_%02d", id)) or ""
+end
+
+-- a section's medallion whose rim is `across` of its parent's width
+local function emblem(parent, name, across, z)
+	local im = Instance.new("ImageLabel")
+	im.Name, im.BackgroundTransparency, im.ScaleType, im.ZIndex = name, 1, Enum.ScaleType.Fit, z
+	im.AnchorPoint, im.Position, im.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(across / RIM, across / RIM)
+	im.Parent = parent
+	return im
+end
+
+-- how full the ring round the next section is: two halves, each with a stroke that a turning gradient uncovers, clockwise from the top
+local function fillNext(q)
+	local a = 2 * math.floor(q * 180 + 0.5)
+	if a ~= el.NextTurn then
+		el.NextTurn = a
+		el.NextHalves[1].Rotation, el.NextHalves[2].Rotation = math.min(a, 180), math.max(a, 180)
+		el.NextStrokes[1].Enabled, el.NextStrokes[2].Enabled = a > 0, a > 180 -- an empty half left a hair of light in the seam
+	end
+end
+
+-- a picture grows from `from` to `to` times `size` and is gone: it stands for `wait` seconds, then fades in `time`
+local function grow(im, size, from, to, time, wait)
+	im.ImageTransparency, im.Size = 0, UDim2.fromScale(size.X.Scale * from, size.Y.Scale * from)
+	TweenService:Create(im, TweenInfo.new(time + wait, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.fromScale(size.X.Scale * to, size.Y.Scale * to) }):Play()
+	TweenService:Create(im, TweenInfo.new(time, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, wait), { ImageTransparency = 1 }):Play()
+end
+
+local function burstNext(id) -- he has passed its gate: its medallion grows into light, and the next one comes up behind it
+	if UITheme.Motion and UITheme.Motion.reduced then
+		return
+	end
+	local color = ZonesConfig.List[id].Colors.Accent
+	el.Gone.Image, el.GoneLight.ImageColor3, el.GoneRing.ImageColor3 = medallion(id), color:Lerp(C.White, 0.6), color:Lerp(C.White, 0.3)
+	for _, im in { el.Gone, el.GoneLight, el.GoneRing } do
+		im.Position = el.Next.Position
+	end
+	grow(el.Gone, el.NextSize, 1, 1.45, 0.22, 0.1)
+	grow(el.GoneLight, el.NextSize, 1.2, 1.9, 0.4, 0.08)
+	grow(el.GoneRing, el.NextSize, 0.9, 1.75, 0.4, 0.05)
+end
+
 local function drawMap()
 	local list = ZonesConfig.List
 	local kps = { ColorSequenceKeypoint.new(0, list[#list].Colors.Accent) } -- rotation 90: top (time 0) to bottom (time 1)
@@ -316,7 +361,7 @@ local function drawMap()
 	table.insert(kps, ColorSequenceKeypoint.new(1, list[1].Colors.Accent))
 	el.MapGradient.Color = ColorSequence.new(kps)
 	for i, t in ticks do
-		t.Frame.Position = UDim2.fromScale(0.5, 1 - edges[i])
+		t.Position = UDim2.fromScale(0.5, 1 - edges[i])
 	end
 	if mapAt > 0 and mapAt < #list then
 		el.Next.Position = UDim2.new(el.Next.Position.X, UDim.new(el.TrackTop + (1 - edges[mapAt]) * el.TrackHigh, 0))
@@ -327,21 +372,26 @@ end
 local function turnMap(c, now)
 	if c ~= mapAt then
 		local first = mapAt == 0
+		if not first and c == mapAt + 1 and not dashing then -- in a dash the row bursts already
+			burstNext(c)
+		end
 		mapAt = c
 		fromEdges = if first then mapFor(c) else table.clone(edges)
 		wantEdges = mapFor(c)
 		turnAt = now
+		for i, t in ticks do
+			t.BackgroundColor3 = if i == c then C.White else UITheme.Look.Edge
+		end
 		el.Next.Visible = c < #ZonesConfig.List
 		if el.Next.Visible then
-			el.NextPicture.Image = UITheme.asset(string.format("zone_%02d", c + 1)) or ""
-			el.NextRim.Color = ZonesConfig.List[c + 1].Colors.Accent
+			el.NextPicture.Image = medallion(c + 1)
 			if not first then
 				UITheme.pop(el.Next, 0.5, 0.5)
 			end
 			for i = c + 1, math.min(c + 3, #ZonesConfig.List) do -- the next three are here before their window opens (a picture that is shown nowhere is not fetched)
 				if not el.Dots[i] then
 					local dot = Instance.new("ImageLabel")
-					dot.Name, dot.Image = "Dot" .. i, UITheme.asset(string.format("zone_%02d", i)) or ""
+					dot.Name, dot.Image = "Dot" .. i, medallion(i)
 					dot.Size, dot.ImageTransparency, dot.BackgroundTransparency = UDim2.fromScale(0.004, 0.004), 0.98, 1
 					dot.Position, dot.Parent = UDim2.fromScale(0.5, 0.5), el.Next
 					el.Dots[i] = dot
@@ -373,44 +423,59 @@ local function buildAltitude(parent)
 	local rim = UITheme.frame(track, { Name = "Edge", Transparency = 1, ZIndex = 8 })
 	UITheme.corner(rim, 0.5)
 	UITheme.outline(rim, { Dark = UITheme.Look.Edge, LightAlpha = 0.3, Bevel = false })
-	local cover = UITheme.frame(track, { Name = "Unreached", Color = Color3.fromRGB(26, 12, 66), Transparency = 0.38, Anchor = Vector2.new(0.5, 0), AnchorReason = "dims the bar from the top down to the marker", Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(1, 1), ZIndex = 5 })
+	local cover = UITheme.frame(track, { Name = "Unreached", Color = Color3.fromRGB(26, 12, 66), Transparency = 0.48, Anchor = Vector2.new(0.5, 0), AnchorReason = "dims the bar from the top down to the marker", Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(1, 1), ZIndex = 5 })
 	UITheme.corner(cover, 0.5)
-	for i, z in list do
-		local t = UITheme.frame(track, { Name = "Tick" .. i, Color = C.White, Size = UDim2.fromScale(0.92, 0.007), ZIndex = 7, Visible = i < #list })
-		ticks[i] = { Frame = t, EndS = z.EndS, Reached = false }
+	for i in list do
+		ticks[i] = UITheme.frame(track, { Name = "Tick" .. i, Color = UITheme.Look.Edge, Size = UDim2.fromScale(0.92, 0.006), ZIndex = 7, Visible = i < #list }) -- white for all, they were a bar code over the sections' colours
 	end
 	local best = UITheme.frame(track, { Name = "Best", Color = C.Gold, Size = UDim2.fromScale(1.5, 0.014), ZIndex = 8, Visible = false })
 	UITheme.stroke(best, 0.4, UITheme.Look.Edge, Enum.ApplyStrokeMode.Border)
 	local marker = UITheme.icon(track, "icon_wings", { Name = "Marker", Size = UDim2.fromScale(2.1, 2.1), Position = UDim2.fromScale(0.5, 1), ZIndex = 12 })
-	-- the next section at its gate: its picture in a round window
+	-- the next section at its gate: its medallion on a dark round plate, whose free edge is the track of the ring that fills
 	local nxt = UITheme.frame(g, { Name = "Next", Color = UITheme.Look.Edge, ZIndex = 9 })
 	UITheme.aspect(nxt, 1)
 	UITheme.corner(nxt, 0.5)
-	local pic = Instance.new("ImageLabel")
-	pic.Name, pic.BackgroundTransparency, pic.ScaleType, pic.ZIndex = "Picture", 1, Enum.ScaleType.Fit, 10
-	pic.AnchorPoint, pic.Position, pic.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.96, 0.96)
-	pic.Parent = nxt
-	local ring = Instance.new("UIStroke")
-	ring.ApplyStrokeMode, ring.Thickness, ring.Color = Enum.ApplyStrokeMode.Border, 2, C.White
-	ring.Parent = nxt
+	el.NextHalves, el.NextStrokes = {}, {}
+	for k = 1, 2 do -- right, left
+		local half = UITheme.frame(nxt, { Name = "Half" .. k, Transparency = 1, Position = UDim2.fromScale(if k == 1 then 0.75 else 0.25, 0.5), Size = UDim2.fromScale(0.5, 1), ZIndex = 10 })
+		half.ClipsDescendants = true
+		local circle = UITheme.frame(half, { Name = "Circle", Transparency = 1, Position = UDim2.fromScale(if k == 1 then 0 else 1, 0.5), Size = UDim2.fromScale(1.64, 0.82), ZIndex = 10 })
+		UITheme.corner(circle, 0.5)
+		local stroke, turn = Instance.new("UIStroke"), Instance.new("UIGradient")
+		stroke.ApplyStrokeMode, stroke.Color, stroke.Parent = Enum.ApplyStrokeMode.Border, C.Gold, circle
+		turn.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.499, 0), NumberSequenceKeypoint.new(0.501, 1), NumberSequenceKeypoint.new(1, 1) })
+		turn.Parent = stroke
+		el.NextHalves[k], el.NextStrokes[k] = turn, stroke
+	end
+	local pic = emblem(nxt, "Picture", 0.8, 11)
+	el.Gone, el.GoneLight, el.GoneRing = emblem(g, "Passed", 1, 12), emblem(g, "PassedLight", 1, 13), emblem(g, "PassedRing", 1, 13)
+	el.GoneLight.Image, el.GoneRing.Image = UITheme.asset("vfx_glow") or "", UITheme.asset("vfx_ring") or ""
+	for _, im in { el.Gone, el.GoneLight, el.GoneRing } do
+		im.ImageTransparency = 1
+		im:SetAttribute("Decor", true)
+	end
 	el.Altitude, el.Track, el.Cover, el.Best, el.Marker = g, track, cover, best, marker
-	el.MapGradient, el.Next, el.NextPicture, el.NextRim, el.Dots = grad, nxt, pic, ring, {}
+	el.MapGradient, el.Next, el.NextPicture, el.Dots = grad, nxt, pic, {}
 	table.insert(flightGroups, g)
 end
 
 local function layoutAltitude(mt)
-	local w, disc = 0.03 * fk, 0.088 * fk
+	local w, disc = 0.03 * fk, 0.1 * fk
+	local room = 0.35 * disc -- beside the medallion, for its burst
 	local side = 0.017 * fk -- his wings are wider than the bar
-	local cw = disc + 0.006 * fk + w + side
+	local cw = room + disc + 0.006 * fk + w + side
 	local ch = if mt.Touch then 0.5 else 0.56 -- touch ends above the jump button
 	local pad = 0.036 * fk -- room for the marker and the picture at both ends (the group it fades in clips)
 	el.Altitude.Size = UDim2.fromScale(cw, ch)
 	el.Altitude.Position = UDim2.fromScale(1 - UITheme.ux(mt, if mt.Touch then 0.006 else 0.028), if mt.Touch then 0.43 else 0.47)
 	local h = ch - 2 * pad
 	UITheme.placeU(el.Track, cw, ch, cw - side - w / 2, ch / 2, w, h)
-	UITheme.placeU(el.Next, cw, ch, disc / 2, ch / 2, disc * 0.94, disc * 0.94)
+	UITheme.placeU(el.Next, cw, ch, room + disc / 2, ch / 2, disc, disc)
+	el.NextSize = UDim2.fromScale(0.8 / RIM * disc / cw, 0.8 / RIM * disc / ch)
 	el.TrackTop, el.TrackHigh, el.MapWide = pad / ch, h / ch, w + 2 * side
-	el.NextRim.Thickness = math.max(2, 0.0035 * (if workspace.CurrentCamera then workspace.CurrentCamera.ViewportSize.Y else 720))
+	for _, stroke in el.NextStrokes do
+		stroke.Thickness = 0.07 * disc * (if workspace.CurrentCamera then workspace.CurrentCamera.ViewportSize.Y else 720)
+	end
 	el.Turned = nil
 	posIdx = -1
 end
@@ -421,20 +486,16 @@ local function updateAltitude(s)
 		s = 0
 	end
 	slideSkies(s)
-	turnMap(ZonesConfig.ZoneAt(s), os.clock())
+	local at = ZonesConfig.ZoneAt(s)
+	turnMap(at, os.clock())
+	local z = ZonesConfig.List[at]
+	fillNext(math.clamp((s - z.StartS) / (z.EndS - z.StartS), 0, 1))
 	local i = math.clamp(math.floor(onMap(s) * N_ALT + 0.5), 0, N_ALT)
 	if i ~= posIdx then
 		posIdx = i
 		el.Marker.Position = UDim2.fromScale(0.5, 1 - i / N_ALT)
 		el.Cover.Size = UDim2.fromScale(1, 1 - i / N_ALT)
 		el.Cover.Visible = i < N_ALT
-	end
-	for _, t in ticks do
-		local reached = s >= t.EndS
-		if reached ~= t.Reached then
-			t.Reached = reached
-			t.Frame.BackgroundColor3 = if reached then C.Gold else C.White
-		end
 	end
 end
 
@@ -651,9 +712,9 @@ function showLuck(from)
 end
 
 ---------------------------------------------------------------------------------------------------------- dash
-local DISC_DARK = Color3.fromRGB(70, 62, 110)
+local DISC_DARK = Color3.fromRGB(104, 96, 150) -- still to come: in shade, and yet one sees what it is
 local DISCS = #ZonesConfig.List
-local DISC = 0.12 -- the largest they are (x flight scale)
+local DISC = 0.13 -- the largest they are (x flight scale)
 local LAST = 0.5 -- seconds the number stands once he is there
 local dash = { Lit = 0, At = -1, Ends = 0, Going = false, Wide = 1 }
 local function buildDash(parent)
@@ -668,24 +729,18 @@ local function buildDash(parent)
 	early.Enabled = false
 	el.Early = early
 	for i = 1, DISCS do
-		local f = UITheme.frame(row, { Name = "Section" .. i, Color = UITheme.Look.Edge, ZIndex = 7, Visible = false })
+		local f = UITheme.frame(row, { Name = "Section" .. i, Transparency = 1, ZIndex = 7, Visible = false })
 		UITheme.aspect(f, 1)
-		UITheme.corner(f, 0.5)
-		local function picture(name, image, size, z)
-			local im = Instance.new("ImageLabel")
-			im.Name, im.BackgroundTransparency, im.Image, im.ScaleType, im.ZIndex = name, 1, image, Enum.ScaleType.Fit, z
-			im.AnchorPoint, im.Position, im.Size, im.Parent = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(size, size), f
-			return im
-		end
-		local light = picture("Light", UITheme.asset("vfx_glow") or "", 2.6, 6)
+		local light = emblem(f, "Light", 1, 9)
+		light.Image = UITheme.asset("vfx_glow") or ""
 		light:SetAttribute("Decor", true)
-		local ring = Instance.new("UIStroke")
-		ring.ApplyStrokeMode, ring.Parent = Enum.ApplyStrokeMode.Border, f
+		local pic = emblem(f, "Picture", 1, 8)
+		pic.Image = medallion(i)
 		local dot = Instance.new("ImageLabel")
 		dot.Name, dot.BackgroundTransparency, dot.ImageTransparency = "Dot" .. i, 1, 0.98
-		dot.Image, dot.Size, dot.Position = UITheme.asset(string.format("zone_%02d", i)) or "", UDim2.fromOffset(2, 2), UDim2.fromScale(0.5, 0.5)
+		dot.Image, dot.Size, dot.Position = medallion(i), UDim2.fromOffset(2, 2), UDim2.fromScale(0.5, 0.5)
 		dot.Parent = early
-		el.Discs[i] = { Frame = f, Picture = picture("Picture", UITheme.asset(string.format("zone_%02d", i)) or "", 0.96, 8), Light = light, Ring = ring }
+		el.Discs[i] = { Frame = f, Picture = pic, Light = light }
 	end
 end
 
@@ -698,21 +753,16 @@ local function layoutDash(mt)
 	UITheme.placeU(el.DashNumber, wide, high, wide / 2, h / 2, wide, h)
 	UITheme.placeU(el.DashRow, wide, high, wide / 2, h + 0.065 * fk, wide, DISC * fk)
 	dash.Wide = wide
-	for _, d in el.Discs do
-		d.Ring.Thickness = math.max(2, 0.0045 * mt.H)
-	end
 end
 
 local function lightDisc(i, quiet)
 	local d, color = el.Discs[i], ZonesConfig.List[i].Colors.Accent
-	d.Picture.ImageColor3, d.Ring.Color, d.Light.ImageColor3 = C.White, color, color:Lerp(C.White, 0.3)
+	d.Picture.ImageColor3, d.Light.ImageColor3 = C.White, color:Lerp(C.White, 0.3)
 	if quiet then
 		return
 	end
 	UITheme.pop(d.Frame, 1.75, 0.4)
-	d.Light.ImageTransparency = 0
-	d.Light.Size = UDim2.fromScale(1.4, 1.4)
-	TweenService:Create(d.Light, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { ImageTransparency = 1, Size = UDim2.fromScale(3.6, 3.6) }):Play()
+	grow(d.Light, UDim2.fromScale(1, 1), 1.8, 3.4, 0.45, 0.06) -- over the picture: under it nobody saw the light
 	UITheme.pop(el.DashNumber, 1.16, 0.2)
 end
 
@@ -726,7 +776,7 @@ function setDash(run)
 			d.Frame.Visible = i <= n
 			d.Frame.Size = UDim2.fromScale(size / dash.Wide, size / (DISC * fk))
 			d.Frame.Position = UDim2.fromScale(0.5 + (i - (n + 1) / 2) * 1.16 * size / dash.Wide, 0.5)
-			d.Picture.ImageColor3, d.Ring.Color, d.Light.ImageTransparency = DISC_DARK, DISC_DARK, 1
+			d.Picture.ImageColor3, d.Light.ImageTransparency = DISC_DARK, 1
 			if i <= dash.Lit then
 				lightDisc(i, true)
 			end
@@ -851,9 +901,6 @@ end
 -- repaint every flight element from scratch (take-off, or the HUD appearing mid-run)
 local function repaintFlight()
 	posIdx, stIdx, stKind = -1, -1, nil
-	for _, t in ticks do
-		t.Reached = nil
-	end
 	local run = State.Run
 	updateAltitude(if run then run.S else 0)
 	updateStamina(run or { Stamina = 1, StaminaMax = 1 })

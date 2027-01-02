@@ -5,7 +5,7 @@
 --   SectionCard.Mount(gui)   SectionCard.Layout(mt)   SectionCard.Show(reward)   SectionCard.Hide()   SectionCard.Shown()
 -- reward = HubServer.AwardBreakthroughs' table ({ ZoneId, Name, ...ZonesConfig Breakthrough fields }).
 -- The top half is the section's moving scene of blocks (WindowScene.Section; tools/art/zone_scenes.py), fading into a body in the
--- section's colours; the section's icon (zone_NN, tools/art/zone_art.py) stands in it.
+-- section's colours; the section's medallion (zone_disc_NN, tools/art/zone_emblems.py) stands in it.
 -- 2026-12-22 (owner: "The new section alert / popup overlaps / is above the layer for the border so it becomes above it"):
 -- all of it is on SectionVeil, under a film's black bars (RevealUI's RevealBars, 49), and stands in the picture between
 -- them; the painting, the icon and all that floats lie in one group cut at the card's edge, and the border (Rim) is over
@@ -34,7 +34,7 @@ local CORNER = 0.085
 local BAND = 1.5 -- the border's width
 local SCENE_H = 48 -- the painting's height; its last fifth fades into the body
 local MIRROR_H = 52 -- the reflection under it, from the card's foot up
-local ICON = { X = 50, Y = 21.7, W = 36 }
+local ICON = { X = 50, Y = 21.7, W = 39 }
 local TITLE_Y, NAME_Y, TILE_Y = 45.7, 56.5, 75.6
 local BELOW, ABOVE = UDim2.fromScale(0.5, 1.7), UDim2.fromScale(0.5, -0.7) -- the card out of the picture, behind a bar
 local RECT = Vector2.new(886, 436) -- the part of the 1024 x 440 painting that shows; the rest is its slow drift
@@ -315,7 +315,7 @@ function SectionCard.Show(reward)
 	el.Scene.Image = UITheme.image("zone_sky_" .. pic) or ""
 	el.World.Go(z)
 	el.Mirror.Image, el.Mirror.ImageColor3 = el.Scene.Image, look[1]:Lerp(C.White, 0.45)
-	el.Icon.Image = UITheme.image("zone_" .. pic) or UITheme.image("icon_wings") or ""
+	el.Icon.Image = UITheme.image("zone_disc_" .. pic) or UITheme.image("icon_wings") or ""
 	el.Shade.Image = el.Icon.Image
 	el.Name.Text = tostring(reward.Name or UIText.zoneName(z))
 	for _, m in el.Motes do
