@@ -130,8 +130,8 @@ local okAll, err = pcall(function()
 	end
 
 	-- banking
-	check("numbers: 25 % money as before, 4 h, 2 % training, half the money for the tree, 2 levels, 10 min, 5 min", R.CapSeconds == 14400 and R.Rate == 0.25
-		and R.TrainShare == 0.02 and R.TreeShare == 0.5 and R.TreeLevels == 2 and R.WindowSeconds == 600 and R.AfkSeconds == 300)
+	check("numbers: 25 % money, 24 h, 0.35 % training, half the money for the tree, 2 levels, 10 min, 5 min", R.CapSeconds == 86400 and R.Rate == 0.25
+		and R.TrainShare == 0.0035 and R.TreeShare == 0.5 and R.TreeLevels == 2 and R.WindowSeconds == 600 and R.AfkSeconds == 300)
 	join({ RestedSeconds = 500 })
 	check("save: one from before the bonus loads with its rested time, and with nothing for the new banks", data.RestedSeconds == 500 and data.AwaySeconds == 0
 		and data.TreeFund == 0 and data.OfflineDoubles == 0)
@@ -145,11 +145,11 @@ local okAll, err = pcall(function()
 	check("bank: a quick second join adds its own 3 s, never the 12 minutes again", again == 3 and data.RestedSeconds == 723 and data.AwaySeconds == 723)
 	check("bank: a clock that jumped back gives nothing and takes nothing", PM.BankAway(data, data.LastLogoutUnix - 5000) == 0 and data.AwaySeconds == 723)
 	away(30 * 3600)
-	check("bank: 30 hours away stop at the 4 hour cap", data.RestedSeconds == 14400 and data.AwaySeconds == 14400)
-	data.RestedSeconds, data.AwaySeconds = 80000, 80000 -- banked when the cap was a day
+	check("bank: 30 hours away stop at the 24 hour cap", data.RestedSeconds == 86400 and data.AwaySeconds == 86400)
+	data.RestedSeconds, data.AwaySeconds = 80000, 80000
 	sanitize(data)
 	PM.BankAway(data, data.LastLogoutUnix + 3600)
-	check("bank: what an older save has banked above it stays, and nothing is added", data.RestedSeconds == 80000 and data.AwaySeconds == 80000)
+	check("bank: what is banked stays, and the next absence adds to it", data.RestedSeconds == 83600 and data.AwaySeconds == 83600)
 
 	-- a claim
 	join({ WingTier = 4, EquippedWingTier = 4, Levels = { Income = 2 }, TreeFund = 5000 }, { commons[1], commons[2] })
@@ -162,7 +162,7 @@ local okAll, err = pcall(function()
 	data.TrainBoostExpiresUnix = os.time() + 900 -- a boost that runs now was not there while away
 	local offer = Offline.Offer(player)
 	check("offer: money is 25 % of the pen's income", offer.Money == math.floor(pen * 10800 * 0.25), offer.Money)
-	check("offer: Wing Power is 2 % of the training, without the timed boost", offer.Power == math.floor(train * 10800 * 0.02), offer.Power)
+	check("offer: Wing Power is 0.35 % of the training, without the timed boost", offer.Power == math.floor(train * 10800 * 0.0035), offer.Power)
 	check("offer: the tree grows by half of the money", near(offer.Growth, pen * 10800 * 0.125), offer.Growth)
 	check("offer: it says how long, and that this absence opens the window", offer.Seconds == 10800 and offer.Away >= R.WindowSeconds and offer.Afk == 0)
 	check("offer: asking changes nothing", data.RestedSeconds == 10800 and data.AwaySeconds == 10800 and data.TreeFund == 5000 and data.Stardust == 0)
@@ -243,9 +243,9 @@ local okAll, err = pcall(function()
 		and data.TreeFund == luck[3] and data.Levels.Luck == 2, data.TreeFund)
 	check("tree: the player's money only got the bonus", data.Stardust == money + info.Stardust)
 	join({ TreeFund = 100, Levels = { Luck = 3 } }, {})
-	away(8 * 3600) -- the pen is empty: 1,800 of growth out of the 4 hours that count
+	away(8 * 3600) -- the pen is empty: 3,600 of growth
 	ok, info = claim()
-	check("tree: what does not reach stays saved and is the bar toward the next level", #info.Grown == 0 and near(data.TreeFund, 1900) and info.Next == "Luck" and info.NextLevel == 4
+	check("tree: what does not reach stays saved and is the bar toward the next level", #info.Grown == 0 and near(data.TreeFund, 3700) and info.Next == "Luck" and info.NextLevel == 4
 		and info.Cost == luck[4] and info.Fund == data.TreeFund, data.TreeFund)
 	join({ TreeFund = 1e15, Levels = { Luck = #luck } }, { commons[1] })
 	away(3600)
@@ -287,7 +287,7 @@ local okAll, err = pcall(function()
 	stand(131)
 	check("AFK: after five minutes all of the time counts", data.AwaySeconds >= 420 and data.AwaySeconds <= 430 and player:GetAttribute("AwaySeconds") == data.AwaySeconds, data.AwaySeconds)
 	local afk = Offline.Offer(player)
-	check("AFK: no money, the pen pays that itself; the training and the tree pay", data.RestedSeconds == 0 and afk.Money == 0 and afk.Power == math.floor(data.AwaySeconds * 0.02)
+	check("AFK: no money, the pen pays that itself; the training and the tree pay", data.RestedSeconds == 0 and afk.Money == 0 and afk.Power == math.floor(data.AwaySeconds * 0.0035)
 		and near(afk.Growth, data.AwaySeconds * 0.125) and afk.Afk > 0 and afk.NoPet == false, `{afk.Power} power, {afk.Growth} growth`)
 	local had = data.AwaySeconds
 	root.Position = Vector3.new(10, 0, 0)
@@ -327,7 +327,7 @@ local okAll, err = pcall(function()
 	away(3600)
 	offer = Offline.Offer(player)
 	local plain = math.floor(3600 * 0.25 * ShopConfig.LadderValue("Income", data.Levels))
-	check("2x: the waiting one shows in the next offer", offer.Times == 2 and offer.Money == 2 * plain and offer.Power == 2 * 72, offer.Money)
+	check("2x: the waiting one shows in the next offer", offer.Times == 2 and offer.Money == 2 * plain and offer.Power == 2 * 12, offer.Money)
 	local s2 = data.Stardust
 	ok, info = claim()
 	check("2x: and pays in the next claim, once", data.Stardust == s2 + 2 * plain and data.OfflineDoubles == 0 and info.Times == 2)

@@ -276,14 +276,14 @@ end
 -- every one also Stardust[zoneId] (2026-12-25: 9-12 lowered, or section 11's alone paid for the last wings).
 EventsConfig.IndexReward = { SpeedPct = 10, Stardust = { 1000, 8000, 80000, 800000, 6e6, 4e7, 5e8, 6e9, 3e10, 1e11, 4e11, 1.5e12, 5e12, 1.6e13, 5e13, 1.6e14 } }
 
--- Rested Bonus: offline time banks RestedSeconds (cap 4 h; 24 until 2027-01-01: a night's money bought three pairs of wings at once and he flew over
--- sections he had never seen, which no lock forbids any more: tools/pace.py --sessions 30); ClaimRestedBonus pays pedestal income for
+-- Rested Bonus: offline time banks RestedSeconds (cap 24 h; owner, 2027-01-01, who was shown 4: "make it 24 so players feel rewarded"). A night's
+-- money buys three pairs of wings at once; that it flies nobody over a section is LuckMath.Place's work (tools/pace.py --sessions 30); ClaimRestedBonus pays pedestal income for
 -- RestedSeconds x RestedRate (positively framed, never a penalty).
 -- 2026-12-23 (owner: "ours should also slightly upgrade the tree aswell as training while theyre offlone too"): the same time,
 -- banked as AwaySeconds, also pays TrainShare of the training, and TreeShare of that money grows the Sky Tree (OfflineServer).
 EventsConfig.Rested = {
-	CapSeconds = 4 * 3600, Rate = 0.25,
-	TrainShare = 0.02, -- four hours are about 5 minutes of training; 10 % paid the Wing Workshop two or three wings ahead (simulated)
+	CapSeconds = 24 * 3600, Rate = 0.25,
+	TrainShare = 0.0035, -- a day is about 5 minutes of training: with 2 % of it, or the half minute of a level more, half of all players skipped a section on their second day (simulated)
 	TreeShare = 0.5, TreeLevels = 2, -- the most levels one absence gives; at most the price of the next one stays saved
 	WindowSeconds = 10 * 60, -- away at least this long: the window opens by itself after joining
 	AfkSeconds = 5 * 60, -- a player who only stands in the lobby this long counts as away

@@ -264,7 +264,7 @@ local function sanitize(data: any): number
 	data.OverdriveCharge, data.OverdriveRemaining = nil, nil -- the charge of saves from before 2026-12-24
 	data.PityCounter = math.min(math.floor(data.PityCounter), EventsConfig.PityMax)
 	data.GuaranteedMinTier = math.min(math.floor(data.GuaranteedMinTier), #PetsConfig.RarityOrder)
-	data.RestedSeconds = math.min(data.RestedSeconds, 24 * 3600) -- (the cap was a day until 2027-01-01: what an older save has banked stays his)
+	data.RestedSeconds = math.min(data.RestedSeconds, 24 * 3600)
 	data.AwaySeconds = math.min(data.AwaySeconds, 24 * 3600)
 	data.OfflineDoubles = math.floor(data.OfflineDoubles)
 	data.PetUidCounter = math.floor(data.PetUidCounter)

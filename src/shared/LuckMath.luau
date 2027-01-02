@@ -467,19 +467,23 @@ function LuckMath.Trained(level: number, wingPower: number): number
 end
 
 -- Where a flight ends (owner, 2027-01-01: "theres no need for hardcoding like that ... without needing hardlocks"). New wings are half a
--- section, a training level is half a section, so both together bring him to the next one, and two levels more of one of them do it too. What
--- keeps him from skipping a section is only that a level ahead of his wings and his wind costs four times the time (WorkshopConfig.Winds).
+-- section, a training level is half a section, so both together bring him to the next one, and two levels of training more do it too: what keeps
+-- him from skipping a section is that a level ahead of his wings and his wind costs four times the time (WorkshopConfig.Winds). Wings more than
+-- a level ahead of his training add only AHEAD of a section each, until he has trained for them: so a night's money (time away pays for 24 hours,
+-- owner: "make it 24 so players feel rewarded") buys three pairs at once and still flies nearly nobody over a section (tools/pace.py --sessions 30).
 -- speedPct (Index rewards, sections): at most half a section. Place = the sections flown through, its fraction the share of the last one: he
 -- reaches section n from Place n - 1 on. The short first one is never flown less than three quarters: the take-off alone is 143 of its 450 studs.
+local AHEAD = 0.05
 function LuckMath.Place(wingTier: number, trained: number, speedPct: number): number
-	return (wingTier - 1) / 2 + trained / 2 - 0.2 + 0.2 * math.clamp(speedPct, 0, 250) / 100
+	local untrained = math.max(wingTier - trained - 1, 0) -- what his wings are more than a level ahead of his training
+	return (wingTier - 1) / 2 + trained / 2 - 0.2 - (0.5 - AHEAD) * untrained + 0.2 * math.clamp(speedPct, 0, 250) / 100
 end
 local function reach(wingTier: number, trained: number, speedPct: number): number
 	local x = LuckMath.Place(wingTier, trained, speedPct)
 	local n = math.clamp(math.floor(x) + 1, 1, #ZonesConfig.List)
 	local share = if x >= 1 then 0.03 + 0.94 * (x - (n - 1)) -- (never on the very edge of a gate)
 		elseif x >= 0.3 then 0.8 + 0.17 * (x - 0.3) / 0.7
-		else 0.75 + 0.05 * math.clamp((x - 0.15) / 0.15, 0, 1)
+		else 0.75 + 0.05 * math.clamp((x + 0.2) / 0.5, 0, 1) -- (x = -0.2: the first wings without any training)
 	local zone = ZonesConfig.List[n]
 	return zone.StartS + share * (zone.EndS - zone.StartS)
 end

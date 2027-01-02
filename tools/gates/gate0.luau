@@ -67,7 +67,7 @@ local okAll, err = pcall(function()
 	-- 2026-12-23: the bonus for time away stays a present (owner: "slightly upgrade the tree aswell as training"); the rules
 	-- themselves are tested by gates/offline_bonus.luau
 	local rested = EventsConfig.Rested
-	check("Rested: 4 h of a quarter of the pen (24 until 2027-01-01)", rested.CapSeconds == 4 * 3600 and rested.Rate == 0.25)
+	check("Rested: 24 h of a quarter of the pen", rested.CapSeconds == 24 * 3600 and rested.Rate == 0.25)
 	check("Rested: training and tree stay slight", rested.TrainShare > 0 and rested.TrainShare <= 0.1 and rested.TreeShare > 0 and rested.TreeShare <= 0.5 and rested.TreeLevels <= 2)
 	check("Rested: the window after 10 minutes, standing still counts after 5", rested.WindowSeconds == 600 and rested.AfkSeconds == 300)
 	-- Day 25: every Pet gift names a pet of at least its rarity for every best section (HubServer grants it), never a chase or
@@ -532,12 +532,12 @@ local okAll, err = pcall(function()
 	for t = 2, #WingsConfig.List do
 		local z, _, sums = ends(t, t)
 		local two = math.min(t + 2, WorkshopConfig.MaxLevel)
-		if not (z == t and sums and ends(t, t - 1) == t - 1 and ends(t, t - 0.5) == t and ends(t - 1, t) == t - 1 and ends(t, two) == math.min(t + (two - t) // 2, 16) and ends(t, t, 1000) == t
+		if not (z == t and sums and ends(t, t - 1) == t - 1 and ends(t, t - 0.5) == t and ends(t - 1, t) == t - 1 and ends(t, two) == math.min(t + (two - t) // 2, 16) and ends(16, t) <= t + 1 and ends(t, t, 1000) == t
 			and math.abs(LuckMath.Place(t, t, 0) - LuckMath.Place(t - 1, t - 1, 0) - 1) < 1e-9) then
 			table.insert(gateOk, tostring(t))
 		end
 	end
-	check("flight: new wings and a training level are one section, half a level on untrained wings opens it, two levels ahead open one more, bonuses go deeper in only", #gateOk == 0, table.concat(gateOk, ", "))
+	check("flight: new wings and a training level are one section, half a level on untrained wings opens it, two levels of training ahead open one more, far better wings alone never more than one, bonuses go deeper in only", #gateOk == 0, table.concat(gateOk, ", "))
 	check("training: its wind is the best section's, each about three times the one before", (function()
 		for n, w in WorkshopConfig.Winds do
 			local row, at = WorkshopConfig.WindOf(n)

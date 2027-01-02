@@ -160,7 +160,7 @@ From the list of 2026-12-23, each with what was chosen for now:
   with the chances back first (Roblox rule); it was taken out on Day 18.
 - The Release Bundle's pet is an Angel Capybara, 1,000 in the whole game, 499 Robux. It earns by its owner's best section and can't be deleted.
   Two people who pay for the last one at the same moment both get theirs, so a No. 1,001 can happen.
-- Time away: a quarter of the pen's money (as before), 2 % of the training, up to two levels of the Sky Tree; standing still in the lobby for five
+- Time away: a quarter of the pen's money (as before), 0.35 % of the training (a day = about 5 minutes), up to two levels of the Sky Tree, for at most 24 hours; standing still in the lobby for five
   minutes counts too.
 - Training flies itself after a moment without steering, for about half of what steering pays, and takes the cheapest open upgrade by itself.
 - Sizes 1, 1.35, 1.75, 2.25, 2.9, 3.6, 4.5, 5.6, 7; just under half of all pets get a mutation (was one in three).
