@@ -45,6 +45,10 @@ WorldConfig.Hub = {
 	-- rim: the ship lies in the open air beyond the balustrade and takes no floor. For section 10 and later, so it need not be in the
 	-- first view or 3 s away
 	Airship = Vector3.new(101.5, 2, -101.46),
+	-- 2027-01-02 (owner: "add a physical leaderboard to incite competition on the main map"): the boards of the week (Hub.luau buildLeaderboard) stand in the
+	-- open air beyond the balustrade, over the Wing Shop, turned like it. It is the only place in the first view from the spawn that has room for three
+	-- of them; they take no floor. From the spawn the shop's name hangs before the lowest rows of the right board, from the pad all is free
+	Leaderboard = Vector3.new(48, 2, -119),
 	StationTurn = 10,
 	WalkSpeed = 28, -- studs/s in the hub (the engine default 16 felt slow: owner, Day 9); flight speed is FlightConfig's
 	StationRadius = 14, -- HubAction proximity checks (BuyWing at WingShop, ClaimChest at DailyChest, Train at the own TrainSpot)

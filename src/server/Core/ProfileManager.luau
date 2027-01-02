@@ -639,6 +639,9 @@ function ProfileManager.AddStardust(player: Player, n: number, txType: string, s
 	data.Stardust += n
 	player:SetAttribute("Stardust", data.Stardust)
 	ProfileManager.PushSnapshot(player, { "Stardust" })
+	if txType ~= "IAP" then
+		callOptional("LeaderboardServer", "Earned", data, n) -- the hub's board counts what he earned, not what he bought
+	end
 	logEconomy("LogSource", player, "Stardust", n, data.Stardust, txType, sku)
 	return data.Stardust
 end

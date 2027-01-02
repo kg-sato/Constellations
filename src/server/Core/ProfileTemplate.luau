@@ -95,6 +95,11 @@ return {
 	-- stood before him (UI/AirshipCard)
 	Airship = { Trip = "Money", Crew = {}, Since = 0, Hold = {}, Speed = 1, Cargo = 1, Cabin = 1, Treasures = {}, Boosts = {}, Seen = false }, -- Boosts = { { M, a perk? } }: the flights to come
 
+	-- the boards of the week in the hub (Shared/WeekBoard, LeaderboardServer): what he has done since Monday, and what he was told of it; Admin = the
+	-- maker has changed this save with his panel: it stands on no board until he starts over
+	Week = { Id = 0, Money = 0, Rarest = 0, Pets = 0, Told = {} },
+	Admin = false,
+
 	-- settings (client-requested, server-stored)
 	Settings = {}, -- [key] = value, SettingsConfig (ProfileManager fills in what is missing)
 }

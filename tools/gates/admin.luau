@@ -28,7 +28,7 @@ local okAll, err = pcall(function()
 		RaiseLevel = function(_, key) data.Levels[key] += 1 end }
 	local pm = { GetData = function() return data end, SyncAttributes = note("sync"), RecomputeLuck = note("luck"), PushSnapshot = note("push"), StartOver = note("over") }
 	local mods = { ProfileManager = pm, HubServer = hub, PetGachaServer = { GrantPet = function(_, id) calls.pet = id return if id == "StormDragon" then {} else nil end },
-		EventServer = { StartMajor = function(id) calls.event = id end }, MonetizationServer = { LendPasses = note("passes") } }
+		EventServer = { StartMajor = function(id) calls.event = id end }, MonetizationServer = { LendPasses = note("passes") }, LeaderboardServer = { Forget = note("boards") } }
 	Admin.Init({ Get = function(name) return mods[name] end })
 	local function player(id, where)
 		local a = { ActiveState = where or "Hub" }
@@ -68,6 +68,9 @@ local okAll, err = pcall(function()
 	check("passes on and off", go("Passes", 1) and calls.passesWith == true and go("Passes", 0) and calls.passesWith == false)
 	calls = {}
 	check("start over, and nothing is pushed after it", go("StartOver") and calls.over == 1 and calls.push == nil)
+	new()
+	check("the boards of the week: an event changes no save, a number does, starting over counts again", go("Event", nil, { Id = "Storm" }) and data.Admin == false and calls.boards == nil
+		and go("Stardust", 5) and data.Admin == true and calls.boards == 1 and go("StartOver") and data.Admin == false and calls.boards == 2)
 end)
 if not okAll then
 	fails += 1

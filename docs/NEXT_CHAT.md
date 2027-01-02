@@ -117,6 +117,7 @@ What every film looks like in one line each: docs/FILM_LEDGER.md, to read before
   opens the window with that many levels, nothing is bought (tools/sky_tree_shots.py). The money pill SkyTreeScreen.MoneyPill sits in the Wings window too
 - time away: server Systems/OfflineServer (its header is the manual), EventsConfig.Rested (all numbers), UI/OfflineScreen; tools/gates/offline_bonus.luau, tools/offline_shots.py
 - passes, products, bundles, the limited pet: ShopConfig, MonetizationServer (limited stock), docs/SHOP_CHOICES.md, tools/gates/shop_receipts.luau; the pet AngelCapybara is in PetsConfig.Exclusives, never rolled
+- boards of the week in the hub (2027-01-02): Shared/WeekBoard (rules), Systems/LeaderboardServer (its head is the manual), UI/LeaderBoards (the writing), Hub.luau buildLeaderboard, tools/art/hub_board.py (the frame), tools/gates/leaderboard.luau; why it stands there: docs/HUB_SPATIAL_BLUEPRINT.md 4h
 - pet sizes: PetsConfig.Sizes (1x to 7x); a pen draws what it has room for (PetsConfig.PenScales)
 - quick presses: UI/QteUI; the launch bar: UI/LaunchUI; clouds between two places: UI/CloudCover; the films' speed: Cine/FilmSpeed
 - Aim Assist (a setting, on by default): in flight Flight/FlightAim bends the stick before FlightClient flies with it (its header is the manual;

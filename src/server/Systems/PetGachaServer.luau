@@ -227,6 +227,7 @@ local function savePet(player: Player, data: any, zone: number, c: any, b: Batch
 	end
 	local pet = addPet(data, b, c.SpeciesId, c.Rarity, c.SizeTier, c.MutMod, true, zone)
 	pet.Chance, pet.OneIn, pet.Guaranteed = c.Chance, oneIn, c.Guaranteed
+	callOptional("LeaderboardServer", "Saved", data, c.SpeciesId, LuckMath.ShownOneIn(oneIn, c))
 	-- Day 11: the odds stay with the pet (bag, pen) and the index keeps each species' rarest roll
 	local saved = data.OwnedPets[pet.Uid]
 	if saved then

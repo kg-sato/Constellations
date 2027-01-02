@@ -38,6 +38,7 @@ local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig"))
 local LuckMath = require(Shared:WaitForChild("LuckMath"))
 local PenBoard = require(script.Parent:WaitForChild("PenBoard"))
 local PromptUI = require(script.Parent:WaitForChild("PromptUI"))
+local LeaderBoards = require(script.Parent:WaitForChild("LeaderBoards"))
 local HubTree = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("HubTree"))
 
 local WorldBillboards = {}
@@ -679,6 +680,7 @@ function WorldBillboards.Init(ctx, o)
 		go(prompt:GetAttribute("Station"), prompt)
 	end })
 	PenBoard.Init(opts.HubAction)
+	LeaderBoards.Init()
 	local lp = Players.LocalPlayer
 	for _, name in { "HubIsland", "Plots" } do
 		local root = workspace:FindFirstChild(name)

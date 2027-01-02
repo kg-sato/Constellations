@@ -181,6 +181,13 @@ def parse_world(swap: tuple[str, str] | None = None) -> dict:
         stations.append({"name": name, "p": p, "look": look, "poly": turned_rect(p, look, st["HalfW"], st["Front"], st["Back"]),
                          "front": (p[0] - look[0] * st["Front"], p[1] - look[1] * st["Front"])})
     w["stations"] = stations
+    b = table(hub_txt, "local BOARD")  # the boards of the week, beyond the north rim
+    p = vec3(wc, "Leaderboard")[::2]
+    t = math.radians(w["turn"])
+    look = (-math.copysign(1, p[0]) * math.sin(t), math.cos(t))
+    w["board"] = {**b, "p": p, "look": look, "poly": turned_rect(p, look, b["HalfW"], b["Front"], b["Back"]), "rows": turned_rect(p, look, b["Pitch"] + b["W"] / 2, 0, 1)}
+    signs = re.findall(r"local (\w+): Foot = \{([^}]*)\}", hub_txt)
+    w["sign_top"] = {n: float((re.search(r"SignY = ([\d.]+)", v) or [0, "12.4"])[1]) + 2 for n, v in signs}  # a stand's name: its middle, and 4 high
     x0, z0, x1, z1 = w["floor"]
     seal = w["ring"]["Radius"] + half + 6  # Hub.luau: the island's hills start this far from the pad
     w["seal"] = seal
@@ -342,6 +349,36 @@ def evaluate_layout(w: dict) -> tuple[list[tuple[str, str, str]], list[dict]]:
             if q["index"] > p["index"] and math.hypot(*sub(p["spot"], q["spot"])) <= 2 * w["station_r"]:
                 bad.append(f"spots {p['index']} and {q['index']} are within two station radii")
     results.append(("CHECK 7 [TRAINING]", "FAIL" if bad else "PASS", "; ".join(bad) if bad else "All 8 training spots and pen signs are clear of the walks and of each other."))
+
+    # CHECK 8: the boards of the week stand in the open air beyond the north rim, clear of the launch lane, whole in the picture of a player who has just arrived
+    # (his camera: 12 behind the spawn, 8.4 over the floor, 15 degrees down, 70 degrees high), and neither a stand's name nor the
+    # torii's column covers their rows once he stands on the pad
+    b, bad = w["board"], []
+    if max(q[1] for q in b["poly"]) > w["floor"][1] - 0.3:
+        bad.append("they stand on the floor or in the rim")
+    if min(abs(q[0]) for q in b["poly"]) < LANE_HALF - 0.5:
+        bad.append("they reach into the launch lane")
+    cam, pitch, high = (spawn[0], spawn[1] + 12), math.radians(15), 8.4
+    for q in b["rows"]:
+        ahead, up = cam[1] - q[1], b["HeadY"] + b["HeadH"] / 2 - high
+        deep = ahead * math.cos(pitch) - up * math.sin(pitch)
+        if (ahead * math.sin(pitch) + up * math.cos(pitch)) / deep > math.tan(math.radians(35)):
+            bad.append("their head is over the upper edge of the first picture")
+        if abs(q[0] - cam[0]) / deep > math.tan(math.radians(35)) * 16 / 9:
+            bad.append("they run out of the first picture at the side")
+    way = (pad[0], pad[1] + 12)
+    for s in w["stations"]:
+        half, top = 7.0, w["sign_top"].get({"SkyTree": "TREE", "DailyChest": "GIFT", "FrostStall": "FROST", "Airship": "PIER"}.get(s["name"], "STAND"))
+        at = (s["p"][0] - s["look"][0] * 4, s["p"][1] - s["look"][1] * 4)
+        k = (b["p"][1] - way[1]) / (at[1] - way[1])
+        x0, x1 = (way[0] + (at[0] + e - way[0]) * k for e in (-half, half))
+        left, right = min(q[0] for q in b["rows"]), max(q[0] for q in b["rows"])
+        if s["name"] != "Airship" and x0 < right - 3 and x1 > left + 3 and high + (top - high) * k > b["Y"] - b["H"] / 2 + 3:
+            bad.append(f"the name of {s['name']} hangs before them from {way}")
+    for g in (g for g in solids if g["kind"] == "gate"):
+        if any(seg_poly(way, q, g["poly"])[0] == 0 for q in b["rows"][:2]):
+            bad.append(f"{g['name']} stands before them")
+    results.append(("CHECK 8 [BOARDS]", "FAIL" if bad else "PASS", "; ".join(dict.fromkeys(bad)) if bad else f"The boards of the week stand beyond the rim, {math.hypot(*sub(b['p'], cam)):.0f} studs from a new player's camera, whole in his first picture."))
     return results, markers
 
 
@@ -419,6 +456,8 @@ def render_blueprint(w: dict, results: list[tuple[str, str, str]], markers: list
             poly(s["poly"], fill=STATION_LOOK[s["name"]][0], outline=(12, 16, 24), width=3)
         elif s["kind"] in ("pad", "gate"):
             poly(s["poly"], fill=(255, 205, 70) if s["kind"] == "pad" else (244, 242, 248), outline=(12, 16, 24), width=2)
+    poly(w["board"]["poly"], fill=(244, 246, 255), outline=(255, 205, 70), width=3)
+    dr.text(pt((w["board"]["p"][0], w["board"]["p"][1] - 0.5)), "BOARDS OF THE WEEK", fill=(24, 44, 110), font=f_mid, anchor="mm")
     for s in w["stations"]:
         line(s["front"], (s["front"][0] + s["look"][0] * 10, s["front"][1] + s["look"][1] * 10), fill=(255, 90, 35), width=4)
         # over each stand's back; the Sky Tree's in front of it (its back meets Gate_1's column)
@@ -462,6 +501,9 @@ def selftest() -> int:
         ("the airship's pier on pen 8's walk", (r"Airship = Vector3\.new\([^)]*\)", "Airship = Vector3.new(50, 2, -70)"), "CHECK 3", "FAIL"),
         ("gaps between the pens", (r"Pitch = [\d.]+", "Pitch = 25"), "CHECK 2", "FAIL"),
         ("pens overlapping", (r"Radius = [\d.]+", "Radius = 110"), "CHECK 5", "FAIL"),
+        ("the boards in the launch lane", (r"Leaderboard = Vector3\.new\([^)]*\)", "Leaderboard = Vector3.new(40, 2, -119)"), "CHECK 8", "FAIL"),
+        ("the boards on the floor", (r"Leaderboard = Vector3\.new\([^)]*\)", "Leaderboard = Vector3.new(47, 2, -112)"), "CHECK 8", "FAIL"),
+        ("the boards behind the torii's column", (r"Leaderboard = Vector3\.new\([^)]*\)", "Leaderboard = Vector3.new(80, 2, -119)"), "CHECK 8", "FAIL"),
         ("the pen's sign in the way in", (r"PenSign = \{ At = Vector3\.new\([^)]*\)", "PenSign = { At = Vector3.new(4, 0, -19.6)"), "CHECK 7", "FAIL"),
         ("the pen's sign in the neighbour's gate", (r"PenSign = \{ At = Vector3\.new\([^)]*\)", "PenSign = { At = Vector3.new(16, 0, -30)"), "CHECK 7", "FAIL"),
     ]

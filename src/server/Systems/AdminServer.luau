@@ -140,6 +140,11 @@ local function onAdmin(player: Player, p: any): (boolean, Info?)
 	if why then
 		return false, { reason = why }
 	end
+	local boards = ctx.Get("LeaderboardServer")
+	if boards and p.Do ~= "Event" then -- a changed save stands on no board of the week, until he starts over
+		data.Admin = p.Do ~= "StartOver"
+		boards.Forget(player)
+	end
 	if player.Parent and p.Do ~= "StartOver" then
 		pm.SyncAttributes(player)
 		pm.RecomputeLuck(player)

@@ -152,6 +152,12 @@ local function toast(kind, data)
 			return -- the reveal just showed it
 		end
 	end
+	if kind == "TopSpot" then
+		if M.LuckBanner and type(data) == "table" then
+			M.LuckBanner.Top(data)
+		end
+		return
+	end
 	if M.Toasts then
 		M.Toasts.Push(kind, data)
 	end

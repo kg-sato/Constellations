@@ -238,7 +238,7 @@ local function build(b)
 		pic.ImageRectOffset, pic.ImageRectSize = Vector2.new(a[2] + 1, a[3] + 1), Vector2.new(a[4] - 2, a[5] - 2)
 		pic.Size = UDim2.fromScale(1.3, 1.3)
 	else
-		UITheme.icon(spot, if ev then ev.Icon else "icon_luck", { Name = "Icon", ZIndex = 14 }).Rotation = if ev then 0 else -6
+		UITheme.icon(spot, if ev then ev.Icon else b.Icon or "icon_luck", { Name = "Icon", ZIndex = 14 }).Rotation = if ev then 0 else -6
 	end
 
 	if b.Line1 then
@@ -433,6 +433,16 @@ function LuckBanner.Drop(data)
 		Line2Pair = if mut == "Rainbow" then mut else WORDS[mut] or (if PetsConfig.Sizes[size] and size ~= "Normal" then PetsConfig.Sizes[size].Pair else nil) or CREAM,
 		Line3 = "1 in " .. LuckMath.FormatOneIn(LuckMath.ShownOneIn(one, data)),
 		Tag = tier.Tag, TagPair = tier.TagPair, Rays = tier.Rays, K = tier.K, Life = tier.Life, Cycle = tier.Cycle,
+	})
+end
+
+-- somebody took the first place on a board of the week (LeaderboardServer): { Name, UserId, Board = "Richest" }
+function LuckBanner.Top(data)
+	local own = data.UserId == Players.LocalPlayer.UserId
+	LuckBanner.Push({
+		Rank = 1e6, Own = own, Icon = "icon_crown", Rays = hex("#FF9A1F"), K = 1.035, Life = 6,
+		Line1 = if own then "YOU ARE" else string.upper(tostring(data.Name or "Someone")) .. " IS",
+		Line2 = "NUMBER 1", Line2Pair = WORDS.Golden, Line3 = tostring(data.Board) .. " this week",
 	})
 end
 
