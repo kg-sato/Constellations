@@ -504,7 +504,7 @@ def solo():
               "; ".join(x for x in f.get("sfx", []) if " Fx" in x)[:400] or "none")
 
         # --- tier 12, all 36 levels: Wing Aura (18) and Mythic Plumage (36) sound as they come on
-        run("game:GetService('ServerStorage'):SetAttribute('TestWing', '12:4000000000') return 1", "Server")
+        run("game:GetService('ServerStorage'):SetAttribute('TestWing', '12:9000000000') return 1", "Server")
         time.sleep(3)
         if not [idle() for _ in range(3)][-1]:  # the pet that came with the way home has its reveal some 5 s after it
             print("a scene still played after 135 s: the effect checks below may miss", flush=True)
@@ -607,7 +607,7 @@ def duo():
         first = re.search(r"FIRST (\S+)", run("return 'FIRST ' .. game:GetService('Players'):GetPlayers()[1].Name", "Server", server))
         a = clients[first.group(1)]  # TestWing gives the first player
         b = [sid for n, sid in clients.items() if sid != a][0]
-        run("game:GetService('ServerStorage'):SetAttribute('TestWing', '12:4000000000') return 1", "Server", server)
+        run("game:GetService('ServerStorage'):SetAttribute('TestWing', '12:9000000000') return 1", "Server", server)
         time.sleep(4)
         r = act("None", [], 15.0, a)
         rep["duo_buy"] = {k: r.get(k) for k in ("before", "after", "fx")}
