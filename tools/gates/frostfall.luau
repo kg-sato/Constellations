@@ -139,8 +139,8 @@ local okAll, err = pcall(function()
 		end }
 	end
 	here = { guest(7, false), guest(8, true) }
-	check("release: the owner and a friend who test it do not start it", released() == false and entry == nil and shown == nil)
-	here[3], down = guest(9, false), true
+	check("release: the owner and a friend who test it do not start it", released() == false and entry == nil and shown == 0)
+	here[3], down, shown = guest(9, false), true, nil
 	check("release: no answer from the store, so it asks again later", released() == false and entry == nil and shown == nil)
 	down = false
 	check("release: the first other player starts it, to the second", released() == true and entry == HOUR and shown == HOUR)
@@ -153,6 +153,20 @@ local okAll, err = pcall(function()
 	workspace:SetAttribute("FrostStart", nil)
 	check("release: its days from that second", not before.Live and first.Live and first.SeasonEnds == HOUR + EventsConfig.Frost.Days * 86400)
 	now = HOUR
+	do -- the live game (in Studio it always runs): what the workspace says -> whether it runs
+		local world = {}
+		local chunk = assert(loadstring(tmp.Config.EventsConfig.Source, "=EventsConfig"))
+		setfenv(chunk, setmetatable({ script = tmp.Config.EventsConfig, workspace = { GetAttribute = function(_, k) return world[k] end },
+			game = { GetService = function(_, n) return if n == "RunService" then { IsStudio = function() return false end } else game:GetService(n) end } }, { __index = getfenv() }))
+		local Live = chunk()
+		local function runs(start, off)
+			world.FrostStart, world.FrostOff = start, off
+			return Live.FrostState(HOUR).Live
+		end
+		check("live: before the release it runs, and in its three weeks", runs(0) and runs(HOUR) and runs(HOUR - 20 * 86400))
+		check("live: off after them, and while the store has not answered", not runs(HOUR - 22 * 86400) and not runs(nil))
+		check("live: off when the owner has switched it off", not runs(HOUR, true) and not runs(0, true))
+	end
 
 	join({})
 	check("save: a new one has nothing of the event", data.Snowflakes == 0 and data.GodLuck == 0 and next(data.FrostBought) == nil)

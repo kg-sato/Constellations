@@ -1444,7 +1444,7 @@ local function buildWalls(ctx: Ctx, zone: any, folder: Folder, megaS: number, me
 	if not name then
 		return
 	end
-	local rng = Random.new(7600 + zone.Id)
+	local rng = Random.new(7600 + zone.Id + (if zone.Id == 5 then 100 else 0)) -- (section 5: a roll without a gap beside its far gate, tools/gate_wall_check.py)
 	local s0 = math.max(zone.StartS, WALL_CLEAR_S)
 	local m = Util.Model("SectionWalls", folder)
 	Util.Stream(m, Enum.ModelStreamingMode.PersistentPerPlayer)
@@ -1603,7 +1603,21 @@ local function buildDecor(ctx: Ctx, zone: any): Folder
 		end
 	end
 	local mega = MEGAS[(zone.Id - 1) % #MEGAS + 1]
-	put(mega[1] :: Kind, s0 + span * 0.55, mega[2] :: string, 30, 20, true, 0, true)
+	local megaS = if zone.Id == 1 then 176 else s0 + span * 0.55
+	put(mega[1] :: Kind, megaS, mega[2] :: string, 30, 20, true, 0, true)
+	if zone.Id == 1 then -- its two temples frame the view from the hub: they stay where they stood before the section was longer
+		for _, body in folder:GetDescendants() do
+			if body.Name == "SkyTemple" and body:IsA("MeshPart") then
+				local left = body.Position.X < 0
+				local at = if left then CM.frameAt(167, -308, -22) else CM.frameAt(186, 317, -28.5)
+				local m: any = body
+				while m.Parent ~= folder do
+					m = m.Parent
+				end
+				m:PivotTo(CFrame.new(at.Position) * CFrame.Angles(0, math.rad(if left then -151 else -19), 0) * body.CFrame:ToObjectSpace(m:GetPivot()))
+			end
+		end
+	end
 	local assets = game:GetService("ReplicatedStorage"):FindFirstChild("Assets")
 	local props = assets and assets:FindFirstChild("CorridorProps")
 	if WALLS[zone.Id] and props and props:FindFirstChild(WALLS[zone.Id]) then
@@ -1611,7 +1625,7 @@ local function buildDecor(ctx: Ctx, zone: any): Folder
 	else
 		cloudSea(ctx, zone, folder, rng, s0) -- no wall asset installed: the Day 3 cloud sea stays
 	end
-	buildWalls(ctx, zone, folder, s0 + span * 0.55, mega[2] :: string)
+	buildWalls(ctx, zone, folder, megaS, mega[2] :: string)
 	return folder
 end
 
@@ -1769,6 +1783,18 @@ function Corridor.Build(ctx: Ctx): (number, number, string)
 	-- 2026-12-31: what of it all stands in the sky is Calm's rule; the whole sections wait in ServerStorage.CorridorSpare
 	Util.Clear(game:GetService("ServerStorage"), "CorridorSpare")
 	Calm.Apply()
+	-- what stands at the end of the valley for who looks from the hub (ZonesConfig.HUB_GATE_S)
+	local RS = game:GetService("ReplicatedStorage")
+	Util.Clear(RS, "HubGate")
+	local hubGate = Util.Model("HubGate")
+	local nearer = ctx.CorridorMath.DIR * (ctx.ZonesConfig.HUB_GATE_S - ctx.ZonesConfig.List[1].EndS)
+	local walls: any = decor:FindFirstChild("Zone_1") and (decor :: any).Zone_1:FindFirstChild("SectionWalls")
+	for _, m in { gates:FindFirstChild("Gate_2"), walls and walls:FindFirstChild("GateWall_2") } :: { Model } do
+		local c = m:Clone()
+		c:PivotTo(c:GetPivot() + nearer)
+		c.Parent = hubGate
+	end
+	hubGate.Parent = RS
 	local parts, meshes = Util.Count(root)
 	return parts, meshes, string.format("%d gates (Gate_1 = hub launch torii), framing beats + clusters + 2 far landmarks per zone, %d storm clouds", #ctx.ZonesConfig.List, placed)
 end

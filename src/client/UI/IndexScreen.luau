@@ -236,7 +236,7 @@ function IndexScreen.Build(body, args, api)
 		Kit.place(bar.Frame, (x0 + 0.988) / 2, barY, 0.988 - x0, barH)
 		local count = Kit.textStyle(Kit.text(bar.Frame, { Name = "Count", Text = "0/" .. #pets, Rect = { 0.45, 0.5, 0.5, 0.82 }, ZIndex = zi + 5, Stroke = 0.12 }), "Name")
 		local icon = UITheme.icon(bar.Frame, "icon_speed", { Name = "Reward", Size = UDim2.fromScale(0.2, 1.1), Position = UDim2.fromScale(0.94, 0.5), ZIndex = zi + 5 })
-		local claim = Kit.button(bar.Frame, { Name = "Claim", Text = "CLAIM!", Kind = "Gold", TSR = true, Corner = 0.18, Rect = { 0.79, 0.5, 0.4, 1 }, ZIndex = zi + 6, OnActivated = function()
+		local claim = Kit.button(bar.Frame, { Name = "Claim", Text = "CLAIM!", Kind = "Gold", TSR = true, Corner = 0.18, Rect = { 0.79, 0.5, 0.4, 1.08 } --[[ 46 px on a phone; the bar is 43 ]], ZIndex = zi + 6, OnActivated = function()
 			claimZone(z.Id)
 		end })
 		-- Day 21 (owner: "see the name of each section and the type of pets there, except theyre just going to be black /

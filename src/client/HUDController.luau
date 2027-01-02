@@ -12,7 +12,7 @@
 -- Touch layout keeps every interactive element out of the bottom-left thumbstick and bottom-right jump zones: the
 -- sidebar + currency block is centred in the band TOUCH_BAND of the safe-area height on the left edge.
 -- DynamicHUDController fades the chrome groups (HUDController.GetChrome) during flight.
--- Wave 3: tutorial coach pill (SetCoach, top centre, hub only; touch event chips and toasts move down under it),
+-- Wave 3: coach line (SetCoach, top centre, hub only; touch event chips and toasts move down under it; UI/NextStep writes it on a first visit),
 -- SetChromeHidden (TutorialClient hides Shop / Index / Daily until the first upgrade), the teleport offer card (UI/OfferCard, in the coach pill's place) and a "Welcome back!" card next to the Rested Bonus card for 6 s after joining with RestedSeconds > 0.
 -- Day 16 (owner: copy Snipe for Baddies' layout): Shop / Index plates at the left middle, the gold Pets plate at the
 -- right middle with the Rested card under it, Gifts / Daily / Settings as round minis in the
@@ -49,7 +49,7 @@ local EventArrival = require(script.Parent:WaitForChild("Flight"):WaitForChild("
 local HUDController = {}
 
 local C = UITheme.Colors
-local SILENT = { RequestSnapshot = true, SetSettings = true, PauseBoost = true, SetFtueStep = true, ReturnToHub = true, Flap = true, ChooseRescue = true, AutoFly = true }
+local SILENT = { RequestSnapshot = true, Note = true, SetSettings = true, PauseBoost = true, SetFtueStep = true, ReturnToHub = true, Flap = true, ChooseRescue = true, AutoFly = true }
 local WELCOME_SECONDS = 6
 local TOUCH_BAND = { 0.02, 0.6 } -- free left-edge band on touch (gui height): above the dynamic thumbstick zone
 local EDGE = 0.0185 -- Day 16: Snipe's side margin in layout units (A_541)
@@ -540,7 +540,7 @@ local function layoutEvents(mt)
 	-- its place, the offer card and the luck banner come in right under it (layoutCoach, layout)
 	local top, middle = pillTop(mt, w)
 	-- the pill springs to its new width (TSR's island grows and shrinks as boosts come and go)
-	local rim = math.max(0.005, 3 / mt.H, if mt.Touch then (44 / mt.H - h) / 2 else 0) -- the group it fades in clips: room for the pill's edge, and for a finger
+	local rim = math.max(0.005, 3 / mt.H, if mt.Touch then (45 / mt.H - h) / 2 else 0) -- the group it fades in clips: room for the pill's edge, and for a finger
 	local target = UDim2.fromScale(w + 2 * rim, h + 2 * rim)
 	if events.Inner.Visible and g.Size ~= target and not (UITheme.Motion and UITheme.Motion.reduced) and g.Size.X.Scale > 0.02 then
 		TweenService:Create(g, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = target }):Play()
@@ -983,7 +983,7 @@ local function updateBadges()
 	sb.SetBadge("Daily", loaded and dailyReady)
 	sb.SetBadge("Index", loaded and indexClaimable(p))
 	local cap = tonumber(lp:GetAttribute("BagCapacity")) or 0
-	sb.SetBadge("Pets", loaded and cap > 0 and (tonumber(lp:GetAttribute("PetCount")) or 0) >= cap)
+	sb.SetBadge("Pets", loaded and (cap > 0 and (tonumber(lp:GetAttribute("PetCount")) or 0) >= cap or M.NextStep ~= nil and M.NextStep.PetWaits()))
 	-- Day 12 playtime gifts: a badge when one is ready (Day 16: the Gifts mini has no label, so no countdown)
 	local pt = M.PlaytimeScreen
 	if pt then
@@ -1382,7 +1382,7 @@ function HUDController.Init(ctx)
 		warn("[HUDController] PlayerGui missing")
 		return
 	end
-	for _, name in { "UIText", "ScreenManager", "Toasts", "Currency", "Sidebar", "LaunchUI", "RevealUI", "WorldBillboards", "ScreenKit", "OfferCard", "LuckBanner", "AirshipCard", "PetToBag", "EffectsBar", "SectionCard" } do
+	for _, name in { "UIText", "ScreenManager", "Toasts", "Currency", "Sidebar", "LaunchUI", "RevealUI", "WorldBillboards", "ScreenKit", "OfferCard", "LuckBanner", "AirshipCard", "PetToBag", "EffectsBar", "SectionCard", "NextStep" } do
 		M[name] = loadUI(name)
 	end
 	for _, s in SCREENS do
@@ -1620,6 +1620,11 @@ function HUDController.Init(ctx)
 	local function free() -- and no luck card due
 		return calm() and not luckDue
 	end
+	if M.NextStep then
+		M.NextStep.Mount({ State = ctx.State, Say = HUDController.SetCoach, Calm = function()
+			return free() and ctx.State.DailyDue == nil and ctx.State.CineBusy == nil and me:GetAttribute("CallBack") ~= true
+		end })
+	end
 	if M.AirshipCard then
 		M.AirshipCard.Mount(playerGui, { State = ctx.State, Open = openScreen, HubAction = hubAction, Ready = function()
 			return free() and not coach.Offer and not phoneBusy() and ctx.State.DailyDue == nil and ctx.State.CineBusy == nil and me:GetAttribute("CallBack") ~= true
@@ -1702,7 +1707,15 @@ function HUDController.Init(ctx)
 	end
 
 	if M.WorldBillboards then
-		M.WorldBillboards.Init(ctx, { OpenScreen = openScreen, HubAction = hubAction, Hud = hud, Ready = function()
+		M.WorldBillboards.Init(ctx, { OpenScreen = openScreen, HubAction = hubAction, Hud = hud, Words = function() -- what stands straight on the world: the coach line, and a phone's numbers
+			local out = {}
+			for _, f in { coach.Group, lastMt and lastMt.Touch and M.Currency and M.Currency.Frame() or nil } do
+				if f.Visible and hud.Enabled then
+					table.insert(out, f)
+				end
+			end
+			return out
+		end, Ready = function()
 			return hudMode == "Hub" and hud.Enabled and ctx.State.FlightState == "Hub" and ctx.State.CineBusy == nil and me:GetAttribute("Training") ~= true and not filming()
 				and game:GetService("ProximityPromptService").Enabled and playerGui:FindFirstChild("LoadingScreen") == nil
 		end })
@@ -1774,6 +1787,34 @@ function HUDController.Start(ctx)
 	end
 	if M.AirshipCard then
 		task.spawn(M.AirshipCard.Run)
+	end
+	if M.NextStep then
+		task.spawn(M.NextStep.Run)
+	end
+	-- for the statistics, what only his own game sees (AnalyticsManager "Note"): his loading screen is gone, he opens the Shop, he skips a film
+	task.spawn(function()
+		local lp = Players.LocalPlayer
+		while not (lp:GetAttribute("CloudsOpen") and lp:GetAttribute("DataLoaded")) do
+			task.wait(0.5)
+		end
+		hubAction("Note", { What = "Loaded" })
+	end)
+	if M.ScreenManager and M.RevealUI then
+		M.ScreenManager.Opened:Connect(function(name)
+			if name == "Shop" then
+				hubAction("Note", { What = "Shop" })
+			end
+		end)
+		local told, toldAt = nil, 0
+		M.RevealUI.SkipPressed:Connect(function()
+			local lp = Players.LocalPlayer
+			local kind = lp:GetAttribute("CineState")
+			local film = string.gsub(lp:GetAttribute("FilmName") or (if kind and kind ~= "" then kind else "Reveal"), "%A", "") -- "Horizon 2" is Horizon
+			if film ~= told or os.clock() - toldAt > 5 then -- (children tap more than once)
+				told, toldAt = film, os.clock()
+				hubAction("Note", { What = "Skip", Film = film })
+			end
+		end)
 	end
 	task.spawn(function() -- what a join opens, one after the other, once the save has loaded: today's present, then the Rested welcome
 		local lp = Players.LocalPlayer

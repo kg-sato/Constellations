@@ -134,17 +134,19 @@ function SpawnPlan.Build(seed: number): ({ Item }, { [string]: Item })
 		end
 		s += SpawnPlan.RING_SPACING * zone.RingGapMult * rng:NextNumber(0.85, 1.25)
 	end
-	-- Pickups: PICKUPS_PER_ZONE per section, between 30% and 85% of the section.
+	-- Pickups: PICKUPS_PER_ZONE per section (a longer one has more of them, each worth less), between 30% and 85% of the section.
 	local p = 0
 	for _, zone in ZonesConfig.List do
-		for k = 1, SpawnPlan.PICKUPS_PER_ZONE do
+		local each = zone.Pickups or SpawnPlan.PICKUPS_PER_ZONE
+		for k = 1, each do
 			p += 1
-			local frac = 0.3 + ((k - 0.5) / SpawnPlan.PICKUPS_PER_ZONE) * 0.55 + rng:NextNumber(-0.08, 0.08)
+			local frac = 0.3 + ((k - 0.5) / each) * 0.55 + rng:NextNumber(-0.08, 0.08) * SpawnPlan.PICKUPS_PER_ZONE / each
 			table.insert(items, {
 				Id = "P" .. p, Kind = "Pickup", S = zone.StartS + (zone.EndS - zone.StartS) * frac,
 				-- 0.85 of the ring band: the pickups' sideways spread grew 1.31x, in step with the 1.33x steering
 				Ox = rng:NextNumber(-SpawnPlan.MAX_OX, SpawnPlan.MAX_OX) * 0.85, Oy = rng:NextNumber(-SpawnPlan.MAX_OY, SpawnPlan.MAX_OY),
-				Radius = SpawnPlan.PICKUP_RADIUS, ZoneId = zone.Id, Effect = zone.Pickup.Effect, Amount = zone.Pickup.Amount,
+				Radius = SpawnPlan.PICKUP_RADIUS, ZoneId = zone.Id, Effect = zone.Pickup.Effect,
+				Amount = zone.Pickup.Amount * SpawnPlan.PICKUPS_PER_ZONE / each,
 				PickupKey = zone.Pickup.Id,
 			})
 		end

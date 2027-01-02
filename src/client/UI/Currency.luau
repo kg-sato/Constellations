@@ -230,6 +230,7 @@ function Currency.Mount(parent, onFriends)
 	hit.AnchorPoint, hit.Position, hit.Size, hit.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1.15), 9
 	hit.Selectable = false
 	hit.Parent = ff
+	friends.Hit = hit
 	hit.Activated:Connect(function()
 		UITheme.pop(plus, 0.8, 0.25)
 		onFriends()
@@ -272,6 +273,8 @@ function Currency.Layout(mt, x, y, anchor, noLuck)
 	local k = if mt.Touch then math.min(mt.Soft, 1.3) else 1
 	local list = if noLuck then { rows[2], rows[1] } else { rows[2], luck, rows[1], friends }
 	luck.Frame.Visible, friends.Frame.Visible = not noLuck, not noLuck
+	local high = if mt.Touch then math.max(1.15, UITheme.TOUCH_PX / (ROW_H * k * mt.H)) else 1.15 -- a thumb's height; the rows over it take no taps
+	friends.Hit.Size, friends.Hit.Position = UDim2.fromScale(1, high), UDim2.fromScale(0.5, high / 2) -- from its own top edge down
 	local total = #list * (ROW_H + GAP) - GAP
 	for i, r in list do
 		UITheme.placeU(r.Frame, ROW_W, total, ROW_W / 2, (i - 1) * (ROW_H + GAP) + ROW_H / 2, ROW_W, ROW_H)

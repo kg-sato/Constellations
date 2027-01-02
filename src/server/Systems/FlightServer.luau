@@ -61,7 +61,7 @@ local MILESTONE_SECONDS = ZonesConfig.CARD_SECONDS -- the first-time section car
 local WATCHDOG_SLACK = 8 -- flight can run past HardMaxS / MaxSpeed by ramp, hit-stop and gate slow-mo
 local TELEMETRY_STALE = 2 -- Day 21: s without a telemetry step forward before the watchdog stops waiting for the client
 local WATCHDOG_CEILING = 2 -- Day 21: x the run's time budget (+ WATCHDOG_SLACK) the watchdog waits at most for a live client
-local ARRIVE_BY = 14 -- (the longest takeoff film's 8, LuckMath.WARP_SECONDS + WARP_WAIT) seconds after the launch by which a warp or the intro has put the avatar at StartS for the server too
+local ARRIVE_WAIT = 3 -- seconds a claim waits for his body where a warp or the intro puts him at StartS: the server sees it there a moment after his own game
 local TAKEOFF_LAG = 1.5 -- seconds after the launch in which the avatar may still stand on the pad for the server
 local POS_LAG = 0.35 -- seconds the replicated HRP may trail the client's own flight (claims, landing cap)
 local SIDE_SLACK = 8 -- studs on top of the item radius, sideways
@@ -78,8 +78,7 @@ local PERFECT_SHARE = 0.8 -- more than this share of Perfect launches in a full 
 -- a short flight the server sets, not on the pad. Its first LaunchRequest (sent by FlightClient once the loading screen
 -- is ready) starts it; power and timing are ignored. Its landing brings STARTER_PET instead of a roll (grantStarter).
 local INTRO_START_S = 60 -- past the hub edge: the first frame is open sky
-local INTRO_END_S = 440 -- stops short of the Rainbow Cloudlands gate (450): section 1 only
-local INTRO_STAMINA = 6 -- seconds before the dive (+0.4 s a ring, never past INTRO_END_S)
+local INTRO_STAMINA = 8.4 -- seconds before the dive, about 7.5 of them in his own hands after the opening film; it ends in section 1
 local INTRO_WAIT = 90 -- s after the load, longer than the loading screen's LONGEST: a client that never asks gets the pad, and the pet on its first paid landing
 local STARTER_PET = PetsConfig.StarterPet -- a Legendary of section 1: strong at the start, far below what section 2 on rolls
 
@@ -660,8 +659,8 @@ local function onLaunch(player: Player, powerPct: any, timing: any)
 		player:SetAttribute("IntroPending", false)
 		lastLaunch[player] = now
 		local speed = num(WingsConfig.List[1].Speed, 60)
-		local baseS = math.min(INTRO_START_S + speed * INTRO_STAMINA, INTRO_END_S)
-		beginRun(player, data, root, speed, baseS, INTRO_END_S, INTRO_STAMINA, 0, "Good", 1, true)
+		local baseS = INTRO_START_S + speed * INTRO_STAMINA
+		beginRun(player, data, root, speed, baseS, baseS, INTRO_STAMINA, 0, "Good", 1, true)
 		return
 	end
 	local pad = WorldConfig.Hub.LaunchPad :: Vector3
@@ -699,9 +698,13 @@ local function onLaunch(player: Player, powerPct: any, timing: any)
 	local power = math.clamp(powerPct, 0.10, 1.0)
 	local wingTier = math.floor(num(if type(data) == "table" then data.EquippedWingTier else player:GetAttribute("EquippedWingTier"), 1))
 	-- his training counts to the last bit of Wing Power; the budget includes the glide-out
-	local maxSpeed, baseMaxS, staminaSeconds, glideSeconds = LuckMath.FlightBudget(wingTier, power, trainedOf(data), speedPctFor(player, data))
+	local trained, pct = trainedOf(data), speedPctFor(player, data)
+	local maxSpeed, baseMaxS, staminaSeconds, glideSeconds = LuckMath.FlightBudget(wingTier, power, trained, pct)
 	-- the warp launch: over the sections he knows (SeenZone), to just before the one these wings reach
 	local seen = math.max(num(player:GetAttribute("SeenZone"), 0), num(player:GetAttribute("BestZone"), 0))
+	if ZonesConfig.ZoneAt(baseMaxS) > math.max(seen, 1) then -- he sees that section's film on the way, and still steers as long as ever
+		maxSpeed, baseMaxS, staminaSeconds, glideSeconds = LuckMath.FlightBudget(wingTier, power, trained, pct, LuckMath.WARP_FLIGHT + LuckMath.ARRIVAL)
+	end
 	local from = LuckMath.WarpStart(maxSpeed, baseMaxS, seen)
 	staminaSeconds -= from / maxSpeed -- a dash costs none: it is full when he comes out of it
 	task.spawn(SectionAhead.Flight, player, from, baseMaxS)
@@ -860,29 +863,52 @@ local function onPickup(player: Player, runId: any, pickupId: any)
 		fail()
 		return
 	end
-	-- the replicated character must be at the item: along track within the lag a 0.35 s replication delay explains,
-	-- sideways within radius + 8 + the same delay at the sideways speed (capped at FlightClient's steering maximum)
-	local root = sample(player, run)
-	if not root then
+	-- Day 18: a ring's rim counts, and how far it swings in at this speed, as on the client; 2026-12-23: and the Sky Magnet pass
+	local hitR = SpawnPlan.HitRadius(item, run.MaxSpeed) + num(player:GetAttribute("CatchReach"), 0)
+	-- a dash flies over all that lies before its end: none of it is on his way (2027-01-02: a cheater had 278 things of it, luck x28)
+	if item.S < run.StartS - math.max(REACH_SLACK, hitR) then
+		shadow(player, "PickupClaim", "BehindStart")
 		fail()
 		return
 	end
-	local ps, pox, poy = CorridorMath.toCorridor(root.Position)
-	local v = root.AssemblyLinearVelocity
-	-- floor: a steering reversal inside the lag window moves the character more than its lagged speed shows
-	local sideSpeed = math.clamp(Vector2.new(v:Dot(CorridorMath.RIGHT), v:Dot(CorridorMath.UP)).Magnitude, SIDE_SPEED_FLOOR, STEER_MAX)
-	-- Day 18: a ring's rim counts, and how far it swings in at this speed, as on the client; 2026-12-23: and the Sky Magnet pass
-	local hitR = SpawnPlan.HitRadius(item, run.MaxSpeed) + num(player:GetAttribute("CatchReach"), 0)
-	local along, alongMax = ps - item.S, hitR + run.MaxSpeed * POS_LAG
-	local side, sideMax = Vector2.new(pox - item.Ox, poy - item.Oy).Magnitude, hitR + SIDE_SLACK + sideSpeed * POS_LAG
-	-- the intro starts in the air at StartS: until the avatar's jump there replicates (~0.35 s) it still stands at the
-	-- spawn, so only the reach check above judges those claims. A pad launch is the same for its first moments: at tier 12
-	-- (612 studs/s) an avatar 0.6 s late cost an honest flight its first rings
-	-- ... but an avatar that is still not there ARRIVE_BY seconds on never left the pad
-	local arrived = elapsed >= TAKEOFF_LAG and (run.PosS >= run.StartS or elapsed >= ARRIVE_BY)
-	if arrived and (math.abs(along) > alongMax or side > sideMax) then
-		shadow(player, "PickupClaim", string.format("OffPath %s along %.0f/%.0f side %.0f/%.0f at %.1f s", pickupId, along, alongMax,
-			side, sideMax, elapsed))
+	-- the replicated character must be at the item: along track within the lag a 0.35 s replication delay explains,
+	-- sideways within radius + 8 + the same delay at the sideways speed (capped at FlightClient's steering maximum)
+	local root = sample(player, run)
+	local where = "no body"
+	local function near(): boolean
+		if not root then
+			return false
+		end
+		local ps, pox, poy = CorridorMath.toCorridor(root.Position)
+		local v = root.AssemblyLinearVelocity
+		-- floor: a steering reversal inside the lag window moves the character more than its lagged speed shows
+		local sideSpeed = math.clamp(Vector2.new(v:Dot(CorridorMath.RIGHT), v:Dot(CorridorMath.UP)).Magnitude, SIDE_SPEED_FLOOR, STEER_MAX)
+		local along, alongMax = ps - item.S, hitR + run.MaxSpeed * POS_LAG
+		local side, sideMax = Vector2.new(pox - item.Ox, poy - item.Oy).Magnitude, hitR + SIDE_SLACK + sideSpeed * POS_LAG
+		where = string.format("along %.0f/%.0f side %.0f/%.0f", along, alongMax, side, sideMax)
+		return math.abs(along) <= alongMax and side <= sideMax
+	end
+	local there: boolean
+	if run.PosS < run.StartS then
+		-- a dash and the intro end at StartS, and for the server his body comes there up to 0.6 s later than in his own game: the claim
+		-- waits until it is there and passes the item. A body that stays on the pad has nothing
+		local stop = os.clock() + ARRIVE_WAIT
+		repeat
+			task.wait()
+			root = sample(player, run)
+			there = run.PosS >= run.StartS and near()
+		until there or os.clock() > stop or runs[player] ~= run or run.Phase ~= "Flying"
+		if runs[player] ~= run or run.Phase ~= "Flying" or run.Claimed[pickupId] then
+			fail()
+			return
+		end
+	else
+		-- a pad launch: an avatar 0.6 s late cost an honest flight of tier 12 (612 studs/s) its first rings, so for its first moments only the
+		-- reach check above judges
+		there = near() or root ~= nil and elapsed < TAKEOFF_LAG
+	end
+	if not there then
+		shadow(player, "PickupClaim", string.format("OffPath %s %s at %.1f s", pickupId, where, elapsed))
 		fail()
 		return
 	end

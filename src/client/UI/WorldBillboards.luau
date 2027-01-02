@@ -17,12 +17,14 @@
 -- sign is off while the camera is right in front of it.
 -- Day 16 (owner: copy Snipe for Baddies' signs): station titles get an outline in a deep shade of their own colour, and a
 -- pen pet's sign hides while it is ghosted for its training owner.
+-- 2027-01-02: a sign fades while it lies behind a phone's money, luck and friends, where neither could be read, or behind the HUD's one line (clearNumbers).
 -- Wave 3: the LAUNCH PAD sign hides while LocalPlayer ActiveState is not "Hub" (or the client is already launching),
 -- so the camera never flies through it at take-off; attribute / signal listeners, no per-frame work.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = ReplicatedStorage:WaitForChild("Config")
@@ -478,6 +480,48 @@ local function ownPlaces()
 	pen()
 end
 
+-- the middle of a sign on the screen, half its size there, and whether it is before the camera
+local function onScreen(cam, sign, part)
+	local p, seen = cam:WorldToScreenPoint(part.Position + sign.StudsOffsetWorldSpace + cam.CFrame:VectorToWorldSpace(sign.StudsOffset))
+	return Vector2.new(p.X, p.Y), sign.AbsoluteSize / 2, seen
+end
+
+local FADE = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local bases = setmetatable({}, { __mode = "k" }) -- a piece of a sign that has faded once -> how clear it is at rest
+local function fade(sign, away)
+	for _, d in sign:GetDescendants() do
+		local prop = if d:IsA("TextLabel") then "TextTransparency" elseif d:IsA("UIStroke") then "Transparency"
+			elseif d:IsA("ImageLabel") and not d:FindFirstAncestorWhichIsA("TextLabel") then "ImageTransparency" else nil -- (the sculpted letters follow their label)
+		if prop then
+			bases[d] = bases[d] or d[prop]
+			TweenService:Create(d, FADE, { [prop] = if away then 1 else bases[d] }):Play()
+		end
+		if d.Name == "Face" and d:IsA("ImageLabel") then -- an owner's round picture stands on a dark disc
+			TweenService:Create(d, FADE, { BackgroundTransparency = if away then 1 else 0 }):Play()
+		end
+	end
+end
+-- ten times a second; nothing to do on a PC, whose numbers stand low at the left where no sign comes, but while the HUD says a line (UI/NextStep)
+local function clearNumbers()
+	local cam, boxes = workspace.CurrentCamera, opts.Words()
+	for sign, info in signs do
+		if info and sign:IsA("BillboardGui") and (#boxes > 0 and sign.Enabled or info.Behind) then
+			local part, behind = partOf(sign), false
+			if #boxes > 0 and sign.Enabled and part then
+				local mid, half, seen = onScreen(cam, sign, part)
+				for _, box in boxes do
+					local at, size = box.AbsolutePosition, box.AbsoluteSize
+					behind = behind or seen and mid.X + half.X > at.X and mid.X - half.X < at.X + size.X and mid.Y + half.Y > at.Y and mid.Y - half.Y < at.Y + size.Y
+				end
+			end
+			if behind ~= (info.Behind == true) then
+				info.Behind = behind
+				fade(sign, behind)
+			end
+		end
+	end
+end
+
 -- a tap on a place's own sign, from near by
 local SIGNS = { WingShop = true, SkyTree = true, DailyChest = true, FrostStall = true, Train = true, LaunchPad = true }
 local SIGN_REACH, AROUND = 45, 12 -- studs from him; px a finger may miss it by
@@ -490,9 +534,8 @@ local function tapSign(at)
 	for sign, info in signs do
 		local part = if info and SIGNS[info.Kind] and sign.Enabled then partOf(sign) else nil
 		if part and sign:IsA("BillboardGui") and (part.Position - root.Position).Magnitude < SIGN_REACH then
-			local p, seen = cam:WorldToScreenPoint(part.Position + sign.StudsOffsetWorldSpace + cam.CFrame:VectorToWorldSpace(sign.StudsOffset))
-			local off, half = Vector2.new(math.abs(at.X - p.X), math.abs(at.Y - p.Y)), sign.AbsoluteSize / 2
-			if seen and off.X < half.X + AROUND and off.Y < half.Y + AROUND then
+			local mid, half, seen = onScreen(cam, sign, part)
+			if seen and math.abs(at.X - mid.X) < half.X + AROUND and math.abs(at.Y - mid.Y) < half.Y + AROUND then
 				UITheme.sfx("click")
 				go(info.Kind)
 				return
@@ -672,7 +715,8 @@ function WorldBillboards.Tick()
 	end
 end
 
--- ctx = ClientBootstrap ctx; o = { OpenScreen = fn(name, args), HubAction = fn(action, payload), Hud = the HUD's gui, Ready = fn: nothing covers the hub }
+-- ctx = ClientBootstrap ctx; o = { OpenScreen = fn(name, args), HubAction = fn(action, payload), Hud = the HUD's gui, Words = fn: the frames of the HUD's words
+-- that stand straight on the world, no sign behind them, Ready = fn: nothing covers the hub }
 function WorldBillboards.Init(ctx, o)
 	ctxRef = ctx
 	opts = o or {}
@@ -722,6 +766,16 @@ function WorldBillboards.Run()
 	end
 	started = true
 	RunService.PreRender:Connect(hangBanners)
+	task.spawn(function()
+		while true do
+			task.wait(0.1)
+			local ok, err = pcall(clearNumbers)
+			if not ok then
+				warn("[WorldBillboards] signs behind the numbers: " .. tostring(err))
+				task.wait(5)
+			end
+		end
+	end)
 	while true do
 		local ok, err = pcall(WorldBillboards.Tick)
 		if not ok then

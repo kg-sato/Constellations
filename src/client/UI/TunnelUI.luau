@@ -191,7 +191,6 @@ local function layout()
 	H = math.max(H, tile)
 	el.RoadW, el.RoadRow, el.RoadTile, el.RoadTitle, el.RoadH, el.RoadY = W, rh, tile, title, H, H - tile / 2
 	el.Road.Size, el.Road.Position = UDim2.fromScale(W, H), UDim2.fromScale(0.5, (if mt.Touch then 0.965 else 0.975) - H / 2)
-	el.CoinSize = UDim2.fromScale(1.1 * rh, 1.1 * rh)
 	el.Shadow.Offset, el.Shadow.BlurRadius = UDim2.fromOffset(0, 0.06 * rh * mt.H), UDim.new(0, 0.05 * rh * mt.H)
 	layoutRoad()
 	-- a gust's banner: at the top between the chat and the counter; on a tablet, which has no room there, under the counter
@@ -232,13 +231,13 @@ local function painting(parent, z)
 	local pic = Instance.new("ImageLabel")
 	pic.Name, pic.BackgroundTransparency, pic.ZIndex, pic.ScaleType = "Sky", 1, z + 1, Enum.ScaleType.Stretch
 	pic.AnchorPoint, pic.Position, pic.Size = Vector2.new(0.5, 0.5), MIDDLE, UDim2.fromScale(1, 1)
-	pic.ImageRectSize, pic.ImageRectOffset = PAINT, Vector2.new(225, 0)
+	pic.ImageRectSize, pic.ImageRectOffset = PAINT, Vector2.new(4, 0) -- its left side: the landmark painted in its middle stood double behind the sign
 	pic.Parent = box
 	UITheme.corner(pic, 0.2)
 	UITheme.stroke(pic, 0.045, WHITE, Enum.ApplyStrokeMode.Border)
 	local sign = Instance.new("ImageLabel")
 	sign.Name, sign.BackgroundTransparency, sign.ZIndex, sign.ScaleType = "Sign", 1, z + 2, Enum.ScaleType.Fit
-	sign.AnchorPoint, sign.Position, sign.Size = Vector2.new(0.5, 0.5), MIDDLE, UDim2.fromScale(0.8, 0.8)
+	sign.AnchorPoint, sign.Position, sign.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.39), UDim2.fromScale(0.84, 0.84) -- over the tag at its foot
 	sign.Parent = box
 	return { Box = box, Set = function(zone)
 		pic.Image, sign.Image = UITheme.image(string.format("zone_sky_%02d", zone)) or "", UITheme.image(string.format("zone_%02d", zone)) or ""
@@ -452,15 +451,16 @@ end
 
 -- a caught coin's picture flies from the player into the bar, and the coin at the head of it hops
 function TunnelUI.Coin(at)
-	local size = gui.AbsoluteSize
+	local size = el.Step.AbsoluteSize
 	if not gui.Enabled or typeof(at) ~= "Vector2" or size.X <= 0 or size.Y <= 0 then
 		return
 	end
-	local c = table.remove(coins) or UITheme.icon(gui, wind.Coin.Icon, { Name = "Coin", ZIndex = 19 })
-	local from, to = at - gui.AbsolutePosition, el.Step.AbsolutePosition + el.Step.AbsoluteSize * Vector2.new(headAt(shownBar), 0.5) - gui.AbsolutePosition
-	c.Size, c.Position, c.Visible = el.CoinSize, UDim2.fromScale(from.X / size.X, from.Y / size.Y), true
+	-- it flies inside the bar's own layers: over the bar, behind the section's name and the percent (they lay under the coins on a phone)
+	local c = table.remove(coins) or UITheme.icon(el.Step, wind.Coin.Icon, { Name = "Coin", Size = UDim2.fromScale(1.1, 1.1), ZIndex = 11 })
+	local from = (at - el.Step.AbsolutePosition) / size
+	c.Position, c.Visible = UDim2.fromScale(from.X, from.Y), true
 	flying += 1
-	local tw = TweenService:Create(c, TweenInfo.new(FLY, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.fromScale(to.X / size.X, to.Y / size.Y) })
+	local tw = TweenService:Create(c, TweenInfo.new(FLY, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.fromScale(headAt(shownBar), 0.5) })
 	tw.Completed:Once(function()
 		c.Visible = false
 		table.insert(coins, c)

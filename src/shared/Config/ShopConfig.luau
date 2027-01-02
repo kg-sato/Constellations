@@ -52,7 +52,7 @@ ShopConfig.Products = {
 	{ Key = "TrainBoost15", Id = 3755204392, On = true, Name = "15-Min 2x Training", PriceRobux = 9, Desc = "Doubles your multiplier in the training for 15 minutes.", RandomLuck = false },
 	{ Key = "MoneyBoost15", Id = 3755204424, On = true, Name = "15-Min 2x Money", PriceRobux = 19, Desc = "Double money for 15 minutes.", RandomLuck = false },
 	-- 2026-12-23: what each bundle holds and who may buy it: ShopConfig.Bundles below. One of each per player
-	{ Key = "ReleaseBundle", Id = 3755204451, On = true, Name = "Release Bundle", PriceRobux = 249, Desc = "Angel Capybara, one of only 1,000, with a Big Cash Pack and 2 hours of 2x Training. It earns 250% of your best other pet, and your other pets earn 25% more. One per player.", RandomLuck = false },
+	{ Key = "ReleaseBundle", Id = 3755204451, On = true, Name = "Release Bundle", PriceRobux = 249, Desc = "Angel Capybara, one of only 1,000, with a Big Cash Pack and 2 hours of 2x Training. It earns 400% of what your best other pet earns, and your other pets earn 25% more. One per player.", RandomLuck = false },
 	{ Key = "ExplorerBundle", Id = 3755204481, On = true, Name = "Explorer Bundle", PriceRobux = 99, Desc = "Your next wings, a Big Cash Pack and 1 hour of 2x Training. One per player.", RandomLuck = false },
 	{ Key = "DoubleBundle", Id = 3755204504, On = true, Name = "2x Final Bundle", PriceRobux = 199, Desc = "2x Final Money and 2x Final Luck, forever.", RandomLuck = true },
 	-- both timed boosts for everybody in the server, the buyer too

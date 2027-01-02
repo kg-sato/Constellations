@@ -12,7 +12,7 @@ OUT = pathlib.Path(os.environ.get("SHOTS_OUT") or ROOT / "qa" / "prelaunch")  # 
 STAGE = (ROOT / "tools" / "gates" / "prelaunch_stage.luau").read_text(encoding="utf-8")
 ORIGIN = (0.0, 12.0, -90.0)
 A = math.radians(20)
-ZONE_MID = [225, 712, 1275, 1950, 2738, 3600]  # Day 3: 1.5x sections (0-450-975-1575-2325-3150-4050)
+ZONE_MID = [450, 1425, 2525, 3700, 4875, 5900]  # Day 3: 1.5x sections (0-900-1950-3100-4300-5450-6350)
 WINGS = ["FeatherStarter", "PrismFeathers", "ThunderWings", "AeroJets", "LunarShards", "GalaxyWings"]
 ZONE_PETS = [["SkyChick", "WindBunny", "CloudPuppy", "GoldenRobin"], ["CloudSlime", "PrismFox", "SkyUnicorn", "RainbowPegasus"],
              ["SparkWolf", "ThunderOwl", "LightningGriffin", "StormDragon"], ["OrbitDrone", "StarHamster", "MechaDog", "AstroCat"],
@@ -90,7 +90,7 @@ add("plots_right", [5, 45, 5], [66, 2, -35])
 add("plots_south", [0, 45, -25], [0, 2, 38])
 add("plot_close", [-34, 18, -58], [-66, 3, -58])
 # corridor sections, and mid-air views down past the tunnel (Day 3: no ground slabs)
-GATE_S = [450, 975, 1575, 2325, 3150]  # arch gates at the start of sections 2..6 (path distance)
+GATE_S = [900, 1950, 3100, 4300, 5450]  # arch gates at the start of sections 2..6 (path distance)
 for i, s in enumerate(ZONE_MID, 1):
     add(f"zone{i}_ahead", wp(s - (60 if i == 5 else 90), 0, 18 if i == 5 else 22), wp(s + 120), zone_light(i))  # zone 5: a storm cloud sits at -90
     if i > 1:  # side views were empty sky; frame the section's arch gate instead
@@ -151,7 +151,7 @@ add("event_solar_hub", [0, 80, 120], [0, 0, -40], event("Solar"))
 add("event_eclipse_ahead", [0, 30, 40], [0, 160, -300], event("Eclipse"))
 add("event_eclipse_spawn", [0, 9, 26], [0, 16, -60], event("Eclipse"))  # Day 2 P6: what a player sees at spawn
 # Day 2 P7: one framing beat per section (Corridor.buildBeats spacing), from 70 studs before it, under zone lighting
-ZONE_S = [0, 450, 975, 1575, 2325, 3150, 4050]
+ZONE_S = [0, 900, 1950, 3100, 4300, 5450, 6350]
 for i, beat in enumerate([1, 1, 2, 1, 2, 1], 1):
     s0 = max(ZONE_S[i - 1], 70)
     span = ZONE_S[i] - s0

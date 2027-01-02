@@ -57,8 +57,9 @@ local function oldBuild(seed)
 		s += SpawnPlan.RING_SPACING * zone.RingGapMult * rng:NextNumber(0.85, 1.25)
 	end
 	for _, zone in ZonesConfig.List do
-		for k = 1, SpawnPlan.PICKUPS_PER_ZONE do
-			local frac = 0.3 + ((k - 0.5) / SpawnPlan.PICKUPS_PER_ZONE) * 0.55 + rng:NextNumber(-0.08, 0.08)
+		local each = zone.Pickups or SpawnPlan.PICKUPS_PER_ZONE
+		for k = 1, each do
+			local frac = 0.3 + ((k - 0.5) / each) * 0.55 + rng:NextNumber(-0.08, 0.08) * SpawnPlan.PICKUPS_PER_ZONE / each
 			table.insert(items, { Kind = "Pickup", S = zone.StartS + (zone.EndS - zone.StartS) * frac, Ox = rng:NextNumber(-MAX_OX, MAX_OX), Oy = rng:NextNumber(-MAX_OY, MAX_OY), ZoneId = zone.Id })
 		end
 	end

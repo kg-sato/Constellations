@@ -198,7 +198,7 @@ do
 					local trained = quarter / 4
 					local what = string.format("best section %d, wings %d, trained %.2f, speed +%d %%", best, tier, trained, speed)
 					local r, studs = Rules.Road(best, tier, trained, speed), select(2, LuckMath.FlightBudget(tier, 1, trained, speed))
-					assert(studs > far or trained <= 1 and tier == 1, what .. ": a quarter of a level does not fly farther")
+					assert(studs > far, what .. ": a quarter of a level does not fly farther")
 					far = studs
 					if best == #Zones.List then
 						assert(r.State == "done" and r.Goal == nil, what)

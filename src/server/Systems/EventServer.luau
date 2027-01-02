@@ -71,19 +71,26 @@ local function majorInterval(): number
 	return rng:NextInteger(EventsConfig.MajorIntervalMin, EventsConfig.MajorIntervalMax)
 end
 
+-- switched off by the owner while the game runs: an event's Id, "Surge" or "Boosts" (Core/OffSwitch; Frost: EventsConfig.FrostState)
+local function off(name: string): boolean
+	local switch = ctx and ctx.Get("OffSwitch")
+	return switch ~= nil and switch.Is(name)
+end
+
+-- nil = all of them are switched off
 local function pickMajor(): any
 	local total = 0
 	for _, e in EventsConfig.Major do
-		total += e.Weight
+		total += if off(e.Id) then 0 else e.Weight
 	end
 	local x = rng:NextNumber() * total
 	for _, e in EventsConfig.Major do
-		x -= e.Weight
+		x -= if off(e.Id) then 0 else e.Weight
 		if x < 0 then
 			return e
 		end
 	end
-	return EventsConfig.Major[#EventsConfig.Major]
+	return nil
 end
 
 -- Highest zone the Surge may pick: one past the lowest BestZone among loaded players (zone 1-2 with nobody loaded).
@@ -177,7 +184,7 @@ local function tick()
 		surgeZone = nil
 		changed = true
 	end
-	if now >= nextSurge then
+	if now >= nextSurge and not off("Surge") then
 		surgeZone = rng:NextInteger(1, reachableTop())
 		surgeEnds = now + SURGE.ActiveSeconds
 		nextSurge = now + SURGE.CycleSeconds
@@ -205,9 +212,11 @@ local function tick()
 		changed = true
 	elseif not major and now >= nextMajor and not (frost.Live and frost.NextAt - now < EventsConfig.MajorDurationSeconds) then
 		major = pickMajor()
-		majorEnds = now + EventsConfig.MajorDurationSeconds
-		recomputeAll()
-		changed = true
+		if major then
+			majorEnds = now + EventsConfig.MajorDurationSeconds
+			recomputeAll()
+			changed = true
+		end
 	end
 	if changed then
 		broadcast()
@@ -221,7 +230,7 @@ local function tick()
 	for player, t0 in table.clone(joinedAt) do
 		local given = boostsGiven[player] or 0
 		local b = EventsConfig.PersonalBoosts[given + 1]
-		if b and clock - t0 >= b.AtSeconds and pm and pm.GetData(player) then
+		if b and clock - t0 >= b.AtSeconds and pm and pm.GetData(player) and not off("Boosts") then
 			boostsGiven[player] = given + 1
 			giveBoost(player, b)
 		elseif boostLive[player] and not personalBoost(player) then
@@ -263,7 +272,8 @@ function EventServer.MajorRoom(): number
 end
 
 -- Starts a Major (id = EventsConfig.Major Id, else a weighted pick) for `seconds` (default MajorDurationSeconds).
--- While one runs, a call without id (or with the running id) extends it instead of replacing it. Returns the Id.
+-- While one runs, a call without id (or with the running id) extends it instead of replacing it. Returns the Id. Somebody has paid for
+-- it, so one comes even when all of them are switched off.
 function EventServer.StartMajor(id: string?, seconds: number?): string
 	local dur = EventsConfig.MajorDurationSeconds
 	if type(seconds) == "number" and seconds == seconds and seconds >= 1 and seconds < math.huge then
@@ -271,15 +281,18 @@ function EventServer.StartMajor(id: string?, seconds: number?): string
 	end
 	local now = os.time()
 	local wanted = if type(id) == "string" then MAJOR_BY_ID[id] else nil
+	local function drawn(): any
+		return wanted or pickMajor() or MAJOR_BY_ID.Solar
+	end
 	if majorLive() and major == FROST and wanted ~= FROST then -- his visit is not cut short: this one follows it
 		local waits = held
 		held = if waits and (wanted == nil or wanted == waits.Event) then { Event = waits.Event, Seconds = math.min(waits.Seconds + dur, MAX_MAJOR_SECONDS) }
-			else { Event = wanted or pickMajor(), Seconds = math.min(dur, MAX_MAJOR_SECONDS) }
+			else { Event = drawn(), Seconds = math.min(dur, MAX_MAJOR_SECONDS) }
 		return (held :: any).Event.Id
 	elseif majorLive() and (wanted == nil or wanted == major) then
 		majorEnds = math.min(majorEnds + dur, now + MAX_MAJOR_SECONDS)
 	else
-		major = wanted or pickMajor()
+		major = drawn()
 		majorEnds = now + math.min(dur, MAX_MAJOR_SECONDS)
 	end
 	recomputeAll()

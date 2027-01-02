@@ -6,8 +6,8 @@
 --           once, and at most one card a hub return (2027-01-01, owner: "The upgrades for the pen and skill tree are wayy too often").
 --           UPGRADE takes you to your pen, which is built anew before your eyes; SKY TREE takes you to the tree and opens it. Its name,
 --           picture and words are the ones there (Kit.Upgrade)
---   Train   TRAIN!          every third return with nothing to buy: takes you into your own training ring (Day 15: in
---           front of your pen) and starts it. Wing Workshop (board v2-07): its tile shows your pen's station turning
+--   Train   TRAIN!          every third return with nothing to buy, never right after a training (NextStep.JustTrained; it came 6 s after one, over the
+--           button "Fly!"): takes you into your own training ring (Day 15: in front of your pen) and starts it. Wing Workshop (board v2-07): its tile shows your pen's station turning
 -- It takes the tutorial pill's place (HUDController.layoutCoach asks Layout for its height), closes by X or after
 -- SHOW_SECONDS, then sleeps SLEEP_SECONDS or until the next return to the hub.
 local Players = game:GetService("Players")
@@ -27,7 +27,7 @@ local Figures = require(script.Parent:WaitForChild("Figures"))
 local SectionCard = require(script.Parent:WaitForChild("SectionCard"))
 local AirshipCard = require(script.Parent:WaitForChild("AirshipCard"))
 local PenBoard = require(script.Parent:WaitForChild("PenBoard"))
-local Rules = require(script.Parent.Parent:WaitForChild("Flight"):WaitForChild("TunnelRules"))
+local NextStep = require(script.Parent:WaitForChild("NextStep"))
 local SectionLook = SectionCard.LOOK
 
 local OfferCard = {}
@@ -81,12 +81,6 @@ local function nextLevel()
 	return best
 end
 
--- what the training is for now (TunnelRules.Road): nil once his flight reaches the next section, for then he should fly, and after the last one
-local function trainsFor()
-	local r = Rules.Road(num("BestZone"), num("EquippedWingTier"), Kit.Trained(), Kit.SpeedPct())
-	return if r.State == "fill" then r.Goal else nil
-end
-
 -- what the card should offer right now: kind, id (wing tier or ladder key)
 local function wanted()
 	local lp = Players.LocalPlayer
@@ -118,7 +112,7 @@ local function wanted()
 			return "Level", key
 		end
 	end
-	if returns >= trainFrom and returns ~= trainSeen and trainsFor() and lp:GetAttribute("Training") ~= true and not Kit.near(Kit.trainSpot()) then
+	if returns >= trainFrom and returns ~= trainSeen and NextStep.TrainsFor() and not NextStep.JustTrained() and lp:GetAttribute("Training") ~= true and not Kit.near(Kit.trainSpot()) then
 		return "Train", 0
 	end
 	return nil
@@ -355,7 +349,7 @@ local function fill(kind, id)
 	else
 		setIcon(if stationPicture(el.Station) then nil else "icon_wingpower")
 		-- what for (2026-12-31), as on the training's own bar
-		el.Name.Text = "NEXT: " .. string.upper(ZonesConfig.List[trainsFor() or math.min(num("BestZone") + 1, #ZonesConfig.List)].Name)
+		el.Name.Text = "NEXT: " .. string.upper(ZonesConfig.List[NextStep.TrainsFor() or math.min(num("BestZone") + 1, #ZonesConfig.List)].Name)
 		el.Price.Text = "FREE!"
 	end
 end

@@ -8,6 +8,7 @@
 --   Init({ Hud, Ready = () -> nothing covers the hub, Look = (prompt) -> { Text, Price?, Kind, Icon } or nil (not for him), Do = (prompt) })
 --   Add(prompt)     a place; it goes by itself when the prompt leaves the world
 --   Press(prompt)
+--   At()            the place the button stands for now (its Station), nil without one
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ProximityPromptService = game:GetService("ProximityPromptService")
@@ -146,6 +147,10 @@ end
 
 function PromptUI.Add(prompt)
 	places[prompt] = true
+end
+
+function PromptUI.At()
+	return if now then now:GetAttribute("Station") else nil
 end
 
 function PromptUI.Init(opts)

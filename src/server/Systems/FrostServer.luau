@@ -177,7 +177,7 @@ end
 
 -- Release day (owner, 2026-12-24, asked when Frostfall starts: "On release day"). Until the game is public only its owner and those
 -- they let in can play, so the first player who is neither the owner nor a friend of theirs starts the three weeks. One DataStore
--- entry keeps that second for all servers; each shows it as the workspace attribute FrostStart. A date in
+-- entry keeps that second for all servers; each shows it as the workspace attribute FrostStart, 0 while it has not begun. A date in
 -- EventsConfig.Frost.StartUnix goes before it.
 -- shortcut: a tester who is no friend of the owner starts it too; if that happens, set StartUnix to the real day.
 local function released(): boolean
@@ -194,7 +194,7 @@ local function released(): boolean
 		warn(`[FrostServer] no answer yet when Frostfall starts: {at}`)
 		return false
 	end
-	workspace:SetAttribute("FrostStart", at)
+	workspace:SetAttribute("FrostStart", at or 0)
 	return at ~= nil
 end
 

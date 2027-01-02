@@ -122,7 +122,7 @@ def one(dev):
             shutil.copyfile(m.group(1).replace("\\\\", "\\"), OUT / f"{base}.mp4")
         print(dev, last(LP + "return tostring(p:GetAttribute('QACard'))"), flush=True)
         if "brief" not in A:
-            z = [0, 450, 975, 1575, 2325, 3150, 4050, 5100, 6250, 7500, 8850, 10300, 11850]
+            z = [0, 900, 1950, 3100, 4300, 5450, 6350, 7400, 8550, 9800, 11150, 12600, 14150]
             for n in range(1, 13):
                 k = ((z[n - 1] + z[n]) / 2 / reach - .1) / .9
                 if 0 <= k <= 1:

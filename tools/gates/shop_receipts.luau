@@ -7,7 +7,8 @@
 -- player who leaves in the middle, the last one, two servers), the new passes, the Party Boost and the On flags; a receipt that
 -- is there before the save, a store that is down for minutes, a second receipt of one bundle, and a pass Roblox cannot tell about.
 -- 2026-12-26: Always Save All 3 bought at a landing, wings from a receipt in mid-flight. 2027-01-01: the Olympus Potion for Robux.
--- The training passes and the boost are its multiplier (HubServer trainX), no longer a part of trainRate.
+-- The training passes and the boost are its multiplier (HubServer trainX), no longer a part of trainRate. 2027-01-02: nobody is lent an unpaid pass
+-- twice, a sale counts with Roblox's yes, and what the owner has switched off (OffSwitch) opens no window while its receipts are honoured.
 local SSS = game:GetService("ServerScriptService")
 local RS = game:GetService("ReplicatedStorage")
 local tmp = Instance.new("Folder")
@@ -115,13 +116,17 @@ local okAll, err = pcall(function()
 	local actions, told, majors, doubles, winged = {}, {}, 0, 0, 0
 	local hub = { RegisterAction = function(name, fn) actions[name] = fn end, AttachWing = function() winged += 1 end }
 	local remote = { FireClient = function() end, FireAllClients = function(_, _, info) table.insert(told, info.Text) end }
-	local modules = { ProfileManager = pm, HubServer = hub, EventServer = { StartMajor = function() majors += 1 end },
+	local sales = {} -- "Purchase_<key>" -> how often it was counted
+	local modules = { AnalyticsManager = { LogCustom = function(_, name) sales[name] = (sales[name] or 0) + 1 end }, ProfileManager = pm, HubServer = hub, EventServer = { StartMajor = function() majors += 1 end },
 		OfflineServer = { Double = function() doubles += 1 return { "Offline" } end } }
 	local ctx = { Remotes = { Get = function() return remote end } }
 	function ctx.Get(name) return modules[name] end
 	local loop = nil -- the live server's look at the stock, asleep between two of them: task.spawn(loop) = 45 s later
 	local onWait = nil
+	local waits = 0
 	local quick = setmetatable({ wait = function(s) -- no real seconds between two tries
+		waits += 1
+		assert(waits < 5000, "it waits for ever") -- (or Studio stands still for five minutes)
 		if s == 45 then
 			loop = coroutine.running()
 			coroutine.yield()
@@ -276,6 +281,7 @@ local okAll, err = pcall(function()
 	joined(buyer)
 	joined(faker)
 	local looks, atOnce = 0, nil
+	sales = {}
 	onWait = function()
 		looks += 1
 		atOnce = if looks == 1 then M.OwnsPass(buyer, "VIP") else atOnce
@@ -283,6 +289,7 @@ local okAll, err = pcall(function()
 	end
 	passDone(buyer, 8002, true)
 	check("pass: his at once, and it stays when Roblox says yes a little later", atOnce == true and looks == 2 and M.OwnsPass(buyer, "VIP") and buyer.attrs.VIP == true, looks)
+	check("pass: one sale, counted with that yes", sales.Purchase_VIP == 1 and saves_[buyer].PassLent.VIP == nil, sales.Purchase_VIP)
 	looks = 0
 	onWait = function() looks += 1 end
 	passDone(faker, 8002, true)
@@ -291,17 +298,28 @@ local okAll, err = pcall(function()
 	onWait = function() again = again or M.OwnsPass(faker, "VIP") end
 	passDone(faker, 8002, true)
 	check("pass: one that Roblox knows nothing of is taken back, and does not come again", taken and not again and not M.OwnsPass(faker, "VIP"), looks)
+	local back, backData = newPlayer(42) -- the same save at the next visit: his game says it again as he joins
+	backData.PassLent = saves_[faker].PassLent
+	again = false
+	onWait = function() again = again or M.OwnsPass(back, "VIP") end
+	joined(back)
+	passDone(back, 8002, true)
+	check("pass: nor at the next visit, and none of it is a sale", not again and not M.OwnsPass(back, "VIP") and sales.Purchase_VIP == 1, sales.Purchase_VIP)
+	saves_[back], list[42] = nil, faker
 	bought["42:8002"] = true
 	passDone(faker, 8002, true)
 	check("pass: his after all when he really buys it", M.OwnsPass(faker, "VIP"))
 	mute[41], onWait = true, nil
 	passDone(buyer, 8010, true)
 	check("pass: Roblox gives no answer = he keeps it", M.OwnsPass(buyer, "SkyMagnet"))
+	mute[41] = nil
 	passDone(buyer, 8001, false)
 	check("pass: a closed window gives nothing", not M.OwnsPass(buyer, "MultiPet"))
 	local unsure, unsureData = newPlayer(7)
 	mute[7] = true
-	joined(unsure)
+	onWait = function(s) if s == 30 then coroutine.yield() end end -- it asks for as long as he is here: the half minute between two rounds
+	local asking = coroutine.create(joined)
+	coroutine.resume(asking, unsure)
 	local wait_ = "Not for sale right now, try again in a minute"
 	check("2x bundle: not sold, nor 15 minutes of a pass, while Roblox cannot say who has one", M.PassUnknown(unsure, "DoubleStardust") and ask(unsure, "DoubleBundle") == wait_ and ask(unsure, "MoneyBoost15") == wait_
 		and ask(unsure, "TrainBoost15") == true and not M.PassUnknown(third, "DoubleStardust") and not M.PassUnknown(fourth, "DoubleStardust"))
@@ -310,6 +328,17 @@ local okAll, err = pcall(function()
 	local price = {}
 	for _, p in ShopConfig.Passes do price[p.Key] = p.PriceRobux end
 	for _, p in ShopConfig.Products do price[p.Key] = p.PriceRobux end
+	for _ = 1, 40 do coroutine.resume(asking) end -- twenty minutes without an answer
+	mute[7], bought["7:8002"] = nil, true
+	local before_ = M.OwnsPass(unsure, "VIP")
+	coroutine.resume(asking)
+	onWait = nil
+	check("pass: Roblox answers after twenty minutes: his own pass is there", not before_ and M.OwnsPass(unsure, "VIP") and coroutine.status(asking) == "dead")
+	modules.OffSwitch = { WORDS = "resting", Is = function(name) return name == "CashPack" or name == "VIP" end }
+	local money_ = data.Stardust
+	check("switched off: no window, in plain words; the rest is for sale", ask(player, "CashPack") == "resting" and ask(player, "VIP", "Pass") == "resting" and ask(player, "CashPackBig") == true)
+	check("switched off: a receipt that still comes in is honoured", receipt("CashPack", "off1") == G and data.Stardust > money_)
+	modules.OffSwitch = nil
 	check("2x bundle: cheaper than its two passes", price.DoubleBundle < price.DoubleStardust + price.LuckyWings)
 	-- 2027-01-01: the training passes, 2x 4x 8x 16x, one after the other
 	local trainer = newPlayer(43)

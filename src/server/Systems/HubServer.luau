@@ -692,6 +692,9 @@ function HubServer.AwardBreakthroughs(player: Player, reachedZoneId: number): In
 				data.Trails[b.Trail] = true
 			end
 			sectionStep(player, z, zone.Name)
+			if z == 2 or z == 3 then
+				funnel(player, "Section" .. z)
+			end
 			best = reward
 		end
 	end
@@ -1424,7 +1427,9 @@ local function setTraining(player: Player, st: PlayerState, on: boolean)
 	if st.training == on then
 		return
 	end
-	if not on then
+	if on then
+		funnel(player, "FirstTraining")
+	else
 		logTrainEnd(player, st)
 	end
 	st.training = on
@@ -1648,6 +1653,10 @@ local function onLoaded(player: Player, data: any)
 end
 
 local function onLeave(player: Player)
+	local am = ctx and ctx.Get("AnalyticsManager")
+	if am and type(am.Leave) == "function" then
+		am.Leave(player)
+	end
 	local st = state[player]
 	local data = pm.GetData(player)
 	if data then
@@ -1710,6 +1719,11 @@ local function dispatch(player: Player, action: any, payload: any)
 		reply(player, action, false, { reason = "Coming soon" })
 		return
 	end
+	local switch = ctx and ctx.Get("OffSwitch")
+	if switch and switch.Is(action) then
+		reply(player, action, false, { reason = switch.WORDS })
+		return
+	end
 	local okCall, ok, info = pcall(handler, player, payload)
 	if not okCall then
 		warn("[HubServer] " .. action .. " failed for " .. player.Name .. ": " .. tostring(ok))
@@ -1761,6 +1775,14 @@ local function tickPlayer(player: Player, st: PlayerState, dt: number, nowUnix: 
 	setIf(player, "GiftMult", stardustMult(player)) -- DailyScreen shows the gifts as the claim pays them
 	if inHub(player) then
 		collect(player, data, 1, PEDESTALS)
+		-- a newcomer's way from his first pet to his first own launch (AnalyticsManager.FunnelSteps): he is home, he has found the pad
+		if data.FunnelSteps.FirstPet and not data.FunnelSteps.FirstOwnLaunch then
+			funnel(player, "FirstHub")
+			local root = rootPart(player)
+			if root and xzDist(root.Position, WorldConfig.Hub.LaunchPad) <= WorldConfig.Hub.LaunchPadRadius then
+				funnel(player, "AtPad")
+			end
+		end
 	end
 	-- Flap Training: trainRate x trainX per second, and the next level as soon as it is paid
 	setIf(player, "TrainX", trainX(player, data))

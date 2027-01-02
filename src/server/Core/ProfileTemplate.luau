@@ -46,6 +46,7 @@ return {
 	Receipts = {},
 	ReceiptOrder = {},
 	SaveAllCredits = 0, -- paid "Save All 3" (ShopConfig SaveAllThree) not used yet: each makes one landing save all 3 pets
+	PassLent = {}, -- [pass key] = true: his game said he bought it, he has had it for that once, and Roblox has not said yes yet (MonetizationServer)
 	Bundles = {}, -- [product key] = 1, or the number bought out of a limited stock (ShopConfig.Bundles; one of each per player)
 	Landings = 0, -- 2026-12-19: rescue landings so far; the first one plays the whole after-fall scene, later ones may skip it
 

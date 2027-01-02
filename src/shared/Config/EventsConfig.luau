@@ -98,7 +98,8 @@ end
 
 -- Where Frostfall stands at the UTC second `now`: the server asks with os.time(), a client with workspace:GetServerTimeNow(), and
 -- both get the same answer. Cycle numbers the half hours. start: another StartUnix (gate0). The workspace attribute FrostStart
--- is the second of the release (FrostServer), nil before it: until then the event runs, a new season every day. In Studio it always runs
+-- is the second of the release (FrostServer), 0 before it: until then the event runs, a new season every day. nil = the store has not
+-- answered yet: off, or it would come back in every new server after its end. FrostOff = switched off (Core/OffSwitch). In Studio it always runs
 -- (a FrostStart set there goes before StartUnix), and the workspace attribute FrostShift (seconds) moves its clock.
 function EventsConfig.FrostState(now: number, start: number?): { Live: boolean, Cycle: number, Active: boolean, StartsAt: number, EndsAt: number, NextAt: number, SeasonStarts: number, SeasonEnds: number }
 	local F = EventsConfig.Frost
@@ -106,12 +107,12 @@ function EventsConfig.FrostState(now: number, start: number?): { Live: boolean, 
 	local from, shift = start or (if F.StartUnix > 0 and not (IS_STUDIO and set) then F.StartUnix else set or 0), 0
 	if not start then
 		-- before the release it runs all the time, for the owner to play it (2027-01-01: "The winter event isnt on yet so i can play it")
-		from = if from == 0 or IS_STUDIO and not set and now < from then now - now % 86400 else from
+		from = if from == 0 and (set or IS_STUDIO) or IS_STUDIO and not set and now < from then now - now % 86400 else from
 		shift = if IS_STUDIO then tonumber(workspace:GetAttribute("FrostShift")) or 0 else 0
 	end
 	local cycle = math.floor((now + shift) / F.CycleSeconds)
 	local starts, seasonEnds = cycle * F.CycleSeconds - shift, from + F.Days * 86400
-	local live = from > 0 and now >= from and now < seasonEnds
+	local live = from > 0 and now >= from and now < seasonEnds and not workspace:GetAttribute("FrostOff")
 	return {
 		Live = live, Cycle = cycle, Active = live and now < starts + F.ActiveSeconds,
 		StartsAt = starts, EndsAt = starts + F.ActiveSeconds, NextAt = starts + F.CycleSeconds, SeasonStarts = from, SeasonEnds = seasonEnds,

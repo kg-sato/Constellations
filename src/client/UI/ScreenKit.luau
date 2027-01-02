@@ -593,7 +593,7 @@ function Kit.headTabs(body, d, names, onSelect, share)
 	-- Day 20: the tabs sit in the window's top bar after the title (ScreenManager's Dims.Tabs, in body px). Returns the
 	-- tabs and the free rect after them (body shares) for a screen's own line of text.
 	local t = d.Tabs
-	local th = t.H
+	local th = if d.Touch then math.max(t.H, UITheme.TOUCH_PX) else t.H -- a phone's bar is 52 px high and 0.72 of it was no thumb's size (37 px)
 	local w = math.min(#names * 3.4 * th, t.W * (share or 1))
 	local cx, cy = t.X0 + w / 2, t.CY
 	local tabs = Kit.tabs(body, names, { cx / d.W, cy / d.H, w / d.W, th / d.H }, onSelect, body.ZIndex + 6)

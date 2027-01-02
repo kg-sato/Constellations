@@ -57,7 +57,7 @@ local D = workspace.SkyCorridor.FloatingDecor local a, b = D.Zone_6, D.Zone_9 lo
 a:SetAttribute('Pieces', 999) b:SetAttribute('Pieces', 999)
 task.spawn(function() while p:GetAttribute('ActiveState') ~= 'Flying' do task.wait() end local t0 = os.clock()
 while p:GetAttribute('ActiveState') == 'Flying' do local s = CM.toCorridor(p.Character.HumanoidRootPart.Position)
-if s > 3150 + 325 then a:SetAttribute('Pieces', n) end task.wait() end
+if s > 5450 + 325 then a:SetAttribute('Pieces', n) end task.wait() end
 b:SetAttribute('Pieces', m) end)
 return 'HOLE'"""
 

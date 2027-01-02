@@ -288,15 +288,14 @@ local COLUMN = { UDim2.fromScale(0.8, 0.36), UDim2.fromScale(0.8, 0.555), UDim2.
 local function statInfo(tier, worn)
 	local a, b = WingsConfig.List[worn or tier - 1] or WingsConfig.List[1], WingsConfig.List[tier] or WingsConfig.List[2]
 	local trained, pct = Kit.Trained(), Kit.SpeedPct()
-	local function flies(t)
-		return (select(2, LuckMath.FlightBudget(t, 1, trained, pct)))
-	end
+	local speedA, fliesA = LuckMath.FlightBudget(a.Tier, 1, trained, pct) -- as he will fly them: wings ahead of his training are not at full speed yet
+	local speedB, fliesB = LuckMath.FlightBudget(b.Tier, 1, trained, pct)
 	return {
-		{ Label = "SPEED", From = a.Speed, To = b.Speed, Text = function(v)
+		{ Label = "SPEED", From = speedA, To = speedB, Text = function(v)
 			return string.format("%d", math.round(v))
 		end },
 		-- how far each pair flies, trained as he is now, not how long: a flight takes about as long with any wings since the warp launch (2026-12-25)
-		{ Label = "DISTANCE", From = flies(a.Tier), To = flies(b.Tier), Text = function(v)
+		{ Label = "DISTANCE", From = fliesA, To = fliesB, Text = function(v)
 			return UITheme.fmtShort(v, true)
 		end },
 		{ Label = "WING POWER", From = a.WingPowerMult, To = b.WingPowerMult, Solo = true, Text = function(v)

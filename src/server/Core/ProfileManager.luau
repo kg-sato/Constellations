@@ -37,7 +37,7 @@ local CURRENT_SCHEMA: number = T.Schema
 local LOAD_DEADLINE = 90 -- s. A Cancel callback turns off ProfileStore's own 120 s timeout; it steals a dead lock after ~45 s
 local SAVE_TIMEOUT = 10 -- s SaveNow waits for a confirmed save
 local EXTRA_SAVE_GAP = 60 -- s between dirty-flag saves (ProfileStore also autosaves every 300 s)
-local POLICY_ATTEMPTS = 4 -- 1 try + 3 retries (2, 4, 8 s backoff); restricted the whole time
+local POLICY_ATTEMPTS = 4 -- tries (2, 4, 8 s apart) before a warning; then it asks on, in the end once a minute, and he stays restricted until an answer
 local MAX_EQUIPPED = 1 -- V1: 1 Active Equip Slot
 local MAX_MULTI_PET_TIER = 4
 local MAX_PEDESTALS = 10
@@ -89,6 +89,10 @@ local MAP_FIELDS = {
 }
 
 -- Ordered, never edited after release: MIGRATIONS[n](data) upgrades a Schema n save to n + 1.
+-- THE RULE for every later change of what an old save means (a level that counts double, a field read in another way): raise Schema in
+-- ProfileTemplate and do it here, never by a mark inside the save alone. For a while after an update older servers still run: one that meets a save with a
+-- higher Schema leaves it alone and sends him to a new server (MSG_NEWER); one that meets only an unknown mark drops it, and the next new server counts
+-- again. (Levels.V2 is such a mark; harmless, as no server from before it was ever public.) A new field with its default needs no new Schema.
 local MIGRATIONS: { [number]: (any) -> () } = {}
 
 local ProfileManager = {}
@@ -384,7 +388,7 @@ end
 -- Fail-closed policy: restricted until PolicyService confirms otherwise. Studio: workspace attribute
 -- DebugPolicyFail = true simulates a PolicyService outage.
 local function fetchPolicy(player: Player)
-	for attempt = 1, POLICY_ATTEMPTS do
+	for attempt = 1, math.huge do
 		local ok, info = pcall(PolicyService.GetPolicyInfoForPlayerAsync, PolicyService, player)
 		if player.Parent ~= Players then
 			return
@@ -395,13 +399,25 @@ local function fetchPolicy(player: Player)
 			player:SetAttribute("PaidTradingAllowed", info.IsPaidItemTradingAllowed == true)
 			return
 		end
-		if attempt < POLICY_ATTEMPTS then
-			task.wait(2 ^ attempt)
+		if attempt == POLICY_ATTEMPTS then
+			warn("[ProfileManager] PolicyService failed " .. POLICY_ATTEMPTS .. "x for " .. player.Name .. ": staying fail-closed until it answers")
+		end
+		task.wait(math.min(2 ^ attempt, 60))
+	end
+end
+
+-- the same account was here a moment ago (a second device): its save is let go at the end of the step, or is still being loaded
+local loading: { [number]: boolean } = {} -- UserId
+local function stillOpen(player: Player): boolean
+	if loading[player.UserId] then
+		return true
+	end
+	for p in profiles do
+		if p ~= player and p.UserId == player.UserId then
+			return true
 		end
 	end
-	player:SetAttribute("RandomItemsRestricted", true)
-	player:SetAttribute("PaidTradingAllowed", false)
-	warn("[ProfileManager] PolicyService failed " .. POLICY_ATTEMPTS .. "x for " .. player.Name .. ": staying fail-closed")
+	return false
 end
 
 local function loadPlayer(player: Player)
@@ -421,11 +437,24 @@ local function loadPlayer(player: Player)
 
 	local key = KEY_PREFIX .. player.UserId
 	local started = os.clock()
-	local profile = store:StartSessionAsync(key, {
-		Cancel = function()
-			return player.Parent ~= Players or os.clock() - started > LOAD_DEADLINE
-		end,
-	})
+	while stillOpen(player) and player.Parent == Players and os.clock() - started < LOAD_DEADLINE do
+		task.wait()
+	end
+	local profile = nil
+	if not stillOpen(player) then
+		loading[player.UserId] = true
+		local ok, got = pcall(store.StartSessionAsync, store, key, {
+			Cancel = function()
+				return player.Parent ~= Players or os.clock() - started > LOAD_DEADLINE
+			end,
+		})
+		loading[player.UserId] = nil
+		if ok then
+			profile = got
+		else
+			warn(`[ProfileManager] {got}`)
+		end
+	end
 	local failed = (lastStoreError[key] or -math.huge) >= started
 	lastStoreError[key] = nil
 	if player.Parent ~= Players then

@@ -20,7 +20,7 @@ local ICON = { SaveAll = "icon_save3", Luck = "icon_potion", Training = "icon_wi
 local BARE = { SaveAll = true, Potion = true, Airship = true } -- used once: no ring that runs down, the picture is larger instead
 -- shares of a disc: the words beside it, a small effect (value and time on the disc), the line's room, the line, the "+3"
 local WORDS, SMALL, SPLIT, LINE, MORE = 1.3, 1.2, 0.34, 0.05, 1
-local TOUCH = 44 -- px a finger's target is high at least
+local TOUCH = 45 -- px a finger's target is high at least (44, and a hair for the rounding of two frames in one another)
 local OPEN = 8 -- s the rest stays open
 local GREY, GREY_TEXT, WHITE = Color3.fromRGB(150, 152, 168), Color3.fromRGB(190, 192, 204), Color3.new(1, 1, 1)
 local SEEN = 0.6 -- s the bar stands before him until a used one leaves it

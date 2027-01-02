@@ -127,14 +127,15 @@ local okAll, err = pcall(function()
 		check("zone contiguous " .. i, z.StartS == prevEnd and z.EndS > z.StartS)
 		prevEnd = z.EndS
 	end
-	check("corridor ends at 31000", prevEnd == 31000 and ZonesConfig.CORRIDOR_LENGTH == 31000 and CorridorMath.LENGTH == 31000)
-	-- Day 3 1.5x stretch: same reward per run. Old (Day 2) ends, rates and pickup amounts; new = 1.5x length, 2/3 rates.
+	check("corridor ends at 33300", prevEnd == 33300 and ZonesConfig.CORRIDOR_LENGTH == 33300 and CorridorMath.LENGTH == 33300)
+	-- where the sections end since 2027-01-02 (the first five twice to one and a half times as long); what follows: the pickups' amounts of Day 2 (x 2/3 since Day 3)
+	local ENDS = { 900, 1950, 3100, 4300, 5450, 6350, 7400, 8550, 9800, 11150, 12600, 14150, 17300, 21300, 26600, 33300 }
 	local OLD = {
 		{ 300, 0.5, 0.05, 25 }, { 650, 1.5, 0.12, 0.10 }, { 1050, 4, 0.3, 400 },
 		{ 1550, 10, 0.7, 0.15 }, { 2100, 25, 1.6, 12000 }, { 2700, 60, 3.5, 0.25 },
 	}
 	local refT = { 7.5, 9.75, 11.25, 12.9, 14.25, 15.0, 17.2, 18.5, 19.8, 21.1, 22.4, 23.7, 24.5, 27.5, 35.1, 39.9 }
-	local clouds = { 0, 6, 10, 12, 14, 15, 16, 17, 18, 18, 18, 18, 27, 33, 41, 48 }
+	local clouds = { 0, 12, 19, 19, 20, 15, 16, 17, 18, 18, 18, 18, 27, 33, 41, 48 }
 	-- sections 7-9 have no Day 2 values: their ends and pickup totals as set on Day 16
 	local NEW = { [7] = { 5100 / 1.5, 0, 0, 90000 }, [8] = { 6250 / 1.5, 0, 0, 0.30 }, [9] = { 7500 / 1.5, 0, 0, 1.2e6 },
 		[10] = { 8850 / 1.5, 0, 0, 0.35 }, [11] = { 10300 / 1.5, 0, 0, 1.2e7 }, [12] = { 11850 / 1.5, 0, 0, 0.40 },
@@ -142,7 +143,7 @@ local okAll, err = pcall(function()
 		[13] = { 15000 / 1.5, 0, 0, 1.05e8 }, [14] = { 19000 / 1.5, 0, 0, 0.45 }, [15] = { 24300 / 1.5, 0, 0, 9.5e8 }, [16] = { 31000 / 1.5, 0, 0, 0.50 } }
 	for i, z in ZonesConfig.List do
 		local o = OLD[i] or NEW[i]
-		check("zone " .. i .. " end x1.5", math.abs(z.EndS - o[1] * 1.5) < 1e-6, tostring(z.EndS))
+		check("zone " .. i .. " end", z.EndS == ENDS[i], tostring(z.EndS))
 		-- Day 11: landing pay follows the new balance (tools/playtest_sim.py); a deeper section always pays more
 		local before = ZonesConfig.List[i - 1]
 		check("zone " .. i .. " pays more than the one before", before == nil or z.StardustPerStud > before.StardustPerStud)
@@ -152,9 +153,12 @@ local okAll, err = pcall(function()
 		if z.Pickup.Effect == "Stardust" then -- what the server pays: whole Stardust with the fraction carried
 			for _, mult in { 1, 2 } do
 				local paid, carry = 0, 0
-				for _ = 1, SpawnPlan.PICKUPS_PER_ZONE do
+				for _, it in (SpawnPlan.Build(1)) do
+					if it.ZoneId ~= i or it.Kind ~= "Pickup" or it.Fork then
+						continue
+					end
 					local whole
-					whole, carry = SpawnPlan.payPickup(z.Pickup.Amount * mult, carry)
+					whole, carry = SpawnPlan.payPickup(it.Amount * mult, carry)
 					paid += whole
 				end
 				check("zone " .. i .. " pickup Stardust paid x" .. mult, paid == o[4] * 2 * mult, tostring(paid))
@@ -309,6 +313,12 @@ local okAll, err = pcall(function()
 		end
 		if (p.Exclusive == true) ~= (PetsConfig.EventRarities[p.Rarity] ~= nil) then
 			table.insert(odd, p.Id)
+		end
+	end
+	for _, p in ShopConfig.Products do -- 2027-01-02: the text before the purchase said 250 %, the pet and its card 400 %
+		if p.Key == "ReleaseBundle" then
+			check("the Release Bundle's text says what its pet earns and gives", string.find(p.Desc, string.format("%d%%", capy.Earn * 100), 1, true) ~= nil
+				and string.find(p.Desc, string.format("%d%%", capy.Friend * 100), 1, true) ~= nil, p.Desc)
 		end
 	end
 	check("no pet is worth more than the capybara, in an event and out of one", #over == 0, table.concat(over, ", "))
@@ -513,8 +523,8 @@ local okAll, err = pcall(function()
 	local items, byId = SpawnPlan.Build(12345)
 	local items2 = SpawnPlan.Build(12345)
 	check("SpawnPlan deterministic", items == items2 and byId.R1 ~= nil and byId.P1 ~= nil, #items .. " items")
-	check("storm clouds", #SpawnPlan.StormClouds() == 57 + 16 + 17 + 18 + 18 * 3 + 27 + 33 + 41 + 48, tostring(#SpawnPlan.StormClouds()))
-	check("3 pickups per zone", SpawnPlan.PICKUPS_PER_ZONE == 3)
+	check("storm clouds", #SpawnPlan.StormClouds() == 85 + 16 + 17 + 18 + 18 * 3 + 27 + 33 + 41 + 48, tostring(#SpawnPlan.StormClouds()))
+	check("3 pickups per zone, up to 6 in the long first ones", SpawnPlan.PICKUPS_PER_ZONE == 3 and byId.P60 ~= nil and byId.P61 == nil and byId.P6.ZoneId == 1 and byId.P7.ZoneId == 2, "P60 = 27 in the first five, 33 after them")
 	local n = 0
 	for _ in Remotes.Manifest do
 		n += 1
@@ -527,7 +537,7 @@ local okAll, err = pcall(function()
 		local maxSpeed, s, stam, glide = LuckMath.FlightBudget(wing, 1, trained, pct or 0)
 		return ZonesConfig.ZoneAt(s), s, math.abs(maxSpeed * (stam + glide * LuckMath.GLIDE_PACE) - s) < 1e-6 and stam > 1
 	end
-	check("flight: the first one flies three quarters of section 1, its training brings him farther, wings 2 alone not to section 2", ends(1, 0) == 1 and select(2, ends(1, 0)) == 337.5 and select(2, ends(1, 1)) >= 359 and ends(1, 2.5) == 2 and ends(2, 0) == 1 and ends(2, 1) == 1 and ends(2, 1.5) == 2)
+	check("flight: the first one flies three quarters of section 1, its training brings him farther, wings 2 alone not to section 2", ends(1, 0) == 1 and select(2, ends(1, 0)) == 675 and select(2, ends(1, 1)) >= 770 and ends(1, 2.5) == 2 and ends(2, 0) == 1 and ends(2, 1) == 1 and ends(2, 1.5) == 2)
 	local gateOk = {}
 	for t = 2, #WingsConfig.List do
 		local z, _, sums = ends(t, t)
@@ -538,6 +548,35 @@ local okAll, err = pcall(function()
 		end
 	end
 	check("flight: new wings and a training level are one section, half a level on untrained wings opens it, two levels of training ahead open one more, far better wings alone never more than one, bonuses go deeper in only", #gateOk == 0, table.concat(gateOk, ", "))
+	-- 2027-01-02 (a new player flew 2.5 to 7.4 s a flight, and his first new wings made it shorter): the take-off film costs at most 2.5 s of these
+	local brief, nearer, quicker, seconds = {}, {}, {}, LuckMath.WARP_FLIGHT
+	for tier = 1, #WingsConfig.List do
+		for k = 4 * math.max(tier - 2, 0), 4 * math.min(tier + 1, WorkshopConfig.MaxLevel) do
+			for _, pct in { 0, 40 } do
+				local function flown(w)
+					local v, s = LuckMath.FlightBudget(w, 1, k / 4, pct)
+					local from = LuckMath.WarpStart(v, s, 16)
+					return (s - from) / v, s, v
+				end
+				local name = string.format("%d+%.2f", tier, k / 4)
+				local a, sa, va = flown(tier)
+				if a < seconds - 1e-6 or a > seconds + LuckMath.WARP_MIN + 1e-6 then
+					table.insert(brief, name)
+				end
+				if tier < #WingsConfig.List then
+					local b, sb, vb = flown(tier + 1)
+					if sb <= sa + (if k < 4 * tier then 5 elseif tier == 1 then 60 else 200) then
+						table.insert(nearer, name)
+					end
+					if vb < va or b < 0.8 * a or k >= 4 * tier and b < 0.85 * a then
+						table.insert(quicker, name)
+					end
+				end
+			end
+		end
+	end
+	check("flight: 12 to 15 s of way in every flight, whatever the wings and the training", #brief == 0, table.concat(brief, " "))
+	check("flight: new wings always fly farther and faster, trained for them at least 200 studs (the first 60) and about as long as before", #nearer + #quicker == 0, table.concat(nearer, " ") .. " | " .. table.concat(quicker, " "))
 	check("training: its wind is the best section's, each about three times the one before", (function()
 		for n, w in WorkshopConfig.Winds do
 			local row, at = WorkshopConfig.WindOf(n)
@@ -1067,7 +1106,7 @@ local okAll, err = pcall(function()
 	local longer = true
 	for tier = 1, 16 do
 		for k = 1, 320 do -- a twentieth of a level at a time
-			longer = longer and (endOf(tier, k / 20) > endOf(tier, (k - 1) / 20) or tier == 1 and k <= 14)
+			longer = longer and (endOf(tier, k / 20) > endOf(tier, (k - 1) / 20))
 		end
 	end
 	check("flight budget: every bit of training makes the next flight longer, with every pair", longer)
@@ -1162,6 +1201,12 @@ local okAll, err = pcall(function()
 		fly(endOf(12, 12))
 		local d = confirmed[#confirmed]
 		check("warp launch: the dash costs no stamina: what LaunchConfirmed sends is the way from where it ends", d[7] ~= nil and d[7].Warp == true and near(d[6], (endOf(12, 12) - d[7].StartS) / d[3] - d[8] * LuckMath.GLIDE_PACE), tostring(d[6]))
+		flySave.EquippedWingTier, flySave.Workshop, flySave.WingPower = 2, lv(2, 2, 2), 0
+		local np, nChar = flyer({ DataLoaded = true, BestZone = 1 })
+		FS.onLaunch(np, 1, "Good")
+		local nr = FS.runs[np]
+		check("flight server: the first flight into a section is as much longer as its film takes", nr ~= nil and near(nr.BaseMaxS / nr.MaxSpeed, LuckMath.WARP_FLIGHT + LuckMath.ARRIVAL), nr and nr.BaseMaxS / nr.MaxSpeed)
+		nChar:Destroy()
 		flySave.EquippedWingTier, flySave.Workshop, flySave.WingPower = 6, lv(6, 6, 6), Workshop.Cost(7) / 2
 	end
 	-- the airship: trips by the clock, a full hold waits, a clock that goes back or an empty crew brings nothing
@@ -1263,10 +1308,10 @@ local okAll, err = pcall(function()
 			full and gliding and not after and again and not FS.stillFlying(gr, t), string.format("%s %s %s %s", tostring(full), tostring(gliding), tostring(after), tostring(again)))
 		flySave.SeenZone = 2
 		gr.LastTelemetryClock -= 600
-		FS.onTelemetry(gp, gr.RunId, 1600, 3)
+		FS.onTelemetry(gp, gr.RunId, 3125, 3)
 		local seen = flySave.SeenZone
 		flySave.SeenZone = 9
-		FS.onTelemetry(gp, gr.RunId, 1620, 3)
+		FS.onTelemetry(gp, gr.RunId, 3145, 3)
 		check("section films: the farthest section he flew into is remembered before he lands, and never lowered", seen == 4 and gp:GetAttribute("SeenZone") == 4 and flySave.SeenZone == 9, seen)
 		FS.runs[gp] = nil
 	else
@@ -1357,19 +1402,55 @@ local okAll, err = pcall(function()
 		check("hoops: x1 with none, x2.5 for a third, x4 for half, x10 for all, more for ten in a row than for ten here and there", math.abs(none - 1) < 1e-6 and math.abs(third - 2.5) < 0.5 and math.abs(half - 4) < 0.5 and math.abs(all - 10) < 1e-6
 			and SpawnPlan.RingLuck(rowOfTen, 20) > 5 and math.abs(luckOf(4, 1, 5) - 10) < 1e-6 and SpawnPlan.RingLuck(0, 0) == 1, string.format("%.2f %.2f %.2f %.2f", none, third, half, all))
 	end
-	-- the intro starts in the air: a ring claimed while the avatar still stands at the spawn on the server is paid; once
-	-- the avatar has arrived, a ring it is nowhere near is refused
+	-- a dash: nothing that lies before its end, and nothing at all before his body is there (2027-01-02: a cheater whose body stayed on the pad had it all)
+	do
+		flySave.EquippedWingTier, flySave.Workshop, flySave.WingPower = 12, lv(12, 12, 12), 0
+		local p, char, root = flyer({ DataLoaded = true, BestZone = 16 })
+		FS.onLaunch(p, 1, "Good")
+		local run = FS.runs[p]
+		local behind, ahead
+		for _, it in if run then (SpawnPlan.Build(run.Seed)) else {} do
+			if it.Kind == "Ring" and it.S < run.StartS - 100 then
+				behind = it
+			elseif it.Kind == "Ring" and it.S > run.StartS + 30 and (not ahead or it.S < ahead.S) then
+				ahead = it
+			end
+		end
+		if behind and ahead then
+			run.StartClock -= 4
+			FS.onPickup(p, run.RunId, behind.Id)
+			local first = rejects[#rejects]
+			task.spawn(FS.onPickup, p, run.RunId, ahead.Id)
+			task.wait(3.3) -- FlightServer ARRIVE_WAIT
+			check("flight server: a hoop behind a dash's start is refused, and one before him while his body stays on the pad", not run.Claimed[behind.Id] and first == "BehindStart" and not run.Claimed[ahead.Id]
+				and string.find(tostring(rejects[#rejects]), "OffPath " .. ahead.Id, 1, true) ~= nil and run.Rings == 0, table.concat(rejects, ","))
+			task.spawn(FS.onPickup, p, run.RunId, ahead.Id)
+			task.wait(0.3)
+			local early = run.Claimed[ahead.Id]
+			root.Position = CorridorMath.worldPos(ahead.S + 5, ahead.Ox, ahead.Oy)
+			task.wait(0.2)
+			check("flight server: his body comes a moment later than in his own game: the hoop is his then", not early and run.Claimed[ahead.Id] == true and run.Rings == 1)
+		else
+			check("flight server: a dash with hoops behind and before its start", false, run and run.StartS or "no run: " .. table.concat(rejects, ","))
+		end
+		FS.runs[p] = nil
+		char:Destroy()
+		flySave.EquippedWingTier, flySave.Workshop, flySave.WingPower = 6, lv(6, 6, 6), Workshop.Cost(7) / 2
+	end
+	-- the intro starts in the air: a ring claimed while the avatar still stands at the spawn on the server is paid as soon as
+	-- the avatar is there; from then on a ring it is nowhere near is refused
 	flySave.IntroDone = false
 	local ip, iChar, iRoot = flyer({ DataLoaded = true, IntroPending = true })
 	FS.onLaunch(ip, 1, "Good")
 	local intro = FS.runs[ip]
 	if intro then
 		intro.StartClock -= 2
-		FS.onPickup(ip, intro.RunId, "R1")
-		local early = #rejects
-		iRoot.Position = CorridorMath.worldPos(intro.StartS + 5, 0, 0)
+		task.spawn(FS.onPickup, ip, intro.RunId, "R1")
+		local early, r1 = #rejects, SpawnPlan.Find(intro.Seed, "R1")
+		iRoot.Position = CorridorMath.worldPos(math.max(r1.S, intro.StartS) + 5, r1.Ox, r1.Oy)
+		task.wait(0.2)
 		FS.onPickup(ip, intro.RunId, "R3")
-		check("flight server: the intro's first ring is paid before the avatar's jump replicates; after it a far ring is refused (OffPath)",
+		check("flight server: the intro's first ring, claimed before the avatar's jump replicates, is paid; after it a far ring is refused (OffPath)",
 			intro.Claimed.R1 == true and early == 0 and not intro.Claimed.R3 and string.find(table.concat(rejects, ","), "OffPath R3", 1, true) ~= nil,
 			table.concat(rejects, ","))
 	else

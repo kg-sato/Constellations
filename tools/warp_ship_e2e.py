@@ -220,7 +220,7 @@ def play():
     check("... and uses one of the airship's boosts (its luck: tools/ship_perks_test.py)", len(left) == len(boosts) - 1, f"{len(left)} left, x{boosts[0]['M']}")
     time.sleep(8)  # the window of the new section
     any(W.idle() for _ in range(4))
-    check("... it starts before that section's gate", 0 < (conf.get("Intro") or {}).get("StartS", 0) < 11850, str(conf.get("Intro")))
+    check("... it starts before that section's gate", 0 < (conf.get("Intro") or {}).get("StartS", 0) < 14150, str(conf.get("Intro")))
     conf, log = fly("8_known", (1.2, 3))
     flight_checks("to sections he knows, hands off", conf, log)
     # --- a phone

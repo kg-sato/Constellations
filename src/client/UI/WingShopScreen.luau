@@ -16,6 +16,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = ReplicatedStorage:WaitForChild("Config")
 local UITheme = require(Shared:WaitForChild("UI"):WaitForChild("UITheme"))
 local WingsConfig = require(Config:WaitForChild("WingsConfig"))
+local WorkshopConfig = require(Config:WaitForChild("WorkshopConfig"))
 local LuckMath = require(Shared:WaitForChild("LuckMath"))
 local Kit = require(script.Parent:WaitForChild("ScreenKit"))
 local WindowScene = require(script.Parent:WaitForChild("WindowScene"))
@@ -91,9 +92,10 @@ function WingShopScreen.Build(body, _args, api)
 		local stroke = UITheme.outline(card, { LightAlpha = 0.55, Share = 0.004 }) -- Day 21: dark band + light line (was a black 0.02 stroke)
 		UITheme.gloss(card, 0.12)
 		Kit.text(card, { Name = "Title", Text = def.Name, Rect = { T[8], T[1], T[9], T[2] }, Stroke = 0.1 })
-		-- one number, how far he would fly with them now, trained as he is (owner, 2026-12-29: players of any age should see at once what to buy; until
-		-- then the speed, this and the Wing Power)
-		local flies = Kit.text(card, { Name = "Sub", Text = "", Color = C.Gold, Rect = { T[8], (T[3] + T[5]) / 2, T[9], T[4] * 1.45 }, Stroke = 0.12 })
+		-- how far he would fly with them now, trained as he is (owner, 2026-12-29: players of any age should see at once what to buy; until then the speed,
+		-- this and the Wing Power), and after his next training: wings far ahead of it fly hardly farther by themselves, so that says what they are worth
+		local flies = Kit.text(card, { Name = "Sub", Text = "", Color = C.Gold, Rect = { T[8], T[3], T[9], T[4] * 1.15 }, Stroke = 0.12 })
+		local after = Kit.text(card, { Name = "Trained", Text = "", Rect = { T[8], T[5] + T[4] * 0.1, T[9], T[6] }, Stroke = 0.12 })
 		-- Day 25 v4 (owner, 2026-12-19: "the wing ones look excellent too. Make sure to put more effort into those"): the
 		-- kit's halo behind the wings (Kit.halo), of which their light and the feathers that drift off them stay, more of them
 		-- with each tier, in the section's own light colour
@@ -128,7 +130,7 @@ function WingShopScreen.Build(body, _args, api)
 				end
 			end,
 		})
-		cards[tier] = { Card = card, Flies = flies, Stroke = stroke, Button = btn, Mode = nil, Action = nil }
+		cards[tier] = { Card = card, Flies = flies, After = after, Stroke = stroke, Button = btn, Mode = nil, Action = nil }
 	end
 
 	fitCanvas()
@@ -235,9 +237,13 @@ function WingShopScreen.Build(body, _args, api)
 			best = if tier > owned and dust >= def.Cost then tier else best
 		end
 		local trained, pct = Kit.Trained(), Kit.SpeedPct()
+		local function meters(tier, level)
+			return LuckMath.WholeOneIn((select(2, LuckMath.FlightBudget(tier, 1, level, pct)))) .. " m"
+		end
 		for tier, c in cards do
 			local def = WingsConfig.List[tier]
-			c.Flies.Text = "Flies " .. LuckMath.WholeOneIn((select(2, LuckMath.FlightBudget(tier, 1, trained, pct)))) .. " m"
+			c.Flies.Text = "Flies " .. meters(tier, trained)
+			c.After.Text = if trained < WorkshopConfig.MaxLevel then "Trained: " .. meters(tier, math.floor(trained) + 1) else ""
 			c.Action = nil
 			if tier == equipped then
 				setMode(c, "Equipped", "EQUIPPED", "Slate", true)

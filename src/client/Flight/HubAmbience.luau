@@ -290,9 +290,11 @@ function M.Start(state: any)
 	-- The far end of what one sees over the balustrade (2026-12-30). The water under the rainbow gate runs: ribbons of light that slide down over it, spray at its foot.
 	-- And behind the first rainbows of section 2 stands a sky with clouds, its edges in the walls beside them: on a phone's graphics level nothing farther than
 	-- about 900 studs is drawn, so one saw a flat turquoise hole there with some dark storm clouds in it. Only while the camera is near the hub: a flight goes through it.
+	-- 2027-01-02: section 1 is twice as long, and the view from the lawn stays as it was: while he is in the hub, and while a launch is still seen from there, the gate
+	-- and its cliff stand where they always stood (ReplicatedStorage.HubGate, set up here), in a flight where they belong; the water and that sky go with them.
 	local CM = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CorridorMath")) :: any
-	local zones = (require(Config:WaitForChild("ZonesConfig")) :: any).List
-	local gate: CFrame = CM.frameAt(zones[1].EndS) -- +Z is toward the hub; the falls' places: tools/art/section_walls.py ValleyCliff through gate_walls.py's grid
+	local ZonesConfig = require(Config:WaitForChild("ZonesConfig")) :: any
+	local gate: CFrame = CM.frameAt(ZonesConfig.HUB_GATE_S) -- +Z is toward the hub; the falls' places: tools/art/section_walls.py ValleyCliff through gate_walls.py's grid
 	local water = holder("Falls", Vector3.new(110, 8, 24), Vector3.zero, folder)
 	water.CFrame = gate * CFrame.new(0, -196, 64)
 	for i, w in { { -46, 24 }, { -23, 25 }, { 0, 26 }, { 23, 25 }, { 46, 24 }, { -17, 26, true }, { 17, 26, true } } do
@@ -320,27 +322,40 @@ function M.Start(state: any)
 		})
 	end
 	local sky = holder("SkyInTheGate", Vector3.new(500, 332, 0.2), Vector3.zero, folder)
-	sky.CFrame = CM.frameAt(zones[2].StartS + 230) * CFrame.new(0, 10, 0)
+	sky.CFrame = CM.frameAt(ZonesConfig.HUB_GATE_S + 230) * CFrame.new(0, 10, 0)
+	local waterAt, skyAt, away = water.CFrame, sky.CFrame, Vector3.zero -- away = how much farther the gate he sees now stands
 	local picture = Instance.new("Decal")
 	picture.Face, picture.Texture, picture.Parent = Enum.NormalId.Back, sprite("tree_sky", ""), sky
-	-- What lies behind that picture is not drawn while one looks at it from the hub, nor the hub's own underside (2027-01-01: 140,000 of the 600,000 triangles of
+	-- What lies behind that gate is not drawn while one looks at it from the hub, nor the hub's own underside (2027-01-01: 140,000 of the 600,000 triangles of
 	-- this view; nobody sees a difference, tested from nine places). PerformanceMode hides small far things of the sections in the same way: what it holds stays with it.
 	local places: { Instance }, mine: { [BasePart]: boolean }, hiding = {}, {}, false
-	local second: Instance? = nil -- on a phone the whole second section but its rainbows: 45,000 triangles of walls, of which a few hundred pixels show from the hub's corners
+	local hubGate: Instance?, gates: Instance? = nil, nil
 	local under: Instance?, storms: Instance? = nil, nil -- the storm clouds hang before the picture, too, as dark lumps: a flight has them from its start on
 	local function hide(d: Instance)
 		if not d:IsA("BasePart") or d.LocalTransparencyModifier > 0.01 then
 			return
 		end
-		local at, half = sky.CFrame:ToObjectSpace(d.CFrame), d.Size / 2 -- (+Z is toward the hub)
+		local at, half = gate:ToObjectSpace(d.CFrame), d.Size / 2 -- (+Z is toward the hub)
 		local near = at.Z + math.abs(at.RightVector.Z) * half.X + math.abs(at.UpVector.Z) * half.Y + math.abs(at.LookVector.Z) * half.Z
-		if near < 0 or under and d:IsDescendantOf(under) or storms and d:IsDescendantOf(storms) or FXKit.Phone and second and d:IsDescendantOf(second) and not d:FindFirstAncestor("Beat") then
+		if near < 0 and not (hubGate and d:IsDescendantOf(hubGate)) or under and d:IsDescendantOf(under) or storms and d:IsDescendantOf(storms) then
 			d.LocalTransparencyModifier, mine[d] = 1, true
 		end
 	end
+	local home: boolean? = nil
+	game:GetService("RunService").RenderStepped:Connect(function() -- every frame: in the launch it changes with the cut from the pad to the sky
+		local z = if workspace.CurrentCamera then workspace.CurrentCamera.CFrame.Position.Z else 0
+		local now = z > -110 or inHub() and z > -160 -- (the lawn ends at -110; the opening film leaves over it, still at home)
+		if now == home or not (hubGate and gates) then
+			return
+		end
+		home = now
+		away = if home then Vector3.zero else CM.DIR * (ZonesConfig.List[1].EndS - ZonesConfig.HUB_GATE_S)
+		water.CFrame, sky.CFrame = waterAt + away, skyAt + away
+		hubGate.Parent = if home then gates else ReplicatedStorage
+	end)
 	local function look()
 		local cam, root = workspace.CurrentCamera, lp and lp.Character and lp.Character.PrimaryPart
-		local near = cam ~= nil and cam.CFrame.Position.Z > -260
+		local near = cam ~= nil and cam.CFrame.Position.Z > -260 + away.Z -- 250 studs before that gate one sees into section 2
 		picture.Transparency = if near then 0 else 1
 		local film = (State and State.CineBusy) ~= nil or lp ~= nil and lp:GetAttribute("FilmName") ~= nil -- a film's lens may look past the picture
 		if FXKit.Phone then
@@ -352,7 +367,7 @@ function M.Start(state: any)
 			end
 			shown:SetAttribute("Gone", gone)
 		end
-		if (near and inHub() and not film) == hiding then
+		if (home == true and inHub() and not film) == hiding then
 			return
 		end
 		hiding = not hiding
@@ -377,7 +392,7 @@ function M.Start(state: any)
 		for _, name in { "FloatingDecor", "SectionGates" } do
 			table.insert(places, road and road:WaitForChild(name, 30))
 		end
-		second = places[1] and places[1]:WaitForChild("Zone_2", 30)
+		gates, hubGate = places[2], ReplicatedStorage:WaitForChild("HubGate", 30)
 		table.insert(places, under)
 		table.insert(places, storms)
 		for _, place in places do

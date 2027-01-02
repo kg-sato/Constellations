@@ -207,13 +207,13 @@ def view(dev, v):
     if v in ("fly", "flight"):
         fly(dev, os.environ.get("EVENTS", "Storm").split(",")[0] if v == "fly" else None)
         return
-    if v == "launch":  # the power card: onto the launch pad, and off again with its X
+    if v == "launch":  # the power card: onto the launch pad, and off again with Step Off
         me = studio.run(LP + "return p.Name", "Client").strip().splitlines()[-1]
         studio.run(LP + "p.Character:PivotTo(CFrame.new(6, 7, -62)) return 1", "Client")
         time.sleep(1.4)
         shot(f"{dev}_launch")
         studio.call("user_mouse_input", {"datamodel_type": "Client", "actions": [
-            {"action": "mouseButtonClick", "mouse_button": "left", "instance_path": f"game.Players.{me}.PlayerGui.LaunchUI.PowerCard.Body.CloseHolder.Close"}]})
+            {"action": "mouseButtonClick", "mouse_button": "left", "instance_path": f"game.Players.{me}.PlayerGui.LaunchUI.StepOffHolder.StepOff"}]})
         time.sleep(0.5)
         studio.run("game:GetService('Players'):GetPlayers()[1].Character:PivotTo(CFrame.new(0, 6, -26)) return 1", "Server")
         time.sleep(2)

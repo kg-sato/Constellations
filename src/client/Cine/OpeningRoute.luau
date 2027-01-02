@@ -2,16 +2,17 @@
 -- Cine/OpeningRoute (2026-12-22): the flight of the opening film, for OpeningFilm. Every number was set against pictures of the built map,
 -- three a second: after a change to them, or to the map beside the way, look at the whole film again.
 -- The flight is one unbroken line in a space of its own (game studs). Each place shows its piece of that line turned by Yaw about the
--- upright and moved by Shift, so nothing jumps where one place takes over from the other.
+-- upright and moved by Shift, so nothing jumps where one place takes over from the other. Each passes the great thing of its section (the arch, the
+-- citadel, the moon, the burning mountain, the dome): when Corridor builds those elsewhere, Shift moves along (2027-01-02, longer sections 1 to 5).
 local V, C = Vector3.new, Color3.fromRGB
 return {
 	Places = { -- from this second on
 		{ At = 0, Zone = 1, Yaw = 0, Shift = V(0, 0, 0) }, -- the hub
-		{ At = 2.88, Zone = 2, Yaw = 0, Shift = V(-475, 149.04, -249.44) }, -- Rainbow Cloudlands
-		{ At = 5.57, Zone = 3, Yaw = 0, Shift = V(440, 339.42, -339.77) }, -- Thunder Spire
-		{ At = 7.62, Zone = 5, Yaw = 0, Shift = V(-658, 1093.58, -1289.08) }, -- Lunar Crater
-		{ At = 10.5, Zone = 7, Yaw = 180, Shift = V(500, 1578.69, -5489.02) }, -- Mars Magma Core
-		{ At = 12.72, Zone = 12, Yaw = 0, Shift = V(-64, 3893.81, -8389.51) }, -- Astral Pantheon
+		{ At = 2.88, Zone = 2, Yaw = 12.9, Shift = V(-333.491, 481.14, -991.09) }, -- Rainbow Cloudlands
+		{ At = 5.57, Zone = 3, Yaw = 0, Shift = V(390.95, 711.20, -1563.94) }, -- Thunder Spire
+		{ At = 7.62, Zone = 5, Yaw = 0, Shift = V(-634.56, 1822.35, -3316.21) }, -- Lunar Crater
+		{ At = 10.5, Zone = 7, Yaw = 180, Shift = V(500, 2365.34, -7650.32) }, -- Mars Magma Core
+		{ At = 12.72, Zone = 12, Yaw = 0, Shift = V(-64, 4680.45, -10550.81) }, -- Astral Pantheon
 		{ At = 15.6, Zone = 1, Yaw = 180, Shift = V(23, -188.08, -1868.11) }, -- the hub
 	},
 	Way = { -- second, where he is

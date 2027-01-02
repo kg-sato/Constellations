@@ -17,6 +17,7 @@ local PerfStats = require(PerfStatsMS) :: any
 Remotes.Create()
 
 local ORDER = {
+	{ "Core", "OffSwitch" }, -- 2027-01-02: what the owner has switched off in Roblox's configs
 	{ "Core", "AnalyticsManager" },
 	{ "Core", "RemoteValidator" },
 	{ "Core", "ProfileManager" },

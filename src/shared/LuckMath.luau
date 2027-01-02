@@ -472,7 +472,8 @@ end
 -- a level ahead of his training add only AHEAD of a section each, until he has trained for them: so a night's money (time away pays for 24 hours,
 -- owner: "make it 24 so players feel rewarded") buys three pairs at once and still flies nearly nobody over a section (tools/pace.py --sessions 30).
 -- speedPct (Index rewards, sections): at most half a section. Place = the sections flown through, its fraction the share of the last one: he
--- reaches section n from Place n - 1 on. The short first one is never flown less than three quarters: the take-off alone is 143 of its 450 studs.
+-- reaches section n from Place n - 1 on. The first one is never flown less than three quarters, and the first steps
+-- count most there: a first new pair without any training still flies 36 m farther.
 local AHEAD = 0.05
 function LuckMath.Place(wingTier: number, trained: number, speedPct: number): number
 	local untrained = math.max(wingTier - trained - 1, 0) -- what his wings are more than a level ahead of his training
@@ -482,21 +483,24 @@ local function reach(wingTier: number, trained: number, speedPct: number): numbe
 	local x = LuckMath.Place(wingTier, trained, speedPct)
 	local n = math.clamp(math.floor(x) + 1, 1, #ZonesConfig.List)
 	local share = if x >= 1 then 0.03 + 0.94 * (x - (n - 1)) -- (never on the very edge of a gate)
-		elseif x >= 0.3 then 0.8 + 0.17 * (x - 0.3) / 0.7
-		else 0.75 + 0.05 * math.clamp((x + 0.2) / 0.5, 0, 1) -- (x = -0.2: the first wings without any training)
+		elseif x >= -0.15 then 0.79 + 0.18 * (x + 0.15) / 1.15
+		else 0.75 + 0.8 * math.max(x + 0.2, 0) -- (x = -0.2: the first wings without any training)
 	local zone = ZonesConfig.List[n]
 	return zone.StartS + share * (zone.EndS - zone.StartS)
 end
 
 -- Server launch budget. trained = LuckMath.Trained, speedPct = pet + milestone speed bonuses (percent); the training's Top Speed adds to it
 -- (under the TOP_SPEED cap), its Glide is the part of the way that is flown after the stamina.
+-- No flight is shorter than `least` seconds (WARP_FLIGHT; ARRIVAL more when a film will take them out of it): wings that are faster than his way is long fly it slower, until his training makes it longer
+-- (2027-01-02: a new player's flights took 2.5 to 7.4 s, and his first new wings made them shorter).
 -- Returns maxSpeed, baseMaxS (stamina and glide studs), staminaSeconds and glideSeconds.
-function LuckMath.FlightBudget(wingTier: number, powerPct: number, trained: number, speedPct: number): (number, number, number, number)
+function LuckMath.FlightBudget(wingTier: number, powerPct: number, trained: number, speedPct: number, least: number?): (number, number, number, number)
 	local wing = WingsConfig.List[math.clamp(wingTier, 1, #WingsConfig.List)]
 	local level = if trained == trained then math.clamp(trained, 0, WorkshopConfig.MaxLevel) else 0
 	local more = if speedPct == speedPct then math.max(0, speedPct) else 0
-	local maxSpeed = math.min(wing.Speed * (1 + (more + (WorkshopConfig.Value("TopSpeed", level).SpeedPct or 0)) / 100), WingsConfig.TOP_SPEED)
-	local baseMaxS = reach(wing.Tier, level, more) * math.clamp(powerPct, 0.10, 1.0)
+	local way = reach(wing.Tier, level, more)
+	local maxSpeed = math.min(wing.Speed * (1 + (more + (WorkshopConfig.Value("TopSpeed", level).SpeedPct or 0)) / 100), WingsConfig.TOP_SPEED, way / (least or LuckMath.WARP_FLIGHT))
+	local baseMaxS = way * math.clamp(powerPct, 0.10, 1.0)
 	local glideSeconds = math.min(WorkshopConfig.Value("Glide", level).GlideSeconds or 0, 0.3 * baseMaxS / maxSpeed)
 	return maxSpeed, baseMaxS, baseMaxS / maxSpeed - glideSeconds * LuckMath.GLIDE_PACE, glideSeconds
 end
@@ -511,6 +515,7 @@ end
 -- the corridor distance a flight starts at. WARP_LEAD seconds before the gate of the section it will reach, but never past the
 -- first one he has not flown into yet (seenZone), and never with less than WARP_FLIGHT seconds left to fly. 0 = he flies all of
 -- it, also when a warp would save less than WARP_MIN seconds. WARP_SECONDS = how long the client takes over the way there.
+LuckMath.ARRIVAL = 2.4 -- seconds of a flight that the film of a section he enters for the first time takes (Cine/HorizonFilm)
 LuckMath.WARP_WAIT = 3 -- seconds more that the dash may take while the section at its end loads (Flight/WarpLaunch)
 LuckMath.WARP_SECONDS, LuckMath.WARP_LEAD, LuckMath.WARP_FLIGHT, LuckMath.WARP_MIN = 2.6, 1.5, 12, 3 -- WARP_FLIGHT: 7.5 until 2027-01-01 (owner: "its not as satisfying seen the same stamina bar be drained over just that tiny bit")
 function LuckMath.WarpStart(maxSpeed: number, baseMaxS: number, seenZone: number): number

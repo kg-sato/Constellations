@@ -3,7 +3,8 @@
 -- full instead of swapping the pets"): the two buttons at the end of every film that brings a pet, while its last picture stands.
 --   PUT IN PEN     that very pet into a free space (HubAction PutInPen); of several as many as there is room for, the best first. A full pen: a grey
 --                  "PEN IS FULL" that does nothing. Nothing is ever taken out for it
---   CONTINUE       on, without that. After PetsConfig.Wake.Ask seconds it goes on by itself
+--   CONTINUE       on, without that. After PetsConfig.Wake.Ask seconds it goes on by itself. Not at his very first pet (2027-01-02: who pressed it there had
+--                  no income at all, and nobody told him why): PUT IN PEN stands alone then, and waits LONE seconds for him
 --   PenOffer.Ask(o) -> "pen" | "on" | "none"      yields until then. none = no pet of these is in his bag (a full bag, auto-delete): nothing is shown
 --     o = { Pets = the server's records ({ Uid?, SpeciesId, SizeTier, MutMod }; without a Uid, as out of an egg or a bundle, the newest such pet he owns),
 --           Low = the middle of the two (0.5) when they stand side by side at the lower edge, else one over the other at the right,
@@ -11,7 +12,9 @@
 --           Auto = true: nobody looks on (Auto-Launch), Alive = () -> boolean: false ends it at once, Keys = false: he can walk about, so Enter, Space
 --           and A are not the buttons' (else: the upper one, or CONTINUE when the pen is full) }
 --   PenOffer.Button(parent, pets, o) -> p      the green one alone, for a window that has its own way on (UI/AirshipScreen); nil = none of them is his
---     o = Kit.button's (Rect, ZIndex), OnPlaced = fn      p = { Button, Box, Room = there was a space, Busy, Put() }
+--     o = Kit.button's (Rect, ZIndex), OnPlaced = fn      p = { Button, Box, Room = there was a space, First = these are all the pets he has, Busy,
+--     Failed = the server did not take it, Put() }
+--   PenOffer.Waits() -> boolean      a pet waits in his bag and the pen has a free space (UI/NextStep)
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -25,6 +28,7 @@ local FilmSpeed = require(script.Parent.Parent:WaitForChild("Cine"):WaitForChild
 local PenOffer = {}
 
 local AUTO = 1.1 -- seconds they stand when nobody looks on
+local LONE = 60 -- and how long the first pet's button waits; then home all the same, where UI/NextStep says it again
 local DEAF = 0.35 -- seconds before they listen: he may still be tapping to skip
 local FULL = "PEN IS FULL"
 local TAKE = { [Enum.KeyCode.Return] = true, [Enum.KeyCode.Space] = true, [Enum.KeyCode.ButtonA] = true }
@@ -81,13 +85,30 @@ local function free()
 	return n
 end
 
+local function count(t)
+	local n = 0
+	for _ in t or {} do
+		n += 1
+	end
+	return n
+end
+
+function PenOffer.Waits()
+	local profile = Kit.Profile()
+	local inside = 0
+	for _, slot in profile.PlotSlots or {} do
+		inside += if (slot.PetUid or "") ~= "" then 1 else 0
+	end
+	return count(profile.OwnedPets) > inside + count(profile.EquippedPets) and free() > 0 -- (the one that flies with him is in neither)
+end
+
 function PenOffer.Button(parent, pets, o)
 	local uids = uidsOf(pets)
 	if #uids == 0 then
 		return nil
 	end
 	local room = free()
-	local p = { Room = room > 0, Busy = false }
+	local p = { Room = room > 0, First = count(Kit.Profile().OwnedPets) == #uids, Busy = false, Failed = false }
 	function p.Put()
 		if p.Busy or free() == 0 then
 			return
@@ -124,7 +145,7 @@ function PenOffer.Button(parent, pets, o)
 			if free() == 0 then
 				Kit.setButton(p.Button, FULL, "Slate")
 			end
-			p.Busy = false
+			p.Busy, p.Failed = false, true
 		end)
 	end
 	local look = table.clone(o)
@@ -143,6 +164,7 @@ function PenOffer.Button(parent, pets, o)
 end
 
 function PenOffer.Ask(o)
+	FilmSpeed.Free(true) -- its round button lay on the corner of CONTINUE for its way out
 	local g = UITheme.screenGui(Players.LocalPlayer:WaitForChild("PlayerGui"), "PenOffer", 56)
 	g.ScreenInsets, g.ClipToDeviceSafeArea = Enum.ScreenInsets.DeviceSafeInsets, false
 	g:ClearAllChildren()
@@ -169,24 +191,26 @@ function PenOffer.Ask(o)
 	end
 	local auto = Players.LocalPlayer:GetAttribute("AutoTest")
 	auto = o.Auto or type(auto) == "string" and auto ~= ""
-	FilmSpeed.Free() -- its round button would lie under these two
+	local alone = pen.First and pen.Room and not auto
 	local function on()
-		if not pen.Busy then
+		if not pen.Busy and not alone then
 			answer = answer or "on"
 		end
 	end
 	go, goBox = Kit.button(g, { Name = "Continue", Text = "CONTINUE", Kind = "Sky", TSR = true, Corner = 0.28, ZIndex = 4, OnActivated = heard(on) })
 	UITheme.pop(pen.Button, 0.4, 0.3)
 	UITheme.pop(go, 0.4, 0.3)
-	UITheme.watchLayout(g, function(mt)
+	local function place(mt)
 		local low = o.Low
-		local w, h = if low then math.min(0.26, 0.5 * mt.H / mt.W) else math.min(0.235, 0.46 * mt.H / mt.W), if mt.Touch then math.max(0.115, (if low then 48 else 54) / mt.H) else 0.115 -- a thumb's height on a phone
+		local w, h = if low then math.min(0.26, 0.5 * mt.H / mt.W) else math.min(0.225, 0.46 * mt.H / mt.W), if mt.Touch then math.max(0.115, (if low then 48 else 54) / mt.H) else 0.115 -- a thumb's height on a phone
 		for _, box in { pen.Box, goBox } do
 			box.Size = UDim2.fromScale(w, h)
 		end
-		pen.Box.Position = if low then UDim2.fromScale(low - 0.006 - w / 2, 0.98 - h / 2) else UDim2.fromScale(0.985 - w / 2, 0.905 - 1.68 * h)
+		goBox.Visible = not alone
+		pen.Box.Position = if low then UDim2.fromScale(if alone then low else low - 0.006 - w / 2, 0.98 - h / 2) else UDim2.fromScale(0.985 - w / 2, 0.905 - (if alone then 0.5 else 1.68) * h)
 		goBox.Position = if low then UDim2.fromScale(low + 0.006 + w / 2, 0.98 - h / 2) else UDim2.fromScale(0.985 - w / 2, 0.905 - h / 2)
-	end)
+	end
+	UITheme.watchLayout(g, place)
 	local keys = UserInputService.InputBegan:Connect(function(input)
 		if o.Keys ~= false and TAKE[input.KeyCode] and os.clock() - from > DEAF and not UserInputService:GetFocusedTextBox() and not GuiService.SelectedObject then
 			if pen.Room then
@@ -199,9 +223,13 @@ function PenOffer.Ask(o)
 	if o.Keys ~= false and string.find(UserInputService:GetLastInputType().Name, "Gamepad") then
 		GuiService.SelectedObject = if pen.Room then pen.Button else go
 	end
-	local last = if auto then AUTO else PetsConfig.Wake.Ask
+	local last = if auto then AUTO elseif alone then LONE else PetsConfig.Wake.Ask
 	while not answer and g.Parent and (not o.Alive or o.Alive()) and (pen.Busy or os.clock() - from < last) do
 		task.wait()
+		if alone and pen.Failed then -- it did not go in: CONTINUE comes after all
+			alone, from, last = false, os.clock(), PetsConfig.Wake.Ask
+			place(UITheme.metrics(g))
+		end
 	end
 	keys:Disconnect()
 	g:Destroy()

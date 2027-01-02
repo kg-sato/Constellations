@@ -1,7 +1,7 @@
 --!strict
 -- MonetizationServer (S1, Wave 2): Game Passes, Developer Products and the PromptPurchase HubAction (CONTRACTS 4, 7).
 -- Passes: one ownership check per player on join (UserOwnsGamePassAsync, 3 tries with backoff; an API failure stays
--- "unknown" and is retried a few rounds, never cached as "not owned"), refreshed by PromptGamePassPurchaseFinished.
+-- "unknown" and is retried until there is one, never cached as "not owned"), refreshed by PromptGamePassPurchaseFinished.
 -- HasPass / PassPerk answer from that cache and never yield (HubServer's 1 Hz tick and RecomputeLuck call them).
 -- Id == 0 = not created on the site yet = not owned. Benefits are re-derived, never stacked: VIP attribute, the VIP
 -- pedestal (ProfileManager.MaxPedestals + HubServer.RefreshPedestals) and VIP luck (RecomputeLuck reads PassPerk).
@@ -40,8 +40,8 @@ type Grant = (Player, any, number?) -> ({ string }, { string }?) -- the save's k
 local IS_STUDIO = RunService:IsStudio()
 local TEST_ATTRIBUTE = "TestGrantAllPasses"
 local PASS_TRIES = 3 -- per UserOwnsGamePassAsync query, 2 s then 4 s apart
-local PASS_ROUNDS = 5 -- rounds for passes whose query kept failing...
-local PASS_ROUND_GAP = 30 -- ...this many seconds apart
+local PASS_ROUND_GAP = 30 -- s between two rounds for passes whose query kept failing...
+local PASS_ROUNDS = 5 -- ...and after so many of them a warning
 local PASS_PROOF = { 15, 30, 60, 120 } -- s from one look at Roblox to the next after a pass was bought in here
 local DATA_WAIT = 100 -- s; ProfileManager gives up loading after 90 s
 local SERVER_EVENT_SECONDS = 900 -- "Server Sky Event (15m)"
@@ -198,14 +198,65 @@ local function queryPass(player: Player, passId: number): boolean?
 	return nil
 end
 
--- Join: query every live pass, apply the benefits once the profile loads, then retry unknown answers a few rounds.
+-- "he bought this pass" ------------------------------------------------------------------------------------------------
+-- That signal comes from the player's own game, so a cheater can send it without paying. Roblox knows better, but may still answer "no" a
+-- while after a real purchase (it keeps its answers). So he has the pass at once, and it is taken back only when the last look still says
+-- no. The save remembers the loan (PassLent) until Roblox has said yes: nobody is lent the same pass twice, in no later visit either, and the
+-- sale is counted with that yes.
+
+local function give(player: Player, def: any, cache: { [string]: boolean })
+	cache[def.Key] = true
+	applyPasses(player)
+	notify(player, "Reward", { Text = def.Name .. " unlocked!", Key = def.Key })
+end
+
+-- Roblox has said yes
+local function proved(player: Player, def: any)
+	local data = pm.GetData(player)
+	if data and data.PassLent[def.Key] then
+		data.PassLent[def.Key] = nil
+		callOptional("AnalyticsManager", "LogCustom", player, "Purchase_" .. def.Key, def.PriceRobux)
+	end
+end
+
+local function prove(player: Player, def: any, cache: { [string]: boolean })
+	local asking = "Asking" .. def.Key
+	if cache[asking] then
+		return
+	end
+	cache[asking] = true
+	for _, wait in PASS_PROOF do
+		task.wait(wait)
+		if owned[player] ~= cache then
+			return
+		end
+		local res = queryPass(player, def.Id)
+		if owned[player] ~= cache then
+			return
+		elseif res then
+			if not cache[def.Key] then
+				give(player, def, cache)
+			end
+			proved(player, def)
+			break
+		elseif res == false and wait == PASS_PROOF[#PASS_PROOF] and cache[def.Key] then
+			cache[def.Key] = false
+			applyPasses(player)
+			warn(`[MonetizationServer] {player.Name}: Roblox knows nothing of the pass {def.Key} that his game says he bought`)
+		end
+	end
+	cache[asking] = nil
+end
+
+-- Join: query every live pass, apply the benefits once the profile loads, then go on asking about those without an answer.
 local function onJoin(player: Player)
 	if owned[player] then
 		return
 	end
 	local cache: { [string]: boolean } = {}
 	owned[player] = cache
-	for round = 1, PASS_ROUNDS do
+	local has: { [string]: boolean } = {} -- Roblox's own yes (the cache also says so of a lent one)
+	for round = 1, math.huge do
 		local unknown = false
 		for _, def in ShopConfig.Passes do
 			if def.Id ~= 0 and cache[def.Key] == nil then
@@ -220,6 +271,7 @@ local function onJoin(player: Player)
 					unknown = true
 				elseif cache[def.Key] == nil then -- a purchase during the query already set true
 					cache[def.Key] = res
+					has[def.Key] = res
 				end
 			end
 		end
@@ -230,15 +282,24 @@ local function onJoin(player: Player)
 			player:SetAttribute("Returning", (tonumber(pm.Runtime(player).Away) or 0) > 0) -- not the first visit: the Explorer Bundle
 		end
 		applyPasses(player)
+		local data = pm.GetData(player)
+		for _, def in ShopConfig.Passes do -- bought in an earlier visit that was over before Roblox said yes
+			if data and data.PassLent[def.Key] and has[def.Key] then
+				proved(player, def)
+			elseif data and data.PassLent[def.Key] and has[def.Key] == false then
+				task.spawn(prove, player, def, cache)
+			end
+		end
 		if not unknown then
 			return
+		elseif round == PASS_ROUNDS then
+			warn(`[MonetizationServer] pass ownership still unknown for {player.Name} after {PASS_ROUNDS} rounds`)
 		end
 		task.wait(PASS_ROUND_GAP)
 		if owned[player] ~= cache then
 			return
 		end
 	end
-	warn(`[MonetizationServer] pass ownership still unknown for {player.Name} after {PASS_ROUNDS} rounds`)
 end
 
 local function onPassPurchaseFinished(player: Player, passId: number, purchased: boolean)
@@ -247,43 +308,15 @@ local function onPassPurchaseFinished(player: Player, passId: number, purchased:
 	if not purchased or not def or not cache or cache[def.Key] then
 		return
 	end
-	local function give()
-		cache[def.Key] = true
-		applyPasses(player)
-		callOptional("AnalyticsManager", "LogCustom", player, "Purchase_" .. def.Key, def.PriceRobux)
-		notify(player, "Reward", { Text = def.Name .. " unlocked!", Key = def.Key })
-	end
-	-- This signal comes from the player's own game, so a cheater can send it without paying. Roblox knows better, but may still
-	-- answer "no" a while after a real purchase (it keeps its answers). So he has the pass at once, and it is taken back only when
-	-- the last look still says no; from then on he has to wait for Roblox's yes.
-	local refused, asking = "Refused" .. def.Key, "Asking" .. def.Key
-	if not cache[refused] then
-		give()
-	end
-	if cache[asking] then
+	local data = pm.WaitForData(player, DATA_WAIT)
+	if not data or owned[player] ~= cache or cache[def.Key] then
 		return
 	end
-	cache[asking] = true
-	for _, wait in PASS_PROOF do
-		task.wait(wait)
-		if owned[player] ~= cache then
-			return
-		end
-		local res = queryPass(player, passId)
-		if owned[player] ~= cache then
-			return
-		elseif res then
-			if not cache[def.Key] then
-				give()
-			end
-			return
-		elseif res == false and wait == PASS_PROOF[#PASS_PROOF] and cache[def.Key] then
-			cache[def.Key], cache[refused] = false, true
-			applyPasses(player)
-			warn(`[MonetizationServer] {player.Name}: Roblox knows nothing of the pass {def.Key} that his game says he bought`)
-		end
+	if not data.PassLent[def.Key] then
+		data.PassLent[def.Key] = true
+		give(player, def, cache)
 	end
-	cache[asking] = nil
+	prove(player, def, cache)
 end
 
 -- limited stock ------------------------------------------------------------------------------------------------------
@@ -592,6 +625,8 @@ local function onPauseBoost(player: Player, p: any): (boolean, Info?)
 	local data = if pm then pm.GetData(player) else nil
 	if type(key) ~= "string" or not ShopConfig.Pausable[key] or type(p.On) ~= "boolean" or not data then
 		return false, { reason = "Bad request" }
+	elseif (player:GetAttribute("ActiveState") or "Hub") ~= "Hub" then -- or one potion, on only for the second of each landing, lasts twenty times as long
+		return false, { reason = "You can do this at home" }
 	elseif not ShopConfig.RunBoost(data, key, p.On, os.time()) then
 		return false, { reason = "Nothing to pause" }
 	end
@@ -614,6 +649,10 @@ local function onPromptPurchase(player: Player, p: any): (boolean, Info?)
 	end
 	if not def.On then
 		return false, { reason = "Not for sale" }
+	end
+	local switch = ctx.Get("OffSwitch")
+	if switch and switch.Is(key) then
+		return false, { reason = switch.WORDS }
 	end
 	local b = ShopConfig.Bundles[key]
 	if def.Id == 0 or (b and b.Pet and not PetsConfig.ById[b.Pet]) then

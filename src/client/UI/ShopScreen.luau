@@ -117,6 +117,11 @@ local function trainPass()
 	return ShopConfig.NextTrainPass(owned) or ShopConfig.TrainPasses[#ShopConfig.TrainPasses].Key
 end
 
+-- 15 minutes of 2x Training cost what 2x Training for ever does: they are for who has a training pass already, all others see the pass (2027-01-02)
+local function trained()
+	return ShopConfig.TrainTimes(owned) > 1
+end
+
 -- why the player cannot buy this bundle now, nil if they can (or if it is no bundle); the server asks again with its own facts
 local function barOf(key)
 	return ShopConfig.Bundles[key]
@@ -765,6 +770,9 @@ function ShopScreen.Build(body, args, api)
 			if kind == "Pass" then
 				check = UITheme.icon(f, "icon_check", { Name = "Owned", Size = UDim2.fromScale(0.16 * h / w, 0.16), Position = UDim2.fromScale(0.88, 0.1), ZIndex = z + 4 })
 				check.Visible = false
+				if not winged then -- among the boosts that end: this one does not
+					flag(f, "FOREVER", FLAG.Sky, z + 6, w, h)
+				end
 			end
 			local e = { Kind = kind, Def = def, Desc = words, Base = art.Line, Check = check, Mark = mark }
 			priceButton(f, e, { 0.5, 0.955 - bh / 2, 0.86, bh }, z + 1)
@@ -813,7 +821,7 @@ function ShopScreen.Build(body, args, api)
 		local function free(list)
 			local out = {}
 			for _, key in list do
-				if defOf(key) and not owned(if key == TRAIN then trainPass() else key) and barOf(key) == nil then
+				if defOf(key) and (key ~= "TrainBoost15" or trained()) and not owned(if key == TRAIN then trainPass() else key) and barOf(key) == nil then
 					table.insert(out, key)
 				end
 			end
@@ -876,7 +884,7 @@ function ShopScreen.Build(body, args, api)
 	end
 	local flat, high = tall(0.27, 2.2), tall(0.42, 3.7)
 	line("Cash", tall(0.44, 4.5), cols({ { 1.5, dealCard, "CashPackHuge" }, { 1.05, smallCard, "CashPack", "CashPackBig" }, { 1.1, smallCard, "SaveAllThree", "ServerSkyEvent" } }), "Boosts")
-	line("Boosts", high, cols({ { 1, tallCard, "TrainBoost15" }, { 1, tallCard, "LuckPotion15" }, { 1, tallCard, "MoneyBoost15" }, { 1.75, dealCard, "PartyBoost" } }), "Boosts")
+	line("Boosts", high, cols({ { 1, tallCard, if trained() then "TrainBoost15" else TRAIN }, { 1, tallCard, "LuckPotion15" }, { 1, tallCard, "MoneyBoost15" }, { 1.75, dealCard, "PartyBoost" } }), "Boosts")
 	local early = #rest
 
 	------------------------------------------------------------------------------------------------ passes

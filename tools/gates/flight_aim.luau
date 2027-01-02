@@ -486,8 +486,9 @@ for tier, share in alone do
 		even = even and share > alone[tier - 1] - 1.5 and share < alone[tier - 1] + 6
 	end
 end
-check("nobody steers: about 30, later 50", first[1] >= 25 and first[2] <= 35 and even and alone[16] >= 46 and alone[16] <= 54, string.format("%.0f to %.0f %% of the rings with the first five pairs, evenly up to %.0f %% with the last; x%.1f to x%.1f", first[1], first[2], alone[16], luckNone[1], luckNone[2]))
-check("a child always has far more", least.child >= 59 and most.child <= 80 and under >= 15 and ahead >= 1.4, string.format("with its thumb %.0f to %.0f %%; at least %.0f of 100 rings more than letting go, and %.1f times the luck", least.child, most.child, under, ahead))
+-- (26 to 31 until 2027-01-02: in the longer first flights the rings have time to wander off the middle they begin beside)
+check("nobody steers: about 25, later 50", first[1] >= 18 and first[2] <= 35 and even and alone[16] >= 46 and alone[16] <= 54, string.format("%.0f to %.0f %% of the rings with the first five pairs, evenly up to %.0f %% with the last; x%.1f to x%.1f", first[1], first[2], alone[16], luckNone[1], luckNone[2]))
+check("a child always has far more", least.child >= 57 and most.child <= 84 and under >= 15 and ahead >= 1.4, string.format("with its thumb %.0f to %.0f %%; at least %.0f of 100 rings more than letting go, and %.1f times the luck", least.child, most.child, under, ahead))
 check("a good player has nearly all", least.good >= 90, string.format("at least %.0f %%", least.good))
 check("the Auto-Launch pass on every pair", least.pilot >= 80, string.format("at least %.0f %% of the rings (it gets x%d at most)", least.pilot, SpawnPlan.AUTO_LUCK))
 check("no harder with faster wings", clumsy >= 0.85, string.format("a child takes at least %.2f of what it takes with the third pair", clumsy))

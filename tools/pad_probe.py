@@ -53,7 +53,7 @@ try:
     time.sleep(0.7)
     state("power100")
     shot("scene_power_100")
-    print("click X", click("LaunchUI.PowerCard.Body.CloseHolder.Close")[-120:])
+    print("click Step Off", click("LaunchUI.StepOffHolder.StepOff")[-120:])
     time.sleep(0.5)
     state("stepped_off_0.5s")
     shot("stepped_off")

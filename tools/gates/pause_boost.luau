@@ -106,6 +106,12 @@ local okAll, err = pcall(function()
 	now += 3600
 	check("rejoin: still paused, nothing lost", data.PausedBoosts[TRAIN] == 1499 and trainX(player, data) == calm[1])
 	check("goes on once, from now", press(TRAIN, true) and not press(TRAIN, true) and data[TRAIN] == now + 1499 and data.PausedBoosts[TRAIN] == nil and trainX(player, data) == rate)
+	attrs.ActiveState = "Flying"
+	local air = press(TRAIN, false) or press(LUCK, true)
+	attrs.ActiveState = "Landing"
+	air = air or press(TRAIN, false) or press(LUCK, true)
+	attrs.ActiveState = nil
+	check("neither pauses nor goes on in a flight or a fall (2027-01-02: one potion lasted 449 landings)", not air and data[TRAIN] == now + 1499 and data.PausedBoosts[LUCK] == 1499)
 	check("the others stay paused", data[LUCK] == 0 and data.PausedBoosts[LUCK] == 1499)
 	now += 1499
 	check("and ends", trainX(player, data) == calm[1] and not press(TRAIN, false))

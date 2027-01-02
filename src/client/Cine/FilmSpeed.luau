@@ -7,7 +7,8 @@
 --   Rate() -> 1, or FAST while the player has faster films on
 --   Set(fast)       for this session only: the button and the settings window save it
 --   Show(on)        the button, for a film with a clock of its own (a film on Cine/Film shows it by itself: attribute FilmShot)
---   Free()          he has his controls back before the film is over: the button goes, it would lie under a thumb on a phone
+--   Free(now)       he has his controls back before the film is over: the button goes, it would lie under a thumb on a phone; now = at once, two others
+--                   take its place (UI/PenOffer)
 --   Brief           true while a film plays that is too short for the button (FlightFilm)
 --   Whole()         a film that has a whole and short versions, its first time in a session: whole? In a player's first session
 --                   always, later every other time, or each day would open with the same films (owner, 2026-12-23: "non repetitive
@@ -178,9 +179,12 @@ function FilmSpeed.Show(yes: boolean)
 	end
 end
 
-function FilmSpeed.Free()
+function FilmSpeed.Free(now: boolean?)
 	free = true
 	refresh()
+	if now and gui then
+		gui.Enabled = false
+	end
 end
 
 function FilmSpeed.Init(ctx: any)

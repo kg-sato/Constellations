@@ -2,9 +2,9 @@
 -- LaunchUI (S5, Wave 1; CONTRACTS 8): REF-174 launch power card and the launch bar, driven by FlightClient.
 --   Mount(playerGui)  SetPhase("Hidden"|"Aim")  SetPower(pct)  SetDestination(zoneId, distanceS)
 --   SetMarker(t)  ShowResult(timing, signedOffset, streak)  Signals: PowerChanged(pct), LaunchPressed(), Cancelled()
--- Aim: power card (wing icon, LAUNCH POWER, value, MAX, X; sky-blue segmented track, white knob with a blue dot,
--- drag with mouse/touch, gamepad DPad / L1 / R1 while the card shows), big lime LAUNCH button and the launch bar beside
--- them. Hidden while a modal is open (LocalPlayer attribute UIModalOpen). Space / ButtonA belong to
+-- Aim: power card (icon, LAUNCH POWER, value, MAX; sky-blue segmented track, white knob with a blue dot,
+-- drag with mouse/touch, gamepad DPad / L1 / R1 while the card shows), big lime LAUNCH button, STEP OFF (the one way
+-- out since 2027-01-02: an X on the card did the same) and the launch bar beside them. Hidden while a modal is open (LocalPlayer attribute UIModalOpen). Space / ButtonA belong to
 -- FlightClient: this module never binds them. Day 17: during Aim a click or tap anywhere off the buttons and the
 -- power card launches too (the same LaunchPressed as the LAUNCH button).
 -- Wave 3 (GDD 6B): 2+ Perfects in a row show a gold "FLAWLESS?" sticker on the power card; Good and missed stops add the
@@ -40,7 +40,7 @@ local ZonesConfig = require(Config:WaitForChild("ZonesConfig"))
 local LaunchUI = {}
 LaunchUI.PowerChanged = Signal.new() -- (pct) the player moved the slider / MAX / DPad
 LaunchUI.LaunchPressed = Signal.new() -- () LAUNCH button, or a click or tap off the buttons and the card
-LaunchUI.Cancelled = Signal.new() -- () X button
+LaunchUI.Cancelled = Signal.new() -- () Step Off
 LaunchUI.AutoPressed = Signal.new() -- () the switch of the Auto-Launch pass
 
 LaunchUI.MIN_POWER = 0.10
@@ -102,7 +102,7 @@ local lastBand = 0
 local dragging = nil
 local perfectStreak = 0 -- consecutive Perfect launches (from ShowResult); 2+ shows the FLAWLESS? prompt (GDD 6B)
 -- Day 4 first launch: a player who has never flown gets LAUNCH, the timing bar and a tap hint; the power card (slider,
--- MAX, X, destination) waits for the second launch, when there is something to choose
+-- MAX, destination) waits for the second launch, when there is something to choose
 local firstRun = false
 local el = {} -- built instances
 local show = nil -- the hit being played: { T0, Timing, Band, Y }
@@ -493,7 +493,7 @@ local function setFromX(x)
 	end
 end
 
--- card size in layout units (touch multiplies by M): wider on touch so MAX / X reach 46 px and the title still fits
+-- card size in layout units (touch multiplies by M): wider on touch so MAX reaches 46 px and the title still fits
 local CARD = UITheme.POPUP
 
 local builtTouch = nil -- input mode the elements were built for
@@ -523,7 +523,7 @@ local function build()
 	UITheme.gloss(body, 0.08)
 	el.CardBody = body
 
-	-- top row, left to right: [wing icon] LAUNCH POWER  85%  [MAX] [X]  (card-height units; row >= 46 px on touch)
+	-- top row, left to right: [icon] LAUNCH POWER  85%  [MAX]  (card-height units; row >= 46 px on touch)
 	local pad, row = 0.07, if touch then 0.305 else 0.24 -- 0.29 gave 43 px on a 780x360 phone
 	local topY = pad + row / 2
 	local head = UITheme.header(body, "", "HeaderPurple", pad * 1.5 + row, 0.14) -- the bar ends above the track
@@ -539,14 +539,6 @@ local function build()
 	local xl = pad + iconS + 0.03
 
 	local xr = r - pad
-	local xHolder = UITheme.frame(body, { Name = "CloseHolder", Transparency = 1, ZIndex = 8 })
-	cplace(xHolder, r, xr - row / 2, topY, row, row)
-	UITheme.closeX(xHolder, { Size = UDim2.fromScale(1, 1), ZIndex = 9, OnActivated = function()
-		if phase == "Aim" then
-			LaunchUI.Cancelled:Fire()
-		end
-	end })
-	xr -= row + 0.04
 
 	local maxW = row * 2
 	local maxHolder = UITheme.frame(body, { Name = "MaxHolder", Transparency = 1, ZIndex = 8 })
@@ -603,7 +595,7 @@ local function build()
 	local maxL = UITheme.label(body, { Name = "MaxText", Text = "MAX", Color = C.White, XAlign = Enum.TextXAlignment.Right, ZIndex = 8, Stroke = 0.08, Glow = true })
 	cplace(maxL, r, r - pad - 0.12 - 0.2, trackY + 0.2, 0.4, 0.09) -- clear of the knob
 
-	-- drag area: covers the track row only (starts below the MAX / X row, so the buttons never overlap it)
+	-- drag area: covers the track row only (starts below the MAX row, so the button never overlaps it)
 	local hitTop = pad + row + 0.02
 	local hitH = trackY + 0.17 - hitTop
 	local hit = Instance.new("TextButton")
@@ -775,7 +767,7 @@ function LaunchUI.Mount(playerGui)
 	end)
 	-- Day 17 (owner: "if you click space, or leftclick it works aswell without hovering the button"): during Aim a
 	-- click or tap anywhere fires LaunchPressed. Buttons (LAUNCH, STEP OFF, other guis) mark the input processed and
-	-- keep it, so nothing fires twice; the first 0.4 s do not count, a thumb may still be turning the camera; the power card's area (slider, MAX, X) never launches. FlightClient debounces.
+	-- keep it, so nothing fires twice; the first 0.4 s do not count, a thumb may still be turning the camera; the power card's area (slider, MAX) never launches. FlightClient debounces.
 	UserInputService.InputBegan:Connect(function(input, processed)
 		local t = input.UserInputType
 		if processed or phase ~= "Aim" or os.clock() - aimAt < 0.4 or not gui.Enabled or (t ~= Enum.UserInputType.MouseButton1 and t ~= Enum.UserInputType.Touch) then

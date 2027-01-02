@@ -4,8 +4,8 @@
 -- frame: WorldBuilder/Hub buildLeaderboard; the writing: client UI/LeaderBoards.
 -- Counted here and nowhere else: ProfileManager.AddStardust calls Earned for all money but bought packs, PetGachaServer.savePet calls Saved for every
 -- pet of a landing. No remote leads here. A save the maker has changed with his panel (AdminServer, data.Admin) is in no list until he starts over.
--- The stores: one OrderedDataStore a board and week, key player_<UserId>. A number is written when it has grown, every WRITE seconds at most
--- and when he leaves; the best FULL are read every READ seconds (one page a board). With 8 players that is 12 writes and 1.5 lists a
+-- The stores: one OrderedDataStore a board and week, key player_<UserId>. A number is written when it has grown, every WRITE seconds at most,
+-- when he leaves and once more just before Monday; the best FULL are read every READ seconds (one page a board). With 8 players that is 12 writes and 1.5 lists a
 -- minute, of 70 and 21 that Roblox allows. Every call in pcall; what fails is tried again RETRY seconds later and the last good list stays up.
 -- Studio reaches no live store (that switch stays off): a stand-in in memory with made-up players takes its place there.
 -- To the clients: ReplicatedStorage.WeekBoards, attributes Money, Rarest, Pets (JSON, the best 10: { { Id, V, Name } }) and EndsAt (unix); for each
@@ -346,8 +346,9 @@ function LeaderboardServer.Tick()
 		table.clear(sent)
 	end
 	forget()
+	local last = WeekBoard.EndsAt(week) - os.time() <= LOOK -- the last look of the week: whatever has grown
 	for _, h in loaded() do
-		write(h.P, h.D, now)
+		write(h.P, h.D, now, last)
 	end
 	read(now)
 	show()
@@ -387,7 +388,7 @@ function LeaderboardServer.Start(_c: any)
 		if not ok then
 			warn("[LeaderboardServer] " .. tostring(err))
 		end
-		task.wait(LOOK)
+		task.wait(math.clamp(WeekBoard.EndsAt(week) - os.time() - 2, 1, LOOK)) -- two seconds before Monday too
 	end
 end
 

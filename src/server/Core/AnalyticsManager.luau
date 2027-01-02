@@ -1,6 +1,6 @@
 --!strict
 -- AnalyticsManager (S6 from Wave 3). Every AnalyticsService call is pcall-wrapped so analytics can never break
--- gameplay. API (frozen, CONTRACTS 7): LogFunnel, LogSource, LogSink, LogCustom; LogStep since 2026-12-25.
+-- gameplay. API (frozen, CONTRACTS 7): LogFunnel, LogSource, LogSink, LogCustom; LogStep since 2026-12-25. Which chart answers what: CONTRACTS 7.
 -- Economy events are aggregated per player + flow + currency + transaction type + sku and flushed every FLUSH_SECONDS
 -- and on leave / shutdown (pedestal income and training pay ~1 event per second per player; the AnalyticsService budget
 -- is 120 + 20 x CCU calls per minute). The flushed event carries the summed whole amount and the last committed
@@ -19,19 +19,26 @@ local AnalyticsManager = {}
 -- Onboarding funnel, each step once per player. Only steps that every player passes in this order: Roblox counts a step
 -- as done when a later one arrives, so one out of order would hide where players leave (2026-12-25: the first upgrade,
 -- the first pen place and section 2 left it for that; the first two are single events now, the sections a funnel of their own).
+-- 2027-01-02: the two minutes between the first pet and the first own launch have steps too, and it goes on to section 3.
 AnalyticsManager.FunnelSteps = {
 	"Joined", -- 1, before the save is there
 	"SaveLoaded", -- 2
 	"IntroFlight", -- 3
 	"FirstPet", -- 4
-	"FirstOwnLaunch", -- 5
-	"FirstOwnLanding", -- 6
+	"FirstHub", -- 5, home with it (HubServer's tick)
+	"AtPad", -- 6, he has walked to the launch pad
+	"FirstOwnLaunch", -- 7
+	"FirstOwnLanding", -- 8
+	"Section2", -- 9, the first landing there
+	"Section3", -- 10
 }
+local NOTES = 60 -- HubAction "Note": so many a visit at most, or one cheater could use up the calls of all
 
 local ctx: any = nil
 local validTx: { [string]: boolean } = {}
 local buckets: { [Player]: { [string]: Bucket } } = {}
 local sessionSteps: { [Player]: { [string]: boolean } } = {} -- funnel dedupe when no profile is loaded
+local here: { [Player]: { At: number, Loaded: boolean, Notes: number } } = {} -- since when he is here (os.clock), and whether his loading screen is gone
 local stats = { Economy = 0, Funnel = 0, Custom = 0, Failed = 0 }
 local windowStart = os.clock()
 local windowCalls = 0
@@ -128,6 +135,48 @@ local function queue(flow: string, player: Player, currency: string, amount: num
 	b.balance = if type(balance) == "number" and balance == balance and balance ~= math.huge then balance else b.balance
 end
 
+local function arrive(player: Player)
+	here[player] = here[player] or { At = os.clock(), Loaded = false, Notes = 0 }
+	AnalyticsManager.LogFunnel(player, "Joined")
+end
+
+-- "Left": how many seconds this visit took, where he was (Loading, Hub, Training, Flying, Landing = from the fall to the way home) and the
+-- last step of the funnel he has done. HubServer.onLeave calls it before it ends his training; Roblox does not say whose PlayerRemoving comes first
+function AnalyticsManager.Leave(player: Player)
+	local h, data, early = here[player], profileOf(player), sessionSteps[player] or {}
+	if not h then
+		return
+	end
+	here[player] = nil
+	local state, last = player:GetAttribute("ActiveState") or "Hub", ""
+	for i, name in AnalyticsManager.FunnelSteps do
+		if early[name] or data and data.FunnelSteps[name] then
+			last = `{i} {name}`
+		end
+	end
+	local where = if state ~= "Hub" then state elseif player:GetAttribute("Training") == true then "Training" elseif h.Loaded then "Hub" else "Loading"
+	AnalyticsManager.LogCustom(player, "Left", math.floor(os.clock() - h.At), where, last)
+end
+
+-- HubAction "Note" { What = "Loaded" | "Shop" | "Skip", Film = the film's name }: what only his own game sees (HUDController). It changes nothing but the
+-- statistics, so a made-up one does no harm.
+local function onNote(player: Player, p: any): (boolean, any)
+	local h, what = here[player], if type(p) == "table" then p.What else nil
+	if not h or h.Notes >= NOTES then
+		return false, { reason = "Bad request" }
+	end
+	h.Notes += 1
+	if what == "Loaded" and not h.Loaded then
+		h.Loaded = true
+		AnalyticsManager.LogCustom(player, "LoadingSeconds", math.floor(os.clock() - h.At))
+	elseif what == "Shop" then
+		AnalyticsManager.LogCustom(player, "ShopOpened")
+	elseif what == "Skip" and type(p.Film) == "string" and #p.Film <= 20 then
+		AnalyticsManager.LogCustom(player, "FilmSkipped", 1, p.Film)
+	end
+	return true, nil
+end
+
 function AnalyticsManager.Init(c: any)
 	ctx = c
 	pcall(function()
@@ -138,10 +187,13 @@ function AnalyticsManager.Init(c: any)
 	if next(validTx) == nil then
 		validTx = { IAP = true, Shop = true, Gameplay = true, ContextualPurchase = true, TimedReward = true, Onboarding = true }
 	end
-	Players.PlayerAdded:Connect(function(player: Player)
-		AnalyticsManager.LogFunnel(player, "Joined")
-	end)
+	local hub = c.Get("HubServer")
+	if hub then
+		hub.RegisterAction("Note", onNote)
+	end
+	Players.PlayerAdded:Connect(arrive)
 	Players.PlayerRemoving:Connect(function(player: Player)
+		AnalyticsManager.Leave(player)
 		flushPlayer(player)
 		buckets[player] = nil
 		sessionSteps[player] = nil
@@ -153,7 +205,7 @@ end
 
 function AnalyticsManager.Start(_c: any)
 	for _, player in Players:GetPlayers() do -- who came before Init
-		AnalyticsManager.LogFunnel(player, "Joined")
+		arrive(player)
 	end
 	while true do
 		task.wait(FLUSH_SECONDS)
@@ -221,18 +273,20 @@ function AnalyticsManager.LogSink(player: Player, currency: string, amount: numb
 	queue("Sink", player, currency, amount, balance, txType, sku)
 end
 
--- `what` goes along as the event's first custom field, to break it down by (for example the key of the item)
-function AnalyticsManager.LogCustom(player: Player, eventName: string, value: number?, what: string?)
+-- `what` goes along as the event's first custom field, to break it down by (for example the key of the item), `more` as the second
+function AnalyticsManager.LogCustom(player: Player, eventName: string, value: number?, what: string?, more: string?)
 	if type(eventName) ~= "string" or eventName == "" or not spend() then
 		return
 	end
 	local v = if type(value) == "number" and value == value and value ~= math.huge then value else 1
 	local ok = pcall(function()
-		AnalyticsService:LogCustomEvent(player, eventName, v, if what then { [Enum.AnalyticsCustomFieldKeys.CustomField01.Name] = what } else nil)
+		AnalyticsService:LogCustomEvent(player, eventName, v, if what then {
+			[Enum.AnalyticsCustomFieldKeys.CustomField01.Name] = what, [Enum.AnalyticsCustomFieldKeys.CustomField02.Name] = more,
+		} else nil)
 	end)
 	if ok then
 		stats.Custom += 1
-		trace("C:" .. eventName)
+		trace("C:" .. eventName .. (if what then `({v} {what} {more or ""})` else ""))
 	else
 		stats.Failed += 1
 	end
