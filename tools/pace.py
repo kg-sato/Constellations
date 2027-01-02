@@ -1,7 +1,7 @@
 """How long players stay in each section (owner, 2026-12-25: "the time it takes for
 each section is linear until 10, then they get a boost via the new feature and then it scales linearly again").
 Runs on this PC without Studio, from the files in src (tools/econ_local.py), a second or two.
-    python tools/pace.py [players=60] [minutes=170] [--boost 3] [--skill average] [--set "<luau>"] [--pass 16] [--stubborn] [--sessions 30]
+    python tools/pace.py [players=60] [minutes=330] [--boost 3] [--skill average] [--set "<luau>"] [--pass 16] [--stubborn] [--sessions 30]
     python tools/pace.py --odds [--write]
 Prints for every section: when the players get there (mean), how long they stay, the target line, the wings they come with, the
 flights they make and how many players never landed in it. The players are those of tools/gates/econ_sim.luau with the training levels;
@@ -15,9 +15,10 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import econ_local, playtest_sim as P  # noqa: E401,E402
 
 N, FEATURE = 16, 10
-# minutes in sections 1 .. 16 (owner, 2027-01-02, who was shown them: "make it more linear, have it flatline around the section you get the ship"):
-# an even climb to section 10, where the airship comes, the same for 10, 11 and 12, and then ("after section 12 it should go back to the steady increase again") the even climb again
-TARGET = [3.2 + 0.6 * k for k in range(FEATURE)] + [8.6] * 2 + [8.6 + 0.6 * k for k in range(1, N - FEATURE - 1)]
+# minutes in sections 1 .. 16 (owner, 2027-01-02: "the time spent on each section is actually a little low as you go on ... By section 10 i want like a 17 min
+# per section that flatlines and increases again to 16 that takes 20 min to reach from 15"): an even climb from 3.2 to 17, the same for 10, 11 and 12,
+# where the airship is new, and then a minute more each
+TARGET = [3.2 + 13.8 * k / (FEATURE - 1) for k in range(FEATURE)] + [17.0] * 2 + [17.0 + k for k in range(1, N - FEATURE - 1)]
 # --odds: what the rarities of a landing's pets were worth on average (IncomeMult) and how often the rarest came, in sections 1 .. 16 on 1 January
 # 2027 and each rarity's share, before luck came out of the hoops (the same players, commit 4970f825)
 WAS = [
@@ -161,7 +162,7 @@ def odds(data, write):
 if __name__ == "__main__":
     a = argparse.ArgumentParser()
     a.add_argument("players", nargs="?", type=int, default=60)
-    a.add_argument("minutes", nargs="?", type=float, default=170)
+    a.add_argument("minutes", nargs="?", type=float, default=330)
     a.add_argument("--boost", type=float, default=1.0)
     a.add_argument("--skill", default="average")
     a.add_argument("--set", default="")

@@ -49,9 +49,9 @@ end
 -- what standing there pays (a player who flaps some of the time; ShopConfig.TrainCeiling is six). So every level he trains ahead of his wings and
 -- his wind takes about 4.4 times as long: that keeps the sections in their order, no lock does. 2027-01-01 (owner: "Make the training requirements to reach each
 -- section higher too. I literally skipped the first 2 from just trianing for 2 min"): 0.6 minutes for the first, 1.2 for the second, 2.5 for the third (or
--- the 16x pass leaps over section 2 and 3), 4.8 for the last.
+-- the 16x pass leaps over section 2 and 3). 2027-01-02, with the longer sections (tools/pace.py TARGET): 7 minutes at section 10, 8.6 for the last.
 function WorkshopConfig.TrainMinutes(level: number): number
-	return if level < 3 then 0.6 * level else 2 + 0.175 * level
+	return if level < 3 then 0.6 * level else 1 + 0.6 * math.min(level, 10) + 0.4 * math.max(level - 12, 0)
 end
 function WorkshopConfig.Cost(nextLevel: number): number
 	local n = math.clamp(math.floor(nextLevel), 1, WorkshopConfig.MaxLevel)

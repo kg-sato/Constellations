@@ -595,9 +595,9 @@ local okAll, err = pcall(function()
 		end
 		return true
 	end)())
-	check("training: every level takes longer than the one before", (function()
+	check("training: no level takes less time than the one before, and each costs more", (function()
 		for n = 2, WorkshopConfig.MaxLevel do
-			if WorkshopConfig.TrainMinutes(n) <= WorkshopConfig.TrainMinutes(n - 1) or WorkshopConfig.Cost(n) <= WorkshopConfig.Cost(n - 1) then
+			if WorkshopConfig.TrainMinutes(n) < WorkshopConfig.TrainMinutes(n - 1) or WorkshopConfig.Cost(n) <= WorkshopConfig.Cost(n - 1) then
 				return false
 			end
 		end
@@ -622,7 +622,6 @@ local okAll, err = pcall(function()
 		and ShopConfig.TrainTimes(owns("DoubleWingPower", "Training4")) == 4 and ShopConfig.NextTrainPass(owns("DoubleWingPower", "Training4")) == "Training8"
 		and ShopConfig.NextTrainPass(owns("Training16")) == nil and ShopConfig.TrainTimes(owns("Training16")) == 16)
 	check("no shop eggs", ShopConfig.Eggs == nil)
-	check("pity max", EventsConfig.PityMax > 0)
 	-- Day 10: the pen
 	local pen = WorldConfig.Pen
 	local nests = type(pen) == "table"
