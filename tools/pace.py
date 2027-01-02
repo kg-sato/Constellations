@@ -15,10 +15,9 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import econ_local, playtest_sim as P  # noqa: E401,E402
 
 N, FEATURE = 16, 10
-# minutes in sections 1 .. 9, then 10 .. 16 (the last one until the last wings)
-# 2027-01-01: longer, with the training in it; the first four so that the live bot plays them as on that morning (sections 2 to 5 at
-# 3:35, 6:03, 9:20 and 14:57; section 3 takes him half a minute longer than these players)
-TARGET = [3.6, 2.5, 2.8, 5.6] + [3.6 + 0.7 * k for k in range(3, 8)] + [6.5 + 1.0 * k for k in range(7)]
+# minutes in sections 1 .. 16 (owner, 2027-01-02, who was shown them: "make it more linear, have it flatline around the section you get the ship"):
+# an even climb to section 10, where the airship comes, and from there on the same for each (the last one has no end)
+TARGET = [3.2 + 0.6 * k for k in range(FEATURE)] + [8.6] * (N - FEATURE)
 # --odds: what the rarities of a landing's pets were worth on average (IncomeMult) and how often the rarest came, in sections 1 .. 16 on 1 January
 # 2027 and each rarity's share, before luck came out of the hoops (the same players, commit 4970f825)
 WAS = [
